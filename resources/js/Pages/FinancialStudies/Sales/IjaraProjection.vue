@@ -1,0 +1,1506 @@
+<template>
+  <Head :title="`Ijara Projection — ${study.name}`" />
+  <AuthenticatedLayout>
+    <div class="min-h-screen" style="background:#0c203d; color:#e2e8f0; position:relative; z-index:1;">
+
+      <!-- ── STUDY NAV ──────────────────────────────────────────────────────── -->
+      <StudyNav
+        :company-id="company.id"
+        :study-id="study.id"
+        current-page="sales_ijara_mortgage"
+        :streams="revenueStreams"
+        :statuses="sectionStatuses"
+      />
+
+      <!-- ── HEADER ─────────────────────────────────────────────────────────── -->
+      <div style="background:#0c203d; border-bottom:1px solid rgba(34, 211, 238, 0.5);">
+        <div class="w-full px-4 sm:px-6 lg:px-8 py-5">
+          <Link :href="`/companies/${company.id}/financial-studies`"
+            class="flex items-center gap-2 text-sm text-cyan-400 hover:text-white transition-colors mb-4 w-fit">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/>
+            </svg>
+            Back to Studies
+          </Link>
+
+          <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+            <div>
+              <div class="flex items-center gap-2 mb-1">
+                <span class="text-xs font-semibold uppercase tracking-widest text-blue-400">Ijara Mortgage Revenue Stream</span>
+                <span :class="statusBadgeClass" class="text-xs px-2 py-0.5 rounded-full font-medium">{{ statusLabel }}</span>
+              </div>
+              <h1 class="text-2xl font-bold text-white">Ijara Mortgage Sales Projection</h1>
+              <p class="text-sm mt-0.5 text-slate-300">{{ company.name }} · {{ study.name }}</p>
+            </div>
+
+            <div class="flex items-center gap-3 flex-wrap">
+              <button @click="writeupOpen = true"
+                class="flex items-center gap-2 text-xs font-semibold px-3 py-2 rounded-lg"
+                style="background:#1e3a5f; border:1px solid #3b82f6; color:#93c5fd;">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                    d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414A1 1 0 0119 9.414V19a2 2 0 01-2 2z"/>
+                </svg>
+                Write-up
+              </button>
+
+              <button @click="saveRows" :disabled="saving"
+                class="flex items-center gap-2 text-sm font-medium px-4 py-2 rounded-lg disabled:opacity-50"
+                style="background:#0C1829; border:1px solid #475569; color:#94a3b8;">
+                <svg v-if="saving" class="animate-spin w-4 h-4" fill="none" viewBox="0 0 24 24">
+                  <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/>
+                  <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z"/>
+                </svg>
+                {{ saving ? 'Saving…' : 'Save' }}
+              </button>
+
+              <button @click="calculate" :disabled="calculating || rows.length === 0"
+                class="flex items-center gap-2 text-white text-sm font-semibold px-5 py-2 rounded-lg disabled:opacity-50"
+                style="background:#1d4ed8;">
+                <svg v-if="calculating" class="animate-spin w-4 h-4" fill="none" viewBox="0 0 24 24">
+                  <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/>
+                  <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z"/>
+                </svg>
+                {{ calculating ? 'Calculating…' : 'Calculate' }}
+              </button>
+
+              <!-- Loan Report button — only shown after calculation -->
+              <button v-if="results.length > 0"
+                @click="openLoanReport"
+                :disabled="reportLoading"
+                class="flex items-center gap-2 text-sm font-semibold px-4 py-2 rounded-lg disabled:opacity-50"
+                style="background:#0f3a2a; border:1px solid #10b981; color:#34d399;">
+                <svg v-if="reportLoading" class="animate-spin w-4 h-4" fill="none" viewBox="0 0 24 24">
+                  <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/>
+                  <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z"/>
+                </svg>
+                <svg v-else class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                    d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414A1 1 0 0119 9.414V19a2 2 0 01-2 2z"/>
+                </svg>
+                {{ reportLoading ? 'Loading…' : 'Loan Report' }}
+              </button>
+
+              <!-- ── Save & Next ──────────────────────────────────────────────
+                   Only rendered when this study has at least one active stream
+                   after Ijara Mortgage. Label and URL are derived dynamically
+                   from revenueStreams (the company's actual selected streams).
+              ─────────────────────────────────────────────────────────────── -->
+              <button v-if="nextStream"
+                @click="saveAndNext"
+                :disabled="savingAndNext || saving"
+                class="flex items-center gap-1.5 text-sm font-semibold px-4 py-2 rounded-lg disabled:opacity-50"
+                style="background:#1e3a5f; border:1px solid #6366f1; color:#a5b4fc;">
+                <svg v-if="savingAndNext" class="animate-spin w-4 h-4" fill="none" viewBox="0 0 24 24">
+                  <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/>
+                  <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z"/>
+                </svg>
+                <template v-else>
+                  Save &amp; Next
+                  <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/>
+                  </svg>
+                </template>
+                <span class="text-xs font-normal opacity-60 ml-0.5">{{ nextStream.label }}</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ── BODY ───────────────────────────────────────────────────────────── -->
+      <div class="w-full px-4 sm:px-6 lg:px-8 py-7 space-y-6">
+
+        <!-- Flash -->
+        <div v-if="flash"
+          class="flex items-center gap-3 rounded-lg px-4 py-3 text-sm"
+          :style="flash.type === 'success'
+            ? 'background:rgba(16,185,129,0.1); border:1px solid rgba(16,185,129,0.25); color:#34d399;'
+            : 'background:rgba(239,68,68,0.1); border:1px solid rgba(239,68,68,0.25); color:#f87171;'">
+          {{ flash.message }}
+        </div>
+
+        <!-- ══════════════════════════════════════════════════════════════════
+             SECTION 1 — IJARA MORTGAGE REVENUE STREAM (row config)
+        ═══════════════════════════════════════════════════════════════════ -->
+        <div class="rounded-xl overflow-hidden" style="background:#0C1829; border:1px solid rgba(34, 211, 238, 0.5);">
+          <div class="flex items-center justify-between px-6 py-4" style="border-bottom:1px solid #334155;">
+            <div>
+              <p class="text-xs font-semibold uppercase tracking-widest text-blue-400">Ijara Mortgage Revenue Stream</p>
+              <p class="text-xs text-slate-400 mt-0.5">Each row = one mortgage product type. Click <strong class="text-cyan-400">Portfolio ▾</strong> to enter monthly disbursement amounts.</p>
+            </div>
+            <button @click="addRow"
+              class="flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-lg"
+              style="background:#1e3a5f; border:1px solid #3b82f6; color:#93c5fd;">
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/>
+              </svg>
+              Add Row
+            </button>
+          </div>
+
+          <div class="p-4 overflow-x-auto">
+            <table class="w-full text-xs" style="min-width:1100px;">
+              <thead>
+                <tr style="background:#0c1525;">
+                  <th class="w-7 px-2 py-2 text-cyan-300">#</th>
+                  <th class="px-2 py-2 text-left text-cyan-300 font-semibold" style="min-width:150px;">Property<br>Type</th>
+                  <th class="px-2 py-2 text-left text-cyan-300 font-semibold" style="min-width:130px;">Loan<br>Nature</th>
+                  <th class="px-2 py-2 text-left text-cyan-300 font-semibold" style="min-width:110px;">Loan<br>Type</th>
+                  <th class="px-2 py-2 text-center text-cyan-300 font-semibold" style="min-width:70px;">Tenor<br>Months</th>
+                  <th class="px-2 py-2 text-center text-cyan-300 font-semibold" style="min-width:60px;">Grace<br>Period</th>
+                  <th class="px-2 py-2 text-center text-cyan-300 font-semibold" style="min-width:80px;">Spread<br>Rate (%)</th>
+                  <th class="px-2 py-2 text-center text-cyan-300 font-semibold" style="min-width:100px;">Installment<br>Interval</th>
+                  <th class="px-2 py-2 text-center text-cyan-300 font-semibold" style="min-width:80px;">Step<br>Rate (%)</th>
+                  <th class="px-2 py-2 text-center text-cyan-300 font-semibold" style="min-width:90px;">Step<br>Interval</th>
+                  <th class="px-2 py-2 text-right text-cyan-300 font-semibold" style="min-width:110px;">Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr v-for="(row, ri) in rows" :key="row._id"
+                  :style="ri % 2 === 0 ? 'background:#0f1d2e;' : 'background:#111827;'">
+
+                  <td class="px-2 py-2 text-center">
+                    <span class="inline-flex items-center justify-center w-5 h-5 rounded-full text-xs font-bold"
+                      style="background:#1e3a5f; color:#60a5fa;">{{ ri + 1 }}</span>
+                  </td>
+
+                  <!-- Property Type — free text input -->
+                  <td class="px-2 py-2">
+                    <input type="text" v-model="row.property_type"
+                      class="cell-input w-full"
+                      placeholder="e.g. Residential"
+                      @focus="$event.target.select()" />
+                  </td>
+
+                  <td class="px-2 py-2">
+                    <select v-model="row.loan_nature" class="cell-select w-full">
+                      <option value="fixed_at_end">Fixed Annuity (End)</option>
+                      <option value="fixed_at_beginning">Fixed Annuity (Begin)</option>
+                      <option value="variable">Variable</option>
+                      <option value="bullet">Bullet</option>
+                    </select>
+                  </td>
+
+                  <td class="px-2 py-2">
+                    <select v-model="row.loan_type" class="cell-select w-full">
+                      <option value="normal">Normal</option>
+                      <option value="step_up">Step Up</option>
+                      <option value="step_down">Step Down</option>
+                      <option value="grace_no_cap">Grace (No Cap)</option>
+                      <option value="grace_cap">Grace (Capitalised)</option>
+                      <option value="step_up_grace">Grace + Step Up</option>
+                      <option value="step_down_grace">Grace + Step Down</option>
+                    </select>
+                  </td>
+
+                  <td class="px-2 py-2 text-center">
+                    <input type="number" min="1" max="360" v-model.number="row.tenor_months"
+                      class="cell-input w-14 text-center" @focus="$event.target.select()" />
+                  </td>
+
+                  <td class="px-2 py-2 text-center">
+                    <input type="number" min="0" max="60" v-model.number="row.grace_months"
+                      class="cell-input w-12 text-center" @focus="$event.target.select()" />
+                  </td>
+
+                  <td class="px-2 py-2 text-center">
+                    <div class="inline-flex items-center gap-0.5">
+                      <input type="number" step="0.01" min="0" max="20" v-model.number="row.spread_rate"
+                        class="cell-input w-12 text-center" @focus="$event.target.select()" />
+                      <span class="text-slate-400">%</span>
+                    </div>
+                  </td>
+
+                  <td class="px-2 py-2 text-center">
+                    <select v-model="row.installment_interval" class="cell-select">
+                      <option value="monthly">Monthly</option>
+                      <option value="quarterly">Quarterly</option>
+                      <option value="semi_annual">Semi-Annual</option>
+                    </select>
+                  </td>
+
+                  <td class="px-2 py-2 text-center">
+                    <div class="inline-flex items-center gap-0.5" :class="!hasStep(row) ? 'opacity-30' : ''">
+                      <input type="number" step="0.1" min="0" max="50" v-model.number="row.step_pct"
+                        class="cell-input w-12 text-center" :disabled="!hasStep(row)"
+                        @focus="$event.target.select()" />
+                      <span class="text-slate-400">%</span>
+                    </div>
+                  </td>
+
+                  <td class="px-2 py-2 text-center">
+                    <select v-model="row.installment_interval_step" class="cell-select"
+                      :disabled="!hasStep(row)" :class="!hasStep(row) ? 'opacity-30' : ''">
+                      <option value="semi_annual">Semi-Annual</option>
+                      <option value="annual">Annual</option>
+                    </select>
+                  </td>
+
+                  <td class="px-2 py-2 text-right">
+                    <div class="flex items-center justify-end gap-1.5">
+                      <button @click="togglePortfolio(ri)"
+                        class="text-xs px-2 py-1 rounded-md transition-all"
+                        :style="expandedRow === ri
+                          ? 'background:#1e3a5f; border:1px solid #3b82f6; color:#93c5fd;'
+                          : 'background:#0f1d2e; border:1px solid #334155; color:#64748b;'">
+                        Portfolio ▾
+                      </button>
+                      <button @click="removeRow(ri)"
+                        class="text-xs px-2 py-1 rounded-md"
+                        style="background:rgba(239,68,68,0.1); border:1px solid rgba(239,68,68,0.3); color:#f87171;">
+                        ✕
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+
+            <button @click="addRow"
+              class="mt-3 text-xs px-4 py-2 rounded-lg"
+              style="background:#0c1525; border:1px dashed #334155; color:#64748b;">
+              + Add another row
+            </button>
+          </div>
+        </div>
+
+        <!-- ══════════════════════════════════════════════════════════════════
+             SECTION 2 — IJARA MORTGAGE LOANS MONTHLY PROJECTION AMOUNTS
+        ═══════════════════════════════════════════════════════════════════ -->
+        <div id="monthly-projection" class="rounded-xl overflow-hidden"
+          style="background:#0C1829; border:1px solid #3b82f6;">
+
+          <div class="flex items-center justify-between px-6 py-4" style="border-bottom:1px solid #334155;">
+            <div>
+              <p class="text-xs font-semibold uppercase tracking-widest text-blue-400">
+                Ijara Mortgage Loans Monthly Projection Amounts
+              </p>
+              <p class="text-xs text-slate-400 mt-0.5">
+                Monthly new mortgage disbursements (EGP) per product. Numbers format automatically on exit. Use <strong class="text-cyan-400">•••</strong> to repeat across the rest of the year.
+              </p>
+            </div>
+          </div>
+
+          <div class="p-4 overflow-x-auto">
+            <table class="w-full text-xs" style="min-width:1000px;">
+              <thead>
+                <tr style="background:#0c1525;">
+                  <th class="text-left px-3 py-2 text-cyan-300 font-semibold sticky left-0 z-10"
+                    style="background:#0c1525; min-width:180px;">Mortgage Product</th>
+                  <template v-for="yr in studyYears" :key="yr">
+                    <th v-for="mn in monthNames" :key="`h-${yr}-${mn}`"
+                      class="text-center px-1 py-2 text-cyan-300 font-semibold"
+                      style="min-width:110px;">
+                      {{ mn }}<br><span class="text-slate-500 font-normal">{{ yr }}</span>
+                    </th>
+                    <th class="text-center px-2 py-2 font-semibold"
+                      style="min-width:100px; color:#34d399; background:#0a1f12; border-left:1px solid #1e4060;">
+                      {{ yr }}<br><span class="font-normal" style="color:#6ee7b7;">Total</span>
+                    </th>
+                  </template>
+                  <th class="text-center px-2 py-2 font-semibold"
+                    style="min-width:110px; color:#f59e0b; background:#1a1400; border-left:1px solid #3b3000;">
+                    Grand<br><span class="font-normal" style="color:#fbbf24;">Total</span>
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr v-for="(row, ri) in rows" :key="row._id"
+                  :style="ri % 2 === 0 ? 'background:#0f1d2e;' : 'background:#111827;'">
+
+                  <td class="px-2 py-3 text-left font-medium sticky left-0 z-10"
+                    style="min-width:180px; max-width:200px; vertical-align:middle;"
+                    :style="ri % 2 === 0 ? 'background:#0f1d2e;' : 'background:#111827;'">
+                    <div class="flex items-start gap-2">
+                      <span class="inline-flex items-center justify-center w-5 h-5 rounded-full text-xs font-bold flex-shrink-0 mt-0.5"
+                        style="background:#1e3a5f; color:#60a5fa;">{{ ri + 1 }}</span>
+                      <div class="text-xs leading-tight">
+                        <p class="text-white font-semibold">{{ row.property_type || 'Property Type' }}</p>
+                        <p class="text-slate-400">{{ loanNatureLabel(row.loan_nature) }}</p>
+                        <p class="text-slate-500">{{ row.tenor_months }}M / {{ row.installment_interval }}</p>
+                      </div>
+                    </div>
+                  </td>
+
+                  <template v-for="yr in studyYears" :key="yr">
+                    <td v-for="(mn, mni) in monthNames" :key="`c-${ri}-${yr}-${mn}`"
+                      class="px-1 py-2 text-center align-top">
+                      <div class="flex flex-col items-center gap-1">
+                        <input
+                          type="text"
+                          :value="getAmtDisplay(ri, yr, mni)"
+                          @focus="onAmtFocus($event, ri, yr, mni)"
+                          @blur="onAmtBlur($event, ri, yr, mni)"
+                          @keydown.enter="$event.target.blur()"
+                          class="amt-input"
+                          placeholder="0"
+                        />
+                        <button
+                          @click="repeatInYear(ri, yr, mni)"
+                          class="text-cyan-500 hover:text-cyan-300 font-bold"
+                          style="font-size:1rem; line-height:1.2;"
+                          title="Repeat this value for the rest of the year">
+                          •••
+                        </button>
+                      </div>
+                    </td>
+                    <td class="px-2 py-2 text-center font-normal "
+                      style="background:#0a1f12; border-left:1px solid #1e4060; color:#34d399; vertical-align:middle;">
+                      {{ fmtNum(yearTotal(ri, yr)) }}
+                    </td>
+                  </template>
+
+                  <td class="px-2 py-2 text-center font-normal "
+                    style="background:#1a1400; border-left:1px solid #3b3000; color:#f59e0b; vertical-align:middle;">
+                    {{ fmtNum(row.monthly_amounts.reduce((s, v) => s + (v || 0), 0)) }}
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- ══════════════════════════════════════════════════════════════════
+             SECTION 3 — ADMINISTRATION FEE RATE & ECL RATE
+        ═══════════════════════════════════════════════════════════════════ -->
+        <div class="rounded-xl overflow-hidden" style="background:#0C1829; border:1px solid rgba(34, 211, 238, 0.5);">
+          <div class="flex items-center justify-between px-6 py-4" style="border-bottom:1px solid #334155;">
+            <div>
+              <p class="text-xs font-semibold uppercase tracking-widest text-blue-400">Administration Fee Rate &amp; ECL Rate</p>
+              <p class="text-xs text-slate-400 mt-0.5">Applied monthly across all Ijara rows. Use <strong class="text-cyan-400">•••</strong> to repeat across the rest of the year.</p>
+            </div>
+            <button @click="sections.adminFee = !sections.adminFee"
+              class="text-xs px-3 py-1.5 rounded-lg"
+              style="background:#0c1525; border:1px solid #1e4060; color:#e2e8f0;">
+              {{ sections.adminFee ? 'Hide' : 'Show' }}
+            </button>
+          </div>
+
+          <div v-show="sections.adminFee" class="p-4 overflow-x-auto">
+            <table class="w-full text-xs" style="min-width:900px;">
+              <thead>
+                <tr style="background:#0c1525;">
+                  <th class="text-left px-3 py-2 text-cyan-300 font-semibold w-56">Item</th>
+                  <template v-for="yr in studyYears" :key="yr">
+                    <th v-for="mn in monthNames" :key="`ra-${yr}-${mn}`"
+                      class="text-center px-1 py-2 text-cyan-300 font-semibold min-w-[64px] text-xs">
+                      {{ mn }}<br><span class="text-slate-500">{{ yr }}</span>
+                    </th>
+                  </template>
+                </tr>
+              </thead>
+              <tbody>
+                <tr v-for="(gRow, ri) in globalRateRows" :key="ri"
+                  :style="ri % 2 === 0 ? 'background:#0f1d2e;' : 'background:#111827;'">
+                  <td class="px-3 py-2 text-slate-300 font-medium">{{ gRow.label }}</td>
+                  <td v-for="mi in monthIndexes" :key="mi" class="px-1 py-1 text-center">
+                    <div class="flex flex-col items-center gap-1">
+                      <div class="relative inline-flex items-center">
+                        <input type="number" step="0.01" min="0" max="100"
+                          v-model.number="globalRates[gRow.key][mi]"
+                          class="w-12 text-center text-xs rounded px-1 py-1"
+                          style="background:#1e3a5f; border:1px solid #1e4060; color:#e2e8f0; outline:none;"
+                          @focus="$event.target.select()" />
+                        <span class="ml-0.5 text-slate-500 text-xs">%</span>
+                      </div>
+                      <button @click="fillGlobalFrom(gRow.key, mi)"
+                        class="text-cyan-500 hover:text-cyan-300 font-bold"
+                        style="font-size:0.9rem; line-height:1.2;"
+                        title="Repeat to end of study">•••</button>
+                    </div>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- ══════════════════════════════════════════════════════════════════
+             SECTION 4 — IJARA NEW PORTFOLIO FUNDING STRUCTURE
+             4 rows: Equity %, Equity Rate %, Debt %, Debt Rate %
+        ═══════════════════════════════════════════════════════════════════ -->
+        <div class="rounded-xl overflow-hidden" style="background:#0C1829; border:1px solid rgba(34, 211, 238, 0.5);">
+          <div class="flex items-center justify-between px-6 py-4" style="border-bottom:1px solid #334155;">
+            <div>
+              <p class="text-xs font-semibold uppercase tracking-widest text-blue-400">Ijara New Portfolio Funding Structure</p>
+              <p class="text-xs text-slate-400 mt-0.5">
+                Equity vs. debt split for monthly new disbursements, plus the cost of each funding source.
+                Use <strong class="text-cyan-400">•••</strong> to repeat across the rest of the year.
+              </p>
+            </div>
+            <button @click="sections.funding = !sections.funding"
+              class="text-xs px-3 py-1.5 rounded-lg"
+              style="background:#0c1525; border:1px solid #1e4060; color:#e2e8f0;">
+              {{ sections.funding ? 'Hide' : 'Show' }}
+            </button>
+          </div>
+
+          <div v-show="sections.funding" class="p-4 overflow-x-auto">
+            <table class="w-full text-xs" style="min-width:900px;">
+              <thead>
+                <tr style="background:#0c1525;">
+                  <th class="text-left px-3 py-2 text-cyan-300 font-semibold w-56">Item</th>
+                  <template v-for="yr in studyYears" :key="yr">
+                    <th v-for="mn in monthNames" :key="`rf-${yr}-${mn}`"
+                      class="text-center px-1 py-2 text-cyan-300 font-semibold min-w-[72px] text-xs">
+                      {{ mn }}<br><span class="text-slate-500">{{ yr }}</span>
+                    </th>
+                  </template>
+                </tr>
+              </thead>
+              <tbody>
+
+                <!-- ── ROW 1: Equity Funding % ───────────────────────────── -->
+                <tr style="background:#0f1d2e;">
+                  <td class="px-3 py-2 font-medium" style="color:#93c5fd;">Equity Funding (%)</td>
+                  <td v-for="mi in monthIndexes" :key="mi" class="px-1 py-1 text-center">
+                    <div class="flex flex-col items-center gap-1">
+                      <div class="relative inline-flex items-center">
+                        <input type="number" step="0.1" min="0" max="100"
+                          v-model.number="funding.equity_pct[mi]"
+                          class="w-12 text-center text-xs rounded px-1 py-1"
+                          style="background:#1e3a5f; border:1px solid #1e4060; color:#e2e8f0; outline:none;"
+                          @focus="$event.target.select()" />
+                        <span class="ml-0.5 text-slate-500 text-xs">%</span>
+                      </div>
+                      <button @click="fillFundingFrom('equity_pct', mi)"
+                        class="text-cyan-500 hover:text-cyan-300 font-bold"
+                        style="font-size:0.9rem; line-height:1.2;" title="Repeat to end">•••</button>
+                    </div>
+                  </td>
+                </tr>
+
+                <!-- ── ROW 2: Debt Funding % — auto = 100 − Equity % ──────── -->
+                <tr style="background:#111827;">
+                  <td class="px-3 py-2 font-medium" style="color:#6ee7b7;">
+                    Debt Funding (%)
+                    <span class="ml-1 text-xs text-slate-500">(auto = 100 − Equity %)</span>
+                  </td>
+                  <td v-for="mi in monthIndexes" :key="mi" class="px-1 py-1 text-center">
+                    <div class="inline-flex items-center justify-center gap-0.5 rounded px-2 py-1"
+                      style="background:#0c1f18; border:1px solid #1a3a2a;">
+                      <span class="font-normal text-xs " style="color:#6ee7b7;">
+                        {{ (100 - (funding.equity_pct[mi] || 0)).toFixed(1) }}
+                      </span>
+                      <span class="text-slate-500 text-xs">%</span>
+                    </div>
+                  </td>
+                </tr>
+
+                <!-- ── ROW 3: Ijara Bank MTL Lending Rate — auto = Net Corridor + Ijara Margin (from GA) -->
+                <tr style="background:#0f1d2e;">
+                  <td class="px-3 py-2 font-medium" style="color:#a78bfa;">
+                    Ijara Bank MTL Lending Rate (% pa)
+                    <span class="ml-1 text-xs text-white">(Net Corridor Rate + Ijara Margin)</span>
+                  </td>
+                  <td v-for="mi in monthIndexes" :key="mi" class="px-1 py-1 text-center">
+                    <div class="flex flex-col items-center gap-0.5">
+                      <div class="inline-flex items-center justify-center gap-0.5 rounded px-2 py-1"
+                        style="background:#1a1535; border:1px solid #2e2060;">
+                        <span class="font-normal text-xs " style="color:#a78bfa;">
+                          {{ totalLendingRate[mi].toFixed(2) }}
+                        </span>
+                        <span class="text-slate-500 text-xs">%</span>
+                      </div>
+                      <div class="text-xs" style="color:#64748b; font-size:0.6rem; white-space:nowrap;">
+                        {{ netCorridorRate[mi].toFixed(2) }}% + {{ (parseFloat(props.gaMarginIjara?.[mi] ?? 0)).toFixed(2) }}%
+                      </div>
+                    </div>
+                  </td>
+                </tr>
+
+                <!-- ── Auto-calculated value rows ───────────────────────── -->
+                <tr style="background:#0a1520; border-top:1px solid #1e4060;">
+                  <td class="px-3 py-2 text-cyan-400 font-medium text-xs ">Equity Funding Value (auto)</td>
+                  <td v-for="mi in monthIndexes" :key="mi" class="px-1 py-1 text-center">
+                    <span class="text-cyan-400 font-normal text-xs">
+                      {{ fmtNum(totalDisbursement(mi) * (funding.equity_pct[mi] || 0) / 100) }}
+                    </span>
+                  </td>
+                </tr>
+                <tr style="background:#0a1520;">
+                  <td class="px-3 py-2 text-white font-medium text-xs ">Debt Funding Value (auto)</td>
+                  <td v-for="mi in monthIndexes" :key="mi" class="px-1 py-1 text-center">
+                    <span class="text-white font-normal text-xs">
+                      {{ fmtNum(totalDisbursement(mi) * (funding.loans_pct[mi] || 0) / 100) }}
+                    </span>
+                  </td>
+                </tr>
+
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- ══════════════════════════════════════════════════════════════════
+             SECTION 5 — IJARA MORTGAGE REVENUE PROJECTION BY CATEGORY
+        ═══════════════════════════════════════════════════════════════════ -->
+        <div v-if="results.length > 0" class="rounded-xl overflow-hidden"
+          style="background:#0C1829; border:1px solid rgba(34, 211, 238, 0.5);">
+
+          <div class="flex items-center justify-between px-6 py-4" style="border-bottom:1px solid #334155;">
+            <div>
+              <p class="text-xs font-semibold uppercase tracking-widest text-blue-400">
+                Ijara Mortgage Revenue Projection By Category
+              </p>
+              <p class="text-xs text-slate-400 mt-0.5">Aggregated monthly output from LoanEngine calculation.</p>
+            </div>
+            <button @click="sections.results = !sections.results"
+              class="text-xs px-3 py-1.5 rounded-lg"
+              style="background:#0c1525; border:1px solid #1e4060; color:#e2e8f0;">
+              {{ sections.results ? 'Hide' : 'Show' }}
+            </button>
+          </div>
+
+          <div v-show="sections.results" class="p-4 overflow-x-auto">
+            <table class="w-full text-xs" style="min-width:900px;">
+              <thead>
+                <tr style="background:#0c1525;">
+                  <th class="text-left px-3 py-2 text-cyan-300 font-semibold w-52">Item</th>
+                  <template v-for="yr in studyYears" :key="yr">
+                    <th v-for="mn in monthNames" :key="`rr-${yr}-${mn}`"
+                      class="text-center px-1 py-2 text-cyan-300 font-semibold min-w-[68px] text-xs">
+                      {{ mn }}<br><span class="text-slate-500">{{ yr }}</span>
+                    </th>
+                  </template>
+                  <th class="text-center px-3 py-2 text-cyan-300 font-semibold min-w-[90px]">Total</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr v-for="(metric, mi) in resultMetrics" :key="mi"
+                  :style="mi % 2 === 0 ? 'background:#0f1d2e;' : 'background:#111827;'">
+                  <td class="px-3 py-2 text-white font-medium">{{ metric.label }}</td>
+                  <td v-for="(result, ri) in results" :key="ri" class="px-1 py-1 text-center">
+                    <span class="text-white text-xs font-normal">{{ fmtNum(result[metric.key]) }}</span>
+                  </td>
+                  <td class="px-3 py-1 text-center">
+                    <span class="text-cyan-400 text-xs font-normal ">
+                      {{ fmtNum(results.reduce((s, r) => s + (parseFloat(r[metric.key]) || 0), 0)) }}
+                    </span>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+      </div><!-- /body -->
+
+      <!-- ══ LOAN REPORT SLIDE PANEL ════════════════════════════════════════════ -->
+      <transition name="slide">
+        <div v-if="reportOpen" class="fixed inset-0 z-50 flex justify-end"
+          style="background:rgba(0,0,0,0.65);">
+
+          <div class="absolute inset-0" @click="reportOpen = false"></div>
+
+          <div class="relative h-full flex flex-col" style="width:min(98vw,1280px); background:#0b1120; border-left:2px solid #1e3a5a; z-index:1;">
+
+            <div class="flex items-center justify-between px-6 py-3 flex-shrink-0"
+              style="background:#111827; border-bottom:1px solid #1e3a5a;">
+              <div>
+                <p class="text-xs text-emerald-400 font-semibold uppercase tracking-widest">Ijara Mortgage Loan Report</p>
+                <p class="text-sm font-bold text-white mt-0.5">All Disbursements — Client Loan &amp; Bank Funding Loan</p>
+                <p class="text-xs text-slate-400 mt-0.5">
+                  {{ reportLoans.length }} loan(s) · Click a row to expand its full schedule
+                </p>
+              </div>
+              <div class="flex items-center gap-3">
+                <a :href="`/companies/${company.id}/financial-studies/${study.id}/sales/ijara-mortgage/report/export`"
+                  target="_blank"
+                  class="flex items-center gap-2 text-xs font-semibold px-4 py-2 rounded-lg"
+                  style="background:#14532d; border:1px solid #16a34a; color:#4ade80;">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                      d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414A1 1 0 0119 9.414V19a2 2 0 01-2 2z"/>
+                  </svg>
+                  Export to Excel
+                </a>
+                <button @click="reportOpen = false"
+                  class="flex items-center justify-center w-9 h-9 rounded-lg text-slate-300 hover:text-white hover:bg-slate-700 transition-colors"
+                  title="Close report">
+                  <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+                  </svg>
+                </button>
+              </div>
+            </div>
+
+            <!-- Legend -->
+            <div class="flex items-center gap-6 px-6 py-2 flex-shrink-0"
+              style="background:#0d1520; border-bottom:1px solid #1e3a5a;">
+              <div class="flex items-center gap-2">
+                <div class="w-3 h-3 rounded" style="background:#1E3A5F;"></div>
+                <span class="text-xs text-slate-400">Client Loan (Company → Property Owner)</span>
+              </div>
+              <div class="flex items-center gap-2">
+                <div class="w-3 h-3 rounded" style="background:#1A3020;"></div>
+                <span class="text-xs text-slate-400">Bank Loan (Bank → Company)</span>
+              </div>
+              <div class="flex items-center gap-2">
+                <div class="w-2 h-2 rounded-full bg-amber-400"></div>
+                <span class="text-xs text-slate-400">Grace period</span>
+              </div>
+              <div class="flex items-center gap-2">
+                <div class="w-2 h-2 rounded-full bg-emerald-400"></div>
+                <span class="text-xs text-slate-400">Disbursement</span>
+              </div>
+            </div>
+
+            <!-- Scrollable table body -->
+            <div class="flex-1 overflow-y-auto overflow-x-auto">
+              <table class="w-full text-xs" style="min-width:900px; border-collapse:collapse;">
+                <thead class="sticky top-0 z-10">
+                  <tr style="background:#0c1a2e;">
+                    <th class="text-left px-3 py-2.5 text-cyan-300 font-semibold whitespace-nowrap w-8"></th>
+                    <th class="text-left px-3 py-2.5 text-cyan-300 font-semibold whitespace-nowrap">Property Type</th>
+                    <th class="text-center px-2 py-2.5 text-cyan-300 font-semibold whitespace-nowrap">Disb. Month</th>
+                    <th class="text-center px-2 py-2.5 text-cyan-300 font-semibold whitespace-nowrap">Tenor</th>
+                    <th class="text-center px-2 py-2.5 text-cyan-300 font-semibold whitespace-nowrap">Grace</th>
+                    <th class="text-right px-3 py-2.5 font-semibold whitespace-nowrap"
+                      style="color:#93c5fd; background:#0d1e38;">Client Principal</th>
+                    <th class="text-center px-2 py-2.5 font-semibold whitespace-nowrap"
+                      style="color:#93c5fd; background:#0d1e38;">Rate %</th>
+                    <th class="text-right px-2 py-2.5 font-semibold whitespace-nowrap"
+                      style="color:#93c5fd; background:#0d1e38;">Total Interest</th>
+                    <th class="text-right px-2 py-2.5 font-semibold whitespace-nowrap"
+                      style="color:#93c5fd; background:#0d1e38;">Total Principal</th>
+                    <th class="text-right px-2 py-2.5 font-semibold whitespace-nowrap"
+                      style="color:#93c5fd; background:#0d1e38;">Total Paid</th>
+                    <th class="text-center px-2 py-2.5 font-semibold whitespace-nowrap"
+                      style="color:#6ee7b7; background:#0d1e16;">Bank %</th>
+                    <th class="text-right px-3 py-2.5 font-semibold whitespace-nowrap"
+                      style="color:#6ee7b7; background:#0d1e16;">Bank Principal</th>
+                    <th class="text-center px-2 py-2.5 font-semibold whitespace-nowrap"
+                      style="color:#6ee7b7; background:#0d1e16;">Rate %</th>
+                    <th class="text-right px-2 py-2.5 font-semibold whitespace-nowrap"
+                      style="color:#6ee7b7; background:#0d1e16;">Bank Interest</th>
+                    <th class="text-right px-2 py-2.5 font-semibold whitespace-nowrap"
+                      style="color:#6ee7b7; background:#0d1e16;">Bank Princ. Paid</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <template v-for="(loan, li) in reportLoans" :key="li">
+
+                    <tr @click="toggleReportRow(li)"
+                      class="cursor-pointer transition-colors"
+                      :style="expandedReportRows.has(li)
+                        ? 'background:#0f2240; border-left:3px solid #3b82f6;'
+                        : (li % 2 === 0 ? 'background:#0f1a2e;' : 'background:#0b1520;')"
+                      style="border-bottom:1px solid #1e3a5a;">
+
+                      <td class="px-3 py-2 text-center text-slate-400">
+                        <svg class="w-3.5 h-3.5 inline transition-transform duration-200"
+                          :style="expandedReportRows.has(li) ? 'transform:rotate(90deg)' : ''"
+                          fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/>
+                        </svg>
+                      </td>
+
+                      <td class="px-3 py-2 font-medium text-white whitespace-nowrap">{{ loan.property_type }}</td>
+                      <td class="px-2 py-2 text-center text-slate-300 whitespace-nowrap">{{ loan.disb_month_label }}</td>
+                      <td class="px-2 py-2 text-center text-slate-400">{{ loan.tenor_months }}m</td>
+                      <td class="px-2 py-2 text-center text-slate-400">{{ loan.grace_months > 0 ? loan.grace_months + 'm' : '—' }}</td>
+
+                      <td class="px-3 py-2 text-right font-normal text-blue-200 whitespace-nowrap"
+                        style="background:rgba(30,58,95,0.3);">
+                        {{ fmtNum(loan.client_principal) }}
+                      </td>
+                      <td class="px-2 py-2 text-center font-normal whitespace-nowrap"
+                        style="background:rgba(30,58,95,0.3);">
+                        <span class="text-blue-300">{{ loan.client_rate_pct?.toFixed(2) }}%</span>
+                        <span class="text-slate-500 ml-1 text-xs">({{ loan.client_cbe_pct?.toFixed(2) }}+{{ loan.client_spread_pct?.toFixed(2) }})</span>
+                      </td>
+                      <td class="px-2 py-2 text-right font-normal text-blue-200 whitespace-nowrap"
+                        style="background:rgba(30,58,95,0.3);">
+                        {{ fmtNum(loan.client_summary?.total_interest) }}
+                      </td>
+                      <td class="px-2 py-2 text-right font-normal text-blue-200 whitespace-nowrap"
+                        style="background:rgba(30,58,95,0.3);">
+                        {{ fmtNum(loan.client_summary?.total_principal_paid) }}
+                      </td>
+                      <td class="px-2 py-2 text-right font-normal text-blue-200 whitespace-nowrap"
+                        style="background:rgba(30,58,95,0.3);">
+                        {{ fmtNum(loan.client_summary?.total_paid) }}
+                      </td>
+
+                      <td class="px-2 py-2 text-center text-emerald-400 font-normal whitespace-nowrap"
+                        style="background:rgba(26,48,32,0.4);">
+                        {{ loan.bank_loans_pct?.toFixed(0) }}%
+                      </td>
+                      <td class="px-3 py-2 text-right font-normal text-emerald-200 whitespace-nowrap"
+                        style="background:rgba(26,48,32,0.4);">
+                        {{ fmtNum(loan.bank_principal) }}
+                      </td>
+                      <td class="px-2 py-2 text-center font-normal whitespace-nowrap"
+                        style="background:rgba(26,48,32,0.4);">
+                        <span class="text-emerald-300">{{ loan.bank_rate_pct?.toFixed(2) }}%</span>
+                        <span class="text-slate-500 ml-1 text-xs">(CBE+{{ loan.bank_margin_pct?.toFixed(2) }})</span>
+                      </td>
+                      <td class="px-2 py-2 text-right font-normal text-emerald-200 whitespace-nowrap"
+                        style="background:rgba(26,48,32,0.4);">
+                        {{ fmtNum(loan.bank_summary?.total_interest) }}
+                      </td>
+                      <td class="px-2 py-2 text-right font-normal text-emerald-200 whitespace-nowrap"
+                        style="background:rgba(26,48,32,0.4);">
+                        {{ fmtNum(loan.bank_summary?.total_principal_paid) }}
+                      </td>
+                    </tr>
+
+                    <!-- Expanded schedule -->
+                    <tr v-if="expandedReportRows.has(li)"
+                      style="background:#070e1a; border-bottom:2px solid #1e3a5a;">
+                      <td colspan="15" class="p-0">
+                        <div class="overflow-x-auto">
+                          <table class="w-full text-xs" style="min-width:1100px; border-collapse:collapse;">
+                            <thead>
+                              <tr>
+                                <td colspan="7" class="px-3 py-1.5 font-semibold text-blue-300 text-xs uppercase tracking-wider"
+                                  style="background:#0d1e38; border-bottom:1px solid #1e3a5a;">
+                                  📋 CLIENT LOAN — {{ fmtNum(loan.client_principal) }} EGP @ {{ loan.client_rate_pct?.toFixed(2) }}%
+                                  (Net CBE {{ loan.client_cbe_pct?.toFixed(2) }}% + Spread {{ loan.client_spread_pct?.toFixed(2) }}%)
+                                </td>
+                                <td class="px-2 py-1.5" style="background:#050a12; width:24px;"></td>
+                                <td colspan="7" class="px-3 py-1.5 font-semibold text-emerald-300 text-xs uppercase tracking-wider"
+                                  style="background:#0d1e16; border-bottom:1px solid #1e3a5a;">
+                                  🏦 BANK LOAN — {{ fmtNum(loan.bank_principal) }} EGP @ {{ loan.bank_rate_pct?.toFixed(2) }}%
+                                  (Net CBE {{ loan.client_cbe_pct?.toFixed(2) }}% + MTL Margin {{ loan.bank_margin_pct?.toFixed(2) }}%)
+                                  · {{ loan.bank_loans_pct?.toFixed(0) }}% of disbursement
+                                </td>
+                              </tr>
+                              <tr style="background:#0c1a2e;">
+                                <th class="px-2 py-1.5 text-left text-slate-400 font-medium w-16">Period</th>
+                                <th class="px-2 py-1.5 text-center text-slate-400 font-medium w-24">Date</th>
+                                <th class="px-2 py-1.5 text-right text-slate-400 font-medium">Opening Bal</th>
+                                <th class="px-2 py-1.5 text-right text-blue-300 font-medium">Interest</th>
+                                <th class="px-2 py-1.5 text-right text-blue-200 font-medium">Principal</th>
+                                <th class="px-2 py-1.5 text-right text-slate-400 font-medium">Installment</th>
+                                <th class="px-2 py-1.5 text-right text-slate-400 font-medium">Closing Bal</th>
+                                <th style="background:#050a12; width:24px;"></th>
+                                <th class="px-2 py-1.5 text-left text-slate-400 font-medium w-16">Period</th>
+                                <th class="px-2 py-1.5 text-center text-slate-400 font-medium w-24">Date</th>
+                                <th class="px-2 py-1.5 text-right text-slate-400 font-medium">Opening Bal</th>
+                                <th class="px-2 py-1.5 text-right text-emerald-300 font-medium">Interest</th>
+                                <th class="px-2 py-1.5 text-right text-emerald-200 font-medium">Principal</th>
+                                <th class="px-2 py-1.5 text-right text-slate-400 font-medium">Installment</th>
+                                <th class="px-2 py-1.5 text-right text-slate-400 font-medium">Closing Bal</th>
+                              </tr>
+                            </thead>
+                            <tbody>
+                              <tr v-for="(_, si) in Array(Math.max(loan.client_schedule?.length ?? 0, loan.bank_schedule?.length ?? 0))" :key="si"
+                                :style="scheduleRowStyle(loan, si)">
+
+                                <template v-if="loan.client_schedule?.[si]">
+                                  <td class="px-2 py-1 font-normal" :style="schedCellStyle(loan.client_schedule[si], 'client')">
+                                    {{ loan.client_schedule[si].period ?? 'D' }}
+                                  </td>
+                                  <td class="px-2 py-1 text-center font-normal text-slate-400"
+                                    style="background:rgba(13,30,56,0.4);">
+                                    {{ (loan.client_schedule[si].date ?? loan.client_schedule[si].period_end ?? '').slice(0,7) }}
+                                  </td>
+                                  <td class="px-2 py-1 text-right font-normal text-slate-300"
+                                    style="background:rgba(13,30,56,0.4);">
+                                    {{ fmtNum(loan.client_schedule[si].opening_balance) }}
+                                  </td>
+                                  <td class="px-2 py-1 text-right font-normal "
+                                    style="color:#93c5fd; background:rgba(13,30,56,0.4);">
+                                    {{ fmtNum(loan.client_schedule[si].interest ?? loan.client_schedule[si].interest_payment) }}
+                                  </td>
+                                  <td class="px-2 py-1 text-right font-normal"
+                                    style="color:#bfdbfe; background:rgba(13,30,56,0.4);">
+                                    {{ fmtNum(loan.client_schedule[si].principal) }}
+                                  </td>
+                                  <td class="px-2 py-1 text-right font-normal text-slate-300"
+                                    style="background:rgba(13,30,56,0.4);">
+                                    {{ fmtNum(loan.client_schedule[si].installment) }}
+                                  </td>
+                                  <td class="px-2 py-1 text-right font-normal"
+                                    :style="(loan.client_schedule[si].closing_balance ?? 0) < 1
+                                      ? 'color:#4ade80; background:rgba(13,30,56,0.4);'
+                                      : 'color:#e2e8f0; background:rgba(13,30,56,0.4);'">
+                                    {{ fmtNum(loan.client_schedule[si].closing_balance) }}
+                                  </td>
+                                </template>
+                                <template v-else>
+                                  <td colspan="7" style="background:rgba(13,30,56,0.2);"></td>
+                                </template>
+
+                                <td style="background:#050a12;"></td>
+
+                                <template v-if="loan.bank_schedule?.[si]">
+                                  <td class="px-2 py-1 font-normal" :style="schedCellStyle(loan.bank_schedule[si], 'bank')">
+                                    {{ loan.bank_schedule[si].period ?? 'D' }}
+                                  </td>
+                                  <td class="px-2 py-1 text-center font-normal text-slate-400"
+                                    style="background:rgba(13,30,32,0.4);">
+                                    {{ (loan.bank_schedule[si].date ?? loan.bank_schedule[si].period_end ?? '').slice(0,7) }}
+                                  </td>
+                                  <td class="px-2 py-1 text-right font-normal text-slate-300"
+                                    style="background:rgba(13,30,32,0.4);">
+                                    {{ fmtNum(loan.bank_schedule[si].opening_balance) }}
+                                  </td>
+                                  <td class="px-2 py-1 text-right font-normal"
+                                    style="color:#6ee7b7; background:rgba(13,30,32,0.4);">
+                                    {{ fmtNum(loan.bank_schedule[si].interest ?? loan.bank_schedule[si].interest_payment) }}
+                                  </td>
+                                  <td class="px-2 py-1 text-right font-normal"
+                                    style="color:#a7f3d0; background:rgba(13,30,32,0.4);">
+                                    {{ fmtNum(loan.bank_schedule[si].principal) }}
+                                  </td>
+                                  <td class="px-2 py-1 text-right font-normal text-slate-300"
+                                    style="background:rgba(13,30,32,0.4);">
+                                    {{ fmtNum(loan.bank_schedule[si].installment) }}
+                                  </td>
+                                  <td class="px-2 py-1 text-right font-normal"
+                                    :style="(loan.bank_schedule[si].closing_balance ?? 0) < 1
+                                      ? 'color:#4ade80; background:rgba(13,30,32,0.4);'
+                                      : 'color:#e2e8f0; background:rgba(13,30,32,0.4);'">
+                                    {{ fmtNum(loan.bank_schedule[si].closing_balance) }}
+                                  </td>
+                                </template>
+                                <template v-else>
+                                  <td colspan="7" style="background:rgba(13,30,32,0.2);"></td>
+                                </template>
+
+                              </tr>
+                            </tbody>
+                          </table>
+                        </div>
+                      </td>
+                    </tr>
+
+                  </template>
+
+                  <tr v-if="reportLoans.length === 0">
+                    <td colspan="15" class="px-6 py-12 text-center text-slate-500">
+                      No disbursements found. Please save and calculate first.
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </transition>
+
+      <!-- ══ WRITE-UP SLIDE PANEL ═══════════════════════════════════════════════ -->
+      <transition name="slide">
+        <div v-if="writeupOpen" class="fixed inset-0 z-50 flex justify-end"
+          style="background:rgba(0,0,0,0.55);">
+          <div class="absolute inset-0" @click="writeupOpen = false"></div>
+          <div class="relative h-full flex flex-col overflow-y-auto"
+            style="width:min(98vw,520px); background:#0b1120; border-left:2px solid #1e3a5a; z-index:1;">
+
+            <div class="px-6 py-4 flex-shrink-0" style="border-bottom:1px solid #334155;">
+              <p class="text-xs font-semibold uppercase tracking-widest text-blue-400">Write-up</p>
+              <p class="text-sm font-bold text-white mt-0.5">Ijara Mortgage — {{ study.name }}</p>
+            </div>
+
+            <div class="px-6 py-5 flex-1">
+              <!-- Portfolio summary -->
+              <p class="text-xs font-semibold uppercase tracking-widest text-blue-400 mb-3">Portfolio Summary</p>
+              <table class="w-full text-xs mb-5" style="border-collapse:collapse;">
+                <thead>
+                  <tr style="background:#0c1525;">
+                    <th class="text-left px-3 py-2 text-cyan-300">Row</th>
+                    <th class="text-center px-2 py-2 text-cyan-300">Tenor</th>
+                    <th class="text-center px-2 py-2 text-cyan-300">Spread</th>
+                    <th class="text-right px-3 py-2 text-cyan-300">Total Portfolio</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr v-for="(row, ri) in rows" :key="ri"
+                    :style="ri % 2 === 0 ? 'background:#0f1d2e;' : 'background:#111827;'">
+                    <td class="px-3 py-2 text-white">{{ row.property_type || 'Row ' + (ri+1) }}</td>
+                    <td class="px-2 py-2 text-center text-slate-300">{{ row.tenor_months }}m</td>
+                    <td class="px-2 py-2 text-center text-slate-300">{{ row.spread_rate }}%</td>
+                    <td class="px-3 py-2 text-right text-cyan-400 font-semibold">
+                      {{ fmtNum(row.monthly_amounts.reduce((s, v) => s + (v || 0), 0)) }}
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+
+              <div v-if="results.length > 0" class="mb-5">
+                <p class="text-xs font-semibold uppercase tracking-widest text-blue-400 mb-3">Key Totals</p>
+                <div class="grid grid-cols-2 gap-3">
+                  <div v-for="m in resultMetrics" :key="m.key"
+                    class="rounded-lg p-3" style="background:#0c1525; border:1px solid #1e4060;">
+                    <p class="text-xs text-slate-400 mb-1">{{ m.label }}</p>
+                    <p class="text-sm font-bold text-white">
+                      {{ fmtNum(results.reduce((s, r) => s + (parseFloat(r[m.key]) || 0), 0)) }}
+                    </p>
+                  </div>
+                </div>
+              </div>
+
+              <p class="text-xs font-semibold uppercase tracking-widest text-blue-400 mb-2">Narrative Notes</p>
+              <textarea v-model="writeupText" rows="8"
+                placeholder="Add commentary about assumptions, property concentrations, and expected mortgage performance…"
+                class="w-full rounded-lg px-3 py-2 text-sm resize-y"
+                style="background:#0c1525; border:1px solid #334155; color:#e2e8f0; outline:none;">
+              </textarea>
+            </div>
+
+            <div class="px-6 py-4" style="border-top:1px solid #334155;">
+              <button @click="writeupOpen = false"
+                class="w-full text-white text-sm font-semibold py-2 rounded-lg"
+                style="background:#1d4ed8;">Done</button>
+            </div>
+          </div>
+        </div>
+      </transition>
+
+    </div>
+  </AuthenticatedLayout>
+</template>
+
+<script setup>
+import { ref, reactive, computed, watch } from 'vue'
+import { Head, Link, router } from '@inertiajs/vue3'
+import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue'
+import StudyNav from '@/Components/Study/StudyNav.vue'
+
+// ── Props ─────────────────────────────────────────────────────────────────────
+const props = defineProps({
+  company:          Object,
+  study:            Object,
+  revenueStreams:   Array,
+  sectionStatuses:  Object,
+  savedRows:        Array,
+  savedResults:     Array,
+  gaMarginIjara:    Array,   // margin_ijara_mortgage from GA
+  cbeCorridor:      Array,
+  cbeChanges:       Array,
+})
+
+// ── Flash ─────────────────────────────────────────────────────────────────────
+const flash = ref(null)
+function showFlash(message, type = 'success') {
+  flash.value = { message, type }
+  setTimeout(() => { flash.value = null }, 5000)
+}
+
+// ── Status badge ──────────────────────────────────────────────────────────────
+const statusBadgeClass = computed(() => {
+  const s = props.sectionStatuses?.ijara_mortgage
+  if (!s)                                        return 'bg-slate-700 text-slate-400'
+  if (s.is_calculated && !s.needs_recalculation) return 'bg-emerald-900 text-emerald-300'
+  if (s.needs_recalculation)                     return 'bg-amber-900 text-amber-300'
+  if (s.is_saved)                                return 'bg-blue-900 text-blue-300'
+  return 'bg-slate-700 text-slate-400'
+})
+const statusLabel = computed(() => {
+  const s = props.sectionStatuses?.ijara_mortgage
+  if (!s)                                        return 'Not Started'
+  if (s.is_calculated && !s.needs_recalculation) return '● Calculated'
+  if (s.needs_recalculation)                     return '● Stale – Recalculate'
+  if (s.is_saved)                                return '● Saved'
+  return '● Not Started'
+})
+
+// ── Constants ─────────────────────────────────────────────────────────────────
+const monthNames = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec']
+
+function loanNatureLabel(v) {
+  const map = {
+    fixed_at_end:       'Fixed Annuity (End)',
+    fixed_at_beginning: 'Fixed Annuity (Begin)',
+    variable:           'Variable',
+    bullet:             'Bullet',
+  }
+  return map[v] ?? v
+}
+
+// ── Study calendar ────────────────────────────────────────────────────────────
+const totalMonths = computed(() => (parseInt(props.study?.duration_years) || 1) * 12)
+const studyYears  = computed(() => {
+  const y = new Date(props.study?.study_start_date ?? Date.now()).getFullYear()
+  return Array.from({ length: parseInt(props.study?.duration_years) || 1 }, (_, i) => y + i)
+})
+const startYear = computed(() => new Date(props.study?.study_start_date ?? Date.now()).getFullYear())
+const monthIndexes = computed(() =>
+  Array.from({ length: totalMonths.value }, (_, i) => i)
+)
+
+// ── Section toggles ───────────────────────────────────────────────────────────
+const sections = reactive({ adminFee: true, funding: true, results: true })
+
+// ── Global rates (Section 3) ──────────────────────────────────────────────────
+const globalRateRows = [
+  { key: 'admin_fee', label: 'Administration Fee Rate (% pa)' },
+  { key: 'ecl_rate',  label: 'Expected Credit Loss Rate (% pa)' },
+]
+const globalRates = reactive({
+  admin_fee: Array.from({ length: totalMonths.value }, () => 1),
+  ecl_rate:  Array.from({ length: totalMonths.value }, () => 1),
+})
+function fillGlobalFrom(key, fromIdx) {
+  const val = globalRates[key][fromIdx]
+  for (let i = fromIdx + 1; i < totalMonths.value; i++) globalRates[key][i] = val
+}
+
+// ── Funding structure (Section 4) ────────────────────────────────────────────
+const funding = reactive({
+  equity_pct:  Array.from({ length: totalMonths.value }, () => 20),
+  loans_pct:   Array.from({ length: totalMonths.value }, () => 80),   // always = 100 − equity_pct
+  loans_rate:  Array.from({ length: totalMonths.value }, () => 0),    // seeded by totalLendingRate watcher
+})
+
+// ── Corridor-derived rate arrays (read-only display) ─────────────────────────
+// Net corridor rate per month = cbeCorridor[mi] + cbeChanges[mi]
+const netCorridorRate = computed(() =>
+  monthIndexes.value.map(mi =>
+    (parseFloat(props.cbeCorridor?.[mi] ?? 22) + parseFloat(props.cbeChanges?.[mi] ?? 0))
+  )
+)
+
+// Total bank MTL lending rate = Net Corridor + Ijara Margin from GA
+const totalLendingRate = computed(() =>
+  monthIndexes.value.map(mi =>
+    netCorridorRate.value[mi] + parseFloat(props.gaMarginIjara?.[mi] ?? 0)
+  )
+)
+
+// Keep loans_pct in sync with equity_pct (auto = 100 − equity_pct)
+watch(
+  () => [...funding.equity_pct],
+  (newVals) => {
+    newVals.forEach((eq, i) => {
+      funding.loans_pct[i] = parseFloat((100 - (eq || 0)).toFixed(2))
+    })
+  },
+  { immediate: true }
+)
+
+// Keep loans_rate in sync with totalLendingRate
+watch(
+  totalLendingRate,
+  (rates) => {
+    for (let i = 0; i < totalMonths.value; i++) {
+      funding.loans_rate[i] = parseFloat((rates[i] ?? 22).toFixed(4))
+    }
+  },
+  { immediate: true }
+)
+
+function fillFundingFrom(key, fromIdx) {
+  const val = funding[key][fromIdx]
+  for (let i = fromIdx + 1; i < totalMonths.value; i++) {
+    funding[key][i] = val
+  }
+}
+
+function totalDisbursement(mi) {
+  return rows.value.reduce((s, r) => s + (r.monthly_amounts[mi] || 0), 0)
+}
+
+// ── Rows ──────────────────────────────────────────────────────────────────────
+let _uid = 1
+function blankRow() {
+  return {
+    _id:                       _uid++,
+    property_type:             'Residential',
+    loan_nature:               'fixed_at_end',
+    loan_type:                 'normal',
+    installment_interval:      'monthly',
+    tenor_months:              120,        // mortgages default to 10 years
+    grace_months:              0,
+    spread_rate:               2,
+    installment_interval_step: 'annual',
+    step_pct:                  5,
+    monthly_amounts:           Array.from({ length: totalMonths.value }, () => 0),
+    admin_fee_monthly:         [...globalRates.admin_fee],
+    ecl_rate_monthly:          [...globalRates.ecl_rate],
+  }
+}
+
+function restoreRow(r) {
+  const pby = r.portfolio_by_year
+  let monthly
+  if (Array.isArray(pby) && pby.length === totalMonths.value) {
+    monthly = pby.map(v => parseFloat(v) || 0)
+  } else if (Array.isArray(pby) && pby.length > 0 && pby.length < totalMonths.value) {
+    monthly = []
+    for (let yi = 0; yi < pby.length; yi++) {
+      const mo = Math.round((parseFloat(pby[yi]) || 0) / 12)
+      for (let m = 0; m < 12; m++) monthly.push(mo)
+    }
+    while (monthly.length < totalMonths.value) monthly.push(0)
+  } else {
+    monthly = Array.from({ length: totalMonths.value }, () => 0)
+  }
+
+  // Restore funding arrays — 4 arrays now
+  const equityPct = Array.isArray(r.funding_equity_pct) && r.funding_equity_pct.length === totalMonths.value
+    ? r.funding_equity_pct.map(v => parseFloat(v) || 20)
+    : [...funding.equity_pct]
+  const loansPct = Array.isArray(r.funding_loans_pct) && r.funding_loans_pct.length === totalMonths.value
+    ? r.funding_loans_pct.map(v => parseFloat(v) || 80)
+    : [...funding.loans_pct]
+  const loansRate = Array.isArray(r.funding_loans_rate) && r.funding_loans_rate.length === totalMonths.value
+    ? r.funding_loans_rate.map(v => parseFloat(v) || 22)
+    : [...funding.loans_rate]
+
+  // Restore funding reactive from the first saved row
+  if (r === props.savedRows?.[0]) {
+    funding.equity_pct.splice(0, totalMonths.value, ...equityPct)
+    funding.loans_pct.splice(0, totalMonths.value, ...loansPct)
+    funding.loans_rate.splice(0, totalMonths.value, ...loansRate)
+  }
+
+  return {
+    ...r,
+    _id:               _uid++,
+    monthly_amounts:   monthly,
+    admin_fee_monthly: Array.isArray(r.admin_fee_monthly) ? [...r.admin_fee_monthly] : [...globalRates.admin_fee],
+    ecl_rate_monthly:  Array.isArray(r.ecl_rate_monthly)  ? [...r.ecl_rate_monthly]  : [...globalRates.ecl_rate],
+  }
+}
+
+const rows = ref(
+  props.savedRows?.length
+    ? props.savedRows.map(restoreRow)
+    : [blankRow()]
+)
+
+if (props.savedRows?.length && props.savedRows[0].admin_fee_monthly?.length) {
+  globalRates.admin_fee = [...props.savedRows[0].admin_fee_monthly]
+  globalRates.ecl_rate  = [...(props.savedRows[0].ecl_rate_monthly ?? globalRates.ecl_rate)]
+}
+
+function addRow()     { rows.value.push(blankRow()) }
+function removeRow(i) { rows.value.splice(i, 1) }
+function hasStep(row) {
+  return ['step_up','step_down','step_up_grace','step_down_grace'].includes(row.loan_type)
+}
+
+const expandedRow = ref(0)
+function togglePortfolio(ri) {
+  expandedRow.value = ri
+  document.getElementById('monthly-projection')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+}
+
+// ── Monthly amount helpers ────────────────────────────────────────────────────
+function flatIdx(yr, mni) {
+  return (yr - startYear.value) * 12 + mni
+}
+function getAmt(ri, yr, mni) {
+  return rows.value[ri].monthly_amounts[flatIdx(yr, mni)] || 0
+}
+function setAmt(ri, yr, mni, rawVal) {
+  const cleaned = String(rawVal).replace(/,/g, '').trim()
+  rows.value[ri].monthly_amounts[flatIdx(yr, mni)] = parseFloat(cleaned) || 0
+}
+function repeatInYear(ri, yr, mni) {
+  const val = getAmt(ri, yr, mni)
+  const base = (yr - startYear.value) * 12
+  for (let m = mni; m < 12; m++) rows.value[ri].monthly_amounts[base + m] = val
+}
+function yearTotal(ri, yr) {
+  const base = (yr - startYear.value) * 12
+  let sum = 0
+  for (let m = 0; m < 12; m++) sum += rows.value[ri].monthly_amounts[base + m] || 0
+  return sum
+}
+function getAmtDisplay(ri, yr, mni) {
+  const v = getAmt(ri, yr, mni)
+  if (v === 0) return ''
+  return v.toLocaleString('en-US', { maximumFractionDigits: 0 })
+}
+function onAmtFocus(event, ri, yr, mni) {
+  const v = getAmt(ri, yr, mni)
+  event.target.value = v === 0 ? '' : String(v)
+  event.target.select()
+}
+function onAmtBlur(event, ri, yr, mni) {
+  setAmt(ri, yr, mni, event.target.value)
+  const v = getAmt(ri, yr, mni)
+  event.target.value = v === 0 ? '' : v.toLocaleString('en-US', { maximumFractionDigits: 0 })
+}
+
+// ── Results ───────────────────────────────────────────────────────────────────
+const results = ref(props.savedResults ?? [])
+const resultMetrics = [
+  { key: 'new_disbursements',    label: 'New Disbursements' },
+  { key: 'outstanding_portfolio', label: 'Outstanding Portfolio' },
+  { key: 'interest_income',      label: 'Interest Income' },
+  { key: 'admin_fee_income',     label: 'Admin Fee Income' },
+  { key: 'ecl_provision',        label: 'ECL Provision' },
+  { key: 'equity_funding_cost',  label: 'Equity Funding Cost' },
+  { key: 'debt_funding_cost',    label: 'Debt Funding Cost' },
+  { key: 'principal_collected',  label: 'Principal Collected' },
+  { key: 'active_contracts',     label: 'Active Contracts' },
+]
+
+// ── Format helpers ────────────────────────────────────────────────────────────
+function fmtNum(v) {
+  const n = parseFloat(v) || 0
+  if (n === 0) return '—'
+  return n.toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 0 })
+}
+
+// ── Loan Report ───────────────────────────────────────────────────────────────
+const reportOpen         = ref(false)
+const reportLoading      = ref(false)
+const reportData         = ref(null)
+const reportLoans        = computed(() => reportData.value?.loans ?? [])
+const expandedReportRows = ref(new Set())
+
+async function openLoanReport() {
+  reportLoading.value = true
+  try {
+    const url = `/companies/${props.company.id}/financial-studies/${props.study.id}/sales/ijara-mortgage/report`
+    const res = await fetch(url, {
+      method: 'GET',
+      headers: { 'Accept': 'application/json' },
+      credentials: 'same-origin',
+    })
+    if (!res.ok) {
+      const errText = await res.text()
+      throw new Error(`Server error ${res.status}: ${errText.slice(0, 300)}`)
+    }
+    const contentType = res.headers.get('content-type') ?? ''
+    if (!contentType.includes('application/json')) {
+      const text = await res.text()
+      throw new Error('Server did not return JSON. Got: ' + text.slice(0, 150))
+    }
+    const json = await res.json()
+    if (json.error) throw new Error(json.error)
+    if (!json.loans?.length) {
+      showFlash('No disbursements found. Enter monthly amounts, Save, then Calculate first.', 'error')
+      return
+    }
+    reportData.value = json
+    expandedReportRows.value = new Set()
+    reportOpen.value = true
+  } catch (e) {
+    showFlash('Loan Report error: ' + e.message, 'error')
+  } finally {
+    reportLoading.value = false
+  }
+}
+
+function toggleReportRow(li) {
+  const s = new Set(expandedReportRows.value)
+  if (s.has(li)) s.delete(li)
+  else s.add(li)
+  expandedReportRows.value = s
+}
+
+function scheduleRowStyle(loan, si) {
+  const c = loan.client_schedule?.[si]
+  const b = loan.bank_schedule?.[si]
+  const type    = c?.type    ?? b?.type    ?? ''
+  const rowType = c?.row_type ?? b?.row_type ?? ''
+  if (type === 'disbursement' || rowType === 'disbursement') return 'background:#0a1f0a; border-bottom:1px solid #1e3a5a;'
+  if (type === 'grace'        || rowType === 'grace')        return 'background:#1a180a; border-bottom:1px solid #1e3a5a;'
+  if (c?.is_adjusted || b?.is_adjusted) return 'background:#0a1f14; border-bottom:1px solid #1e3a5a;'
+  return si % 2 === 0
+    ? 'background:#0b1323; border-bottom:1px solid #0f2040;'
+    : 'background:#08101c; border-bottom:1px solid #0f2040;'
+}
+
+function schedCellStyle(row, side) {
+  const type = row?.type ?? ''
+  if (type === 'disbursement' || row?.row_type === 'disbursement') return side === 'client'
+    ? 'color:#4ade80; font-weight:600; background:rgba(13,30,56,0.4);'
+    : 'color:#4ade80; font-weight:600; background:rgba(13,30,32,0.4);'
+  if (type === 'grace' || row?.row_type === 'grace') return side === 'client'
+    ? 'color:#fbbf24; background:rgba(13,30,56,0.4);'
+    : 'color:#fbbf24; background:rgba(13,30,32,0.4);'
+  return side === 'client'
+    ? 'color:#94a3b8; background:rgba(13,30,56,0.4);'
+    : 'color:#94a3b8; background:rgba(13,30,32,0.4);'
+}
+
+// ── Write-up ──────────────────────────────────────────────────────────────────
+const writeupOpen = ref(false)
+const writeupText = ref('')
+
+// ── Save ──────────────────────────────────────────────────────────────────────
+const saving = ref(false)
+function saveRows() {
+  saving.value = true
+  rows.value.forEach(r => {
+    r.admin_fee_monthly = [...globalRates.admin_fee]
+    r.ecl_rate_monthly  = [...globalRates.ecl_rate]
+  })
+
+  router.post(
+    `/companies/${props.company.id}/financial-studies/${props.study.id}/sales/ijara-mortgage`,
+    {
+      rows: rows.value.map(r => ({
+        property_type:             r.property_type,
+        loan_nature:               r.loan_nature,
+        loan_type:                 r.loan_type,
+        installment_interval:      r.installment_interval,
+        tenor_months:              r.tenor_months,
+        grace_months:              r.grace_months,
+        spread_rate:               r.spread_rate,
+        installment_interval_step: r.installment_interval_step,
+        step_pct:                  r.step_pct,
+        portfolio_by_year:         r.monthly_amounts,
+        admin_fee_monthly:         r.admin_fee_monthly,
+        ecl_rate_monthly:          r.ecl_rate_monthly,
+        funding_equity_pct:        [...funding.equity_pct],
+        funding_loans_pct:         [...funding.loans_pct],
+        funding_loans_rate:        [...funding.loans_rate],
+      })),
+    },
+    {
+      preserveScroll: true,
+      onSuccess: () => { saving.value = false; showFlash('Ijara rows saved successfully.') },
+      onError:   () => { saving.value = false; showFlash('Save failed. Please try again.', 'error') },
+      onFinish:  () => { saving.value = false },
+    }
+  )
+}
+
+// ── Save & Next ───────────────────────────────────────────────────────────────
+const streamMeta = {
+  leasing:            { label: 'Leasing',            route: 'leasing' },
+  direct_factoring:   { label: 'Direct Factoring',   route: 'direct-factoring' },
+  reverse_factoring:  { label: 'Reverse Factoring',  route: 'reverse-factoring' },
+  ijara_mortgage:     { label: 'Ijara Mortgage',     route: 'ijara-mortgage' },
+  portfolio_mortgage: { label: 'Portfolio Mortgage', route: 'portfolio-mortgage' },
+  micro_finance:      { label: 'Micro-Finance',      route: 'micro-finance' },
+  securitization:     { label: 'Securitization',     route: 'securitization' },
+}
+
+// nextStream: the stream immediately after 'ijara_mortgage' in THIS study's
+// active revenueStreams array. Null if ijara is last → button hidden.
+const nextStream = computed(() => {
+  const streams = props.revenueStreams ?? []
+  const idx = streams.indexOf('ijara_mortgage')
+  if (idx === -1 || idx === streams.length - 1) return null
+  const nextKey = streams[idx + 1]
+  const meta    = streamMeta[nextKey]
+  if (!meta) return null
+  return {
+    key:   nextKey,
+    label: meta.label,
+    url:   `/companies/${props.company.id}/financial-studies/${props.study.id}/sales/${meta.route}`,
+  }
+})
+
+const savingAndNext = ref(false)
+function saveAndNext() {
+  if (!nextStream.value) return
+  savingAndNext.value = true
+
+  rows.value.forEach(r => {
+    r.admin_fee_monthly = [...globalRates.admin_fee]
+    r.ecl_rate_monthly  = [...globalRates.ecl_rate]
+  })
+
+  router.post(
+    `/companies/${props.company.id}/financial-studies/${props.study.id}/sales/ijara-mortgage`,
+    {
+      rows: rows.value.map(r => ({
+        property_type:             r.property_type,
+        loan_nature:               r.loan_nature,
+        loan_type:                 r.loan_type,
+        installment_interval:      r.installment_interval,
+        tenor_months:              r.tenor_months,
+        grace_months:              r.grace_months,
+        spread_rate:               r.spread_rate,
+        installment_interval_step: r.installment_interval_step,
+        step_pct:                  r.step_pct,
+        portfolio_by_year:         r.monthly_amounts,
+        admin_fee_monthly:         r.admin_fee_monthly,
+        ecl_rate_monthly:          r.ecl_rate_monthly,
+        funding_equity_pct:        [...funding.equity_pct],
+        funding_loans_pct:         [...funding.loans_pct],
+        funding_loans_rate:        [...funding.loans_rate],
+      })),
+    },
+    {
+      preserveScroll: true,
+      onSuccess: () => {
+        savingAndNext.value = false
+        router.visit(nextStream.value.url)
+      },
+      onError: () => {
+        savingAndNext.value = false
+        showFlash('Save failed — please try again.', 'error')
+      },
+      onFinish: () => { savingAndNext.value = false },
+    }
+  )
+}
+
+// ── Calculate ─────────────────────────────────────────────────────────────────
+const calculating = ref(false)
+function calculate() {
+  calculating.value = true
+  router.post(
+    `/companies/${props.company.id}/financial-studies/${props.study.id}/sales/ijara-mortgage/calculate`,
+    {},
+    {
+      preserveScroll: false,
+      preserveState:  false,
+      onSuccess: () => {
+        calculating.value = false
+        showFlash('Ijara Mortgage projection calculated successfully.')
+      },
+      onError: () => {
+        calculating.value = false
+        showFlash('Calculation failed. Save rows first, then try again.', 'error')
+      },
+      onFinish: () => { calculating.value = false },
+    }
+  )
+}
+</script>
+
+<style scoped>
+.cell-select {
+  background: #1e3a5f;
+  border: 1px solid #1e4060;
+  color: #e2e8f0;
+  border-radius: 6px;
+  padding: 3px 6px;
+  font-size: 0.7rem;
+  outline: none;
+  cursor: pointer;
+}
+.cell-select:focus    { border-color: #3b82f6; }
+.cell-select:disabled { opacity: 0.35; cursor: not-allowed; }
+
+.cell-input {
+  background: #1e3a5f;
+  border: 1px solid #1e4060;
+  color: #e2e8f0;
+  border-radius: 6px;
+  padding: 3px 6px;
+  font-size: 0.7rem;
+  outline: none;
+}
+.cell-input:focus    { border-color: #3b82f6; }
+.cell-input:disabled { opacity: 0.35; cursor: not-allowed; }
+
+.amt-input {
+  background: #1e3a5f;
+  border: 1px solid #1e4060;
+  color: #e2e8f0;
+  border-radius: 6px;
+  padding: 4px 6px;
+  font-size: 0.72rem;
+  outline: none;
+  text-align: right;
+  width: 88px;
+  transition: width 0.15s ease, border-color 0.15s ease;
+  -moz-appearance: textfield;
+}
+.amt-input:focus {
+  border-color: #3b82f6;
+  width: 130px;
+}
+.amt-input::placeholder { color: #475569; }
+.amt-input::-webkit-outer-spin-button,
+.amt-input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+
+.slide-enter-active, .slide-leave-active { transition: transform 0.3s ease; }
+.slide-enter-from, .slide-leave-to       { transform: translateX(100%); }
+</style>

@@ -1,0 +1,237 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* ══════════════════════════════════════════════════════════════════
+   FinVero NBFS — Global Theme Variables
+   Dark Mode  : Deep Navy #0B1120 + Electric Blue #3B82F6
+   Light Mode : Slate White #F8FAFC + Navy #1E3A5F
+══════════════════════════════════════════════════════════════════ */
+
+:root {
+  /* ── Dark Mode (default) ── */
+  --fv-bg:            #0c203d;   /* page background   — Deep Navy-Blue    */
+  --fv-bg-header:     #0c203d;   /* header/nav bg     — slightly lighter  */
+  --fv-bg-card:       #0C1829;   /* cards, panels     — blue-navy tint    */
+  --fv-bg-input:      #112240;   /* inputs, selects                       */
+  --fv-bg-modal:      #0C1829;   /* modals                                */
+  --fv-bg-hover:      #163050;   /* card hover state                      */
+
+  --fv-border:        #1490A8;   /* borders           — navy-blue         */
+  --fv-border-focus:  #014d5c;   /* focused border    — Teal     
+
+  --fv-text-primary:  #F1F5F9;   /* main text         — near white        */
+  --fv-text-muted:    #ffffff;   /* muted/secondary   — slate             */
+  --fv-text-label:    #4bf3e5;   /* labels            — lighter slate     */
+
+  --fv-blue:          #3B82F6;   /* Electric Blue (primary accent)        */
+  --fv-blue-hover:    #2563EB;   /* Electric Blue hover                   */
+  --fv-blue-dim:      rgba(59, 130, 246, 0.10);   /* tag / badge bg      */
+  --fv-blue-border:   rgba(59, 130, 246, 0.20);   /* tag / badge border  */
+
+  --fv-shadow:        0 4px 24px rgba(0, 0, 0, 0.5);
+}
+
+/* ── Light Mode ─────────────────────────────────────────────────── */
+html.light {
+  --fv-bg:            #F8FAFC;   /* Slate White                           */
+  --fv-bg-header:     #FFFFFF;   /* white header                          */
+  --fv-bg-card:       #FFFFFF;   /* white cards                           */
+  --fv-bg-input:      #F1F5F9;   /* light input bg                        */
+  --fv-bg-modal:      #FFFFFF;
+  --fv-bg-hover:      #EFF6FF;   /* blue-50 hover                         */
+
+  --fv-border:        #CBD5E1;   /* slate-300                             */
+  --fv-border-focus:  #1E3A5F;   /* Navy focus                            */
+
+  --fv-text-primary:  #1E3A5F;   /* Navy — your spec                      */
+  --fv-text-muted:    #64748B;
+  --fv-text-label:    #475569;
+
+  --fv-blue:          #1E3A5F;   /* Navy as primary in light mode         */
+  --fv-blue-hover:    #1a3254;
+  --fv-blue-dim:      rgba(30, 58, 95, 0.08);
+  --fv-blue-border:   rgba(30, 58, 95, 0.20);
+
+  --fv-shadow:        0 4px 24px rgba(30, 58, 95, 0.10);
+}
+
+/* ══════════════════════════════════════════════════════════════════
+   Global Base Styles
+══════════════════════════════════════════════════════════════════ */
+
+body {
+  background-color: var(--fv-bg);
+  color: var(--fv-text-primary);
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+/* ══════════════════════════════════════════════════════════════════
+   FinVero Utility Classes  (use these in ALL .vue files)
+══════════════════════════════════════════════════════════════════ */
+
+/* Backgrounds */
+.fv-bg          { background-color: var(--fv-bg); }
+.fv-header-bg   { background-color: var(--fv-bg-header); }
+.fv-card-bg     { background-color: var(--fv-bg-card); }
+.fv-modal-bg    { background-color: var(--fv-bg-modal); }
+
+/* Borders */
+.fv-border      { border-color: var(--fv-border) !important; }
+
+/* Text */
+/* .fv-text-primary { color: var(--fv-text-primary); } */
+/* .fv-text-muted   { color: var(--fv-text-muted); }
+.fv-text-label   { color: var(--fv-text-label); } */
+
+/* ── Inputs & Selects ───────────────────────────────────────────── */
+.fv-input,
+.fv-select {
+  background-color: var(--fv-bg-input);
+  border: 1px solid var(--fv-border);
+  color: var(--fv-text-primary);
+  transition: border-color 0.15s ease;
+}
+.fv-input:focus,
+.fv-select:focus {
+  outline: none;
+  border-color: var(--fv-border-focus);
+  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.12);
+}
+.fv-input::placeholder { color: var(--fv-text-muted); }
+
+/* ── Cards ─────────────────────────────────────────────────────── */
+.fv-card {
+  background-color: var(--fv-bg-card);
+  border: 1px solid var(--fv-border);
+  border-radius: 0.875rem;
+  padding: 1.25rem;
+  transition: border-color 0.2s ease, background-color 0.2s ease;
+}
+.fv-card:hover {
+  border-color: var(--fv-blue-border);
+  background-color: var(--fv-bg-hover);
+}
+
+/* ── Company Cards (alias) ─────────────────────────────────────── */
+.fv-company-card {
+  background-color: var(--fv-bg-card);
+  border: 1px solid var(--fv-border);
+  border-radius: 0.875rem;
+  padding: 1.25rem;
+  transition: border-color 0.2s ease, background-color 0.2s ease;
+}
+.fv-company-card:hover {
+  border-color: var(--fv-blue-border);
+  background-color: var(--fv-bg-hover);
+}
+
+/* ── Avatar ────────────────────────────────────────────────────── */
+.fv-avatar {
+  width: 2.25rem;
+  height: 2.25rem;
+  background: linear-gradient(135deg, #1d4ed8, #3b82f6);
+  border-radius: 0.5rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.7rem;
+  font-weight: 700;
+  color: white;
+  letter-spacing: 0.05em;
+  flex-shrink: 0;
+}
+
+/* ── Badges ────────────────────────────────────────────────────── */
+.fv-badge {
+  font-size: 0.65rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  padding: 0.2rem 0.6rem;
+  border-radius: 9999px;
+}
+.fv-badge-active   { background: rgba(16,185,129,0.12); color: #34d399; border: 1px solid rgba(16,185,129,0.25); }
+.fv-badge-inactive { background: rgba(100,116,139,0.12); color: #64748b; border: 1px solid rgba(100,116,139,0.2); }
+
+/* ── Tags ──────────────────────────────────────────────────────── */
+.fv-tag {
+  font-size: 0.65rem;
+  font-weight: 600;
+  background: var(--fv-blue-dim);
+  color: #60a5fa;
+  border: 1px solid var(--fv-blue-border);
+  padding: 0.15rem 0.5rem;
+  border-radius: 0.35rem;
+}
+.fv-tag-more {
+  background: rgba(100,116,139,0.1);
+  color: #64748b;
+  border-color: rgba(100,116,139,0.2);
+}
+
+/* ── Meta Items ────────────────────────────────────────────────── */
+.fv-meta-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  font-size: 0.7rem;
+  color: var(--fv-text-muted);
+}
+
+/* ── Action Buttons ────────────────────────────────────────────── */
+.fv-action-btn {
+  width: 1.875rem;
+  height: 1.875rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 0.45rem;
+  color: var(--fv-text-muted);
+  background: transparent;
+  border: 1px solid transparent;
+  transition: all 0.15s ease;
+  cursor: pointer;
+}
+.fv-action-btn:hover {
+  color: #93c5fd;
+  background: rgba(59,130,246,0.08);
+  border-color: rgba(59,130,246,0.2);
+}
+.fv-action-btn-danger:hover {
+  color: #f87171;
+  background: rgba(239,68,68,0.08);
+  border-color: rgba(239,68,68,0.2);
+}
+.fv-action-btn-settings:hover {
+  color: #a78bfa;
+  background: rgba(139,92,246,0.08);
+  border-color: rgba(139,92,246,0.2);
+}
+
+/* ── Secondary Button ──────────────────────────────────────────── */
+.fv-btn-secondary {
+  background-color: var(--fv-bg-card);
+  border: 1px solid var(--fv-border);
+  color: var(--fv-text-label);
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+.fv-btn-secondary:hover {
+  border-color: var(--fv-blue);
+  color: #93c5fd;
+}
+
+/* ── Modals ────────────────────────────────────────────────────── */
+.fv-modal {
+  background-color: var(--fv-bg-modal);
+  border: 1px solid var(--fv-border);
+  box-shadow: var(--fv-shadow);
+}
+
+/* ── Modal Transition ──────────────────────────────────────────── */
+.modal-enter-active, .modal-leave-active { transition: opacity 0.2s ease; }
+.modal-enter-from,   .modal-leave-to     { opacity: 0; }
+
+/* ── Dividers ──────────────────────────────────────────────────── */
+.fv-divider { border-color: var(--fv-border); }

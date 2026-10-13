@@ -1,0 +1,1435 @@
+
+=== alerts ===
+  id  |  bigint unsigned  |  NOT NULL
+  company_id  |  bigint unsigned  |  NOT NULL
+  user_id  |  bigint unsigned  |  NULL
+  type  |  enum('missed_revenue','late_report','low_margin','other')  |  NOT NULL
+  message  |  text  |  NOT NULL
+  is_read  |  tinyint(1)  |  NOT NULL DEFAULT '0'
+  created_at  |  timestamp  |  NULL
+  updated_at  |  timestamp  |  NULL
+
+=== branch_category_histories ===
+  id  |  bigint unsigned  |  NOT NULL
+  company_branch_id  |  bigint unsigned  |  NOT NULL
+  category  |  varchar(10)  |  NOT NULL
+  effective_from  |  date  |  NOT NULL
+  changed_by  |  varchar(255)  |  NULL
+  created_at  |  timestamp  |  NULL
+  updated_at  |  timestamp  |  NULL
+
+=== branch_category_history ===
+  id  |  bigint unsigned  |  NOT NULL
+  company_branch_id  |  bigint unsigned  |  NOT NULL
+  category  |  varchar(255)  |  NOT NULL
+  effective_from  |  date  |  NOT NULL
+  changed_by  |  varchar(255)  |  NULL
+  created_at  |  timestamp  |  NULL
+  updated_at  |  timestamp  |  NULL
+
+=== cache ===
+  key  |  varchar(255)  |  NOT NULL
+  value  |  mediumtext  |  NOT NULL
+  expiration  |  int  |  NOT NULL
+
+=== cache_locks ===
+  key  |  varchar(255)  |  NOT NULL
+  owner  |  varchar(255)  |  NOT NULL
+  expiration  |  int  |  NOT NULL
+
+=== cash_forecast_entries ===
+  id  |  bigint unsigned  |  NOT NULL
+  company_id  |  bigint unsigned  |  NOT NULL
+  financial_statement_id  |  bigint unsigned  |  NULL
+  type  |  enum('in','out')  |  NOT NULL
+  category  |  enum('operating','investing','financing')  |  NOT NULL
+  description  |  varchar(255)  |  NOT NULL
+  amount  |  decimal(20,2)  |  NOT NULL
+  month  |  varchar(7)  |  NOT NULL
+  is_recurring  |  tinyint(1)  |  NOT NULL DEFAULT '0'
+  recurring_end_month  |  varchar(7)  |  NULL
+  notes  |  text  |  NULL
+  created_by  |  bigint unsigned  |  NULL
+  created_at  |  timestamp  |  NULL
+  updated_at  |  timestamp  |  NULL
+
+=== companies ===
+  id  |  bigint unsigned  |  NOT NULL
+  name  |  varchar(255)  |  NOT NULL
+  trade_name  |  varchar(255)  |  NULL
+  logo  |  varchar(255)  |  NULL
+  description  |  text  |  NULL
+  parent_id  |  bigint unsigned  |  NULL
+  product_types  |  json  |  NULL
+  legal_structure  |  varchar(255)  |  NULL
+  established_date  |  date  |  NULL
+  registration_number  |  varchar(255)  |  NULL
+  tax_id  |  varchar(255)  |  NULL
+  address  |  varchar(255)  |  NULL
+  city  |  varchar(255)  |  NULL
+  country  |  varchar(255)  |  NOT NULL DEFAULT 'Egypt'
+  phone  |  varchar(255)  |  NULL
+  email  |  varchar(255)  |  NULL
+  website  |  varchar(255)  |  NULL
+  established_year  |  int  |  NULL
+  notes  |  text  |  NULL
+  currency  |  varchar(255)  |  NOT NULL DEFAULT 'EGP'
+  fiscal_year_start  |  enum('01','02','03','04','05','06','07','08','09','10','11','12')  |  NOT NULL DEFAULT '01'
+  is_active  |  tinyint(1)  |  NOT NULL DEFAULT '1'
+  created_at  |  timestamp  |  NULL
+  updated_at  |  timestamp  |  NULL
+  deleted_at  |  timestamp  |  NULL
+
+=== company_branches ===
+  id  |  bigint unsigned  |  NOT NULL
+  company_id  |  bigint unsigned  |  NOT NULL
+  branch_name  |  varchar(255)  |  NOT NULL
+  location  |  varchar(255)  |  NULL
+  start_date  |  date  |  NULL
+  category  |  varchar(255)  |  NOT NULL DEFAULT 'A'
+  is_active  |  tinyint(1)  |  NOT NULL DEFAULT '1'
+  sort_order  |  int  |  NOT NULL DEFAULT '0'
+  created_at  |  timestamp  |  NULL
+  updated_at  |  timestamp  |  NULL
+
+=== company_notes ===
+  id  |  bigint unsigned  |  NOT NULL
+  company_id  |  bigint unsigned  |  NOT NULL
+  user_id  |  bigint unsigned  |  NOT NULL
+  title  |  varchar(255)  |  NULL
+  note  |  text  |  NOT NULL
+  type  |  enum('general','financial','operational','risk')  |  NOT NULL DEFAULT 'general'
+  created_at  |  timestamp  |  NULL
+  updated_at  |  timestamp  |  NULL
+
+=== consumer_finance_products ===
+  id  |  bigint unsigned  |  NOT NULL
+  company_id  |  bigint unsigned  |  NOT NULL
+  name  |  varchar(255)  |  NOT NULL
+  is_default  |  tinyint(1)  |  NOT NULL DEFAULT '0'
+  is_active  |  tinyint(1)  |  NOT NULL DEFAULT '1'
+  sort_order  |  int  |  NOT NULL DEFAULT '0'
+  created_at  |  timestamp  |  NULL
+  updated_at  |  timestamp  |  NULL
+
+=== consumer_finance_projection_results ===
+  id  |  bigint unsigned  |  NOT NULL
+  study_id  |  bigint unsigned  |  NOT NULL
+  month  |  int  |  NOT NULL
+  date  |  date  |  NOT NULL
+  new_disbursements  |  decimal(18,2)  |  NOT NULL DEFAULT '0.00'
+  new_disbursements_oda  |  decimal(18,2)  |  NOT NULL DEFAULT '0.00'
+  outstanding_portfolio  |  decimal(18,2)  |  NOT NULL DEFAULT '0.00'
+  principal_collected  |  decimal(18,2)  |  NOT NULL DEFAULT '0.00'
+  interest_income  |  decimal(18,2)  |  NOT NULL DEFAULT '0.00'
+  admin_fee_income  |  decimal(18,2)  |  NOT NULL DEFAULT '0.00'
+  ecl_provision  |  decimal(18,2)  |  NOT NULL DEFAULT '0.00'
+  bank_funding_cost  |  decimal(18,2)  |  NOT NULL DEFAULT '0.00'
+  oda_funding_cost  |  decimal(18,2)  |  NOT NULL DEFAULT '0.00'
+  equity_funding_cost  |  decimal(18,2)  |  NOT NULL DEFAULT '0.00'
+  active_contracts  |  int  |  NOT NULL DEFAULT '0'
+  created_at  |  timestamp  |  NULL
+  updated_at  |  timestamp  |  NULL
+
+=== consumer_finance_projection_rows ===
+  id  |  bigint unsigned  |  NOT NULL
+  study_id  |  bigint unsigned  |  NOT NULL
+  product_id  |  bigint unsigned  |  NULL
+  product_name  |  varchar(255)  |  NOT NULL
+  tenor_months  |  int  |  NOT NULL DEFAULT '24'
+  grace_months  |  int  |  NOT NULL DEFAULT '0'
+  funded_by  |  varchar(20)  |  NOT NULL DEFAULT 'by_bank'
+  flat_rate_monthly  |  json  |  NULL
+  row_order  |  int  |  NOT NULL DEFAULT '0'
+  portfolio_by_year  |  json  |  NULL
+  admin_fee_monthly  |  json  |  NULL
+  ecl_rate_monthly  |  json  |  NULL
+  funding_equity_pct  |  json  |  NULL
+  funding_loans_pct  |  json  |  NULL
+  funding_loans_rate  |  json  |  NULL
+  funding_oda_pct  |  json  |  NULL
+  funding_oda_rate  |  json  |  NULL
+  created_at  |  timestamp  |  NULL
+  updated_at  |  timestamp  |  NULL
+
+=== credit_rating_sessions ===
+  id  |  bigint unsigned  |  NOT NULL
+  company_id  |  bigint unsigned  |  NOT NULL
+  created_by  |  bigint unsigned  |  NOT NULL
+  session_name  |  varchar(255)  |  NOT NULL
+  model_type  |  enum('ifrs9','npl')  |  NOT NULL
+  overall_rating  |  varchar(5)  |  NOT NULL
+  overall_ecl  |  decimal(8,4)  |  NOT NULL
+  total_portfolio  |  decimal(20,4)  |  NOT NULL DEFAULT '0.0000'
+  created_at  |  timestamp  |  NULL
+  updated_at  |  timestamp  |  NULL
+
+=== credit_rating_stream_results ===
+  id  |  bigint unsigned  |  NOT NULL
+  session_id  |  bigint unsigned  |  NOT NULL
+  stream_key  |  varchar(255)  |  NOT NULL
+  stream_label  |  varchar(255)  |  NOT NULL
+  inputs  |  json  |  NOT NULL
+  portfolio_balance  |  decimal(20,4)  |  NOT NULL DEFAULT '0.0000'
+  weighted_ecl  |  decimal(8,4)  |  NOT NULL DEFAULT '0.0000'
+  rating  |  varchar(5)  |  NOT NULL
+  suggested_ecl_min  |  decimal(8,4)  |  NOT NULL DEFAULT '0.0000'
+  suggested_ecl_max  |  decimal(8,4)  |  NOT NULL DEFAULT '0.0000'
+  created_at  |  timestamp  |  NULL
+  updated_at  |  timestamp  |  NULL
+
+=== customer_credit_criterion_scores ===
+  id  |  bigint unsigned  |  NOT NULL
+  session_id  |  bigint unsigned  |  NOT NULL
+  criterion_key  |  varchar(255)  |  NOT NULL
+  layer  |  varchar(255)  |  NOT NULL
+  score  |  int  |  NOT NULL
+  notes  |  text  |  NULL
+  created_at  |  timestamp  |  NULL
+  updated_at  |  timestamp  |  NULL
+
+=== customer_credit_kpi_checks ===
+  id  |  bigint unsigned  |  NOT NULL
+  session_id  |  bigint unsigned  |  NOT NULL
+  kpi_key  |  varchar(255)  |  NOT NULL
+  threshold_value  |  decimal(18,4)  |  NOT NULL
+  threshold_operator  |  varchar(10)  |  NOT NULL
+  actual_value  |  decimal(18,4)  |  NULL
+  passed  |  tinyint(1)  |  NOT NULL DEFAULT '0'
+  threshold_overridden  |  tinyint(1)  |  NOT NULL DEFAULT '0'
+  created_at  |  timestamp  |  NULL
+  updated_at  |  timestamp  |  NULL
+
+=== customer_credit_kpi_settings ===
+  id  |  bigint unsigned  |  NOT NULL
+  company_id  |  bigint unsigned  |  NOT NULL
+  kpi_key  |  varchar(255)  |  NOT NULL
+  kpi_label  |  varchar(255)  |  NOT NULL
+  threshold_operator  |  varchar(10)  |  NOT NULL
+  threshold_value  |  decimal(18,4)  |  NOT NULL
+  unit  |  varchar(255)  |  NOT NULL DEFAULT ''
+  is_active  |  tinyint(1)  |  NOT NULL DEFAULT '1'
+  sort_order  |  int  |  NOT NULL DEFAULT '0'
+  created_at  |  timestamp  |  NULL
+  updated_at  |  timestamp  |  NULL
+
+=== customer_credit_sessions ===
+  id  |  bigint unsigned  |  NOT NULL
+  company_id  |  bigint unsigned  |  NOT NULL
+  user_id  |  bigint unsigned  |  NOT NULL
+  session_name  |  varchar(255)  |  NOT NULL
+  product_type  |  varchar(255)  |  NOT NULL
+  overall_score  |  decimal(6,2)  |  NOT NULL DEFAULT '0.00'
+  overall_grade  |  varchar(10)  |  NOT NULL DEFAULT ''
+  recommendation  |  varchar(255)  |  NOT NULL DEFAULT ''
+  red_flags_count  |  int  |  NOT NULL DEFAULT '0'
+  created_at  |  timestamp  |  NULL
+  updated_at  |  timestamp  |  NULL
+
+=== customer_credit_settings ===
+  id  |  bigint unsigned  |  NOT NULL
+  company_id  |  bigint unsigned  |  NOT NULL
+  product_type  |  varchar(255)  |  NOT NULL
+  criterion_key  |  varchar(255)  |  NOT NULL
+  layer  |  varchar(255)  |  NOT NULL
+  weight  |  decimal(5,2)  |  NOT NULL
+  created_at  |  timestamp  |  NULL
+  updated_at  |  timestamp  |  NULL
+
+=== direct_factoring_projection_results ===
+  id  |  bigint unsigned  |  NOT NULL
+  study_id  |  bigint unsigned  |  NOT NULL
+  month  |  date  |  NOT NULL
+  new_face_value  |  decimal(18,2)  |  NOT NULL DEFAULT '0.00'
+  new_disbursements  |  decimal(18,2)  |  NOT NULL DEFAULT '0.00'
+  outstanding_portfolio  |  decimal(18,2)  |  NOT NULL DEFAULT '0.00'
+  face_value_collected  |  decimal(18,2)  |  NOT NULL DEFAULT '0.00'
+  discount_fee_recognised  |  decimal(18,2)  |  NOT NULL DEFAULT '0.00'
+  corridor_adjustment  |  decimal(18,2)  |  NOT NULL DEFAULT '0.00'
+  admin_fee_income  |  decimal(18,2)  |  NOT NULL DEFAULT '0.00'
+  ecl_provision  |  decimal(18,2)  |  NOT NULL DEFAULT '0.00'
+  deferred_revenue  |  decimal(18,2)  |  NOT NULL DEFAULT '0.00'
+  bank_interest_expense  |  decimal(18,2)  |  NOT NULL DEFAULT '0.00'
+  bank_principal_repaid  |  decimal(20,2)  |  NOT NULL DEFAULT '0.00'
+  bs_accrued_revenue  |  decimal(18,4)  |  NOT NULL DEFAULT '0.0000'
+  bs_accrued_expense  |  decimal(18,4)  |  NOT NULL DEFAULT '0.0000'
+  oda_interest_expense  |  decimal(18,4)  |  NOT NULL DEFAULT '0.0000'
+  new_disbursements_bridge  |  decimal(18,4)  |  NOT NULL DEFAULT '0.0000'
+  new_disbursements_oda  |  decimal(18,4)  |  NOT NULL DEFAULT '0.0000'
+  active_contracts  |  int  |  NOT NULL DEFAULT '0'
+  created_at  |  timestamp  |  NULL
+  updated_at  |  timestamp  |  NULL
+
+=== direct_factoring_projection_rows ===
+  id  |  bigint unsigned  |  NOT NULL
+  study_id  |  bigint unsigned  |  NOT NULL
+  row_order  |  int  |  NOT NULL DEFAULT '0'
+  investing_category  |  varchar(255)  |  NOT NULL
+  funding_mode  |  varchar(255)  |  NOT NULL DEFAULT 'bridge'
+  invoice_tenor_days  |  int  |  NOT NULL DEFAULT '90'
+  spread_rate  |  decimal(8,4)  |  NOT NULL DEFAULT '0.0000'
+  ecl_rate  |  decimal(8,4)  |  NOT NULL DEFAULT '1.0000'
+  face_value_monthly  |  json  |  NULL
+  admin_fee_monthly  |  json  |  NULL
+  ecl_rate_monthly  |  json  |  NULL
+  funding_equity_pct  |  json  |  NULL
+  funding_loans_pct  |  json  |  NULL
+  funding_loans_rate  |  json  |  NULL
+  funding_oda_pct  |  json  |  NULL
+  funding_oda_rate  |  json  |  NULL
+  is_calculated  |  tinyint(1)  |  NOT NULL DEFAULT '0'
+  created_at  |  timestamp  |  NULL
+  updated_at  |  timestamp  |  NULL
+
+=== expense_categories ===
+  id  |  bigint unsigned  |  NOT NULL
+  company_id  |  bigint unsigned  |  NOT NULL
+  category_name  |  varchar(255)  |  NOT NULL
+  cost_center  |  varchar(255)  |  NOT NULL
+  sort_order  |  int  |  NOT NULL DEFAULT '0'
+  created_at  |  timestamp  |  NULL
+  updated_at  |  timestamp  |  NULL
+
+=== expense_dashboard_notes ===
+  id  |  bigint unsigned  |  NOT NULL
+  company_id  |  bigint unsigned  |  NOT NULL
+  date_from  |  date  |  NOT NULL
+  date_to  |  date  |  NOT NULL
+  note  |  longtext  |  NOT NULL
+  created_by  |  bigint unsigned  |  NULL
+  created_at  |  timestamp  |  NULL
+  updated_at  |  timestamp  |  NULL
+
+=== expense_data ===
+  id  |  bigint unsigned  |  NOT NULL
+  company_id  |  bigint unsigned  |  NOT NULL
+  upload_id  |  bigint unsigned  |  NOT NULL
+  date  |  date  |  NULL
+  expense_category  |  varchar(255)  |  NULL
+  expense_sub_category  |  varchar(255)  |  NULL
+  expense_name  |  varchar(255)  |  NULL
+  expense_amount  |  decimal(18,2)  |  NULL
+  created_at  |  timestamp  |  NULL
+  updated_at  |  timestamp  |  NULL
+
+=== expense_items ===
+  id  |  bigint unsigned  |  NOT NULL
+  company_id  |  bigint unsigned  |  NOT NULL
+  expense_category_id  |  bigint unsigned  |  NOT NULL
+  item_name  |  varchar(255)  |  NOT NULL
+  coa_code  |  varchar(255)  |  NULL
+  is_employee_expense  |  tinyint(1)  |  NOT NULL DEFAULT '0'
+  is_branch_expense  |  tinyint(1)  |  NOT NULL DEFAULT '0'
+  is_active  |  tinyint(1)  |  NOT NULL DEFAULT '1'
+  sort_order  |  int  |  NOT NULL DEFAULT '0'
+  created_at  |  timestamp  |  NULL
+  updated_at  |  timestamp  |  NULL
+
+=== expense_uploads ===
+  id  |  bigint unsigned  |  NOT NULL
+  company_id  |  bigint unsigned  |  NOT NULL
+  uploaded_by  |  bigint unsigned  |  NOT NULL
+  file_path  |  varchar(512)  |  NOT NULL
+  period_from  |  date  |  NOT NULL
+  period_to  |  date  |  NOT NULL
+  date_format  |  varchar(20)  |  NOT NULL DEFAULT 'DD/MM/YYYY'
+  row_count  |  int  |  NOT NULL DEFAULT '0'
+  status  |  enum('processing','completed','failed')  |  NOT NULL DEFAULT 'processing'
+  error_message  |  text  |  NULL
+  created_at  |  timestamp  |  NULL
+  updated_at  |  timestamp  |  NULL
+
+=== failed_jobs ===
+  id  |  bigint unsigned  |  NOT NULL
+  uuid  |  varchar(255)  |  NOT NULL
+  connection  |  text  |  NOT NULL
+  queue  |  text  |  NOT NULL
+  payload  |  longtext  |  NOT NULL
+  exception  |  longtext  |  NOT NULL
+  failed_at  |  timestamp  |  NOT NULL DEFAULT 'CURRENT_TIMESTAMP'
+
+=== financial_planning_models ===
+  id  |  bigint unsigned  |  NOT NULL
+  company_id  |  bigint unsigned  |  NOT NULL
+  uploaded_by  |  bigint unsigned  |  NULL
+  name  |  varchar(255)  |  NOT NULL
+  model_type  |  enum('complex','simple')  |  NOT NULL DEFAULT 'complex'
+  original_filename  |  varchar(255)  |  NOT NULL
+  file_path  |  varchar(255)  |  NOT NULL
+  version  |  varchar(255)  |  NULL
+  notes  |  text  |  NULL
+  created_at  |  timestamp  |  NULL
+  updated_at  |  timestamp  |  NULL
+
+=== financial_statements ===
+  id  |  bigint unsigned  |  NOT NULL
+  company_id  |  bigint unsigned  |  NOT NULL
+  period_from  |  date  |  NOT NULL
+  period_to  |  date  |  NOT NULL
+  currency  |  varchar(10)  |  NOT NULL
+  status  |  enum('draft','final')  |  NOT NULL DEFAULT 'draft'
+  notes  |  text  |  NULL
+  created_by  |  bigint unsigned  |  NOT NULL
+  created_at  |  timestamp  |  NULL
+  updated_at  |  timestamp  |  NULL
+
+=== financial_studies ===
+  id  |  bigint unsigned  |  NOT NULL
+  company_id  |  bigint unsigned  |  NOT NULL
+  created_by  |  bigint unsigned  |  NULL
+  updated_by  |  bigint unsigned  |  NULL
+  is_dashboard_study  |  tinyint(1)  |  NOT NULL DEFAULT '0'
+  name  |  varchar(255)  |  NOT NULL
+  study_type  |  varchar(20)  |  NOT NULL DEFAULT 'annual'
+  study_currency  |  varchar(255)  |  NOT NULL DEFAULT 'EGP'
+  study_start_date  |  date  |  NOT NULL
+  duration_years  |  int  |  NOT NULL DEFAULT '5'
+  study_end_date  |  date  |  NULL
+  operation_start_date  |  date  |  NULL
+  business_type  |  enum('manufacturing','trading','service','mixed')  |  NOT NULL DEFAULT 'manufacturing'
+  business_sector  |  varchar(255)  |  NULL
+  corporate_tax_rate  |  decimal(8,4)  |  NOT NULL DEFAULT '22.5000'
+  required_investment_return_pct  |  decimal(8,4)  |  NULL
+  perpetual_growth_rate_pct  |  decimal(8,4)  |  NULL
+  general_assumptions  |  json  |  NULL
+  products  |  json  |  NULL
+  sales_data  |  json  |  NULL
+  cogs_data  |  json  |  NULL
+  expenses_data  |  json  |  NULL
+  extra_equity_injections  |  json  |  NULL
+  fixed_assets_data  |  longtext  |  NULL
+  per_employee_assets_data  |  json  |  NULL
+  new_branch_assets_data  |  json  |  NULL
+  writeups  |  longtext  |  NULL
+  manpower_data  |  json  |  NULL
+  capex_data  |  json  |  NULL
+  opening_balance  |  json  |  NULL
+  sensitivity_data  |  json  |  NULL
+  projections  |  json  |  NULL
+  comments  |  longtext  |  NULL
+  created_at  |  timestamp  |  NULL
+  updated_at  |  timestamp  |  NULL
+
+=== fixed_asset_settings ===
+  id  |  bigint unsigned  |  NOT NULL
+  company_id  |  bigint unsigned  |  NOT NULL
+  asset_name  |  varchar(255)  |  NOT NULL
+  asset_type  |  varchar(255)  |  NOT NULL DEFAULT 'general'
+  is_employee_asset  |  tinyint(1)  |  NOT NULL DEFAULT '0'
+  is_branch_asset  |  tinyint(1)  |  NOT NULL DEFAULT '0'
+  is_active  |  tinyint(1)  |  NOT NULL DEFAULT '1'
+  sort_order  |  int  |  NOT NULL DEFAULT '0'
+  created_at  |  timestamp  |  NULL
+  updated_at  |  timestamp  |  NULL
+
+=== fs_line_items ===
+  id  |  bigint unsigned  |  NOT NULL
+  fs_section_id  |  bigint unsigned  |  NOT NULL
+  label  |  varchar(300)  |  NOT NULL
+  amount  |  decimal(20,4)  |  NOT NULL DEFAULT '0.0000'
+  sort_order  |  smallint unsigned  |  NOT NULL DEFAULT '0'
+  schedule_data  |  json  |  NULL
+  created_at  |  timestamp  |  NULL
+  updated_at  |  timestamp  |  NULL
+
+=== fs_ratios ===
+  id  |  bigint unsigned  |  NOT NULL
+  financial_statement_id  |  bigint unsigned  |  NOT NULL
+  ratio_group  |  varchar(50)  |  NOT NULL
+  ratio_key  |  varchar(100)  |  NOT NULL
+  ratio_label  |  varchar(200)  |  NOT NULL
+  ratio_value  |  decimal(20,6)  |  NULL
+  created_at  |  timestamp  |  NULL
+  updated_at  |  timestamp  |  NULL
+
+=== fs_sections ===
+  id  |  bigint unsigned  |  NOT NULL
+  financial_statement_id  |  bigint unsigned  |  NOT NULL
+  statement_type  |  enum('income','balance_sheet','cashflow')  |  NOT NULL
+  section_key  |  varchar(100)  |  NOT NULL
+  display_name  |  varchar(200)  |  NOT NULL
+  is_computed  |  tinyint(1)  |  NOT NULL DEFAULT '0'
+  computed_from  |  json  |  NULL
+  sort_order  |  smallint unsigned  |  NOT NULL DEFAULT '0'
+  created_at  |  timestamp  |  NULL
+  updated_at  |  timestamp  |  NULL
+
+=== fs_settlement_schedules ===
+  id  |  bigint unsigned  |  NOT NULL
+  fs_line_item_id  |  bigint unsigned  |  NOT NULL
+  month  |  varchar(7)  |  NOT NULL
+  amount  |  decimal(20,2)  |  NOT NULL DEFAULT '0.00'
+  notes  |  varchar(500)  |  NULL
+  created_at  |  timestamp  |  NULL
+  updated_at  |  timestamp  |  NULL
+
+=== ijara_projection_results ===
+  id  |  bigint unsigned  |  NOT NULL
+  study_id  |  bigint unsigned  |  NOT NULL
+  month  |  date  |  NOT NULL
+  interest_income  |  decimal(20,4)  |  NOT NULL DEFAULT '0.0000'
+  accrued_revenue  |  decimal(20,4)  |  NOT NULL DEFAULT '0.0000'
+  bs_accrued_revenue  |  decimal(20,4)  |  NOT NULL DEFAULT '0.0000'
+  admin_fee_income  |  decimal(20,4)  |  NOT NULL DEFAULT '0.0000'
+  principal_collected  |  decimal(20,4)  |  NOT NULL DEFAULT '0.0000'
+  outstanding_portfolio  |  decimal(20,4)  |  NOT NULL DEFAULT '0.0000'
+  new_disbursements  |  decimal(20,4)  |  NOT NULL DEFAULT '0.0000'
+  ecl_provision  |  decimal(20,4)  |  NOT NULL DEFAULT '0.0000'
+  active_contracts  |  int  |  NOT NULL DEFAULT '0'
+  equity_funding_cost  |  decimal(20,4)  |  NOT NULL DEFAULT '0.0000'
+  debt_funding_cost  |  decimal(20,4)  |  NOT NULL DEFAULT '0.0000'
+  accrued_expense  |  decimal(20,4)  |  NOT NULL DEFAULT '0.0000'
+  bs_accrued_expense  |  decimal(20,4)  |  NOT NULL DEFAULT '0.0000'
+  created_at  |  timestamp  |  NULL
+  updated_at  |  timestamp  |  NULL
+
+=== ijara_projection_rows ===
+  id  |  bigint unsigned  |  NOT NULL
+  study_id  |  bigint unsigned  |  NOT NULL
+  row_order  |  int  |  NOT NULL DEFAULT '0'
+  property_type  |  varchar(255)  |  NOT NULL DEFAULT 'Residential'
+  loan_nature  |  varchar(255)  |  NOT NULL DEFAULT 'fixed_at_end'
+  loan_type  |  varchar(255)  |  NOT NULL DEFAULT 'normal'
+  installment_interval  |  varchar(255)  |  NOT NULL DEFAULT 'monthly'
+  tenor_months  |  int  |  NOT NULL DEFAULT '120'
+  grace_months  |  int  |  NOT NULL DEFAULT '0'
+  spread_rate  |  decimal(8,4)  |  NOT NULL DEFAULT '2.0000'
+  installment_interval_step  |  varchar(255)  |  NOT NULL DEFAULT 'annual'
+  step_pct  |  decimal(8,4)  |  NOT NULL DEFAULT '0.0000'
+  portfolio_by_year  |  json  |  NULL
+  admin_fee_monthly  |  json  |  NULL
+  ecl_rate_monthly  |  json  |  NULL
+  funding_equity_pct  |  json  |  NULL
+  funding_equity_rate  |  json  |  NULL
+  funding_loans_pct  |  json  |  NULL
+  funding_loans_rate  |  json  |  NULL
+  is_calculated  |  tinyint(1)  |  NOT NULL DEFAULT '0'
+  created_at  |  timestamp  |  NULL
+  updated_at  |  timestamp  |  NULL
+
+=== job_batches ===
+  id  |  varchar(255)  |  NOT NULL
+  name  |  varchar(255)  |  NOT NULL
+  total_jobs  |  int  |  NOT NULL
+  pending_jobs  |  int  |  NOT NULL
+  failed_jobs  |  int  |  NOT NULL
+  failed_job_ids  |  longtext  |  NOT NULL
+  options  |  mediumtext  |  NULL
+  cancelled_at  |  int  |  NULL
+  created_at  |  int  |  NOT NULL
+  finished_at  |  int  |  NULL
+
+=== jobs ===
+  id  |  bigint unsigned  |  NOT NULL
+  queue  |  varchar(255)  |  NOT NULL
+  payload  |  longtext  |  NOT NULL
+  attempts  |  tinyint unsigned  |  NOT NULL
+  reserved_at  |  int unsigned  |  NULL
+  available_at  |  int unsigned  |  NOT NULL
+  created_at  |  int unsigned  |  NOT NULL
+
+=== kpi_company_preferences ===
+  id  |  bigint unsigned  |  NOT NULL
+  company_id  |  bigint unsigned  |  NOT NULL
+  kpi_definition_id  |  bigint unsigned  |  NOT NULL
+  is_hidden  |  tinyint(1)  |  NOT NULL DEFAULT '0'
+  created_at  |  timestamp  |  NULL
+  updated_at  |  timestamp  |  NULL
+
+=== kpi_definitions ===
+  id  |  bigint unsigned  |  NOT NULL
+  company_id  |  bigint unsigned  |  NULL
+  companies_id  |  bigint unsigned  |  NULL
+  name  |  varchar(255)  |  NOT NULL
+  category  |  enum('financial','non_financial')  |  NOT NULL
+  unit  |  enum('currency','percentage','number','ratio')  |  NOT NULL
+  source  |  enum('manual','auto_fs')  |  NOT NULL DEFAULT 'manual'
+  fs_mapping  |  varchar(255)  |  NULL
+  higher_is_better  |  tinyint(1)  |  NOT NULL DEFAULT '1'
+  description  |  text  |  NULL
+  is_active  |  tinyint(1)  |  NOT NULL DEFAULT '1'
+  sort_order  |  int  |  NOT NULL DEFAULT '0'
+  created_at  |  timestamp  |  NULL
+  updated_at  |  timestamp  |  NULL
+
+=== kpi_trackings ===
+  id  |  bigint unsigned  |  NOT NULL
+  company_id  |  bigint unsigned  |  NOT NULL
+  kpi_definition_id  |  bigint unsigned  |  NOT NULL
+  period_type  |  varchar(255)  |  NOT NULL
+  period_label  |  varchar(255)  |  NOT NULL
+  target  |  decimal(20,4)  |  NULL
+  actual  |  decimal(20,4)  |  NULL
+  variance  |  decimal(20,4)  |  NULL
+  variance_percent  |  decimal(10,2)  |  NULL
+  status  |  varchar(255)  |  NOT NULL DEFAULT 'no_data'
+  notes  |  text  |  NULL
+  auto_synced  |  tinyint(1)  |  NOT NULL DEFAULT '0'
+  entered_by  |  bigint unsigned  |  NULL
+  created_at  |  timestamp  |  NULL
+  updated_at  |  timestamp  |  NULL
+
+=== leasing_products ===
+  id  |  bigint unsigned  |  NOT NULL
+  company_id  |  bigint unsigned  |  NOT NULL
+  name  |  varchar(255)  |  NOT NULL
+  is_default  |  tinyint(1)  |  NOT NULL DEFAULT '0'
+  is_active  |  tinyint(1)  |  NOT NULL DEFAULT '1'
+  sort_order  |  int  |  NOT NULL DEFAULT '0'
+  created_at  |  timestamp  |  NULL
+  updated_at  |  timestamp  |  NULL
+
+=== leasing_projection_results ===
+  id  |  bigint unsigned  |  NOT NULL
+  study_id  |  bigint unsigned  |  NOT NULL
+  month  |  date  |  NOT NULL
+  interest_income  |  decimal(18,2)  |  NOT NULL DEFAULT '0.00'
+  accrued_revenue  |  decimal(18,2)  |  NOT NULL DEFAULT '0.00'
+  bs_accrued_revenue  |  decimal(18,2)  |  NOT NULL DEFAULT '0.00'
+  admin_fee_income  |  decimal(18,2)  |  NOT NULL DEFAULT '0.00'
+  principal_collected  |  decimal(18,2)  |  NOT NULL DEFAULT '0.00'
+  outstanding_portfolio  |  decimal(18,2)  |  NOT NULL DEFAULT '0.00'
+  new_disbursements  |  decimal(18,2)  |  NOT NULL DEFAULT '0.00'
+  ecl_provision  |  decimal(18,2)  |  NOT NULL DEFAULT '0.00'
+  bank_funding_cost  |  decimal(18,4)  |  NOT NULL DEFAULT '0.0000'
+  accrued_expense  |  decimal(18,2)  |  NOT NULL DEFAULT '0.00'
+  bs_accrued_expense  |  decimal(18,2)  |  NOT NULL DEFAULT '0.00'
+  active_contracts  |  smallint unsigned  |  NOT NULL DEFAULT '0'
+  created_at  |  timestamp  |  NULL
+  updated_at  |  timestamp  |  NULL
+
+=== leasing_projection_rows ===
+  id  |  bigint unsigned  |  NOT NULL
+  study_id  |  bigint unsigned  |  NOT NULL
+  row_order  |  smallint unsigned  |  NOT NULL DEFAULT '0'
+  investing_category  |  varchar(80)  |  NULL
+  loan_nature  |  varchar(30)  |  NOT NULL DEFAULT 'fixed_at_end'
+  loan_type  |  varchar(30)  |  NOT NULL DEFAULT 'normal'
+  installment_interval  |  varchar(20)  |  NOT NULL DEFAULT 'monthly'
+  tenor_months  |  smallint unsigned  |  NOT NULL DEFAULT '60'
+  grace_months  |  smallint unsigned  |  NOT NULL DEFAULT '0'
+  spread_rate  |  decimal(8,4)  |  NOT NULL DEFAULT '0.0000'
+  disbursement_month  |  varchar(7)  |  NULL
+  installment_interval_step  |  varchar(20)  |  NOT NULL DEFAULT 'annual'
+  step_pct  |  decimal(8,4)  |  NOT NULL DEFAULT '0.0000'
+  portfolio_by_year  |  text  |  NULL
+  admin_fee_monthly  |  text  |  NULL
+  ecl_rate_monthly  |  text  |  NULL
+  funding_equity_pct  |  json  |  NULL
+  funding_loans_pct  |  json  |  NULL
+  is_calculated  |  tinyint(1)  |  NOT NULL DEFAULT '0'
+  created_at  |  timestamp  |  NULL
+  updated_at  |  timestamp  |  NULL
+
+=== manpower_departments ===
+  id  |  bigint unsigned  |  NOT NULL
+  company_id  |  bigint unsigned  |  NOT NULL
+  department_name  |  varchar(255)  |  NOT NULL
+  cost_center  |  varchar(255)  |  NOT NULL
+  sort_order  |  int  |  NOT NULL DEFAULT '0'
+  created_at  |  timestamp  |  NULL
+  updated_at  |  timestamp  |  NULL
+
+=== manpower_projection_results ===
+  id  |  bigint unsigned  |  NOT NULL
+  study_id  |  bigint unsigned  |  NOT NULL
+  month  |  date  |  NOT NULL
+  month_index  |  int  |  NOT NULL
+  gross_salary_cost  |  decimal(18,2)  |  NOT NULL DEFAULT '0.00'
+  net_salary_cost  |  decimal(18,2)  |  NOT NULL DEFAULT '0.00'
+  salary_taxes_expense  |  decimal(18,2)  |  NOT NULL DEFAULT '0.00'
+  social_ins_expense  |  decimal(18,2)  |  NOT NULL DEFAULT '0.00'
+  salary_taxes_payable  |  decimal(18,2)  |  NOT NULL DEFAULT '0.00'
+  social_ins_payable  |  decimal(18,2)  |  NOT NULL DEFAULT '0.00'
+  department_breakdown  |  json  |  NULL
+  created_at  |  timestamp  |  NULL
+  updated_at  |  timestamp  |  NULL
+
+=== manpower_projection_rows ===
+  id  |  bigint unsigned  |  NOT NULL
+  study_id  |  bigint unsigned  |  NOT NULL
+  company_id  |  bigint unsigned  |  NOT NULL
+  manpower_title_id  |  bigint unsigned  |  NULL
+  title_name  |  varchar(255)  |  NOT NULL
+  department_name  |  varchar(255)  |  NOT NULL
+  manpower_department_id  |  bigint unsigned  |  NULL
+  net_salary  |  decimal(14,2)  |  NOT NULL DEFAULT '0.00'
+  salary_taxes_pct  |  decimal(8,4)  |  NOT NULL DEFAULT '0.0000'
+  social_insurance_pct  |  decimal(8,4)  |  NOT NULL DEFAULT '0.0000'
+  annual_increase_pct  |  decimal(8,4)  |  NOT NULL DEFAULT '0.0000'
+  y1_count  |  json  |  NULL
+  y2_count  |  json  |  NULL
+  annual_count  |  json  |  NULL
+  row_order  |  int  |  NOT NULL DEFAULT '0'
+  created_at  |  timestamp  |  NULL
+  updated_at  |  timestamp  |  NULL
+
+=== manpower_titles ===
+  id  |  bigint unsigned  |  NOT NULL
+  company_id  |  bigint unsigned  |  NOT NULL
+  manpower_department_id  |  bigint unsigned  |  NULL
+  title_name  |  varchar(255)  |  NOT NULL
+  cost_center  |  varchar(255)  |  NOT NULL
+  is_branch_title  |  tinyint(1)  |  NOT NULL DEFAULT '0'
+  sort_order  |  int  |  NOT NULL DEFAULT '0'
+  created_at  |  timestamp  |  NULL
+  updated_at  |  timestamp  |  NULL
+
+=== microfinance_branch_expense_results ===
+  id  |  bigint unsigned  |  NOT NULL
+  study_id  |  bigint unsigned  |  NOT NULL
+  month_index  |  int  |  NOT NULL
+  expense_key  |  varchar(255)  |  NOT NULL
+  label  |  varchar(255)  |  NOT NULL
+  pl_amount  |  decimal(20,4)  |  NOT NULL DEFAULT '0.0000'
+  cf_amount  |  decimal(20,4)  |  NOT NULL DEFAULT '0.0000'
+  bs_debtor_delta  |  decimal(20,4)  |  NOT NULL DEFAULT '0.0000'
+  bs_creditor_delta  |  decimal(20,4)  |  NOT NULL DEFAULT '0.0000'
+  created_at  |  timestamp  |  NULL
+  updated_at  |  timestamp  |  NULL
+
+=== microfinance_branch_expenses ===
+  id  |  bigint unsigned  |  NOT NULL
+  study_id  |  bigint unsigned  |  NOT NULL
+  scope_type  |  varchar(255)  |  NOT NULL DEFAULT 'all_branches'
+  expense_category  |  varchar(255)  |  NOT NULL
+  expense_name  |  varchar(255)  |  NOT NULL
+  start_date  |  varchar(255)  |  NULL
+  end_date  |  varchar(255)  |  NULL
+  monthly_amount  |  decimal(20,4)  |  NOT NULL DEFAULT '0.0000'
+  payment_terms  |  varchar(255)  |  NOT NULL DEFAULT 'Cash'
+  vat_rate  |  decimal(10,4)  |  NOT NULL DEFAULT '0.0000'
+  withhold_rate  |  decimal(10,4)  |  NOT NULL DEFAULT '0.0000'
+  row_order  |  int  |  NOT NULL DEFAULT '0'
+  created_at  |  timestamp  |  NULL
+  updated_at  |  timestamp  |  NULL
+
+=== microfinance_branch_planning_statuses ===
+  id  |  bigint unsigned  |  NOT NULL
+  study_id  |  bigint unsigned  |  NOT NULL
+  branch_id  |  bigint unsigned  |  NOT NULL
+  is_saved  |  tinyint(1)  |  NOT NULL DEFAULT '0'
+  is_calculated  |  tinyint(1)  |  NOT NULL DEFAULT '0'
+  needs_recalculation  |  tinyint(1)  |  NOT NULL DEFAULT '0'
+  last_saved_at  |  timestamp  |  NULL
+  last_calculated_at  |  timestamp  |  NULL
+  created_at  |  timestamp  |  NULL
+  updated_at  |  timestamp  |  NULL
+
+=== microfinance_funding_configs ===
+  id  |  bigint unsigned  |  NOT NULL
+  study_id  |  bigint unsigned  |  NOT NULL
+  oda_equity_pct  |  json  |  NULL
+  oda_oda_pct  |  json  |  NULL
+  oda_rate  |  json  |  NULL
+  mtl_equity_pct  |  json  |  NULL
+  mtl_loans_pct  |  json  |  NULL
+  mtl_loans_rate  |  json  |  NULL
+  created_at  |  timestamp  |  NULL
+  updated_at  |  timestamp  |  NULL
+
+=== microfinance_new_branch_configs ===
+  id  |  bigint unsigned  |  NOT NULL
+  study_id  |  bigint unsigned  |  NOT NULL
+  scope_type  |  varchar(255)  |  NOT NULL DEFAULT 'all_branches'
+  branch_openings  |  json  |  NULL
+  new_branches_count  |  int  |  NOT NULL DEFAULT '0'
+  start_date  |  varchar(255)  |  NULL
+  operation_date  |  varchar(255)  |  NULL
+  manpower_hiring  |  json  |  NULL
+  rou_amount  |  decimal(20,4)  |  NOT NULL DEFAULT '0.0000'
+  rou_duration_months  |  int  |  NOT NULL DEFAULT '12'
+  rou_annual_increase_pct  |  decimal(10,4)  |  NOT NULL DEFAULT '0.0000'
+  rou_discount_rate_pct  |  decimal(10,4)  |  NOT NULL DEFAULT '0.0000'
+  branch_expenses  |  json  |  NULL
+  product_mix_config  |  longtext  |  NULL
+  new_loan_officers_hiring  |  json  |  NULL
+  new_loan_officers_cases  |  json  |  NULL
+  row_order  |  int  |  NOT NULL DEFAULT '0'
+  created_at  |  timestamp  |  NULL
+  updated_at  |  timestamp  |  NULL
+
+=== microfinance_products ===
+  id  |  bigint unsigned  |  NOT NULL
+  company_id  |  bigint unsigned  |  NOT NULL
+  name  |  varchar(255)  |  NOT NULL
+  is_default  |  tinyint(1)  |  NOT NULL DEFAULT '0'
+  is_active  |  tinyint(1)  |  NOT NULL DEFAULT '1'
+  sort_order  |  int  |  NOT NULL DEFAULT '0'
+  created_at  |  timestamp  |  NULL
+  updated_at  |  timestamp  |  NULL
+
+=== microfinance_projection_configs ===
+  id  |  bigint unsigned  |  NOT NULL
+  study_id  |  bigint unsigned  |  NOT NULL
+  planning_mode  |  varchar(255)  |  NOT NULL DEFAULT 'all_branches'
+  existing_branches_count  |  int  |  NOT NULL DEFAULT '0'
+  manpower_hiring  |  json  |  NULL
+  loan_officers_hiring  |  json  |  NULL
+  admin_fee_monthly  |  json  |  NULL
+  ecl_rate_monthly  |  json  |  NULL
+  setup_fee_rate_monthly  |  json  |  NULL
+  setup_fee_duration_monthly  |  json  |  NULL
+  funding_equity_pct  |  json  |  NULL
+  funding_loans_pct  |  json  |  NULL
+  funding_oda_pct  |  json  |  NULL
+  funding_loans_rate  |  json  |  NULL
+  funding_oda_rate  |  json  |  NULL
+  created_at  |  timestamp  |  NULL
+  updated_at  |  timestamp  |  NULL
+
+=== microfinance_projection_results ===
+  id  |  bigint unsigned  |  NOT NULL
+  study_id  |  bigint unsigned  |  NOT NULL
+  source  |  varchar(20)  |  NOT NULL DEFAULT 'existing'
+  month_index  |  int  |  NOT NULL
+  new_disbursements  |  decimal(20,4)  |  NOT NULL DEFAULT '0.0000'
+  new_disbursements_oda  |  decimal(18,2)  |  NOT NULL DEFAULT '0.00'
+  outstanding_portfolio  |  decimal(20,4)  |  NOT NULL DEFAULT '0.0000'
+  interest_income  |  decimal(20,4)  |  NOT NULL DEFAULT '0.0000'
+  setup_fee_income  |  decimal(20,4)  |  NOT NULL DEFAULT '0.0000'
+  admin_fee_income  |  decimal(20,4)  |  NOT NULL DEFAULT '0.0000'
+  ecl_provision  |  decimal(20,4)  |  NOT NULL DEFAULT '0.0000'
+  bank_funding_cost  |  decimal(20,4)  |  NOT NULL DEFAULT '0.0000'
+  oda_funding_cost  |  decimal(20,4)  |  NOT NULL DEFAULT '0.0000'
+  equity_funding_cost  |  decimal(20,4)  |  NOT NULL DEFAULT '0.0000'
+  principal_collected  |  decimal(20,4)  |  NOT NULL DEFAULT '0.0000'
+  active_contracts  |  int  |  NOT NULL DEFAULT '0'
+  new_contracts  |  int  |  NOT NULL DEFAULT '0'
+  manpower_cost  |  decimal(20,4)  |  NOT NULL DEFAULT '0.0000'
+  manpower_cc_breakdown  |  json  |  NULL
+  created_at  |  timestamp  |  NULL
+  updated_at  |  timestamp  |  NULL
+
+=== microfinance_projection_rows ===
+  id  |  bigint unsigned  |  NOT NULL
+  study_id  |  bigint unsigned  |  NOT NULL
+  scope_type  |  varchar(255)  |  NOT NULL DEFAULT 'all_branches'
+  scope_id  |  bigint unsigned  |  NULL
+  scope_label  |  varchar(255)  |  NULL
+  row_order  |  int  |  NOT NULL DEFAULT '0'
+  product_name  |  varchar(255)  |  NOT NULL
+  tenor_months  |  int  |  NOT NULL DEFAULT '12'
+  grace_months  |  int  |  NOT NULL DEFAULT '0'
+  early_payment_installments_count  |  int  |  NOT NULL DEFAULT '0'
+  funded_by  |  varchar(255)  |  NOT NULL DEFAULT 'by_odas'
+  flat_rate_monthly  |  json  |  NOT NULL
+  portfolio_by_year  |  json  |  NOT NULL
+  avg_amount_monthly  |  json  |  NOT NULL
+  product_mix_monthly  |  json  |  NOT NULL
+  setup_fee_rate_monthly  |  json  |  NULL
+  setup_fee_duration_monthly  |  json  |  NULL
+  created_at  |  timestamp  |  NULL
+  updated_at  |  timestamp  |  NULL
+
+=== migrations ===
+  id  |  int unsigned  |  NOT NULL
+  migration  |  varchar(255)  |  NOT NULL
+  batch  |  int  |  NOT NULL
+
+=== model_has_permissions ===
+  permission_id  |  bigint unsigned  |  NOT NULL
+  model_type  |  varchar(255)  |  NOT NULL
+  model_id  |  bigint unsigned  |  NOT NULL
+
+=== model_has_roles ===
+  role_id  |  bigint unsigned  |  NOT NULL
+  model_type  |  varchar(255)  |  NOT NULL
+  model_id  |  bigint unsigned  |  NOT NULL
+
+=== password_reset_tokens ===
+  email  |  varchar(255)  |  NOT NULL
+  token  |  varchar(255)  |  NOT NULL
+  created_at  |  timestamp  |  NULL
+
+=== permissions ===
+  id  |  bigint unsigned  |  NOT NULL
+  name  |  varchar(255)  |  NOT NULL
+  guard_name  |  varchar(255)  |  NOT NULL
+  created_at  |  timestamp  |  NULL
+  updated_at  |  timestamp  |  NULL
+
+=== portfolio_mortgage_projection_results ===
+  id  |  bigint unsigned  |  NOT NULL
+  study_id  |  bigint unsigned  |  NOT NULL
+  month  |  date  |  NOT NULL
+  new_face_value  |  decimal(20,2)  |  NOT NULL DEFAULT '0.00'
+  new_disbursements  |  decimal(20,2)  |  NOT NULL DEFAULT '0.00'
+  outstanding_portfolio  |  decimal(20,2)  |  NOT NULL DEFAULT '0.00'
+  discount_fee_recognised  |  decimal(20,2)  |  NOT NULL DEFAULT '0.00'
+  admin_fee_income  |  decimal(20,2)  |  NOT NULL DEFAULT '0.00'
+  ecl_provision  |  decimal(20,2)  |  NOT NULL DEFAULT '0.00'
+  accrued_revenue  |  decimal(20,2)  |  NOT NULL DEFAULT '0.00'
+  accrued_expense  |  decimal(20,2)  |  NOT NULL DEFAULT '0.00'
+  deferred_revenue  |  decimal(20,2)  |  NOT NULL DEFAULT '0.00'
+  bank_interest_expense  |  decimal(20,2)  |  NOT NULL DEFAULT '0.00'
+  bank_installment  |  decimal(20,2)  |  NOT NULL DEFAULT '0.00'
+  bank_loan_closing  |  decimal(20,2)  |  NOT NULL DEFAULT '0.00'
+  bs_accrued_expense  |  decimal(20,2)  |  NOT NULL DEFAULT '0.00'
+  active_contracts  |  int unsigned  |  NOT NULL DEFAULT '0'
+  principal_collected  |  decimal(20,2)  |  NOT NULL DEFAULT '0.00'
+  bank_principal_repaid  |  decimal(20,2)  |  NOT NULL DEFAULT '0.00'
+  created_at  |  timestamp  |  NULL
+  updated_at  |  timestamp  |  NULL
+
+=== portfolio_mortgage_projection_rows ===
+  id  |  bigint unsigned  |  NOT NULL
+  study_id  |  bigint unsigned  |  NOT NULL
+  portfolio_name  |  varchar(255)  |  NOT NULL DEFAULT 'Portfolio'
+  total_face_value  |  decimal(20,2)  |  NOT NULL DEFAULT '0.00'
+  tenor_months  |  int unsigned  |  NOT NULL DEFAULT '60'
+  spread_rate  |  decimal(8,4)  |  NOT NULL DEFAULT '2.0000'
+  purchase_month  |  int unsigned  |  NOT NULL DEFAULT '0'
+  admin_fee_monthly  |  json  |  NULL
+  ecl_rate_monthly  |  json  |  NULL
+  funding_equity_pct  |  json  |  NULL
+  funding_loans_pct  |  json  |  NULL
+  funding_loans_rate  |  json  |  NULL
+  is_calculated  |  tinyint(1)  |  NOT NULL DEFAULT '0'
+  row_order  |  int unsigned  |  NOT NULL DEFAULT '0'
+  created_at  |  timestamp  |  NULL
+  updated_at  |  timestamp  |  NULL
+
+=== profitability_dashboard_notes ===
+  id  |  bigint unsigned  |  NOT NULL
+  company_id  |  bigint unsigned  |  NOT NULL
+  date_from  |  date  |  NOT NULL
+  date_to  |  date  |  NOT NULL
+  note  |  longtext  |  NOT NULL
+  created_by  |  bigint unsigned  |  NULL
+  created_at  |  timestamp  |  NULL
+  updated_at  |  timestamp  |  NULL
+
+=== profitability_manual_inputs ===
+  id  |  bigint unsigned  |  NOT NULL
+  company_id  |  bigint unsigned  |  NOT NULL
+  period_type  |  enum('month','quarter','semi','year')  |  NOT NULL DEFAULT 'month'
+  period_label  |  varchar(20)  |  NOT NULL
+  da_amount  |  decimal(18,2)  |  NOT NULL DEFAULT '0.00'
+  interest_amount  |  decimal(18,2)  |  NOT NULL DEFAULT '0.00'
+  tax_amount  |  decimal(18,2)  |  NOT NULL DEFAULT '0.00'
+  notes  |  text  |  NULL
+  created_by  |  bigint unsigned  |  NULL
+  created_at  |  timestamp  |  NULL
+  updated_at  |  timestamp  |  NULL
+
+=== profitability_pl_mappings ===
+  id  |  bigint unsigned  |  NOT NULL
+  company_id  |  bigint unsigned  |  NOT NULL
+  expense_category  |  varchar(255)  |  NOT NULL
+  pl_line  |  enum('cogs','opex','da','interest','tax','other')  |  NOT NULL DEFAULT 'opex'
+  created_at  |  timestamp  |  NULL
+  updated_at  |  timestamp  |  NULL
+
+=== project_expenses ===
+  id  |  bigint unsigned  |  NOT NULL
+  project_id  |  bigint unsigned  |  NOT NULL
+  created_by  |  bigint unsigned  |  NOT NULL
+  category  |  enum('consultant','freelancer','legal','accounting','software','saas_subscription','hardware','purchase','raw_materials','travel','accommodation','marketing','training','government_fees','bank_charges','insurance','maintenance','logistics','other')  |  NOT NULL DEFAULT 'other'
+  custom_category  |  varchar(255)  |  NULL
+  description  |  varchar(255)  |  NOT NULL
+  amount  |  decimal(15,2)  |  NOT NULL
+  expense_date  |  date  |  NOT NULL
+  receipt_path  |  varchar(255)  |  NULL
+  created_at  |  timestamp  |  NULL
+  updated_at  |  timestamp  |  NULL
+
+=== project_task_assignees ===
+  id  |  bigint unsigned  |  NOT NULL
+  project_task_id  |  bigint unsigned  |  NOT NULL
+  user_id  |  bigint unsigned  |  NOT NULL
+  created_at  |  timestamp  |  NULL
+  updated_at  |  timestamp  |  NULL
+
+=== project_task_logs ===
+  id  |  bigint unsigned  |  NOT NULL
+  project_task_id  |  bigint unsigned  |  NOT NULL
+  user_id  |  bigint unsigned  |  NOT NULL
+  log_date  |  date  |  NOT NULL
+  hours  |  decimal(6,2)  |  NOT NULL DEFAULT '0.00'
+  notes  |  text  |  NULL
+  progress_pct  |  int  |  NULL
+  created_at  |  timestamp  |  NULL
+  updated_at  |  timestamp  |  NULL
+
+=== project_tasks ===
+  id  |  bigint unsigned  |  NOT NULL
+  project_id  |  bigint unsigned  |  NOT NULL
+  created_by  |  bigint unsigned  |  NOT NULL
+  depends_on_task_id  |  bigint unsigned  |  NULL
+  name  |  varchar(255)  |  NOT NULL
+  description  |  text  |  NULL
+  status  |  enum('not_started','in_progress','completed','blocked')  |  NOT NULL DEFAULT 'not_started'
+  priority  |  enum('low','medium','high')  |  NOT NULL DEFAULT 'medium'
+  order  |  int  |  NOT NULL DEFAULT '0'
+  estimated_days  |  int  |  NULL
+  start_date  |  date  |  NULL
+  due_date  |  date  |  NULL
+  progress_pct  |  int  |  NOT NULL DEFAULT '0'
+  created_at  |  timestamp  |  NULL
+  updated_at  |  timestamp  |  NULL
+
+=== projects ===
+  id  |  bigint unsigned  |  NOT NULL
+  company_id  |  bigint unsigned  |  NOT NULL
+  created_by  |  bigint unsigned  |  NOT NULL
+  name  |  varchar(255)  |  NOT NULL
+  description  |  text  |  NULL
+  phase  |  varchar(255)  |  NULL
+  status  |  enum('not_started','in_progress','on_hold','completed','cancelled')  |  NOT NULL DEFAULT 'not_started'
+  start_date  |  date  |  NULL
+  end_date  |  date  |  NULL
+  currency  |  varchar(10)  |  NOT NULL DEFAULT 'USD'
+  created_at  |  timestamp  |  NULL
+  updated_at  |  timestamp  |  NULL
+
+=== revenues_dashboard_notes ===
+  id  |  bigint unsigned  |  NOT NULL
+  company_id  |  bigint unsigned  |  NOT NULL
+  date_from  |  date  |  NOT NULL
+  date_to  |  date  |  NOT NULL
+  note  |  longtext  |  NOT NULL
+  created_by  |  bigint unsigned  |  NULL
+  created_at  |  timestamp  |  NULL
+  updated_at  |  timestamp  |  NULL
+
+=== revenues_data ===
+  id  |  bigint unsigned  |  NOT NULL
+  company_id  |  bigint unsigned  |  NOT NULL
+  upload_id  |  bigint unsigned  |  NOT NULL
+  date  |  date  |  NULL
+  revenue_stream  |  varchar(255)  |  NULL
+  product_category  |  varchar(255)  |  NULL
+  product_sub_category  |  varchar(255)  |  NULL
+  product  |  varchar(255)  |  NULL
+  lending_tenor  |  varchar(100)  |  NULL
+  installment_interval  |  varchar(100)  |  NULL
+  customer_name  |  varchar(255)  |  NULL
+  business_sector  |  varchar(255)  |  NULL
+  interest_revenues_amount  |  decimal(18,4)  |  NULL
+  admin_fees_revenues_amount  |  decimal(18,4)  |  NULL
+  corridor_change_amount  |  decimal(18,4)  |  NULL
+  other_revenues_amount  |  decimal(18,4)  |  NULL
+  created_at  |  timestamp  |  NULL
+  updated_at  |  timestamp  |  NULL
+
+=== revenues_field_mappings ===
+  id  |  bigint unsigned  |  NOT NULL
+  company_id  |  bigint unsigned  |  NOT NULL
+  field_key  |  varchar(100)  |  NOT NULL
+  is_active  |  tinyint(1)  |  NOT NULL DEFAULT '1'
+  sort_order  |  smallint unsigned  |  NOT NULL DEFAULT '0'
+  created_at  |  timestamp  |  NULL
+  updated_at  |  timestamp  |  NULL
+
+=== revenues_uploads ===
+  id  |  bigint unsigned  |  NOT NULL
+  company_id  |  bigint unsigned  |  NOT NULL
+  file_path  |  varchar(255)  |  NOT NULL
+  original_filename  |  varchar(255)  |  NOT NULL
+  period_from  |  date  |  NOT NULL
+  period_to  |  date  |  NOT NULL
+  date_format  |  varchar(20)  |  NOT NULL DEFAULT 'DD/MM/YYYY'
+  status  |  enum('processing','done','failed')  |  NOT NULL DEFAULT 'processing'
+  row_count  |  int unsigned  |  NOT NULL DEFAULT '0'
+  uploaded_by  |  bigint unsigned  |  NULL
+  created_at  |  timestamp  |  NULL
+  updated_at  |  timestamp  |  NULL
+
+=== reverse_factoring_projection_results ===
+  id  |  bigint unsigned  |  NOT NULL
+  study_id  |  bigint unsigned  |  NOT NULL
+  month  |  date  |  NOT NULL
+  interest_income  |  decimal(18,2)  |  NOT NULL DEFAULT '0.00'
+  accrued_revenue  |  decimal(18,2)  |  NOT NULL DEFAULT '0.00'
+  bs_accrued_revenue  |  decimal(18,4)  |  NOT NULL DEFAULT '0.0000'
+  accrued_expense  |  decimal(18,2)  |  NOT NULL DEFAULT '0.00'
+  bs_accrued_expense  |  decimal(18,4)  |  NOT NULL DEFAULT '0.0000'
+  admin_fee_income  |  decimal(18,2)  |  NOT NULL DEFAULT '0.00'
+  principal_collected  |  decimal(18,2)  |  NOT NULL DEFAULT '0.00'
+  outstanding_portfolio  |  decimal(18,2)  |  NOT NULL DEFAULT '0.00'
+  new_disbursements  |  decimal(18,2)  |  NOT NULL DEFAULT '0.00'
+  ecl_provision  |  decimal(18,2)  |  NOT NULL DEFAULT '0.00'
+  bank_funding_cost  |  decimal(18,2)  |  NOT NULL DEFAULT '0.00'
+  active_contracts  |  int  |  NOT NULL DEFAULT '0'
+  created_at  |  timestamp  |  NULL
+  updated_at  |  timestamp  |  NULL
+
+=== reverse_factoring_projection_rows ===
+  id  |  bigint unsigned  |  NOT NULL
+  study_id  |  bigint unsigned  |  NOT NULL
+  row_order  |  int  |  NOT NULL DEFAULT '0'
+  investing_category  |  varchar(255)  |  NULL
+  tenor_months  |  int  |  NOT NULL DEFAULT '30'
+  spread_rate  |  decimal(8,4)  |  NOT NULL DEFAULT '0.0000'
+  step_pct  |  decimal(8,4)  |  NOT NULL DEFAULT '0.5000'
+  loan_nature  |  varchar(255)  |  NOT NULL DEFAULT 'variable'
+  loan_type  |  varchar(255)  |  NOT NULL DEFAULT 'normal'
+  installment_interval  |  varchar(255)  |  NOT NULL DEFAULT 'monthly'
+  grace_months  |  int  |  NOT NULL DEFAULT '0'
+  installment_interval_step  |  varchar(255)  |  NOT NULL DEFAULT 'annual'
+  disbursement_month  |  varchar(255)  |  NULL
+  portfolio_by_year  |  json  |  NULL
+  admin_fee_monthly  |  json  |  NULL
+  ecl_rate_monthly  |  json  |  NULL
+  funding_equity_pct  |  json  |  NULL
+  funding_loans_pct  |  json  |  NULL
+  funding_loans_rate  |  json  |  NULL
+  is_calculated  |  tinyint(1)  |  NOT NULL DEFAULT '0'
+  created_at  |  timestamp  |  NULL
+  updated_at  |  timestamp  |  NULL
+
+=== role_has_permissions ===
+  permission_id  |  bigint unsigned  |  NOT NULL
+  role_id  |  bigint unsigned  |  NOT NULL
+
+=== roles ===
+  id  |  bigint unsigned  |  NOT NULL
+  name  |  varchar(255)  |  NOT NULL
+  guard_name  |  varchar(255)  |  NOT NULL
+  created_at  |  timestamp  |  NULL
+  updated_at  |  timestamp  |  NULL
+
+=== sales_dashboard_notes ===
+  id  |  bigint unsigned  |  NOT NULL
+  company_id  |  bigint unsigned  |  NOT NULL
+  date_from  |  date  |  NOT NULL
+  date_to  |  date  |  NOT NULL
+  created_by  |  bigint unsigned  |  NOT NULL
+  note  |  text  |  NOT NULL
+  created_at  |  timestamp  |  NULL
+  updated_at  |  timestamp  |  NULL
+
+=== sales_data ===
+  id  |  bigint unsigned  |  NOT NULL
+  company_id  |  bigint unsigned  |  NOT NULL
+  upload_id  |  bigint unsigned  |  NOT NULL
+  nbfs_revenue_stream  |  varchar(255)  |  NULL
+  branch  |  varchar(255)  |  NULL
+  zone  |  varchar(255)  |  NULL
+  governorate  |  varchar(255)  |  NULL
+  city  |  varchar(255)  |  NULL
+  product_category  |  varchar(255)  |  NULL
+  product_sub_category  |  varchar(255)  |  NULL
+  product  |  varchar(255)  |  NULL
+  ab_segment  |  varchar(255)  |  NULL
+  loan_disbursement_date  |  date  |  NULL
+  sales_rep  |  varchar(255)  |  NULL
+  approver  |  varchar(255)  |  NULL
+  customer_name  |  varchar(255)  |  NULL
+  gender  |  varchar(255)  |  NULL
+  age  |  smallint unsigned  |  NULL
+  age_range  |  varchar(255)  |  NULL
+  business_sector  |  varchar(255)  |  NULL
+  business_sub_sector  |  varchar(255)  |  NULL
+  activity  |  varchar(255)  |  NULL
+  loan_duration  |  smallint unsigned  |  NULL
+  grace_period  |  smallint unsigned  |  NULL
+  installment_count  |  smallint unsigned  |  NULL
+  installment_interval  |  varchar(255)  |  NULL
+  early_installment_count  |  smallint unsigned  |  NULL
+  flat_interest_rate  |  decimal(8,4)  |  NULL
+  loan_and_interest  |  decimal(18,2)  |  NULL
+  loan_amount  |  decimal(18,2)  |  NULL
+  interest_amount  |  decimal(18,2)  |  NULL
+  installment_amount  |  decimal(18,2)  |  NULL
+  delay_type  |  varchar(255)  |  NULL
+  admin_fees  |  decimal(18,2)  |  NULL
+  created_at  |  timestamp  |  NULL
+  updated_at  |  timestamp  |  NULL
+
+=== sales_field_mappings ===
+  id  |  bigint unsigned  |  NOT NULL
+  company_id  |  bigint unsigned  |  NOT NULL
+  field_key  |  varchar(100)  |  NOT NULL
+  is_active  |  tinyint(1)  |  NOT NULL DEFAULT '1'
+  sort_order  |  int  |  NOT NULL DEFAULT '0'
+  created_at  |  timestamp  |  NULL
+  updated_at  |  timestamp  |  NULL
+
+=== sales_reports ===
+  id  |  bigint unsigned  |  NOT NULL
+  company_id  |  bigint unsigned  |  NOT NULL
+  name  |  varchar(200)  |  NOT NULL
+  report_type  |  enum('single_dimension','matrix','ranking','customer_nature','period_comparison','trend')  |  NOT NULL
+  config  |  json  |  NULL
+  is_system  |  tinyint(1)  |  NOT NULL DEFAULT '0'
+  created_by  |  bigint unsigned  |  NOT NULL
+  created_at  |  timestamp  |  NULL
+  updated_at  |  timestamp  |  NULL
+
+=== sales_uploads ===
+  id  |  bigint unsigned  |  NOT NULL
+  company_id  |  bigint unsigned  |  NOT NULL
+  uploaded_by  |  bigint unsigned  |  NOT NULL
+  file_path  |  varchar(512)  |  NOT NULL
+  period_from  |  date  |  NOT NULL
+  period_to  |  date  |  NOT NULL
+  date_format  |  varchar(20)  |  NOT NULL DEFAULT 'DD/MM/YYYY'
+  row_count  |  int  |  NOT NULL DEFAULT '0'
+  status  |  enum('processing','completed','failed')  |  NOT NULL DEFAULT 'processing'
+  error_message  |  text  |  NULL
+  created_at  |  timestamp  |  NULL
+  updated_at  |  timestamp  |  NULL
+
+=== securitization_configs ===
+  id  |  bigint unsigned  |  NOT NULL
+  study_id  |  bigint unsigned  |  NOT NULL
+  revenue_stream  |  varchar(40)  |  NOT NULL
+  disbursement_date  |  varchar(7)  |  NOT NULL
+  securitization_date  |  date  |  NOT NULL
+  annual_discount_rate  |  decimal(8,4)  |  NOT NULL DEFAULT '10.0000'
+  collection_revenue_rate  |  decimal(8,4)  |  NOT NULL DEFAULT '0.0000'
+  mtl_early_settlement_rate  |  decimal(8,4)  |  NOT NULL DEFAULT '0.0000'
+  securitization_expense  |  decimal(20,2)  |  NOT NULL DEFAULT '0.00'
+  row_order  |  smallint unsigned  |  NOT NULL DEFAULT '0'
+  created_at  |  timestamp  |  NULL
+  updated_at  |  timestamp  |  NULL
+
+=== securitization_results ===
+  id  |  bigint unsigned  |  NOT NULL
+  study_id  |  bigint unsigned  |  NOT NULL
+  config_id  |  bigint unsigned  |  NOT NULL
+  revenue_stream  |  varchar(40)  |  NOT NULL
+  disbursement_date  |  varchar(7)  |  NOT NULL
+  securitization_date  |  date  |  NOT NULL
+  disbursement_amount  |  decimal(20,2)  |  NOT NULL DEFAULT '0.00'
+  schedule_amounts  |  decimal(20,2)  |  NOT NULL DEFAULT '0.00'
+  net_present_value  |  decimal(20,2)  |  NOT NULL DEFAULT '0.00'
+  interest_in_schedule  |  decimal(20,2)  |  NOT NULL DEFAULT '0.00'
+  profit_or_loss  |  decimal(20,2)  |  NOT NULL DEFAULT '0.00'
+  collection_revenue_total  |  decimal(20,2)  |  NOT NULL DEFAULT '0.00'
+  settlement_expense  |  decimal(20,2)  |  NOT NULL DEFAULT '0.00'
+  securitization_expense  |  decimal(20,2)  |  NOT NULL DEFAULT '0.00'
+  collection_revenue_monthly  |  json  |  NULL
+  bank_facility_balance_at_sec  |  decimal(20,2)  |  NOT NULL DEFAULT '0.00'
+  created_at  |  timestamp  |  NULL
+  updated_at  |  timestamp  |  NULL
+
+=== sessions ===
+  id  |  varchar(255)  |  NOT NULL
+  user_id  |  bigint unsigned  |  NULL
+  ip_address  |  varchar(45)  |  NULL
+  user_agent  |  text  |  NULL
+  payload  |  longtext  |  NOT NULL
+  last_activity  |  int  |  NOT NULL
+
+=== statistica_entries ===
+  id  |  bigint unsigned  |  NOT NULL
+  series_id  |  bigint unsigned  |  NOT NULL
+  entry_date  |  date  |  NOT NULL
+  value  |  decimal(20,6)  |  NOT NULL
+  notes  |  varchar(255)  |  NULL
+  created_by  |  bigint unsigned  |  NULL
+  created_at  |  timestamp  |  NULL
+  updated_at  |  timestamp  |  NULL
+
+=== statistica_series ===
+  id  |  bigint unsigned  |  NOT NULL
+  company_id  |  bigint unsigned  |  NOT NULL
+  name  |  varchar(255)  |  NOT NULL
+  slug  |  varchar(255)  |  NULL
+  category  |  varchar(255)  |  NOT NULL
+  unit  |  varchar(255)  |  NOT NULL DEFAULT ''
+  frequency  |  enum('daily','weekly','monthly','quarterly')  |  NOT NULL DEFAULT 'daily'
+  color  |  varchar(255)  |  NOT NULL DEFAULT '#3b82f6'
+  description  |  text  |  NULL
+  source  |  varchar(255)  |  NULL
+  is_active  |  tinyint(1)  |  NOT NULL DEFAULT '1'
+  sort_order  |  int  |  NOT NULL DEFAULT '0'
+  created_at  |  timestamp  |  NULL
+  updated_at  |  timestamp  |  NULL
+
+=== study_actual_results ===
+  id  |  bigint unsigned  |  NOT NULL
+  study_id  |  bigint unsigned  |  NOT NULL
+  month  |  varchar(7)  |  NOT NULL
+  line_key  |  varchar(80)  |  NOT NULL
+  actual_value  |  decimal(20,2)  |  NOT NULL DEFAULT '0.00'
+  notes  |  text  |  NULL
+  entered_by  |  bigint unsigned  |  NULL
+  created_at  |  timestamp  |  NULL
+  updated_at  |  timestamp  |  NULL
+
+=== study_opening_balances ===
+  id  |  bigint unsigned  |  NOT NULL
+  financial_study_id  |  bigint unsigned  |  NOT NULL
+  as_of_date  |  date  |  NULL
+  notes  |  varchar(500)  |  NULL
+  is_balanced  |  tinyint(1)  |  NOT NULL DEFAULT '0'
+  cash_bank  |  decimal(18,2)  |  NOT NULL DEFAULT '0.00'
+  fixed_assets  |  json  |  NULL
+  lt_investments  |  json  |  NULL
+  other_lt_assets  |  json  |  NULL
+  rou_assets  |  json  |  NULL
+  portfolio  |  json  |  NULL
+  other_debtors  |  json  |  NULL
+  total_net_fa  |  decimal(18,2)  |  NOT NULL DEFAULT '0.00'
+  total_equity  |  decimal(18,2)  |  NOT NULL DEFAULT '0.00'
+  total_assets  |  decimal(18,2)  |  NOT NULL DEFAULT '0.00'
+  total_liabilities  |  decimal(18,2)  |  NOT NULL DEFAULT '0.00'
+  created_at  |  timestamp  |  NULL
+  updated_at  |  timestamp  |  NULL
+  liabilities_data  |  json  |  NULL
+  lease_rent_liabilities  |  json  |  NULL
+  other_creditors  |  json  |  NULL
+  lt_bank_loans  |  json  |  NULL
+  other_lt_liabilities  |  json  |  NULL
+  equity_data  |  json  |  NULL
+
+=== study_section_statuses ===
+  id  |  bigint unsigned  |  NOT NULL
+  study_id  |  bigint unsigned  |  NOT NULL
+  section  |  varchar(60)  |  NOT NULL
+  is_saved  |  tinyint(1)  |  NOT NULL DEFAULT '0'
+  is_calculated  |  tinyint(1)  |  NOT NULL DEFAULT '0'
+  needs_recalculation  |  tinyint(1)  |  NOT NULL DEFAULT '0'
+  saved_at  |  timestamp  |  NULL
+  calculated_at  |  timestamp  |  NULL
+  calculated_summary  |  longtext  |  NULL
+  created_at  |  timestamp  |  NULL
+  updated_at  |  timestamp  |  NULL
+
+=== study_variance_notes ===
+  id  |  bigint unsigned  |  NOT NULL
+  study_id  |  bigint unsigned  |  NOT NULL
+  month  |  varchar(7)  |  NOT NULL
+  line_key  |  varchar(80)  |  NOT NULL
+  variance_comment  |  text  |  NULL
+  action_to_take  |  text  |  NULL
+  priority  |  enum('low','medium','high')  |  NOT NULL DEFAULT 'medium'
+  created_by  |  bigint unsigned  |  NULL
+  created_at  |  timestamp  |  NULL
+  updated_at  |  timestamp  |  NULL
+
+=== sukuk_issuance_projection_results ===
+  id  |  bigint unsigned  |  NOT NULL
+  study_id  |  bigint unsigned  |  NOT NULL
+  month  |  date  |  NOT NULL
+  proceeds_received  |  decimal(16,2)  |  NOT NULL DEFAULT '0.00'
+  distribution_paid  |  decimal(16,2)  |  NOT NULL DEFAULT '0.00'
+  principal_repaid  |  decimal(16,2)  |  NOT NULL DEFAULT '0.00'
+  issuance_cost_cash  |  decimal(16,2)  |  NOT NULL DEFAULT '0.00'
+  new_issuances  |  decimal(16,2)  |  NOT NULL DEFAULT '0.00'
+  outstanding_liability  |  decimal(16,2)  |  NOT NULL DEFAULT '0.00'
+  accrued_distribution  |  decimal(16,2)  |  NOT NULL DEFAULT '0.00'
+  distribution_cost  |  decimal(16,2)  |  NOT NULL DEFAULT '0.00'
+  prem_disc_amortisation  |  decimal(16,2)  |  NOT NULL DEFAULT '0.00'
+  issuance_cost_expense  |  decimal(16,2)  |  NOT NULL DEFAULT '0.00'
+  net_financing_cost  |  decimal(16,2)  |  NOT NULL DEFAULT '0.00'
+  active_tranches  |  int  |  NOT NULL DEFAULT '0'
+  created_at  |  timestamp  |  NULL
+  updated_at  |  timestamp  |  NULL
+
+=== sukuk_issuance_projection_rows ===
+  id  |  bigint unsigned  |  NOT NULL
+  study_id  |  bigint unsigned  |  NOT NULL
+  row_order  |  int  |  NOT NULL DEFAULT '0'
+  tranche_name  |  varchar(255)  |  NOT NULL DEFAULT 'Unnamed Tranche'
+  sukuk_structure  |  varchar(255)  |  NOT NULL DEFAULT 'ijara'
+  rate_type  |  varchar(255)  |  NOT NULL DEFAULT 'fixed'
+  distribution_rate  |  decimal(8,4)  |  NOT NULL DEFAULT '12.0000'
+  margin_over_cbe  |  decimal(8,4)  |  NOT NULL DEFAULT '2.0000'
+  repayment_type  |  varchar(255)  |  NOT NULL DEFAULT 'bullet'
+  tenor_months  |  int  |  NOT NULL DEFAULT '60'
+  distribution_frequency  |  varchar(255)  |  NOT NULL DEFAULT 'semi_annual'
+  issue_price_pct  |  decimal(8,4)  |  NOT NULL DEFAULT '100.0000'
+  issuance_cost  |  decimal(18,2)  |  NOT NULL DEFAULT '0.00'
+  investor_rating  |  varchar(255)  |  NOT NULL DEFAULT 'investment_grade'
+  currency  |  varchar(255)  |  NOT NULL DEFAULT 'EGP'
+  funding_use  |  varchar(255)  |  NOT NULL DEFAULT 'lending_portfolio'
+  monthly_amounts  |  longtext  |  NOT NULL
+  is_calculated  |  tinyint(1)  |  NOT NULL DEFAULT '0'
+  created_at  |  timestamp  |  NULL
+  updated_at  |  timestamp  |  NULL
+
+=== sukuk_projection_results ===
+  id  |  bigint unsigned  |  NOT NULL
+  study_id  |  bigint unsigned  |  NOT NULL
+  month  |  date  |  NOT NULL
+  new_investments  |  decimal(16,2)  |  NOT NULL DEFAULT '0.00'
+  outstanding_portfolio  |  decimal(16,2)  |  NOT NULL DEFAULT '0.00'
+  accrued_distribution  |  decimal(16,2)  |  NOT NULL DEFAULT '0.00'
+  distribution_income  |  decimal(16,2)  |  NOT NULL DEFAULT '0.00'
+  premium_amortisation  |  decimal(16,2)  |  NOT NULL DEFAULT '0.00'
+  ecl_provision  |  decimal(16,2)  |  NOT NULL DEFAULT '0.00'
+  custody_fee_cost  |  decimal(16,2)  |  NOT NULL DEFAULT '0.00'
+  bank_funding_cost  |  decimal(16,2)  |  NOT NULL DEFAULT '0.00'
+  oda_funding_cost  |  decimal(16,2)  |  NOT NULL DEFAULT '0.00'
+  net_investment_income  |  decimal(16,2)  |  NOT NULL DEFAULT '0.00'
+  cash_received  |  decimal(16,2)  |  NOT NULL DEFAULT '0.00'
+  principal_matured  |  decimal(16,2)  |  NOT NULL DEFAULT '0.00'
+  active_tranches  |  int  |  NOT NULL DEFAULT '0'
+  created_at  |  timestamp  |  NULL
+  updated_at  |  timestamp  |  NULL
+
+=== sukuk_projection_rows ===
+  id  |  bigint unsigned  |  NOT NULL
+  study_id  |  bigint unsigned  |  NOT NULL
+  row_order  |  int  |  NOT NULL DEFAULT '0'
+  issuer_name  |  varchar(255)  |  NOT NULL DEFAULT 'Unnamed Tranche'
+  sukuk_structure  |  varchar(255)  |  NOT NULL DEFAULT 'ijara'
+  distribution_rate  |  decimal(8,4)  |  NOT NULL DEFAULT '12.0000'
+  tenor_months  |  int  |  NOT NULL DEFAULT '60'
+  distribution_frequency  |  varchar(255)  |  NOT NULL DEFAULT 'semi_annual'
+  purchase_price_pct  |  decimal(8,4)  |  NOT NULL DEFAULT '100.0000'
+  issuer_rating  |  varchar(255)  |  NOT NULL DEFAULT 'sovereign'
+  currency  |  varchar(10)  |  NOT NULL DEFAULT 'EGP'
+  monthly_amounts  |  json  |  NOT NULL
+  ecl_rate_monthly  |  json  |  NOT NULL
+  custody_fee_monthly  |  json  |  NOT NULL
+  funding_equity_pct  |  json  |  NOT NULL
+  funding_bank_pct  |  json  |  NOT NULL
+  funding_oda_pct  |  json  |  NOT NULL
+  funding_bank_rate  |  json  |  NOT NULL
+  funding_oda_rate  |  json  |  NOT NULL
+  is_calculated  |  tinyint(1)  |  NOT NULL DEFAULT '0'
+  created_at  |  timestamp  |  NULL
+  updated_at  |  timestamp  |  NULL
+
+=== user_cost_rates ===
+  id  |  bigint unsigned  |  NOT NULL
+  user_id  |  bigint unsigned  |  NOT NULL
+  company_id  |  bigint unsigned  |  NOT NULL
+  daily_rate  |  decimal(10,2)  |  NULL
+  hourly_rate  |  decimal(10,2)  |  NULL
+  currency  |  varchar(10)  |  NOT NULL DEFAULT 'USD'
+  created_at  |  timestamp  |  NULL
+  updated_at  |  timestamp  |  NULL
+
+=== user_tasks ===
+  id  |  bigint unsigned  |  NOT NULL
+  user_id  |  bigint unsigned  |  NOT NULL
+  company_id  |  bigint unsigned  |  NULL
+  title  |  varchar(255)  |  NOT NULL
+  description  |  text  |  NULL
+  priority  |  enum('low','medium','high')  |  NOT NULL DEFAULT 'medium'
+  status  |  enum('not_started','in_progress','completed','cancelled')  |  NOT NULL DEFAULT 'not_started'
+  expected_start_date  |  date  |  NULL
+  expected_duration_days  |  smallint unsigned  |  NULL
+  expected_end_date  |  date  |  NULL
+  actual_start_date  |  date  |  NULL
+  actual_duration_days  |  smallint unsigned  |  NULL
+  actual_end_date  |  date  |  NULL
+  reminder_enabled  |  tinyint(1)  |  NOT NULL DEFAULT '1'
+  completion_notes  |  text  |  NULL
+  created_at  |  timestamp  |  NULL
+  updated_at  |  timestamp  |  NULL
+
+=== users ===
+  id  |  bigint unsigned  |  NOT NULL
+  company_id  |  bigint unsigned  |  NULL
+  is_super_admin  |  tinyint(1)  |  NOT NULL DEFAULT '0'
+  role  |  enum('company_admin','manager','analyst','viewer')  |  NULL
+  is_active  |  tinyint(1)  |  NOT NULL DEFAULT '1'
+  name  |  varchar(255)  |  NOT NULL
+  email  |  varchar(255)  |  NOT NULL
+  phone  |  varchar(255)  |  NULL
+  job_title  |  varchar(255)  |  NULL
+  avatar  |  varchar(255)  |  NULL
+  theme  |  varchar(255)  |  NOT NULL DEFAULT 'dark'
+  email_verified_at  |  timestamp  |  NULL
+  password  |  varchar(255)  |  NOT NULL
+  remember_token  |  varchar(100)  |  NULL
+  created_at  |  timestamp  |  NULL
+  updated_at  |  timestamp  |  NULL

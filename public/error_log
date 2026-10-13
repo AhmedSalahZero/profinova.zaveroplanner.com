@@ -1,0 +1,14 @@
+[29-Jul-2026 13:00:05 UTC] PHP Fatal error:  Uncaught RuntimeException: Composer detected issues in your platform: Your Composer dependencies require a PHP version ">= 8.4.0". You are running 8.3.32. in /home/zaveroplanner/public_html/profinova.zaveroplanner.com/vendor/composer/platform_check.php:26
+Stack trace:
+#0 /home/zaveroplanner/public_html/profinova.zaveroplanner.com/vendor/composer/autoload_real.php(25): require()
+#1 /home/zaveroplanner/public_html/profinova.zaveroplanner.com/vendor/autoload.php(22): ComposerAutoloaderInit508643e5d0070224faee10f2f2de2d2b::getLoader()
+#2 /home/zaveroplanner/public_html/profinova.zaveroplanner.com/public/index.php(17): require('/home/zaveropla...')
+#3 {main}
+  thrown in /home/zaveroplanner/public_html/profinova.zaveroplanner.com/vendor/composer/platform_check.php on line 26
+[29-Jul-2026 13:06:45 UTC] PHP Fatal error:  Uncaught RuntimeException: Composer detected issues in your platform: Your Composer dependencies require a PHP version ">= 8.4.0". You are running 8.3.32. in /home/zaveroplanner/public_html/profinova.zaveroplanner.com/vendor/composer/platform_check.php:26
+Stack trace:
+#0 /home/zaveroplanner/public_html/profinova.zaveroplanner.com/vendor/composer/autoload_real.php(25): require()
+#1 /home/zaveroplanner/public_html/profinova.zaveroplanner.com/vendor/autoload.php(22): ComposerAutoloaderInit508643e5d0070224faee10f2f2de2d2b::getLoader()
+#2 /home/zaveroplanner/public_html/profinova.zaveroplanner.com/public/index.php(17): require('/home/zaveropla...')
+#3 {main}
+  thrown in /home/zaveroplanner/public_html/profinova.zaveroplanner.com/vendor/composer/platform_check.php on line 26
