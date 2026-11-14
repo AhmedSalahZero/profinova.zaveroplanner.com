@@ -317,10 +317,10 @@ const STREAM_LABELS = {
 const activeStreams = (props.revenueStreams ?? []).filter(s => s !== 'securitization')
 
 // ── Row builders ──────────────────────────────────────────────────────────────
-function streamBlock(toggleKey, toggleLabel, streamKeyFn, totalKey, totalLabel) {
+function streamBlock(toggleKey, toggleLabel, streamKeyFn, totalKey, totalLabel, streams = activeStreams) {
   const rows = []
   rows.push({ type: 'stream-toggle', key: toggleKey, label: toggleLabel })
-  activeStreams.forEach(sk => {
+  streams.forEach(sk => {
     rows.push({ type: 'stream-row', key: streamKeyFn(sk), label: STREAM_LABELS[sk] ?? sk, parentKey: toggleKey })
   })
   rows.push({ type: 'stream-total', key: totalKey, label: totalLabel, parentKey: toggleKey })
@@ -362,7 +362,7 @@ function buildIncomeRows() {
   rows.push({ type: 'row', key: 'ob_portfolio_loan_interest', label: '  OB Portfolio Loan Interest' })
   if (odaStreams.length > 0) {
     rows.push(...streamBlock('sg_oda_cost', 'ODA Funding Cost — by Stream',
-      sk => `${sk}_oda_funding_cost`, 'oda_funding_cost', 'Total ODA Funding Cost'))
+      sk => `${sk}_oda_funding_cost`, 'oda_funding_cost', 'Total ODA Funding Cost', odaStreams))
   }
   if (hasSec) {
     rows.push({ type: 'row', key: 'securitization_expense', label: '  Securitization Expense' })

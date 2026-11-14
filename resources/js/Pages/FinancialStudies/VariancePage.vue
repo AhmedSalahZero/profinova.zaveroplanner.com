@@ -434,6 +434,13 @@ function getActual(colKey, rowKey) {
   if (!rowKey) return null
   if (colKey.startsWith('year_')) {
     const year = colKey.substring(5)
+    // Balance sheet rows are stocks: the yearly actual is the year-END figure (same as the budget),
+    // never the months added together.
+    if (rowKey.startsWith('bs_')) {
+      const lastYm = props.studyMonths.filter(ym => ym.startsWith(year)).at(-1)
+      const last   = lastYm ? localActuals.value[lastYm]?.[rowKey]?.value : undefined
+      return last !== undefined ? last : null
+    }
     let sum = 0; let hasAny = false
     for (const ym of props.studyMonths) {
       if (ym.startsWith(year)) {
@@ -691,6 +698,10 @@ const balanceSheetRows = computed(() => {
   rows.push({ label: '  Corporate Tax Payable',     key: 'bs_tax_payable' })
   rows.push({ label: '  Salary Tax Payable',        key: 'bs_salary_tax_payable' })
   rows.push({ label: '  Social Ins. Payable',       key: 'bs_social_ins_payable' })
+  rows.push({ label: '  Employee Profit Share Payable',           key: 'bs_employee_profit_share_payable' })
+  rows.push({ label: '  Shareholders First Dividend Payable',     key: 'bs_shareholders_first_div_payable' })
+  rows.push({ label: '  Board of Directors Profit Share Payable', key: 'bs_board_profit_share_payable' })
+  rows.push({ label: '  Shareholders Dividend Payable',           key: 'bs_shareholders_div_payable' })
   rows.push({ label: '  Accrued Bank Interest',     key: 'bs_accrued_expense' })
   rows.push({ label: '  Other Creditors',           key: 'bs_other_creditors' })
   rows.push({ label: 'Total Liabilities',           key: 'bs_total_liabilities', isTotal: true })
@@ -799,6 +810,10 @@ const cashFlowRows = computed(() => {
   rows.push({ label: '  OB Lease Rent Interest Paid',       key: 'cf_ob_lease_interest_paid' })
   rows.push({ label: '  OB Other LT Liabilities Paid',      key: 'cf_ob_other_lt_liab_paid' })
   rows.push({ label: '  OB Dividends Paid',                 key: 'cf_ob_dividends_paid' })
+  rows.push({ label: '  Employee Profit Share Paid',            key: 'cf_employee_profit_share_paid' })
+  rows.push({ label: '  Shareholders First Dividend Paid',      key: 'cf_shareholders_first_div_paid' })
+  rows.push({ label: '  Board of Directors Profit Share Paid',  key: 'cf_board_profit_share_paid' })
+  rows.push({ label: '  Shareholders Dividend Paid',            key: 'cf_shareholders_div_paid' })
   rows.push({ label: '  Sukuk Issuance — Proceeds Received',  key: 'cf_sukuk_proceeds_received' })
   rows.push({ label: '  Sukuk Issuance — Distribution Paid',  key: 'cf_sukuk_distribution_paid' })
   rows.push({ label: '  Sukuk Issuance — Principal Repaid',   key: 'cf_sukuk_principal_repaid' })

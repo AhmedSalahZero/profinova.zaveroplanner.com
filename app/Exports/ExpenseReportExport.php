@@ -103,7 +103,7 @@ class ExpenseReportExport implements FromArray, WithHeadings, WithStyles, WithCo
         };
     }
 
-    public function styles(Worksheet $sheet)
+    public function styles(Worksheet $sheet): ?array
     {
         return [
             1 => [

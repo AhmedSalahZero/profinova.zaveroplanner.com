@@ -88,7 +88,7 @@
           <!-- Statement tabs -->
           <div class="flex gap-1 mt-5 border-b border-[#1490A8] -mb-[1px]">
             <button v-for="tab in statementTabs" :key="tab.key"
-              @click="activeTab = tab.key"
+              @click="setTab(tab.key)"
               :class="[
                 'px-5 py-2.5 text-sm font-medium rounded-t-lg border-b-2 transition-colors',
                 activeTab === tab.key

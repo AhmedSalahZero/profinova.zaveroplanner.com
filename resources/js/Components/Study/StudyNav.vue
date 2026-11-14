@@ -34,7 +34,7 @@
 
         <!-- ── 3. Sales Projections dropdown ──────────────── -->
         <NavDropdown
-          label="Sales Projections"
+          :label="t('studyMenu.salesProjections')"
           :active="salesStreamKeys.includes(currentPage)"
           :items="salesDropdownItems"
           :current-page="currentPage"
@@ -42,7 +42,7 @@
 
         <!-- ── 4. Manpower ────────────────────────────────── -->
         <NavTab
-          label="Manpower"
+          :label="t('studyMenu.manpower')"
           :href="`/companies/${companyId}/financial-studies/${studyId}/manpower`"
           :active="currentPage === 'manpower'"
           :status="statuses['manpower'] ?? null"
@@ -50,7 +50,7 @@
 
         <!-- ── 5. Expenses ────────────────────────────────── -->
         <NavTab
-          label="Expenses"
+          :label="t('studyMenu.expenses')"
           :href="`/companies/${companyId}/financial-studies/${studyId}/expenses`"
           :active="currentPage === 'expenses'"
           :status="statuses['expenses'] ?? null"
@@ -58,7 +58,7 @@
 
         <!-- ── 6. Fixed Assets dropdown ───────────────────── -->
         <NavDropdown
-          label="Fixed Assets"
+          :label="t('studyMenu.fixedAssets')"
           :active="['fixed_assets_general','fixed_assets_per_employee','fixed_assets_new_branches'].includes(currentPage)"
           :items="fixedAssetsItems"
           :current-page="currentPage"
@@ -71,14 +71,14 @@
             'nav-tab-secondary',
             currentPage === 'opening_balance' ? 'nav-tab-secondary--active' : ''
           ]"
-          title="Opening Balance Sheet"
+          :title="t('studyMenu.openingBalance')"
         >
           <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor"
             stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <rect x="2" y="3" width="20" height="14" rx="2"/>
             <path d="M8 21h8M12 17v4"/>
           </svg>
-          <span class="nav-tab-secondary__label">Opening Balance</span>
+          <span class="nav-tab-secondary__label">{{ t('studyMenu.openingBalance') }}</span>
           <span
             v-if="statuses['opening_balance']?.is_saved"
             class="status-dot status-dot--blue"
@@ -88,7 +88,7 @@
 
         <!-- ── 7. Financial Results ───────────────────────── -->
         <NavTab
-          label="Financial Results"
+          :label="t('studyMenu.financialResults')"
           :href="`/companies/${companyId}/financial-studies/${studyId}/results`"
           :active="currentPage === 'results'"
           :status="statuses['financial_results'] ?? null"
@@ -101,9 +101,12 @@
 </template>
 
 <script setup>
+import { useI18n } from 'vue-i18n'
 import { computed, ref, onMounted, onUnmounted } from 'vue'
 import NavTab      from './NavTab.vue'
 import NavDropdown from './NavDropdown.vue'
+
+const { t } = useI18n()
 
 const props = defineProps({
   companyId:   { type: [Number, String], required: true },
@@ -117,12 +120,12 @@ const props = defineProps({
 const staticTabs = computed(() => [
   {
     key:   'setup',
-    label: 'Study Information',
+    label: t('studyMenu.studyInformation'),
     href:  `/companies/${props.companyId}/financial-studies/${props.studyId}/edit`,
   },
   {
     key:   'general_assumptions',
-    label: 'General Assumptions',
+    label: t('studyMenu.generalAssumptions'),
     href:  `/companies/${props.companyId}/financial-studies/${props.studyId}/general-assumptions`,
   },
 ])
@@ -146,7 +149,7 @@ const salesDropdownItems = computed(() =>
     .filter(s => props.streams.includes(s.key))
     .map(s => ({
       key:    s.key,
-      label:  s.label,
+      label:  t('studyMenu.projection', { stream: t('studyMenu.streams.' + s.key) }),
       href:   `/companies/${props.companyId}/financial-studies/${props.studyId}/sales/${s.route}`,
       status: props.statuses[s.key] ?? null,
     }))
@@ -158,19 +161,19 @@ const salesStreamKeys = computed(() => salesDropdownItems.value.map(i => i.key))
 const fixedAssetsItems = computed(() => [
   {
     key:    'fixed_assets_general',
-    label:  'General Fixed Assets',
+    label:  t('studyMenu.generalFixedAssets'),
     href:   `/companies/${props.companyId}/financial-studies/${props.studyId}/fixed-assets/general`,
     status: props.statuses['fixed_assets_general'] ?? null,
   },
   {
     key:    'fixed_assets_per_employee',
-    label:  'Fixed Assets Per Employee',
+    label:  t('studyMenu.fixedAssetsPerEmployee'),
     href:   `/companies/${props.companyId}/financial-studies/${props.studyId}/fixed-assets/per-employee`,
     status: props.statuses['fixed_assets_per_employee'] ?? null,
   },
   ...(props.streams.includes('micro_finance') ? [{
     key:    'fixed_assets_new_branches',
-    label:  'New Branches Fixed Assets',
+    label:  t('studyMenu.newBranchesFixedAssets'),
     href:   `/companies/${props.companyId}/financial-studies/${props.studyId}/fixed-assets/new-branches`,
     status: props.statuses['fixed_assets_new_branches'] ?? null,
   }] : []),

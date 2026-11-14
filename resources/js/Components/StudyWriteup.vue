@@ -139,6 +139,9 @@
                 </svg>
                 Saved
               </span>
+              <span v-else-if="saveStatus === 'failed'" class="text-xs text-red-400 flex items-center gap-1">
+                Not saved - please try again
+              </span>
             </div>
 
             <textarea
@@ -240,15 +243,17 @@ function apiFetch(url, body) {
 
 async function saveWriteup() {
   try {
-    await apiFetch(
-      `/portfolio-companies/${props.companyId}/financial-studies/${props.studyId}/writeup`,
+    const res = await apiFetch(
+      `/companies/${props.companyId}/financial-studies/${props.studyId}/writeup`,
       { step: props.stepKey, text: localText.value, lang: lang.value }
     )
+    // fetch does not throw on 404 / 422 / 500 - check the answer, or a failed save would say "Saved"
+    if (!res.ok) throw new Error(`HTTP ${res.status}`)
     saveStatus.value = 'saved'
     setTimeout(() => { saveStatus.value = '' }, 2000)
   } catch (e) {
     console.error('Writeup save failed', e)
-    saveStatus.value = ''
+    saveStatus.value = 'failed'
   }
 }
 

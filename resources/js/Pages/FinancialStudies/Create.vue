@@ -527,7 +527,7 @@
             <div v-show="showIntro" class="p-6">
               <div ref="introEditorEl" contenteditable="true"
                 @input="form.intro_paragraph = $event.target.innerHTML"
-                v-html="form.intro_paragraph"
+                v-html="introInitialHtml"
                 class="min-h-[140px] rounded-lg px-5 py-4 text-white text-sm leading-relaxed focus:outline-none"
                 style="background:#0C1829; border:1px solid  #1490A8; focus-ring-color:#facc15;"
                 data-placeholder="Write a brief introduction about this study, the company's background, the purpose of the plan, and key assumptions...">
@@ -575,6 +575,7 @@
 </template>
 
 <script setup>
+import cleanHtml from '@/Utils/safeHtml.js'
 import { ref, computed, watch } from 'vue'
 import { Head, Link, useForm } from '@inertiajs/vue3'
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue'
@@ -761,6 +762,9 @@ const form = useForm({
 })
 
 // ── UI state ───────────────────────────────────────────
+// The editor is filled ONCE with the saved text (cleaned of anything that could run);
+// typing then changes form.intro_paragraph without re-filling the box.
+const introInitialHtml = cleanHtml(savedAssumptions.intro_paragraph ?? '')
 const showIntro       = ref(false)
 const processing      = ref(false)
 const errors          = ref({})

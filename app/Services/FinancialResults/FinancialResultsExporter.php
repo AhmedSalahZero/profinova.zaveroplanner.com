@@ -92,6 +92,12 @@ class FinancialResultsExporter
         );
         $cfSheet->setTitle('Cash Flow');
 
+        // The sheets are designed for a dark background (light text). Every cell that has no colour of
+        // its own gets the navy background, otherwise its light text is invisible on white.
+        foreach ([$spreadsheet->getSheet(0), $bsSheet, $cfSheet] as $sheet) {
+            $self->applyDarkBackground($sheet);
+        }
+
         $writer = new Xlsx($spreadsheet);
         ob_start();
         $writer->save('php://output');
@@ -516,8 +522,8 @@ class FinancialResultsExporter
 
         foreach ($studyMonths as $i => $ym) {
             $col = $i + 2;
-            $sheet->setCellValueByColumnAndRow($col, 1, $ym);
-            $s = $sheet->getStyleByColumnAndRow($col, 1);
+            $sheet->setCellValue([$col, 1], $ym);
+            $s = $sheet->getStyle([$col, 1]);
             $s->getFont()->setBold(true)->getColor()->setARGB(self::BLUE);
             $s->getFill()->setFillType(Fill::FILL_SOLID)->getStartColor()->setARGB(self::NAVY);
             $s->getAlignment()->setHorizontal(Alignment::HORIZONTAL_RIGHT);
@@ -535,6 +541,22 @@ class FinancialResultsExporter
      *   'sub'      → italic muted indent — the ↳ detail rows
      *   (none)     → regular detail row
      */
+    /** Gives every cell without a fill the navy background (see export()). */
+    private function applyDarkBackground($sheet): void
+    {
+        $lastCol = \PhpOffice\PhpSpreadsheet\Cell\Coordinate::columnIndexFromString($sheet->getHighestColumn());
+        $lastRow = $sheet->getHighestRow();
+
+        for ($r = 1; $r <= $lastRow; $r++) {
+            for ($c = 1; $c <= $lastCol; $c++) {
+                $style = $sheet->getStyle([$c, $r]);
+                if ($style->getFill()->getFillType() === Fill::FILL_NONE) {
+                    $style->getFill()->setFillType(Fill::FILL_SOLID)->getStartColor()->setARGB(self::NAVY);
+                }
+            }
+        }
+    }
+
     private function writeRows($sheet, array $rows, array $monthly, array $studyMonths): void
     {
         $rowNum = 2;
@@ -590,9 +612,9 @@ class FinancialResultsExporter
                 foreach ($studyMonths as $i => $ym) {
                     $col = $i + 2;
                     $val = round($monthly[$ym][$key] ?? 0);
-                    $sheet->setCellValueByColumnAndRow($col, $rowNum, $val);
+                    $sheet->setCellValue([$col, $rowNum], $val);
 
-                    $cs = $sheet->getStyleByColumnAndRow($col, $rowNum);
+                    $cs = $sheet->getStyle([$col, $rowNum]);
                     $cs->getNumberFormat()->setFormatCode('#,##0');
                     $cs->getAlignment()->setHorizontal(Alignment::HORIZONTAL_RIGHT);
 

@@ -37,7 +37,7 @@ class ProcessExpenseUpload implements ShouldQueue
 
         try {
             // Use the same private disk path as sales
-            Excel::import($importer, storage_path('app/public/' . $upload->file_path));
+            Excel::import($importer, \Illuminate\Support\Facades\Storage::disk('local')->path($upload->file_path));
 
             $upload->update([
                 'row_count' => $importer->getRowCount(),

@@ -290,7 +290,7 @@ class FinancialResultsAggregator
             'reverse_factoring'  => ['interest_col' => 'interest_income',         'bank_cost_col' => 'bank_funding_cost',    'oda_cost_col' => null],
             'portfolio_mortgage' => ['interest_col' => 'discount_fee_recognised', 'bank_cost_col' => 'bank_interest_expense','oda_cost_col' => null],
             'consumer_finance'   => ['interest_col' => 'interest_income',         'bank_cost_col' => 'bank_funding_cost',    'oda_cost_col' => 'oda_funding_cost'],
-            'sukuk'              => ['interest_col' => 'interest_income',         'bank_cost_col' => null,                   'oda_cost_col' => null],
+            'sukuk'              => ['interest_col' => 'distribution_income',     'bank_cost_col' => null,                   'oda_cost_col' => null],
         ];
 
         foreach ($loanStreamTables as $streamKey => $table) {
@@ -414,8 +414,17 @@ class FinancialResultsAggregator
                 }
 
                 // Portfolio totals
-                $disbAmt     = (float) ($row->new_disbursements    ?? 0);
+                // Sukuk bought keeps its own column names: new_investments (cash paid) and
+                // principal_matured (face value returned at maturity).
+                $disbAmt     = ($sk === 'sukuk')
+                    ? (float) ($row->new_investments ?? 0)
+                    : (float) ($row->new_disbursements ?? 0);
                 $outstandAmt = (float) ($row->outstanding_portfolio ?? 0);
+                // The sukuk page counts a tranche as outstanding during its last month too, but the face value
+                // comes back in cash that same month — so at month end it is no longer held (as for every loan stream).
+                if ($sk === 'sukuk') {
+                    $outstandAmt = max(0.0, $outstandAmt - (float) ($row->principal_matured ?? 0));
+                }
 
                 // For Direct Factoring and Portfolio Mortgage:
                 //   BS portfolio grows by FACE VALUE (what the client owes),
@@ -431,7 +440,9 @@ class FinancialResultsAggregator
                 //   Others: principal_collected as normal
                 $princCollected = ($sk === 'direct_factoring')
                     ? (float) ($row->face_value_collected ?? 0)
-                    : (float) ($row->principal_collected  ?? 0);
+                    : (($sk === 'sukuk')
+                        ? (float) ($row->principal_matured ?? 0)
+                        : (float) ($row->principal_collected ?? 0));
 
                 if ($sk === 'direct_factoring') {
                     $m[$ym]['df_face_value_disbursed'] += (float) ($row->new_face_value ?? 0);
@@ -466,8 +477,8 @@ class FinancialResultsAggregator
                 if ($sk === 'direct_factoring') {
                     $odaDisbAmt = (float) ($row->new_disbursements_oda ?? 0);
                     if ($odaDisbAmt > 0) {
+                        // same key as "{$sk}_oda_received" - add once only
                         $m[$ym]['direct_factoring_oda_received'] += $odaDisbAmt;
-                        $m[$ym]["{$sk}_oda_received"]            += $odaDisbAmt;
                     }
                     // ODA repayment ≈ principal_collected × oda_share
                     $totalDisbThisMonth = $disbAmt;
@@ -484,8 +495,8 @@ class FinancialResultsAggregator
                 if ($sk === 'consumer_finance') {
                     $cfOdaDisb = (float) ($row->new_disbursements_oda ?? 0);
                     if ($cfOdaDisb > 0) {
+                        // same key as "{$sk}_oda_received" - add once only
                         $m[$ym]['consumer_finance_oda_received'] += $cfOdaDisb;
-                        $m[$ym]["{$sk}_oda_received"]            += $cfOdaDisb;
                     }
                     // ODA repayment ≈ principal_collected × oda share
                     $cfOdaShare = ($disbAmt > 0 && $cfOdaDisb > 0) ? ($cfOdaDisb / $disbAmt) : 0.0;
@@ -517,6 +528,12 @@ class FinancialResultsAggregator
                     if ($pmPrincipalRepaid > 0) {
                         $m[$ym]['pm_bank_principal_repaid'] += $pmPrincipalRepaid;
                     }
+                } elseif (in_array($sk, ['leasing', 'ijara_mortgage', 'consumer_finance', 'micro_finance'], true) && ($row->bank_principal_repaid ?? null) !== null) {
+                    // Leasing: the principal repaid to the bank comes from the bank loan schedule itself
+                    // (the schedule that also gives the bank interest), not from the client's principal.
+                    $m[$ym]['bank_funding_repayment'] += (float) $row->bank_principal_repaid;
+                    // Interest the bank did not collect during a capitalised grace is added to the bank loan.
+                    $m[$ym]['bank_funding_capitalised'] += (float) ($row->bank_interest_capitalised ?? 0);
                 } else {
                     $princCollected = (float) ($row->principal_collected ?? 0);
                     if ($princCollected > 0 && $loansPct > 0) {
@@ -589,14 +606,23 @@ class FinancialResultsAggregator
 
                 // Bank loan received = new_disbursements × mtl_loans_pct
                 $loansPct = min(1.0, (float) ($mfMtlPct[$idx] ?? 80) / 100);
-                if ($disbAmt > 0 && $loansPct > 0) {
-                    $m[$ym]['micro_finance_bank_loan_received'] += round($disbAmt * $loansPct, 2);
-                }
-
-                // Bank principal repayment = principal_collected × mtl_loans_pct
-                $mfPrinc = (float) ($row->principal_collected ?? 0);
-                if ($mfPrinc > 0 && $loansPct > 0) {
-                    $m[$ym]['bank_funding_repayment'] += round($mfPrinc * $loansPct, 2);
+                $mfPrinc  = (float) ($row->principal_collected ?? 0);
+                if (($row->bank_principal_repaid ?? null) !== null) {
+                    // Calculated with the bank loan itself: only bank-funded products borrow from the bank, and the
+                    // principal repaid is the principal of the bank loan schedule (CBE + margin), not a share of the client's.
+                    $bankRecv = (float) ($row->new_disbursements_bank ?? 0);
+                    if ($bankRecv > 0) {
+                        $m[$ym]['micro_finance_bank_loan_received'] += round($bankRecv, 2);
+                    }
+                    $m[$ym]['bank_funding_repayment'] += (float) $row->bank_principal_repaid;
+                } else {
+                    // Calculated before this change: the old rule (disbursement and principal x funding %)
+                    if ($disbAmt > 0 && $loansPct > 0) {
+                        $m[$ym]['micro_finance_bank_loan_received'] += round($disbAmt * $loansPct, 2);
+                    }
+                    if ($mfPrinc > 0 && $loansPct > 0) {
+                        $m[$ym]['bank_funding_repayment'] += round($mfPrinc * $loansPct, 2);
+                    }
                 }
 
                 // ── ODA drawdown tracking ─────────────────────────────────────
@@ -682,6 +708,24 @@ class FinancialResultsAggregator
             // We subtract these exact values from $m from secYm onward.
             // No ratios, no approximations. Works correctly when multiple rows
             // disburse in the same month (they are all summed in cohort_monthly_data).
+            // ── Credit-loss reserve of each securitized stream BEFORE any sale ─────────
+            // Needed so that every sold cohort takes ITS OWN share of the reserve, whatever the order
+            // of the entries and however many entries the stream has:
+            //   reserve held by the stream in month m  = running total of its monthly ECL charges
+            //   reserve of a sold cohort in month m    = that reserve × (cohort outstanding ÷ stream outstanding)
+            $origEclReserve = [];   // [stream][ym] => reserve held by the whole stream
+            $origEclOutst   = [];   // [stream][ym] => outstanding portfolio of the whole stream
+            foreach ($secRows as $snapRow) {
+                $snapStream = $snapRow->revenue_stream ?? null;
+                if (!$snapStream || isset($origEclReserve[$snapStream])) continue;
+                $running = 0.0;
+                foreach ($studyMonths as $snapYm) {
+                    $running += (float) ($m[$snapYm]["{$snapStream}_ecl_provision"] ?? 0);
+                    $origEclReserve[$snapStream][$snapYm] = $running;
+                    $origEclOutst[$snapStream][$snapYm]   = (float) ($m[$snapYm]["{$snapStream}_outstanding_portfolio"] ?? 0);
+                }
+            }
+
             foreach ($secRows as $secRow) {
                 $secStream = $secRow->revenue_stream ?? null;
                 $secYm     = substr($secRow->securitization_date ?? '', 0, 7);
@@ -696,19 +740,17 @@ class FinancialResultsAggregator
                 $bkCostKey = "{$secStream}_bank_funding_cost";
                 $eclKey    = "{$secStream}_ecl_provision";
 
-                // ECL release: cohort's share of ECL reserve accumulated before secYm.
-                // Cohort outstanding at secYm from cohort_monthly_data.
-                $cohortOutstAtSec  = (float) ($cohortData[$secYm]['outstanding']         ?? 0);
-                $totalOutstAtSec   = (float) ($m[$secYm]["{$secStream}_outstanding_portfolio"] ?? 0);
-                $eclRatioAtSec     = ($totalOutstAtSec > 0)
-                    ? min(1.0, $cohortOutstAtSec / $totalOutstAtSec)
-                    : 1.0;
-                $streamEclReserveAtSec = 0.0;
-                foreach ($studyMonths as $preYm) {
-                    if ($preYm >= $secYm) break;
-                    $streamEclReserveAtSec += (float) ($m[$preYm][$eclKey] ?? 0);
-                }
-                $cohortEclRelease = round($streamEclReserveAtSec * $eclRatioAtSec, 4);
+                // Reserve of the sold cohort in a given month (see the snapshot above).
+                $cohortEclAt = function (string $eclYm) use ($origEclReserve, $origEclOutst, $secStream, $cohortData): float {
+                    $streamOutst = (float) ($origEclOutst[$secStream][$eclYm] ?? 0);
+                    if ($streamOutst <= 0) return 0.0;
+                    $cohortOutst = (float) ($cohortData[$eclYm]['outstanding'] ?? 0);
+                    return (float) ($origEclReserve[$secStream][$eclYm] ?? 0) * min(1.0, $cohortOutst / $streamOutst);
+                };
+
+                // ECL release in the sale month = the whole reserve of the sold cohort at that month.
+                $cohortEclRelease = round($cohortEclAt($secYm), 4);
+                $cohortEclPrev    = 0.0;   // cohort reserve of the previous month (for the months after the sale)
 
                 // ── BS Accrued Revenue / Expense running balance for this cohort ──
                 // For quarterly/semi-annual schedules, the cohort builds up a BS accrued
@@ -723,6 +765,20 @@ class FinancialResultsAggregator
 
                 foreach ($studyMonths as $idx => $ym) {
                     if ($ym < $secYm) continue;
+
+                    // Credit-loss reserve of the sold cohort.
+                    //  · sale month : the normal charge stays (it includes the cohort's change this month) and the
+                    //                 cohort's whole reserve is released once (below).
+                    //  · later months: the stream's charge falls by the change of the cohort's reserve, so the
+                    //                 reserve left is always the stream's reserve minus the cohort's reserve.
+                    $cohortEclNow = $cohortEclAt($ym);
+                    if ($ym !== $secYm) {
+                        $cEclChange = round($cohortEclNow - $cohortEclPrev, 4);
+                        $m[$ym][$eclKey]         = ($m[$ym][$eclKey]         ?? 0) - $cEclChange;
+                        $m[$ym]['ecl_provision'] = ($m[$ym]['ecl_provision'] ?? 0) - $cEclChange;
+                    }
+                    $cohortEclPrev = $cohortEclNow;
+
                     if (!isset($cohortData[$ym])) continue;
 
                     $mi = $idx;
@@ -734,31 +790,13 @@ class FinancialResultsAggregator
                     $cBkCash   = (float) ($cohortData[$ym]['bank_funding_cost_cash'] ?? $cBkCst); // CF cash (falls back to P&L slice for monthly — they are equal)
                     $cDisb     = (float) ($cohortData[$ym]['new_disbursements']     ?? 0);
 
-                    // ECL: compute ratio BEFORE any subtractions so the denominator
-                    // is the full stream outstanding (cohort + remaining), not just remaining.
-                    // Reading $m[$ym][outstKey] here gives the pre-subtraction total.
                     $cohortOutst = (float) ($cohortData[$ym]['outstanding'] ?? 0);
-                    $totalOutstBeforeSub = (float) ($m[$ym]["{$secStream}_outstanding_portfolio"] ?? 0);
-                    $eclRatio = ($totalOutstBeforeSub > 0)
-                        ? min(1.0, $cohortOutst / $totalOutstBeforeSub)
-                        : 1.0;
-
-                    // In the securitization month: skip the normal monthly ECL charge subtraction.
-                    // Instead apply only the full accumulated ECL release — the cohort leaves the
-                    // books entirely, so its accumulated reserve is reversed as a one-time credit.
-                    // In subsequent months: subtract the cohort's proportional ECL charge normally.
-                    if ($ym === $secYm) {
-                        $cEcl = 0.0; // normal monthly charge suppressed — release handles it below
-                    } else {
-                        $cEcl = round((float) ($m[$ym][$eclKey] ?? 0) * $eclRatio, 4);
-                    }
 
                     // Subtract from per-stream keys
                     $m[$ym][$intKey]    = max(0.0, ($m[$ym][$intKey]    ?? 0) - $cInt);
                     $m[$ym][$acrKey]    = max(0.0, ($m[$ym][$acrKey]    ?? 0) - $cAcr);
                     $m[$ym][$princKey]  = max(0.0, ($m[$ym][$princKey]  ?? 0) - $cPrinc);
                     $m[$ym][$bkCostKey] = max(0.0, ($m[$ym][$bkCostKey] ?? 0) - $cBkCst);
-                    $m[$ym][$eclKey]    = ($m[$ym][$eclKey] ?? 0) - $cEcl;
 
                     $disbKey  = "{$secStream}_new_disbursements";
                     $outstKey = "{$secStream}_outstanding_portfolio";
@@ -772,7 +810,6 @@ class FinancialResultsAggregator
                     $m[$ym]['accrued_revenue']     = max(0.0, ($m[$ym]['accrued_revenue']     ?? 0) - $cAcr);
                     $m[$ym]['principal_collected'] = max(0.0, ($m[$ym]['principal_collected'] ?? 0) - $cPrinc);
                     $m[$ym]['bank_funding_cost']   = max(0.0, ($m[$ym]['bank_funding_cost']   ?? 0) - $cBkCst);
-                    $m[$ym]['ecl_provision']       = ($m[$ym]['ecl_provision'] ?? 0) - $cEcl;
 
                     // ECL release in securitization month.
                     // Stored ONLY in ecl_release_securitization — NOT subtracted from ecl_provision.
@@ -786,10 +823,20 @@ class FinancialResultsAggregator
                     // bank_funding_repayment: subtract cohort's principal × loansPct
                     if ($secStream !== 'direct_factoring' && $secStream !== 'portfolio_mortgage') {
                         $loansPctForStream = (float) ($streamLoansPct[$secStream][$mi] ?? 0);
-                        $cohortRepay = round($cPrinc * $loansPctForStream, 2);
+                        // Leasing repays the bank along the bank loan schedule: remove exactly what that cohort's
+                        // bank loan would have repaid. Other streams keep the rule principal × funding %.
+                        $cohortRepay = (in_array($secStream, ['leasing', 'ijara_mortgage', 'consumer_finance', 'micro_finance'], true) && isset($cohortData[$ym]['bank_principal_repaid']))
+                            ? round((float) $cohortData[$ym]['bank_principal_repaid'], 2)
+                            : round($cPrinc * $loansPctForStream, 2);
                         $m[$ym]['bank_funding_repayment'] = max(0.0,
                             ($m[$ym]['bank_funding_repayment'] ?? 0) - $cohortRepay
                         );
+                        // Capitalised grace of the sold cohort's bank loan stops being added to the bank loan.
+                        if (in_array($secStream, ['leasing', 'ijara_mortgage', 'consumer_finance', 'micro_finance'], true) && isset($cohortData[$ym]['bank_interest_capitalised'])) {
+                            $m[$ym]['bank_funding_capitalised'] = max(0.0,
+                                ($m[$ym]['bank_funding_capitalised'] ?? 0) - (float) $cohortData[$ym]['bank_interest_capitalised']
+                            );
+                        }
                     }
 
                     // bank_funding_cash: subtract cohort's actual bank cash payment this month.
@@ -990,213 +1037,238 @@ class FinancialResultsAggregator
         // ── 8. CASH FLOW + ODA STATEMENT ─────────────────────────────
         // CashFlowBuilder runs first: it calculates the ODA Statement, writes
         // oda_funding_cost back into $m, then P&L is finalised, then BS runs.
-        (new CashFlowBuilder())->build($m, $study, $studyMonths, $expenseLines, $ga);
-
-        // ── 6 (deferred). TOTAL COSTS & P&L ─────────────────────────
-        // Now oda_funding_cost is correct (set by CashFlowBuilder ODA pass).
-        foreach ($studyMonths as $ym) {
-            $m[$ym]['total_funding_cost'] = $m[$ym]['bank_funding_cost']
-                + $m[$ym]['oda_funding_cost'];
-
-            $cosManpower = $m[$ym]['manpower_cc_cost_of_service'] ?? 0;
-
-            // Securitization Expense and MTL Early Settlement Exp. are Cost of Service —
-            // deducted at Gross Profit level (below Revenue, above EBITDA).
-            $m[$ym]['gross_profit'] = $m[$ym]['total_revenue']
-                - $m[$ym]['total_funding_cost']
-                - $m[$ym]['ecl_provision']
-                - $cosManpower
-                - ($m[$ym]['securitization_expense'] ?? 0)
-                - ($m[$ym]['settlement_expense']     ?? 0)
-                + ($m[$ym]['ecl_release_securitization'] ?? 0); // ECL reserve release — non-cash P&L credit (provision reversal)
-
-            $opexManpower = $m[$ym]['manpower_gross_cost'] - $cosManpower;
-
-            $m[$ym]['total_opex'] = $opexManpower
-                + $m[$ym]['total_expenses']
-                + $m[$ym]['total_depreciation'];
-
-            $m[$ym]['ebitda'] = $m[$ym]['gross_profit'] - $opexManpower - $m[$ym]['total_expenses'];
-            $m[$ym]['ebit']   = $m[$ym]['ebitda'] - $m[$ym]['total_depreciation'];
-
-            // EBT: securitization_profit_loss is now in total_revenue (above EBIT),
-            // securitization_expense and settlement_expense are in gross_profit (above EBIT).
-            // They must NOT appear again here — remove them from Other Items.
-            $m[$ym]['ebt'] = $m[$ym]['ebit']
-                + $m[$ym]['surplus_cash_interest_income']
-                + ($m[$ym]['ob_lt_invest_dividends']            ?? 0)
-                - ($m[$ym]['fa_loan_interest_expense']          ?? 0)
-                - ($m[$ym]['ob_lease_rent_interest']            ?? 0)
-                - ($m[$ym]['sukuk_issuance_net_financing_cost'] ?? 0);
-        }
-
-        // Pass 2: apply corporate tax only if total EBT across ALL study months is positive.
-        $totalEbt = array_sum(array_column($m, 'ebt'));
-
-        foreach ($studyMonths as $ym) {
-            if ($totalEbt > 0) {
-                $m[$ym]['income_tax'] = $m[$ym]['ebt'] * $taxRate;
-            } else {
-                $m[$ym]['income_tax'] = 0;
-            }
-            $m[$ym]['net_profit'] = $m[$ym]['ebt'] - $m[$ym]['income_tax'];
-        }
-
-        // ── Pass 3: PROFIT DISTRIBUTION ──────────────────────────────
-        // Computes Legal Reserve, Employee Profit Share, Shareholders First Dividend,
-        // Board Profit Share, Shareholders Dividend (cash or shares) per year-end.
-        // All items use the annual net_profit. Liabilities are recognised in January
-        // of the following year and paid in April of the following year.
-        // Shares dividend is added to paid-up capital in January of the following year.
-        $profDist = $ga['profit_distribution'] ?? [];
-        $legalReserveMaxPct    = (float) ($profDist['max_legal_reserve_pct']         ?? 0) / 100; // % of paid-up capital
-        $legalReserveRate      = $legalReservePct;  // already /100 from line 49
-        $empProfitShareRate    = (float) ($profDist['employee_profit_share_rate']    ?? 0) / 100;
-        $sh1DivRate            = (float) ($profDist['shareholders_first_div_rate']   ?? 0) / 100;
-        $boardProfitShareRate  = (float) ($profDist['board_profit_share_rate']       ?? 0) / 100;
-        $shDivRate             = (float) ($profDist['shareholders_div_rate']         ?? 0) / 100;
-        $shDivType             = $profDist['shareholders_div_type'] ?? 'cash'; // 'cash' or 'shares'
-
-        // Opening Balance paid-up capital (needed for legal reserve cap check)
-        $obEquityForDist = $ob ? (json_decode($ob->equity_data ?? '{}', true) ?? []) : [];
-        $openingPaidUpForDist = (float) ($obEquityForDist['paid_up_capital'] ?? 0);
-        $openingRetainedForDist = (float) ($obEquityForDist['retained_earnings'] ?? 0);
-        $openingLegalResForDist = (float) ($obEquityForDist['legal_reserve'] ?? 0);
-
-        // Group study months by year
-        $monthsByYear = [];
-        foreach ($studyMonths as $ym) {
-            $yr = (int) substr($ym, 0, 4);
-            $monthsByYear[$yr][] = $ym;
-        }
-
-        // Running retained earnings across years (starts at OB retained_earnings)
-        $runningRetained = $openingRetainedForDist;
-        // Running cumulative legal reserve (starts at OB legal_reserve)
-        $runningLegalReserve = $openingLegalResForDist;
-        // Running paid-up capital (for shares dividend addition in Jan)
-        $runningPaidUp = $openingPaidUpForDist;
-
-        // We need manpower gross salaries per year for the employee profit share cap.
-        // Sum manpower_gross_cost across all months of each year.
-        $annualGrossSalaries = [];
-        foreach ($studyMonths as $ym) {
-            $yr = (int) substr($ym, 0, 4);
-            $annualGrossSalaries[$yr] = ($annualGrossSalaries[$yr] ?? 0) + (float) ($m[$ym]['manpower_gross_cost'] ?? 0);
-        }
-
-        // Pending distribution items from year Y, to be recognised in Jan of Y+1
-        // Keys: employee_profit_share, shareholders_first_div, board_profit_share,
-        //       shareholders_div_cash, shareholders_div_shares
-        $pendingDistribution = [];
-
-        foreach ($monthsByYear as $yr => $yms) {
-            // Compute annual net profit for this year
-            $annualNetProfit = 0.0;
-            foreach ($yms as $ym) {
-                $annualNetProfit += (float) ($m[$ym]['net_profit'] ?? 0);
+        // ── SETTLEMENT LOOP: cash flow → P&L → tax → distributions, repeated until stable ──────────
+        // The tax of year Y and the profit distributions of year Y are PAID in April of year Y+1.
+        // But they are only known AFTER the P&L, and the P&L depends on cash (interest on surplus
+        // cash, overdraft cost), which depends on those payments. So each pass feeds the April
+        // payments found by the previous pass back into the cash flow, until they stop changing
+        // (normally 2 passes; studies with no tax and no distribution need only 1).
+        $baseM       = $m;       // everything calculated so far, before the cash flow
+        $injected    = [];       // April payments fed into the cash flow: [ym => [key => amount]]
+        $maxPasses   = 8;
+        for ($pass = 1; $pass <= $maxPasses; $pass++) {
+            $m = $baseM;
+            foreach ($injected as $injYm => $injValues) {
+                foreach ($injValues as $injKey => $injAmount) {
+                    $m[$injYm][$injKey] = $injAmount;
+                }
             }
 
-            // ── General gate: if net profit ≤ 0, skip all distributions for this year ──
-            if ($annualNetProfit <= 0) {
+            (new CashFlowBuilder())->build($m, $study, $studyMonths, $expenseLines, $ga);
+
+            // ── 6 (deferred). TOTAL COSTS & P&L ─────────────────────────
+            // Now oda_funding_cost is correct (set by CashFlowBuilder ODA pass).
+            foreach ($studyMonths as $ym) {
+                $m[$ym]['total_funding_cost'] = $m[$ym]['bank_funding_cost']
+                    + $m[$ym]['oda_funding_cost'];
+
+                $cosManpower = $m[$ym]['manpower_cc_cost_of_service'] ?? 0;
+
+                // Securitization Expense and MTL Early Settlement Exp. are Cost of Service —
+                // deducted at Gross Profit level (below Revenue, above EBITDA).
+                $m[$ym]['gross_profit'] = $m[$ym]['total_revenue']
+                    - $m[$ym]['total_funding_cost']
+                    - $m[$ym]['ecl_provision']
+                    - $cosManpower
+                    - ($m[$ym]['securitization_expense'] ?? 0)
+                    - ($m[$ym]['settlement_expense']     ?? 0)
+                    + ($m[$ym]['ecl_release_securitization'] ?? 0); // ECL reserve release — non-cash P&L credit (provision reversal)
+
+                $opexManpower = $m[$ym]['manpower_gross_cost'] - $cosManpower;
+
+                $m[$ym]['total_opex'] = $opexManpower
+                    + $m[$ym]['total_expenses']
+                    + $m[$ym]['total_depreciation'];
+
+                $m[$ym]['ebitda'] = $m[$ym]['gross_profit'] - $opexManpower - $m[$ym]['total_expenses'];
+                $m[$ym]['ebit']   = $m[$ym]['ebitda'] - $m[$ym]['total_depreciation'];
+
+                // EBT: securitization_profit_loss is now in total_revenue (above EBIT),
+                // securitization_expense and settlement_expense are in gross_profit (above EBIT).
+                // They must NOT appear again here — remove them from Other Items.
+                $m[$ym]['ebt'] = $m[$ym]['ebit']
+                    + $m[$ym]['surplus_cash_interest_income']
+                    + ($m[$ym]['ob_lt_invest_dividends']            ?? 0)
+                    - ($m[$ym]['fa_loan_interest_expense']          ?? 0)
+                    - ($m[$ym]['ob_lease_rent_interest']            ?? 0)
+                    - ($m[$ym]['sukuk_issuance_net_financing_cost'] ?? 0);
+            }
+
+            // Pass 2: apply corporate tax only if total EBT across ALL study months is positive.
+            $totalEbt = array_sum(array_column($m, 'ebt'));
+
+            foreach ($studyMonths as $ym) {
+                if ($totalEbt > 0) {
+                    $m[$ym]['income_tax'] = $m[$ym]['ebt'] * $taxRate;
+                } else {
+                    $m[$ym]['income_tax'] = 0;
+                }
+                $m[$ym]['net_profit'] = $m[$ym]['ebt'] - $m[$ym]['income_tax'];
+            }
+
+            // ── Pass 3: PROFIT DISTRIBUTION ──────────────────────────────
+            // Computes Legal Reserve, Employee Profit Share, Shareholders First Dividend,
+            // Board Profit Share, Shareholders Dividend (cash or shares) per year-end.
+            // All items use the annual net_profit. Liabilities are recognised in January
+            // of the following year and paid in April of the following year.
+            // Shares dividend is added to paid-up capital in January of the following year.
+            $profDist = $ga['profit_distribution'] ?? [];
+            $legalReserveMaxPct    = (float) ($profDist['max_legal_reserve_pct']         ?? 0) / 100; // % of paid-up capital
+            $legalReserveRate      = $legalReservePct;  // already /100 from line 49
+            $empProfitShareRate    = (float) ($profDist['employee_profit_share_rate']    ?? 0) / 100;
+            $sh1DivRate            = (float) ($profDist['shareholders_first_div_rate']   ?? 0) / 100;
+            $boardProfitShareRate  = (float) ($profDist['board_profit_share_rate']       ?? 0) / 100;
+            $shDivRate             = (float) ($profDist['shareholders_div_rate']         ?? 0) / 100;
+            $shDivType             = $profDist['shareholders_div_type'] ?? 'cash'; // 'cash' or 'shares'
+
+            // Opening Balance paid-up capital (needed for legal reserve cap check)
+            $obEquityForDist = $ob ? (json_decode($ob->equity_data ?? '{}', true) ?? []) : [];
+            $openingPaidUpForDist = (float) ($obEquityForDist['paid_up_capital'] ?? 0);
+            $openingRetainedForDist = (float) ($obEquityForDist['retained_earnings'] ?? 0);
+            $openingLegalResForDist = (float) ($obEquityForDist['legal_reserve'] ?? 0);
+
+            // Group study months by year
+            $monthsByYear = [];
+            foreach ($studyMonths as $ym) {
+                $yr = (int) substr($ym, 0, 4);
+                $monthsByYear[$yr][] = $ym;
+            }
+
+            // Running retained earnings across years (starts at OB retained_earnings)
+            $runningRetained = $openingRetainedForDist;
+            // Running cumulative legal reserve (starts at OB legal_reserve)
+            $runningLegalReserve = $openingLegalResForDist;
+            // Running paid-up capital (for shares dividend addition in Jan)
+            $runningPaidUp = $openingPaidUpForDist;
+
+            // We need manpower gross salaries per year for the employee profit share cap.
+            // Sum manpower_gross_cost across all months of each year.
+            $annualGrossSalaries = [];
+            foreach ($studyMonths as $ym) {
+                $yr = (int) substr($ym, 0, 4);
+                $annualGrossSalaries[$yr] = ($annualGrossSalaries[$yr] ?? 0) + (float) ($m[$ym]['manpower_gross_cost'] ?? 0);
+            }
+
+            // Pending distribution items from year Y, to be recognised in Jan of Y+1
+            // Keys: employee_profit_share, shareholders_first_div, board_profit_share,
+            //       shareholders_div_cash, shareholders_div_shares
+            $pendingDistribution = [];
+
+            foreach ($monthsByYear as $yr => $yms) {
+                // Compute annual net profit for this year
+                $annualNetProfit = 0.0;
+                foreach ($yms as $ym) {
+                    $annualNetProfit += (float) ($m[$ym]['net_profit'] ?? 0);
+                }
+
+                // ── General gate: if net profit ≤ 0, skip all distributions for this year ──
+                if ($annualNetProfit <= 0) {
+                    $runningRetained += $annualNetProfit;
+                    continue;
+                }
+
+                // ── Legal Reserve ─────────────────────────────────────────
+                // Recognised in December of this year (or last study month of this year).
+                $legalReserveAmount = 0.0;
+                $maxLegalReserve = $openingPaidUpForDist * $legalReserveMaxPct; // cap = % of paid-up capital
+                if ($maxLegalReserve > 0 && $runningLegalReserve < $maxLegalReserve) {
+                    $tentativeLR  = $annualNetProfit * $legalReserveRate;
+                    $roomLeft     = $maxLegalReserve - $runningLegalReserve;
+                    $legalReserveAmount = min($tentativeLR, $roomLeft);
+                } elseif ($maxLegalReserve <= 0) {
+                    // No cap defined — apply full rate (unlimited legal reserve)
+                    $legalReserveAmount = $annualNetProfit * $legalReserveRate;
+                }
+                // If cap already reached → $legalReserveAmount stays 0.
+
+                // Write to December month of this year (or last month of this year in study)
+                $decYm = $yr . '-12';
+                $targetYm = in_array($decYm, $yms) ? $decYm : end($yms);
+                $m[$targetYm]['legal_reserve_transfer'] = $legalReserveAmount;
+                $runningLegalReserve += $legalReserveAmount;
+
+                // ── Retained Earnings check for all other distributions ────
+                // Gate: retained_earnings_b/f + net_profit must be positive
+                $retainedPlusProfit = $runningRetained + $annualNetProfit;
+                if ($retainedPlusProfit <= 0) {
+                    $runningRetained += $annualNetProfit;
+                    continue;
+                }
+
+                // ── Employee Profit Share ──────────────────────────────────
+                $empPSAmount = 0.0;
+                if ($empProfitShareRate > 0) {
+                    $tentativeEPS = $annualNetProfit * $empProfitShareRate;
+                    $grossSalCap  = $annualGrossSalaries[$yr] ?? 0;
+                    $empPSAmount  = ($grossSalCap > 0) ? min($tentativeEPS, $grossSalCap) : $tentativeEPS;
+                }
+
+                // ── Shareholders First Dividend ────────────────────────────
+                $sh1DivAmount = 0.0;
+                if ($sh1DivRate > 0) {
+                    $sh1DivAmount = $annualNetProfit * $sh1DivRate;
+                }
+
+                // ── Base for Board & Shareholders Dividend ────────────────
+                // base = net_profit − legal_reserve − employee_profit_share − sh_first_dividend
+                $baseForBoard = $annualNetProfit - $legalReserveAmount - $empPSAmount - $sh1DivAmount;
+
+                // ── Board of Directors Profit Share ───────────────────────
+                $boardPSAmount = 0.0;
+                if ($boardProfitShareRate > 0 && $baseForBoard > 0) {
+                    $boardPSAmount = $baseForBoard * $boardProfitShareRate;
+                }
+
+                // ── Shareholders Dividend ─────────────────────────────────
+                $shDivAmount = 0.0;
+                if ($shDivRate > 0 && $baseForBoard > 0) {
+                    $shDivAmount = $baseForBoard * $shDivRate;
+                }
+
+                // Store pending items — recognised in Jan of year+1
+                $pendingDistribution[$yr] = [
+                    'employee_profit_share'    => $empPSAmount,
+                    'shareholders_first_div'   => $sh1DivAmount,
+                    'board_profit_share'       => $boardPSAmount,
+                    'shareholders_div_cash'    => ($shDivType === 'cash')   ? $shDivAmount : 0.0,
+                    'shareholders_div_shares'  => ($shDivType === 'shares') ? $shDivAmount : 0.0,
+                ];
+
+                // Advance retained earnings (net profit absorbed; distributions reduce retained next Jan)
                 $runningRetained += $annualNetProfit;
-                continue;
             }
 
-            // ── Legal Reserve ─────────────────────────────────────────
-            // Recognised in December of this year (or last study month of this year).
-            $legalReserveAmount = 0.0;
-            $maxLegalReserve = $openingPaidUpForDist * $legalReserveMaxPct; // cap = % of paid-up capital
-            if ($maxLegalReserve > 0 && $runningLegalReserve < $maxLegalReserve) {
-                $tentativeLR  = $annualNetProfit * $legalReserveRate;
-                $roomLeft     = $maxLegalReserve - $runningLegalReserve;
-                $legalReserveAmount = min($tentativeLR, $roomLeft);
-            } elseif ($maxLegalReserve <= 0) {
-                // No cap defined — apply full rate (unlimited legal reserve)
-                $legalReserveAmount = $annualNetProfit * $legalReserveRate;
-            }
-            // If cap already reached → $legalReserveAmount stays 0.
+            // ── Write distribution amounts into monthly array ───────────────
+            // Jan of (Y+1): recognise liabilities (or paid-up capital for shares dividend).
+            // Apr of (Y+1): pay cash for liabilities.
+            foreach ($pendingDistribution as $yr => $dist) {
+                $janYm = ($yr + 1) . '-01';
+                $aprYm = ($yr + 1) . '-04';
 
-            // Write to December month of this year (or last month of this year in study)
-            $decYm = $yr . '-12';
-            $targetYm = in_array($decYm, $yms) ? $decYm : end($yms);
-            $m[$targetYm]['legal_reserve_transfer'] = $legalReserveAmount;
-            $runningLegalReserve += $legalReserveAmount;
-
-            // ── Retained Earnings check for all other distributions ────
-            // Gate: retained_earnings_b/f + net_profit must be positive
-            $retainedPlusProfit = $runningRetained + $annualNetProfit;
-            if ($retainedPlusProfit <= 0) {
-                $runningRetained += $annualNetProfit;
-                continue;
+                if (isset($m[$janYm])) {
+                    $m[$janYm]['employee_profit_share']   = $dist['employee_profit_share'];
+                    $m[$janYm]['shareholders_first_dividend'] = $dist['shareholders_first_div'];
+                    $m[$janYm]['board_profit_share']      = $dist['board_profit_share'];
+                    $m[$janYm]['shareholders_dividend_cash']   = $dist['shareholders_div_cash'];
+                    $m[$janYm]['shareholders_dividend_shares'] = $dist['shareholders_div_shares'];
+                    // Note: BalanceSheetBuilder reads these keys to build BS payables and paid-up capital.
+                }
+                if (isset($m[$aprYm])) {
+                    // CF outflows — stored here so CashFlowBuilder / BalanceSheetBuilder can read them.
+                    // Negation happens in CashFlowBuilder (same pattern as tax_paid).
+                    $m[$aprYm]['cf_employee_profit_share_paid']   = $dist['employee_profit_share'];
+                    $m[$aprYm]['cf_shareholders_first_div_paid']  = $dist['shareholders_first_div'];
+                    $m[$aprYm]['cf_board_profit_share_paid']      = $dist['board_profit_share'];
+                    $m[$aprYm]['cf_shareholders_div_paid']        = $dist['shareholders_div_cash'];
+                }
             }
 
-            // ── Employee Profit Share ──────────────────────────────────
-            $empPSAmount = 0.0;
-            if ($empProfitShareRate > 0) {
-                $tentativeEPS = $annualNetProfit * $empProfitShareRate;
-                $grossSalCap  = $annualGrossSalaries[$yr] ?? 0;
-                $empPSAmount  = ($grossSalCap > 0) ? min($tentativeEPS, $grossSalCap) : $tentativeEPS;
+
+            $payments = $this->collectAprilPayments($m, $studyMonths);
+            if ($this->paymentsAreStable($injected, $payments)) {
+                break;
             }
-
-            // ── Shareholders First Dividend ────────────────────────────
-            $sh1DivAmount = 0.0;
-            if ($sh1DivRate > 0) {
-                $sh1DivAmount = $annualNetProfit * $sh1DivRate;
-            }
-
-            // ── Base for Board & Shareholders Dividend ────────────────
-            // base = net_profit − legal_reserve − employee_profit_share − sh_first_dividend
-            $baseForBoard = $annualNetProfit - $legalReserveAmount - $empPSAmount - $sh1DivAmount;
-
-            // ── Board of Directors Profit Share ───────────────────────
-            $boardPSAmount = 0.0;
-            if ($boardProfitShareRate > 0 && $baseForBoard > 0) {
-                $boardPSAmount = $baseForBoard * $boardProfitShareRate;
-            }
-
-            // ── Shareholders Dividend ─────────────────────────────────
-            $shDivAmount = 0.0;
-            if ($shDivRate > 0 && $baseForBoard > 0) {
-                $shDivAmount = $baseForBoard * $shDivRate;
-            }
-
-            // Store pending items — recognised in Jan of year+1
-            $pendingDistribution[$yr] = [
-                'employee_profit_share'    => $empPSAmount,
-                'shareholders_first_div'   => $sh1DivAmount,
-                'board_profit_share'       => $boardPSAmount,
-                'shareholders_div_cash'    => ($shDivType === 'cash')   ? $shDivAmount : 0.0,
-                'shareholders_div_shares'  => ($shDivType === 'shares') ? $shDivAmount : 0.0,
-            ];
-
-            // Advance retained earnings (net profit absorbed; distributions reduce retained next Jan)
-            $runningRetained += $annualNetProfit;
-        }
-
-        // ── Write distribution amounts into monthly array ───────────────
-        // Jan of (Y+1): recognise liabilities (or paid-up capital for shares dividend).
-        // Apr of (Y+1): pay cash for liabilities.
-        foreach ($pendingDistribution as $yr => $dist) {
-            $janYm = ($yr + 1) . '-01';
-            $aprYm = ($yr + 1) . '-04';
-
-            if (isset($m[$janYm])) {
-                $m[$janYm]['employee_profit_share']   = $dist['employee_profit_share'];
-                $m[$janYm]['shareholders_first_dividend'] = $dist['shareholders_first_div'];
-                $m[$janYm]['board_profit_share']      = $dist['board_profit_share'];
-                $m[$janYm]['shareholders_dividend_cash']   = $dist['shareholders_div_cash'];
-                $m[$janYm]['shareholders_dividend_shares'] = $dist['shareholders_div_shares'];
-                // Note: BalanceSheetBuilder reads these keys to build BS payables and paid-up capital.
-            }
-            if (isset($m[$aprYm])) {
-                // CF outflows — stored here so CashFlowBuilder / BalanceSheetBuilder can read them.
-                // Negation happens in CashFlowBuilder (same pattern as tax_paid).
-                $m[$aprYm]['cf_employee_profit_share_paid']   = $dist['employee_profit_share'];
-                $m[$aprYm]['cf_shareholders_first_div_paid']  = $dist['shareholders_first_div'];
-                $m[$aprYm]['cf_board_profit_share_paid']      = $dist['board_profit_share'];
-                $m[$aprYm]['cf_shareholders_div_paid']        = $dist['shareholders_div_cash'];
-            }
+            $injected = $payments;
         }
 
         // ── 7 (deferred). BALANCE SHEET ──────────────────────────────
@@ -1270,6 +1342,65 @@ class FinancialResultsAggregator
         $m['__manpower_dept_lines'] = $manpowerDeptLines;
 
         return $m;
+    }
+
+    // ─────────────────────────────────────────────────────────────────────
+    //  Settlement loop helpers
+    // ─────────────────────────────────────────────────────────────────────
+
+    /**
+     * The cash that leaves in April for last year's tax and profit distributions.
+     * Tax follows the same rule as BalanceSheetBuilder: each month's income tax builds up,
+     * the year total is carried at December, and a positive balance is paid in April.
+     *
+     * @return array<string, array<string, float>>  [ 'YYYY-04' => ['tax_paid' => x, 'cf_..._paid' => y, ...] ]
+     */
+    private function collectAprilPayments(array $m, array $studyMonths): array
+    {
+        $payments   = [];
+        $cumTax     = 0.0;
+        $prevYearTax = 0.0;
+
+        foreach ($studyMonths as $ym) {
+            $month   = (int) substr($ym, 5, 2);
+            $cumTax += (float) ($m[$ym]['income_tax'] ?? 0);
+
+            if ($month === 12) {
+                $prevYearTax += $cumTax;
+                $cumTax       = 0.0;
+            }
+
+            if ($month === 4) {
+                $taxPaid = 0.0;
+                if ($prevYearTax > 0) {
+                    $taxPaid     = $prevYearTax;
+                    $prevYearTax = 0.0;
+                }
+                $payments[$ym] = [
+                    'tax_paid'                       => $taxPaid,
+                    'cf_employee_profit_share_paid'  => (float) ($m[$ym]['cf_employee_profit_share_paid']  ?? 0),
+                    'cf_shareholders_first_div_paid' => (float) ($m[$ym]['cf_shareholders_first_div_paid'] ?? 0),
+                    'cf_board_profit_share_paid'     => (float) ($m[$ym]['cf_board_profit_share_paid']     ?? 0),
+                    'cf_shareholders_div_paid'       => (float) ($m[$ym]['cf_shareholders_div_paid']       ?? 0),
+                ];
+            }
+        }
+
+        return $payments;
+    }
+
+    /** True when two sets of April payments are the same to the cent. */
+    private function paymentsAreStable(array $previous, array $current): bool
+    {
+        foreach ($current as $ym => $values) {
+            foreach ($values as $key => $amount) {
+                if (abs($amount - (float) ($previous[$ym][$key] ?? 0)) > 0.005) {
+                    return false;
+                }
+            }
+        }
+
+        return true;
     }
 
     // ─────────────────────────────────────────────────────────────────────
@@ -1433,6 +1564,7 @@ class FinancialResultsAggregator
             'bs_check'                          => 0,
             // Portfolio tracking
             'bank_funding_repayment'            => 0,
+            'bank_funding_capitalised'          => 0,  // bank interest added to the bank loan (capitalised grace) — BS only, no cash
             'df_bank_principal_repaid'          => 0,  // DF bridge principal repaid — BS use only, NOT CF
             'df_face_value_disbursed'           => 0,  // DF face value at disbursement — BS portfolio use only
             'pm_face_value_disbursed'           => 0,  // PM face value at disbursement — BS portfolio use only

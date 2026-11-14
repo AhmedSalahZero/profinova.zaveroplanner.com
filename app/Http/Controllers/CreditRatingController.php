@@ -86,7 +86,9 @@ class CreditRatingController extends Controller
     {
         $validated = $request->validate([
             'model_type'  => 'required|in:ifrs9,npl',
-            'streams'     => 'required|array',
+            'streams'     => 'required|array|min:1',
+            'streams.*.stream_key' => 'required|string',
+            'streams.*.inputs'     => 'required|array',
         ]);
 
         $results = $this->runCalculation(
@@ -105,7 +107,9 @@ class CreditRatingController extends Controller
         $validated = $request->validate([
             'session_name' => 'required|string|max:120',
             'model_type'   => 'required|in:ifrs9,npl',
-            'streams'      => 'required|array',
+            'streams'      => 'required|array|min:1',
+            'streams.*.stream_key' => 'required|string',
+            'streams.*.inputs'     => 'required|array',
         ]);
 
         $results = $this->runCalculation(

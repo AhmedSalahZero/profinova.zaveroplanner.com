@@ -213,7 +213,8 @@ class RevenuesDashboardController extends Controller
             ->selectRaw('SUM(COALESCE(interest_revenues_amount,0) + COALESCE(admin_fees_revenues_amount,0) + COALESCE(corridor_change_amount,0) + COALESCE(other_revenues_amount,0)) as total')
             ->value('total');
 
-        $ytdMonths  = max(1, Carbon::parse($ytdFrom)->diffInMonths($last3To) + 1);
+        $ytdStart   = Carbon::parse($ytdFrom);
+        $ytdMonths  = max(1, ($last3To->year - $ytdStart->year) * 12 + ($last3To->month - $ytdStart->month) + 1);   // whole calendar months
         $avgMonthly = $ytd / $ytdMonths;
 
         // Best / worst month
@@ -461,7 +462,7 @@ class RevenuesDashboardController extends Controller
     public function takeaway(Request $request, int $companyId)
     {
         $request->validate([
-            'field'          => ['required', 'string'],
+            'field'          => ['required', 'string', \Illuminate\Validation\Rule::in(array_diff(array_keys(self::FIELDS), self::NON_DIMENSION_FIELDS))],
             'date_from'      => ['required', 'date'],
             'date_to'        => ['required', 'date'],
             'selected_value' => ['nullable', 'string'],
@@ -538,7 +539,7 @@ class RevenuesDashboardController extends Controller
                 'created_by' => Auth::id(),
             ],
             [
-                'note'       => $request->note,
+                'note'       => \App\Support\SafeHtml::clean($request->note),
                 'updated_at' => now(),
                 'created_at' => now(),
             ]
@@ -555,9 +556,9 @@ class RevenuesDashboardController extends Controller
         ]);
 
         $notes = DB::table('revenues_dashboard_notes')
-            ->where('company_id', $companyId)
-            ->where('date_from', $request->date_from)
-            ->where('date_to', $request->date_to)
+            ->where('revenues_dashboard_notes.company_id', $companyId)
+            ->where('revenues_dashboard_notes.date_from', $request->date_from)
+            ->where('revenues_dashboard_notes.date_to', $request->date_to)
             ->join('users', 'users.id', '=', 'revenues_dashboard_notes.created_by')
             ->select('revenues_dashboard_notes.*', 'users.name as author')
             ->orderByDesc('revenues_dashboard_notes.updated_at')
@@ -574,7 +575,7 @@ class RevenuesDashboardController extends Controller
             ->where('id', $noteId)
             ->where('company_id', $companyId)
             ->where('created_by', Auth::id())
-            ->update(['note' => $request->note, 'updated_at' => now()]);
+            ->update(['note' => \App\Support\SafeHtml::clean($request->note), 'updated_at' => now()]);
 
         return response()->json(['success' => true]);
     }

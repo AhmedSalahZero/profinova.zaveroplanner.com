@@ -12,6 +12,7 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->web(append: [
+            \App\Http\Middleware\SecurityHeaders::class,
             \App\Http\Middleware\HandleInertiaRequests::class,
             \Illuminate\Http\Middleware\AddLinkHeadersForPreloadedAssets::class,
         ]);
@@ -21,6 +22,10 @@ return Application::configure(basePath: dirname(__DIR__))
             'permission'        => \Spatie\Permission\Middleware\PermissionMiddleware::class,
             'role_or_permission'=> \Spatie\Permission\Middleware\RoleOrPermissionMiddleware::class,
             'subscription.active' => \App\Http\Middleware\EnsureCompanySubscriptionIsActive::class,
+            'company.access'      => \App\Http\Middleware\EnsureCompanyAccess::class,
+            'role.permissions'    => \App\Http\Middleware\EnforceRolePermissions::class,
+            'super.admin'         => \App\Http\Middleware\EnsureSuperAdmin::class,
+            'module.enabled'      => \App\Http\Middleware\EnsureModuleEnabled::class,
     ]);
 
 

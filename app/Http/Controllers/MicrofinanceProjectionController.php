@@ -43,6 +43,22 @@ class MicrofinanceProjectionController extends Controller
     }
 
     /**
+     * The ODA lending rate (% a year) of every month = Net CBE corridor % + "ODAs Banks Lending Margin Rate %"
+     * from the General Assumptions (the same rule the ODA Statement of the Financial Results uses).
+     * It is derived, never typed: whatever ODA rate was saved earlier on the funding page is ignored.
+     */
+    private function odaRatesFromGA(array $ga, int $totalMonths): array
+    {
+        $cbe    = $this->buildCbeRates($ga, $totalMonths);          // fractions, e.g. 0.22
+        $margin = $ga['odas_margin'] ?? [];
+        $rates  = [];
+        for ($i = 0; $i < $totalMonths; $i++) {
+            $rates[] = round($cbe[$i] * 100 + (float)($margin[$i] ?? 2.75), 4);   // e.g. 24.75
+        }
+        return $rates;
+    }
+
+    /**
      * Flat-rate to decreasing-rate (IRR) conversion.
      * Standard Egyptian microfinance convention.
      */
@@ -72,18 +88,22 @@ class MicrofinanceProjectionController extends Controller
     /**
      * Build LoanEngine corridor_changes for bank loan only.
      * Client loans are NOT affected by corridor changes.
+     *
+     * The list starts at the loan's own disbursement month ($fromMonth) and every change is dated from the
+     * STUDY start (same as Leasing): a loan disbursed in March meets a July CBE change in July.
      */
-    private function buildBankCorridorChanges(array $cbeRates, float $margin, Carbon $startDate): array
+    private function buildBankCorridorChanges(array $cbeRates, float $margin, Carbon $studyStart, int $fromMonth = 0): array
     {
         $changes  = [];
         $prevRate = null;
         foreach ($cbeRates as $mi => $rate) {
+            if ($mi < $fromMonth) continue;
             // $rate and $margin are already fractions (e.g. 0.22, 0.03)
             // LoanEngine::applyCorridorChanges() sums corridor_rate + margin directly
             // and uses the result as a decimal annual rate — so keep as fractions.
             $combinedRate = round($rate + $margin, 6);
             if ($prevRate === null || $combinedRate !== $prevRate) {
-                $changeDate = $startDate->copy()->addMonths($mi)->startOfMonth();
+                $changeDate = $studyStart->copy()->addMonths($mi)->startOfMonth();
                 $changes[]  = [
                     'date'          => $changeDate->format('Y-m-d'),
                     'corridor_rate' => $rate,    // fraction e.g. 0.22
@@ -538,6 +558,8 @@ class MicrofinanceProjectionController extends Controller
                 'setup_fee_income'      => 0.0,
                 'admin_fee_income'      => 0.0,
                 'bank_funding_cost'     => 0.0,
+                'bank_principal_repaid' => 0.0,
+                'new_disbursements_bank' => 0.0,
                 'oda_funding_cost'      => 0.0,
                 'equity_funding_cost'   => 0.0,
                 'ecl_provision'         => 0.0,
@@ -554,7 +576,7 @@ class MicrofinanceProjectionController extends Controller
             ->where('study_id', $studyId)
             ->first();
 
-        $odaRate       = $fundingConfig ? json_decode($fundingConfig->oda_rate      ?? '[]', true) : array_fill(0, $totalMonths, 5);
+        $odaRate       = $this->odaRatesFromGA($ga, $totalMonths);   // CBE + ODA margin (General Assumptions)
         $mtlRate       = $fundingConfig ? json_decode($fundingConfig->mtl_loans_rate ?? '[]', true) : ($ga['margin_micro_finance'] ?? array_fill(0, $totalMonths, 22));
         $odaDebtPct    = $fundingConfig ? json_decode($fundingConfig->oda_oda_pct   ?? '[]', true) : array_fill(0, $totalMonths, 80);
         $mtlDebtPct    = $fundingConfig ? json_decode($fundingConfig->mtl_loans_pct ?? '[]', true) : array_fill(0, $totalMonths, 80);
@@ -602,7 +624,7 @@ class MicrofinanceProjectionController extends Controller
 
                 // Bank margin is already a fraction (e.g. 0.03)
                 $bankMargin = (float)(($ga['margin_micro_finance'][$disbMi] ?? 3)) / 100;
-                $bankCorridorChanges = $this->buildBankCorridorChanges($cbeRates, $bankMargin, $disbDate);
+                $bankCorridorChanges = $this->buildBankCorridorChanges($cbeRates, $bankMargin, $studyStart, $disbMi);
 
                 // Client loan schedule
                 // annual_rate must be a decimal fraction (e.g. 0.4975 for 49.75%)
@@ -717,7 +739,7 @@ class MicrofinanceProjectionController extends Controller
                         $origRow = $paymentRows[$ri];
                         $origDate = Carbon::parse($origRow['period_end'] ?? $origRow['date'] ?? null);
                         if (!$origDate) continue;
-                        $origMi = $studyStart->copy()->diffInMonths($origDate->startOfMonth());
+                        $origMi = (int) $studyStart->copy()->diffInMonths($origDate->startOfMonth());
                         $adjustedPayments[] = array_merge($origRow, ['_mi' => $origMi - 1]);
                     }
                 } else {
@@ -725,7 +747,7 @@ class MicrofinanceProjectionController extends Controller
                     foreach ($paymentRows as $pr) {
                         $origDate = Carbon::parse($pr['period_end'] ?? $pr['date'] ?? null);
                         if (!$origDate) continue;
-                        $origMi = $studyStart->copy()->diffInMonths($origDate->startOfMonth());
+                        $origMi = (int) $studyStart->copy()->diffInMonths($origDate->startOfMonth());
                         $adjustedPayments[] = array_merge($pr, ['_mi' => $origMi]);
                     }
                 }
@@ -785,9 +807,14 @@ class MicrofinanceProjectionController extends Controller
                     if (($brow['row_type'] ?? '') === 'disbursement') continue;
                     $rowDate = Carbon::parse($brow['period_end'] ?? $brow['date'] ?? null);
                     if (!$rowDate) continue;
-                    $mi = $studyStart->copy()->diffInMonths($rowDate->startOfMonth());
+                    $mi = (int) $studyStart->copy()->diffInMonths($rowDate->startOfMonth());
                     if ($mi < 0 || $mi >= $totalMonths) continue;
                     $acc[$mi]['bank_funding_cost'] += (float)($brow['interest'] ?? $brow['interest_payment'] ?? 0);
+                    // the principal repaid to the bank comes from the bank loan schedule itself
+                    $acc[$mi]['bank_principal_repaid'] += (float)($brow['principal'] ?? 0);
+                }
+                if ($fundedBy === 'by_bank' || $fundedBy === 'by_mtl') {
+                    $acc[$disbMi]['new_disbursements_bank'] += $fundingPrincipal;
                 }
 
                 // ODA funding cost
@@ -795,7 +822,7 @@ class MicrofinanceProjectionController extends Controller
                     if (($orow['row_type'] ?? '') === 'disbursement') continue;
                     $rowDate = Carbon::parse($orow['period_end'] ?? $orow['date'] ?? null);
                     if (!$rowDate) continue;
-                    $mi = $studyStart->copy()->diffInMonths($rowDate->startOfMonth());
+                    $mi = (int) $studyStart->copy()->diffInMonths($rowDate->startOfMonth());
                     if ($mi < 0 || $mi >= $totalMonths) continue;
                     $acc[$mi]['oda_funding_cost'] += (float)($orow['interest'] ?? $orow['interest_payment'] ?? 0);
                 }
@@ -944,6 +971,8 @@ class MicrofinanceProjectionController extends Controller
                 'ecl_provision'         => $data['ecl_provision'],
                 'bank_funding_cost'     => $data['bank_funding_cost'],
                 'oda_funding_cost'      => $data['oda_funding_cost'],
+                'bank_principal_repaid' => round($data['bank_principal_repaid'], 4),
+                'new_disbursements_bank' => round($data['new_disbursements_bank'], 4),
                 'equity_funding_cost'   => $data['equity_funding_cost'],
                 'principal_collected'   => $data['principal_collected'],
                 'active_contracts'      => $data['active_contracts'],
@@ -1317,6 +1346,8 @@ class MicrofinanceProjectionController extends Controller
                 'setup_fee_income'      => 0.0,
                 'admin_fee_income'      => 0.0,
                 'bank_funding_cost'     => 0.0,
+                'bank_principal_repaid' => 0.0,
+                'new_disbursements_bank' => 0.0,
                 'oda_funding_cost'      => 0.0,
                 'equity_funding_cost'   => 0.0,
                 'ecl_provision'         => 0.0,
@@ -1332,7 +1363,7 @@ class MicrofinanceProjectionController extends Controller
         $fundingConfig = DB::table('microfinance_funding_configs')
             ->where('study_id', $studyId)->first();
 
-        $odaRate    = $fundingConfig ? json_decode($fundingConfig->oda_rate      ?? '[]', true) : array_fill(0, $totalMonths, 5);
+        $odaRate    = $this->odaRatesFromGA($ga, $totalMonths);   // CBE + ODA margin (General Assumptions)
         $odaDebtPct = $fundingConfig ? json_decode($fundingConfig->oda_oda_pct   ?? '[]', true) : array_fill(0, $totalMonths, 80);
         $mtlDebtPct = $fundingConfig ? json_decode($fundingConfig->mtl_loans_pct ?? '[]', true) : array_fill(0, $totalMonths, 80);
 
@@ -1393,7 +1424,7 @@ class MicrofinanceProjectionController extends Controller
                     $decAnnual        = self::flatToDecreasing($flatPct, $effectivePeriods);
                     $disbDate         = $studyStart->copy()->addMonths($disbMi)->startOfMonth();
                     $bankMargin       = (float)(($ga['margin_micro_finance'][$disbMi] ?? 3)) / 100;
-                    $bankCorridorChanges = $this->buildBankCorridorChanges($cbeRates, $bankMargin, $disbDate);
+                    $bankCorridorChanges = $this->buildBankCorridorChanges($cbeRates, $bankMargin, $studyStart, $disbMi);
 
                     // Client schedule
                     $clientSchedule = [];
@@ -1477,14 +1508,14 @@ class MicrofinanceProjectionController extends Controller
                             $origRow  = $paymentRows[$ri];
                             $origDate = Carbon::parse($origRow['period_end'] ?? $origRow['date'] ?? null);
                             if (!$origDate) continue;
-                            $origMi = $studyStart->copy()->diffInMonths($origDate->startOfMonth());
+                            $origMi = (int) $studyStart->copy()->diffInMonths($origDate->startOfMonth());
                             $adjustedPayments[] = array_merge($origRow, ['_mi' => $origMi - 1]);
                         }
                     } else {
                         foreach ($paymentRows as $pr) {
                             $origDate = Carbon::parse($pr['period_end'] ?? $pr['date'] ?? null);
                             if (!$origDate) continue;
-                            $origMi = $studyStart->copy()->diffInMonths($origDate->startOfMonth());
+                            $origMi = (int) $studyStart->copy()->diffInMonths($origDate->startOfMonth());
                             $adjustedPayments[] = array_merge($pr, ['_mi' => $origMi]);
                         }
                     }
@@ -1524,16 +1555,21 @@ class MicrofinanceProjectionController extends Controller
                         if (($brow['row_type'] ?? '') === 'disbursement') continue;
                         $rowDate = Carbon::parse($brow['period_end'] ?? $brow['date'] ?? null);
                         if (!$rowDate) continue;
-                        $mi = $studyStart->copy()->diffInMonths($rowDate->startOfMonth());
+                        $mi = (int) $studyStart->copy()->diffInMonths($rowDate->startOfMonth());
                         if ($mi < 0 || $mi >= $totalMonths) continue;
                         $acc[$mi]['bank_funding_cost'] += (float)($brow['interest'] ?? $brow['interest_payment'] ?? 0);
+                        // the principal repaid to the bank comes from the bank loan schedule itself
+                        $acc[$mi]['bank_principal_repaid'] += (float)($brow['principal'] ?? 0);
+                    }
+                    if ($fundedBy === 'by_bank' || $fundedBy === 'by_mtl') {
+                        $acc[$disbMi]['new_disbursements_bank'] += $fundingPrincipal;
                     }
 
                     foreach ($odaSchedule as $orow) {
                         if (($orow['row_type'] ?? '') === 'disbursement') continue;
                         $rowDate = Carbon::parse($orow['period_end'] ?? $orow['date'] ?? null);
                         if (!$rowDate) continue;
-                        $mi = $studyStart->copy()->diffInMonths($rowDate->startOfMonth());
+                        $mi = (int) $studyStart->copy()->diffInMonths($rowDate->startOfMonth());
                         if ($mi < 0 || $mi >= $totalMonths) continue;
                         $acc[$mi]['oda_funding_cost'] += (float)($orow['interest'] ?? $orow['interest_payment'] ?? 0);
                     }
@@ -1660,6 +1696,8 @@ class MicrofinanceProjectionController extends Controller
                 'admin_fee_income'      => $data['admin_fee_income'],
                 'ecl_provision'         => $data['ecl_provision'] ?? 0,
                 'bank_funding_cost'     => $data['bank_funding_cost'],
+                'bank_principal_repaid' => round($data['bank_principal_repaid'], 4),
+                'new_disbursements_bank' => round($data['new_disbursements_bank'], 4),
                 'oda_funding_cost'      => $data['oda_funding_cost'],
                 'equity_funding_cost'   => $data['equity_funding_cost'],
                 'principal_collected'   => $data['principal_collected'],
@@ -1710,7 +1748,7 @@ class MicrofinanceProjectionController extends Controller
             $savedFunding = [
                 'oda_equity_pct'  => json_decode($fundingConfig->oda_equity_pct ?? 'null', true),
                 'oda_oda_pct'     => json_decode($fundingConfig->oda_oda_pct ?? 'null', true),
-                'oda_rate'        => json_decode($fundingConfig->oda_rate ?? 'null', true),
+                'oda_rate'        => $this->odaRatesFromGA($ga, $totalMonths),   // derived from the General Assumptions, not the saved value
                 'mtl_equity_pct'  => json_decode($fundingConfig->mtl_equity_pct ?? 'null', true),
                 'mtl_loans_pct'   => json_decode($fundingConfig->mtl_loans_pct ?? 'null', true),
                 'mtl_loans_rate'  => json_decode($fundingConfig->mtl_loans_rate ?? 'null', true),
@@ -1838,7 +1876,7 @@ class MicrofinanceProjectionController extends Controller
             'savedFunding'            => $savedFunding,
             'savedResults'            => $savedResults,
             'gaMarginMf'              => $ga['margin_micro_finance'] ?? array_fill(0, $totalMonths, 3),
-            'gaOdaRate'               => $ga['oda_rate']            ?? array_fill(0, $totalMonths, 5),
+            'gaOdaRate'               => $this->odaRatesFromGA($ga, $totalMonths),   // Net CBE + ODA margin, per month
             'aggregatedDisbursements' => $aggregatedDisbursements,
             'odaDisbursements'        => $odaDisbursements,
             'mtlDisbursements'        => $mtlDisbursements,
@@ -1907,9 +1945,7 @@ public function fundingLoanReport($companyId, $studyId)
         ->where('study_id', $studyId)
         ->first();
 
-    $odaRate = $fundingConfig
-        ? json_decode($fundingConfig->oda_rate ?? '[]', true)
-        : array_fill(0, $totalMonths, 5);
+    $odaRate = $this->odaRatesFromGA($ga, $totalMonths);   // CBE + ODA margin (General Assumptions)
     $odaDebtPct = $fundingConfig ? json_decode($fundingConfig->oda_oda_pct   ?? '[]', true) : array_fill(0, $totalMonths, 80);
     $mtlDebtPct = $fundingConfig ? json_decode($fundingConfig->mtl_loans_pct ?? '[]', true) : array_fill(0, $totalMonths, 80);
 
@@ -1995,7 +2031,7 @@ public function fundingLoanReport($companyId, $studyId)
 
             // Bank margin as fraction
             $bankMargin = (float)(($ga['margin_micro_finance'][$disbMi] ?? 3)) / 100;
-            $bankCorridorChanges = $this->buildBankCorridorChanges($cbeRates, $bankMargin, $disbDate);
+            $bankCorridorChanges = $this->buildBankCorridorChanges($cbeRates, $bankMargin, $studyStart, $disbMi);
 
             // Client loan — apply early-payment bundling to match calculate() logic
             $clientSchedule = [];
@@ -2262,12 +2298,12 @@ public function fundingLoanReportExport($companyId, $studyId)
     $writer   = new \PhpOffice\PhpSpreadsheet\Writer\Xlsx($spreadsheet);
     $filename = 'microfinance_loan_report_' . $studyId . '.xlsx';
 
-    header('Content-Type: application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
-    header('Content-Disposition: attachment; filename="' . $filename . '"');
-    header('Cache-Control: max-age=0');
-
-    $writer->save('php://output');
-    exit;
+    return response()->streamDownload(function () use ($writer) {
+        $writer->save('php://output');
+    }, $filename, [
+        'Content-Type'  => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+        'Cache-Control' => 'max-age=0',
+    ]);
 }
 
 // ══════════════════════════════════════════════════════════════════════════
@@ -2290,7 +2326,7 @@ public function loanReport($companyId, $studyId)
     $fundingConfig = DB::table('microfinance_funding_configs')
         ->where('study_id', $studyId)->first();
 
-    $odaRate    = $fundingConfig ? json_decode($fundingConfig->oda_rate      ?? '[]', true) : array_fill(0, $totalMonths, 5);
+    $odaRate    = $this->odaRatesFromGA($ga, $totalMonths);   // CBE + ODA margin (General Assumptions)
     $odaDebtPct = $fundingConfig ? json_decode($fundingConfig->oda_oda_pct   ?? '[]', true) : array_fill(0, $totalMonths, 80);
     $mtlDebtPct = $fundingConfig ? json_decode($fundingConfig->mtl_loans_pct ?? '[]', true) : array_fill(0, $totalMonths, 80);
 
@@ -2342,7 +2378,7 @@ public function loanReport($companyId, $studyId)
 
             $disbDate   = $studyStart->copy()->addMonths($disbMi)->startOfMonth();
             $bankMargin = (float)(($ga['margin_micro_finance'][$disbMi] ?? 3)) / 100;
-            $bankCorridorChanges = $this->buildBankCorridorChanges($cbeRates, $bankMargin, $disbDate);
+            $bankCorridorChanges = $this->buildBankCorridorChanges($cbeRates, $bankMargin, $studyStart, $disbMi);
 
             $debtPct = ($fundedBy === 'by_odas')
                 ? (float)($odaDebtPct[$disbMi] ?? 80) / 100
@@ -2565,12 +2601,12 @@ public function loanReportExport($companyId, $studyId)
     $writer   = new \PhpOffice\PhpSpreadsheet\Writer\Xlsx($spreadsheet);
     $filename = 'microfinance_existing_loan_report_' . $studyId . '.xlsx';
 
-    header('Content-Type: application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
-    header('Content-Disposition: attachment; filename="' . $filename . '"');
-    header('Cache-Control: max-age=0');
-
-    $writer->save('php://output');
-    exit;
+    return response()->streamDownload(function () use ($writer) {
+        $writer->save('php://output');
+    }, $filename, [
+        'Content-Type'  => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+        'Cache-Control' => 'max-age=0',
+    ]);
 }
 
 // ══════════════════════════════════════════════════════════════════════════
@@ -2599,7 +2635,7 @@ public function newBranchesLoanReport($companyId, $studyId)
     $fundingConfig = DB::table('microfinance_funding_configs')
         ->where('study_id', $studyId)->first();
 
-    $odaRate    = $fundingConfig ? json_decode($fundingConfig->oda_rate      ?? '[]', true) : array_fill(0, $totalMonths, 5);
+    $odaRate    = $this->odaRatesFromGA($ga, $totalMonths);   // CBE + ODA margin (General Assumptions)
     $odaDebtPct = $fundingConfig ? json_decode($fundingConfig->oda_oda_pct   ?? '[]', true) : array_fill(0, $totalMonths, 80);
     $mtlDebtPct = $fundingConfig ? json_decode($fundingConfig->mtl_loans_pct ?? '[]', true) : array_fill(0, $totalMonths, 80);
 
@@ -2644,7 +2680,7 @@ public function newBranchesLoanReport($companyId, $studyId)
             $decAnnual        = self::flatToDecreasing($flatPct, $effectivePeriods);
             $disbDate         = $studyStart->copy()->addMonths($disbMi)->startOfMonth();
             $bankMargin       = (float)(($ga['margin_micro_finance'][$disbMi] ?? 3)) / 100;
-            $bankCorridorChanges = $this->buildBankCorridorChanges($cbeRates, $bankMargin, $disbDate);
+            $bankCorridorChanges = $this->buildBankCorridorChanges($cbeRates, $bankMargin, $studyStart, $disbMi);
 
             $debtPct          = ($fundedBy === 'by_odas')
                 ? (float)($odaDebtPct[$disbMi] ?? 80) / 100
@@ -2760,11 +2796,12 @@ public function newBranchesLoanReportExport($companyId, $studyId)
 
     $writer = new \PhpOffice\PhpSpreadsheet\Writer\Xlsx($spreadsheet);
     $filename = 'microfinance_new_branches_loan_report_'.$studyId.'.xlsx';
-    header('Content-Type: application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
-    header('Content-Disposition: attachment; filename="'.$filename.'"');
-    header('Cache-Control: max-age=0');
-    $writer->save('php://output');
-    exit;
+    return response()->streamDownload(function () use ($writer) {
+        $writer->save('php://output');
+    }, $filename, [
+        'Content-Type'  => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+        'Cache-Control' => 'max-age=0',
+    ]);
 }
 
 

@@ -89,7 +89,7 @@ class ValuationController extends Controller
 
         // ── Sensitivity table: DCF at ±2% discount rate / ±1% growth ─────
         $sensitivity = $this->buildSensitivity(
-            $dcfData['pre_terminal_dcf'],
+            $dcfData['fcfs'],
             $dcfData['terminal_fcf'],
             $years,
             $costOfEquity,
@@ -140,6 +140,7 @@ class ValuationController extends Controller
         float $perpetualGrowth
     ): array {
         $rows            = [];
+        $fcfs            = [];
         $preDcfSum       = 0;
         $terminalFcf     = 0;
         $discountFactor  = 1 + $costOfEquity;
@@ -154,6 +155,7 @@ class ValuationController extends Controller
             $df       = 1 / pow($discountFactor, $period);
             $pv       = $fcf * $df;
             $preDcfSum += $pv;
+            $fcfs[]     = $fcf;
 
             $rows[] = [
                 'year'   => $year,
@@ -185,6 +187,7 @@ class ValuationController extends Controller
             'total_dcf'      => round($totalDcf),
             'pre_terminal_dcf'=> $preDcfSum,
             'terminal_fcf'   => $terminalFcf,
+            'fcfs'           => $fcfs,
         ];
     }
 
@@ -192,7 +195,7 @@ class ValuationController extends Controller
     //  Sensitivity table: 5×5 grid (discount rate rows × growth rate cols)
     // ─────────────────────────────────────────────────────────────────────
     private function buildSensitivity(
-        float $preDcfSum,
+        array $fcfs,
         float $terminalFcf,
         array $years,
         float $baseDiscount,
@@ -210,12 +213,11 @@ class ValuationController extends Controller
                 $g    = max(0, min($baseGrowth + $dg, $rate - 0.001));
                 $tv   = $terminalFcf * (1 + $g) / max(0.001, $rate - $g);
                 $tvPv = $tv / pow(1 + $rate, $n);
-                // Re-discount pre-terminal FCFs at the new rate
-                // We stored pre_terminal_dcf at the base rate — need to rescale
-                // Simple approach: scale by ratio of discount factors
-                $baseDf  = 1 / pow(1 + $baseDiscount, ceil($n / 2));
-                $newDf   = 1 / pow(1 + $rate,          ceil($n / 2));
-                $rescaled = $baseDf > 0 ? ($preDcfSum * $newDf / $baseDf) : $preDcfSum;
+                // Re-discount every year's free cash flow at the new rate (exact, year by year)
+                $rescaled = 0.0;
+                foreach ($fcfs as $idx => $f) {
+                    $rescaled += $f / pow(1 + $rate, $idx + 1);
+                }
                 $cols[]   = round($rescaled + $tvPv);
             }
             $rows[] = [

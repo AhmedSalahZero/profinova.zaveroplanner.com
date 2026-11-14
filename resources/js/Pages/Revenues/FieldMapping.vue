@@ -189,12 +189,18 @@ async function saveMapping() {
     const csrfToken = document.cookie.match(/XSRF-TOKEN=([^;]+)/)?.[1]
     const token     = csrfToken ? decodeURIComponent(csrfToken) : ''
 
-    await fetch(`/companies/${props.company.id}/revenues/field-mappings`, {
+    const res = await fetch(`/companies/${props.company.id}/revenues/field-mappings`, {
       method:      'POST',
       credentials: 'include',
       headers:     { 'Content-Type': 'application/json', 'X-XSRF-TOKEN': token },
       body:        JSON.stringify({ fields: localFields.map(f => ({ key: f.key, active: f.is_active })) }),
     })
+
+    // fetch does not throw on 422 / 500: check the answer, or a refused save would look successful
+    if (!res.ok) {
+      alert('The field selection could not be saved. Please try again.')
+      return
+    }
 
     router.reload({ only: [] })
   } finally {

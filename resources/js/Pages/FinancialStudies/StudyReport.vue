@@ -6,7 +6,7 @@
       <!-- ── HEADER ── -->
       <div class="bg-[#0E1E34] border-b border-blue-800/50 print:hidden">
         <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-5">
-          <Link :href="`/portfolio-companies/${company.id}/financial-studies`"
+          <Link :href="`/companies/${company.id}/financial-studies`"
             class="flex items-center gap-2 text-sm text-gray-400 hover:text-white transition-colors mb-3 w-fit">
             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/>
@@ -183,7 +183,6 @@ const props = defineProps({
   writeups:        { type: Object, default: () => ({}) },
   products:        { type: Array,  default: () => [] },
   projections:     { type: Object, default: () => ({}) },   // { products: [...] }
-  cogsData:        { type: Array,  default: () => [] },
   manpowerData:    { type: Array,  default: () => [] },
   expensesData:    { type: Array,  default: () => [] },
   fixedAssetsData: { type: Array,  default: () => [] },
@@ -194,12 +193,11 @@ const props = defineProps({
 const allSections = [
   { key: 'setup',           label: 'Study Setup',       icon: '🏗️',  stepNumber: 'Step 1', color: '#6b7280', step: 'edit' },
   { key: 'sales',           label: 'Sales Projection',  icon: '📈',  stepNumber: 'Step 2', color: '#3b82f6', step: 'sales' },
-  { key: 'cogs',            label: 'Cost of Goods',     icon: '🏭',  stepNumber: 'Step 3', color: '#f59e0b', step: 'cogs' },
-  { key: 'manpower',        label: 'Manpower Plan',     icon: '👷',  stepNumber: 'Step 4', color: '#7c3aed', step: 'manpower' },
-  { key: 'expenses',        label: 'Expenses Plan',     icon: '💸',  stepNumber: 'Step 5', color: '#ea580c', step: 'expenses' },
-  { key: 'fixed_assets',    label: 'Fixed Assets',      icon: '🏢',  stepNumber: 'Step 6', color: '#0891b2', step: 'fixed-assets' },
-  { key: 'opening_balance', label: 'Opening Balance',   icon: '⚖️',  stepNumber: 'Step 7', color: '#059669', step: 'opening-balance' },
-  { key: 'results',         label: 'Financial Results', icon: '📊',  stepNumber: 'Step 8', color: '#dc2626', step: 'results' },
+  { key: 'manpower',        label: 'Manpower Plan',     icon: '👷',  stepNumber: 'Step 3', color: '#7c3aed', step: 'manpower' },
+  { key: 'expenses',        label: 'Expenses Plan',     icon: '💸',  stepNumber: 'Step 4', color: '#ea580c', step: 'expenses' },
+  { key: 'fixed_assets',    label: 'Fixed Assets',      icon: '🏢',  stepNumber: 'Step 5', color: '#0891b2', step: 'fixed-assets' },
+  { key: 'opening_balance', label: 'Opening Balance',   icon: '⚖️',  stepNumber: 'Step 6', color: '#059669', step: 'opening-balance' },
+  { key: 'results',         label: 'Financial Results', icon: '📊',  stepNumber: 'Step 7', color: '#dc2626', step: 'results' },
 ]
 
 // ── Data presence checks ────────────────────────────────────────────────────
@@ -209,7 +207,6 @@ function hasWriteup(key) {
 
 function hasData(key) {
   if (key === 'sales')           return (props.projections?.products?.length ?? 0) > 0
-  if (key === 'cogs')            return props.cogsData.length > 0
   if (key === 'manpower')        return props.manpowerData.length > 0
   if (key === 'expenses')        return props.expensesData.length > 0
   if (key === 'fixed_assets')    return props.fixedAssetsData.length > 0
@@ -230,8 +227,8 @@ const availableSections = computed(() =>
 function sectionEditLink(key) {
   const s = allSections.find(x => x.key === key)
   if (!s) return '#'
-  if (s.step === 'edit') return `/portfolio-companies/${props.company.id}/financial-studies/${props.study.id}/edit`
-  return `/portfolio-companies/${props.company.id}/financial-studies/${props.study.id}/${s.step}`
+  if (s.step === 'edit') return `/companies/${props.company.id}/financial-studies/${props.study.id}/edit`
+  return `/companies/${props.company.id}/financial-studies/${props.study.id}/${s.step}`
 }
 
 // ── Build data summary tables per section ──────────────────────────────────
@@ -326,63 +323,7 @@ function buildTableData(key) {
     return { columns, rows, totals }
   }
 
-  // ── STEP 3: COGS ──────────────────────────────────────────────────────────
-  if (key === 'cogs') {
-    if (!props.cogsData.length) return null
-
-    const rows = props.cogsData.map(c => {
-      let method = '—'
-      let costSummary = '—'
-
-      if (c.nature === 'manufacturing') {
-        const rms = c.raw_materials ?? []
-        if (c.rm_method === 'bom') {
-          const totalCostPU = rms.reduce((s, rm) => s + (rm.cost_per_unit || 0) * (rm.qty_per_unit || 0), 0)
-          method      = 'BOM'
-          costSummary = `${fmtNumber(totalCostPU)} / unit · ${rms.length} material(s)`
-        } else {
-          const totalPct = rms.reduce((s, rm) => s + (rm.pct_selling || 0), 0)
-          method      = '% of Revenue'
-          costSummary = `${totalPct.toFixed(1)}% of revenue`
-        }
-        const overheads = (c.overheads ?? []).length
-        if (overheads > 0) costSummary += ` + ${overheads} overhead(s)`
-      }
-      else if (c.nature === 'trading') {
-        method      = 'Purchase Cost'
-        costSummary = `${fmtNumber(c.unit_purchase_cost)} / unit · ${c.inventory_days ?? 0}d inventory`
-      }
-      else if (c.nature === 'service') {
-        if (c.service_method === 'pct_revenue') {
-          method      = '% of Revenue'
-          costSummary = `${c.service_pct ?? 0}% of revenue`
-        } else {
-          method      = 'Fixed Monthly'
-          costSummary = `${fmtNumber(c.service_amount)} / month`
-        }
-      }
-
-      return {
-        product: c.product_name || '—',
-        nature:  c.nature ? (c.nature.charAt(0).toUpperCase() + c.nature.slice(1)) : '—',
-        method,
-        cost:    costSummary,
-      }
-    })
-
-    return {
-      columns: [
-        { key: 'product', label: 'Product',      align: 'left' },
-        { key: 'nature',  label: 'Type',         align: 'left' },
-        { key: 'method',  label: 'Cost Method',  align: 'left' },
-        { key: 'cost',    label: 'Cost Summary', align: 'left', highlight: true },
-      ],
-      rows,
-      totals: null,
-    }
-  }
-
-  // ── STEP 4: Manpower ──────────────────────────────────────────────────────
+  // ── STEP 3: Manpower ──────────────────────────────────────────────────────
   if (key === 'manpower') {
     if (!props.manpowerData.length) return null
 
@@ -433,7 +374,7 @@ function buildTableData(key) {
     }
   }
 
-  // ── STEP 5: Expenses ──────────────────────────────────────────────────────
+  // ── STEP 4: Expenses ──────────────────────────────────────────────────────
   if (key === 'expenses') {
     if (!props.expensesData.length) return null
 
@@ -486,7 +427,7 @@ function buildTableData(key) {
     }
   }
 
-  // ── STEP 6: Fixed Assets ──────────────────────────────────────────────────
+  // ── STEP 5: Fixed Assets ──────────────────────────────────────────────────
   if (key === 'fixed_assets') {
     if (!props.fixedAssetsData.length) return null
 
@@ -531,7 +472,7 @@ function buildTableData(key) {
     }
   }
 
-  // ── STEP 7: Opening Balance ────────────────────────────────────────────────
+  // ── STEP 6: Opening Balance ────────────────────────────────────────────────
   if (key === 'opening_balance') {
     const ob = props.openingBalance
     if (!ob?.sections) return null
@@ -585,7 +526,7 @@ function buildTableData(key) {
     }
   }
 
-  // ── STEP 8: Results (write-up only — no table, numbers come from the engine) ─
+  // ── STEP 7: Results (write-up only — no table, numbers come from the engine) ─
   if (key === 'results') return null
 
   return null

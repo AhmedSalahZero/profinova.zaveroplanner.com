@@ -14,9 +14,9 @@
           <button @click="activeTab = 'history'"
             :class="tabClass('history')">
             History
-            <span v-if="sessions.length" class="ml-1.5 text-xs px-1.5 py-0.5 rounded-full"
+            <span v-if="localSessions.length" class="ml-1.5 text-xs px-1.5 py-0.5 rounded-full"
               style="background:rgba(59,130,246,0.15); color:#60a5fa;">
-              {{ sessions.length }}
+              {{ localSessions.length }}
             </span>
           </button>
           <button @click="activeTab = 'compare'" :class="tabClass('compare')">Compare</button>
@@ -351,11 +351,11 @@
       <!-- TAB: HISTORY                                               -->
       <!-- ══════════════════════════════════════════════════════════ -->
       <div v-if="activeTab === 'history'" class="p-6 max-w-7xl mx-auto">
-        <div v-if="!sessions.length" class="text-center py-20" style="color:var(--fv-muted);">
+        <div v-if="!localSessions.length" class="text-center py-20" style="color:var(--fv-muted);">
           No saved sessions yet. Run and save an assessment to see it here.
         </div>
         <div v-else class="space-y-3">
-          <div v-for="s in sessions" :key="s.id" class="history-row">
+          <div v-for="s in localSessions" :key="s.id" class="history-row">
             <div class="history-row__main">
               <div>
                 <div class="font-medium" style="color:var(--fv-text);">{{ s.session_name }}</div>
@@ -417,11 +417,11 @@
           <div class="card-body flex gap-4 flex-wrap">
             <select v-model="compareA" class="compare-select">
               <option value="">— Session A —</option>
-              <option v-for="s in sessions" :key="s.id" :value="s.id">{{ s.session_name }}</option>
+              <option v-for="s in localSessions" :key="s.id" :value="s.id">{{ s.session_name }}</option>
             </select>
             <select v-model="compareB" class="compare-select">
               <option value="">— Session B —</option>
-              <option v-for="s in sessions" :key="s.id" :value="s.id">{{ s.session_name }}</option>
+              <option v-for="s in localSessions" :key="s.id" :value="s.id">{{ s.session_name }}</option>
             </select>
           </div>
         </div>
@@ -632,8 +632,8 @@ async function runCalculation() {
     result.value = data
   } catch (e) {
     error.value = e.response?.data?.message
-      ?? Object.values(e.response?.data?.errors ?? {}).flat().join(' | ')
-      ?? 'Calculation failed. Please check inputs.'
+      || Object.values(e.response?.data?.errors ?? {}).flat().join(' | ')
+      || 'Calculation failed. Please check inputs.'
   } finally {
     calculating.value = false
   }
@@ -662,8 +662,8 @@ async function saveSession() {
     }
   } catch (e) {
     error.value = e.response?.data?.message
-      ?? Object.values(e.response?.data?.errors ?? {}).flat().join(' | ')
-      ?? 'Save failed. Please try again.'
+      || Object.values(e.response?.data?.errors ?? {}).flat().join(' | ')
+      || 'Save failed. Please try again.'
   } finally {
     saving.value = false
   }

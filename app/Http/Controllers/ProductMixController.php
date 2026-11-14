@@ -422,9 +422,7 @@ class ProductMixController extends Controller
             }
 
             // Sum interest per calendar year from the schedule
-            // For monthly: read row['interest']
-            // For quarterly/semi-annual: read row['interest'] on payment rows,
-            //   row['monthly_interest'] on accrual rows (row_type = accrual)
+            // Interest earned each month = row['monthly_interest'] on every row (monthly, quarterly, semi-annual)
             $yearlyInterest = [];
 
             foreach ($schedule as $row) {
@@ -441,18 +439,10 @@ class ProductMixController extends Controller
                 $yearIndex = $year - $disbYear + 1; // 1, 2, 3 ...
                 if ($yearIndex < 1) $yearIndex = 1;
 
-                // Pick the right interest field
-                if ($rowType === 'accrual') {
-                    $interest = (float)($row['monthly_interest'] ?? 0);
-                } else {
-                    // payment row
-                    if ($interval === 'monthly') {
-                        $interest = (float)($row['interest'] ?? 0);
-                    } else {
-                        // quarterly / semi_annual payment row carries full period interest
-                        $interest = (float)($row['interest'] ?? 0);
-                    }
-                }
+                // Interest EARNED in this month. Every row carries it in monthly_interest (accrual rows and
+                // payment rows alike). The payment row's `interest` field is 0 on quarterly / semi-annual
+                // loans, so reading it there dropped one month of interest from every period.
+                $interest = (float) ($row['monthly_interest'] ?? $row['interest'] ?? 0);
 
                 if (!isset($yearlyInterest[$yearIndex])) $yearlyInterest[$yearIndex] = 0.0;
                 $yearlyInterest[$yearIndex] += $interest;

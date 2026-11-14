@@ -4,7 +4,7 @@ namespace App\Exports;
 
 use Maatwebsite\Excel\Concerns\WithMultipleSheets;
 
-class FinancialStatementTemplateExport implements WithMultipleSheets
+class FinancialStatementTemplateExport implements WithMultipleSheets, \Maatwebsite\Excel\Concerns\Export
 {
     public function __construct(
         protected $sections,
@@ -53,7 +53,7 @@ class FsTemplateSheetExport implements
         $this->lockedRows  = [];
         $this->currentRow  = 1;
 
-        $currency = $this->company->invested_currency ?? 'USD';
+        $currency = $this->company->currency ?? 'EGP';
 
         // ── Instructions row ──
         $this->addRow(['⚠ DO NOT change Description labels. Only fill in the Amount column (column B).'], instruction: true);
@@ -103,7 +103,7 @@ class FsTemplateSheetExport implements
         $this->currentRow++;
     }
 
-    public function styles(\PhpOffice\PhpSpreadsheet\Worksheet\Worksheet $sheet)
+    public function styles(\PhpOffice\PhpSpreadsheet\Worksheet\Worksheet $sheet): ?array
     {
         $lastRow = $this->currentRow - 1;
 
@@ -116,7 +116,8 @@ class FsTemplateSheetExport implements
         $sheet->getStyle('A4:B4')
             ->getFill()->setFillType(\PhpOffice\PhpSpreadsheet\Style\Fill::FILL_SOLID)
             ->getStartColor()->setRGB('1E3A5F');
-        $sheet->getStyle('A4:B4')->getFont()->getColor()->setRGB('FFFFFF')->setBold(true);
+        $sheet->getStyle('A4:B4')->getFont()->getColor()->setRGB('FFFFFF');
+        $sheet->getStyle('A4:B4')->getFont()->setBold(true);
         $sheet->getStyle('B4')->getAlignment()->setHorizontal('right');
 
         // ── Instruction rows (rows 1-2) ──
@@ -139,7 +140,8 @@ class FsTemplateSheetExport implements
             $sheet->getStyle("A{$r}:B{$r}")
                 ->getFill()->setFillType(\PhpOffice\PhpSpreadsheet\Style\Fill::FILL_SOLID)
                 ->getStartColor()->setRGB('DBEAFE');
-            $sheet->getStyle("A{$r}:B{$r}")->getFont()->getColor()->setRGB('1E40AF')->setBold(true);
+            $sheet->getStyle("A{$r}:B{$r}")->getFont()->getColor()->setRGB('1E40AF');
+            $sheet->getStyle("A{$r}:B{$r}")->getFont()->setBold(true);
             // Add "(auto-calculated)" note
             $existing = $sheet->getCell("A{$r}")->getValue();
             $sheet->setCellValue("A{$r}", $existing . '  [AUTO — do not fill]');

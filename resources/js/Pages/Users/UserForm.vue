@@ -10,33 +10,33 @@
               d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/>
           </svg>
         </span>
-        Basic Information
+        {{ t('users.basicInfo') }}
       </h2>
 
       <div class="fv-grid-2">
         <!-- Full Name -->
         <div class="fv-field">
-          <label class="fv-label">Full Name <span class="text-red-400">*</span></label>
-          <input v-model="form.name" type="text" class="fv-input" :class="{ 'fv-input-error': errors.name }" placeholder="e.g. Ahmed Hassan" />
+          <label class="fv-label">{{ t('users.fullName') }} <span class="text-red-400">*</span></label>
+          <input v-model="form.name" type="text" class="fv-input" :class="{ 'fv-input-error': errors.name }" :placeholder="t('users.phName')" />
           <p v-if="errors.name" class="fv-error">{{ errors.name }}</p>
         </div>
 
         <!-- Email -->
         <div class="fv-field">
-          <label class="fv-label">Email Address <span class="text-red-400">*</span></label>
+          <label class="fv-label">{{ t('users.emailAddress') }} <span class="text-red-400">*</span></label>
           <input v-model="form.email" type="email" class="fv-input" :class="{ 'fv-input-error': errors.email }" placeholder="ahmed@company.com" />
           <p v-if="errors.email" class="fv-error">{{ errors.email }}</p>
         </div>
 
         <!-- Job Title -->
         <div class="fv-field">
-          <label class="fv-label">Job Title</label>
-          <input v-model="form.job_title" type="text" class="fv-input" placeholder="e.g. Financial Analyst" />
+          <label class="fv-label">{{ t('users.jobTitle') }}</label>
+          <input v-model="form.job_title" type="text" class="fv-input" :placeholder="t('users.phJob')" />
         </div>
 
         <!-- Phone -->
         <div class="fv-field">
-          <label class="fv-label">Phone</label>
+          <label class="fv-label">{{ t('common.phone') }}</label>
           <input v-model="form.phone" type="text" class="fv-input" placeholder="+20 10 xxxx xxxx" />
         </div>
       </div>
@@ -51,20 +51,20 @@
               d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"/>
           </svg>
         </span>
-        Company &amp; Role
+        {{ t('users.companyAndRole') }}
       </h2>
 
       <div class="fv-grid-2">
         <!-- Company -->
         <div class="fv-field">
-          <label class="fv-label">Company <span class="text-red-400">*</span></label>
+          <label class="fv-label">{{ t('users.company') }} <span class="text-red-400">*</span></label>
           <select
             v-model="form.company_id"
             class="fv-input"
             :class="{ 'fv-input-error': errors.company_id }"
             :disabled="authRole !== 'super_admin'"
           >
-            <option :value="null">— Select company —</option>
+            <option :value="null">{{ t('users.selectCompany') }}</option>
             <option v-for="c in companies" :key="c.id" :value="c.id">{{ c.name }}</option>
           </select>
           <p v-if="errors.company_id" class="fv-error">{{ errors.company_id }}</p>
@@ -72,10 +72,10 @@
 
         <!-- Role -->
         <div class="fv-field">
-          <label class="fv-label">Role <span class="text-red-400">*</span></label>
+          <label class="fv-label">{{ t('users.role') }} <span class="text-red-400">*</span></label>
           <select v-model="form.role" class="fv-input" :class="{ 'fv-input-error': errors.role }">
-            <option :value="null">— Select role —</option>
-            <option v-for="r in roles" :key="r.value" :value="r.value">{{ r.label }}</option>
+            <option :value="null">{{ t('users.selectRole') }}</option>
+            <option v-for="r in roles" :key="r.value" :value="r.value">{{ roleLabel(r) }}</option>
           </select>
           <p v-if="errors.role" class="fv-error">{{ errors.role }}</p>
         </div>
@@ -84,7 +84,7 @@
       <!-- Role description -->
       <div v-if="form.role" class="mt-3 p-3 rounded-lg bg-blue-500/5 border border-blue-500/15">
         <p class="text-xs text-blue-300">
-          <strong>{{ selectedRole?.label }}:</strong> {{ selectedRole?.description }}
+          <strong>{{ roleLabel(selectedRole) }}:</strong> {{ roleDescription(selectedRole) }}
         </p>
       </div>
 
@@ -95,7 +95,7 @@
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
               d="M12 9v2m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/>
           </svg>
-          This company has {{ adminCount }} of 3 allowed Company Admins.
+          {{ t('users.adminLimitWarn', { n: adminCount }) }}
         </p>
       </div>
 
@@ -112,9 +112,9 @@
             </svg>
           </div>
           <div class="flex-1 min-w-0">
-            <p class="text-xs font-semibold text-indigo-300 uppercase tracking-wide mb-1">User Creation Limit</p>
+            <p class="text-xs font-semibold text-indigo-300 uppercase tracking-wide mb-1">{{ t('users.creationLimit') }}</p>
             <p class="text-xs text-slate-400 mb-3">
-              Set how many users this Company Admin is allowed to create. Leave blank for no limit.
+              {{ t('users.creationLimitHelp') }}
             </p>
             <div class="flex items-center gap-3">
               <div class="fv-field w-36">
@@ -125,11 +125,11 @@
                   max="9999"
                   class="fv-input text-center"
                   :class="{ 'fv-input-error': errors.max_users }"
-                  placeholder="No limit"
+                  :placeholder="t('users.noLimit')"
                 />
                 <p v-if="errors.max_users" class="fv-error">{{ errors.max_users }}</p>
               </div>
-              <span class="text-xs text-slate-500">users maximum</span>
+              <span class="text-xs text-slate-500">{{ t('users.usersMaximum') }}</span>
             </div>
           </div>
         </div>
@@ -148,13 +148,13 @@
               d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/>
           </svg>
         </span>
-        User Quota
+        {{ t('users.userQuota') }}
       </h2>
 
       <!-- Usage bar -->
       <div class="space-y-2">
         <div class="flex items-center justify-between text-xs">
-          <span class="text-slate-400">Users in your company</span>
+          <span class="text-slate-400">{{ t('users.usersInCompany') }}</span>
           <span :class="isAtLimit ? 'text-red-400 font-semibold' : 'text-slate-300'">
             {{ userCount }} / {{ userLimit }}
           </span>
@@ -168,10 +168,10 @@
         </div>
         <p class="text-xs" :class="isAtLimit ? 'text-red-400' : 'text-slate-500'">
           <template v-if="isAtLimit">
-            You have reached your limit of {{ userLimit }} users. Contact your Super Admin to increase it.
+            {{ t('users.limitReached', { n: userLimit }) }}
           </template>
           <template v-else>
-            {{ userLimit - userCount }} user slot{{ (userLimit - userCount) !== 1 ? 's' : '' }} remaining.
+            {{ t('users.slotsRemaining', { n: userLimit - userCount }, userLimit - userCount) }}
           </template>
         </p>
       </div>
@@ -186,25 +186,25 @@
               d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/>
           </svg>
         </span>
-        {{ isEdit ? 'Reset Password' : 'Password' }}
+        {{ isEdit ? t('users.resetPassword') : t('users.password') }}
       </h2>
 
       <p v-if="isEdit" class="text-xs text-slate-500 mb-4">
-        Leave blank to keep the current password.
+        {{ t('users.keepPassword') }}
       </p>
 
       <div class="fv-grid-2">
         <div class="fv-field">
-          <label class="fv-label">{{ isEdit ? 'New Password' : 'Password' }} {{ !isEdit ? '*' : '' }}</label>
+          <label class="fv-label">{{ isEdit ? t('users.newPassword') : t('users.password') }} {{ !isEdit ? '*' : '' }}</label>
           <div class="relative">
             <input
               v-model="form.password"
               :type="showPw ? 'text' : 'password'"
-              class="fv-input pr-10 w-full"
+              class="fv-input pe-10 w-full"
               :class="{ 'fv-input-error': errors.password }"
-              placeholder="Min 8 characters"
+              :placeholder="t('users.minChars')"
             />
-            <button type="button" @click="showPw = !showPw" class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-300 transition-colors">
+            <button type="button" @click="showPw = !showPw" class="absolute end-3 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-300 transition-colors">
               <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path v-if="!showPw" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                   d="M15 12a3 3 0 11-6 0 3 3 0 016 0zm-3-9C6.477 3 2 12 2 12s4.477 9 10 9 10-9 10-9S17.523 3 12 3z"/>
@@ -217,12 +217,12 @@
         </div>
 
         <div class="fv-field">
-          <label class="fv-label">Confirm Password {{ !isEdit ? '*' : '' }}</label>
+          <label class="fv-label">{{ t('users.confirmPassword') }} {{ !isEdit ? '*' : '' }}</label>
           <input
             v-model="form.password_confirmation"
             :type="showPw ? 'text' : 'password'"
             class="fv-input w-full"
-            placeholder="Repeat password"
+            :placeholder="t('users.repeatPassword')"
           />
         </div>
       </div>
@@ -237,7 +237,7 @@
               d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
           </svg>
         </span>
-        Status
+        {{ t('common.status') }}
       </h2>
 
       <label class="flex items-center gap-3 cursor-pointer w-fit">
@@ -248,26 +248,26 @@
           </div>
         </div>
         <span class="text-sm fv-text-primary">
-          {{ form.is_active ? 'Active — user can log in' : 'Inactive — login blocked' }}
+          {{ form.is_active ? t('users.activeCanLogin') : t('users.inactiveBlocked') }}
         </span>
       </label>
     </div>
 
     <!-- ══ SUBMIT ═════════════════════════════════════════════════════════════ -->
     <div class="flex justify-end gap-3 pt-2">
-      <Link :href="route('users.index')" class="fv-btn-ghost">Cancel</Link>
+      <Link :href="route('users.index')" class="fv-btn-ghost">{{ t('common.cancel') }}</Link>
       <button
         type="button"
         @click="$emit('submit')"
         :disabled="processing || isAtLimit"
         class="fv-btn-primary"
-        :title="isAtLimit ? 'User limit reached — contact your Super Admin' : ''"
+        :title="isAtLimit ? t('users.limitTooltip') : ''"
       >
         <svg v-if="processing" class="animate-spin w-4 h-4" viewBox="0 0 24 24" fill="none">
           <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/>
           <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z"/>
         </svg>
-        {{ submitLabel }}
+        {{ submitLabel || t('common.save') }}
       </button>
     </div>
 
@@ -277,6 +277,9 @@
 <script setup>
 import { ref, computed } from 'vue'
 import { Link } from '@inertiajs/vue3'
+import { useI18n } from 'vue-i18n'
+
+const { t, te, locale } = useI18n()
 
 const props = defineProps({
   form:        Object,
@@ -285,7 +288,7 @@ const props = defineProps({
   roles:       Array,
   authRole:    String,
   isEdit:      { type: Boolean, default: false },
-  submitLabel: { type: String, default: 'Save' },
+  submitLabel: { type: String, default: '' },
   processing:  Boolean,
   adminCount:  { type: Number, default: 0 },
   // Quota props — only populated for company_admin auth users
@@ -296,6 +299,16 @@ const props = defineProps({
 defineEmits(['submit'])
 
 const showPw = ref(false)
+
+// Role names/descriptions come from the server in English; in Arabic they are shown from the dictionary.
+function roleLabel(r) {
+  if (!r) return ''
+  return locale.value === 'ar' && te('roles.' + r.value) ? t('roles.' + r.value) : r.label
+}
+function roleDescription(r) {
+  if (!r) return ''
+  return locale.value === 'ar' && te('roleDesc.' + r.value) ? t('roleDesc.' + r.value) : r.description
+}
 
 const selectedRole = computed(() =>
   props.roles?.find(r => r.value === props.form.role)

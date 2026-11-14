@@ -107,42 +107,42 @@ function toggleSidebar() {
 // ── Nav modules — each has a featureKey so we can gate visibility ──────────
 const allAnalysisModules = computed(() => [
     {
-        label: 'Origination Analysis',
+        label: t('menu.originationAnalysis'),
         route: 'company.sales.index',
         routeMatch: 'company.sales.*',
         featureKey: 'sales_analysis',
         icon: `<path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/>`
     },
     {
-        label: 'Revenues Analysis',
+        label: t('menu.revenuesAnalysis'),
         route: 'company.revenues.index',
         routeMatch: 'company.revenues.*',
         featureKey: 'revenues_analysis',
         icon: `<path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>`
     },
     {
-        label: 'Expenses Analysis',
+        label: t('menu.expensesAnalysis'),
         route: 'company.expenses.index',
         routeMatch: 'company.expenses.*',
         featureKey: 'expenses_analysis',
         icon: `<path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z"/>`
     },
     {
-        label: 'Profitability',
+        label: t('menu.profitability'),
         route: 'company.profitability.index',
         routeMatch: 'company.profitability.*',
         featureKey: 'expenses_analysis',   // same gate as Expenses Analysis (they are one feature)
         icon: `<path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6"/>`
     },
     {
-        label: 'Financial Statements',
+        label: t('menu.financialStatements'),
         route: 'company.financial-statements.index',
         routeMatch: 'company.financial-statements.*',
         featureKey: 'financial_statements',
         icon: `<path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>`
     },
     {
-        label: 'KPIs',
+        label: t('menu.kpis'),
         route: 'company.kpis.index',
         routeMatch: 'company.kpis.*',
         featureKey: 'financial_statements', // same gate as Financial Statements (they are one feature)
@@ -152,21 +152,21 @@ const allAnalysisModules = computed(() => [
 
 const allPlanningModules = computed(() => [
     {
-        label: 'Financial Studies',
+        label: t('menu.financialStudies'),
         route: 'company.financial-studies.index',
         routeMatch: 'company.financial-studies.*',
         featureKey: 'financial_studies',
         icon: `<path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 11h.01M12 11h.01M15 11h.01M4 19h16a2 2 0 002-2V7a2 2 0 00-2-2H4a2 2 0 00-2 2v10a2 2 0 002 2z"/>`
     },
     {
-        label: 'Projects & Tasks',
+        label: t('menu.projectsTasks'),
         route: 'company.projects.index',
         routeMatch: 'company.projects.*',
         featureKey: 'projects_tasks',
         icon: `<path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7l2 2 4-4"/>`
     },
     {
-        label: 'Statistica',
+        label: t('menu.statistica'),
         route: 'company.statistica.index',
         routeMatch: 'company.statistica.*',
         featureKey: 'statistica',
@@ -240,7 +240,7 @@ const hasAnyTool = computed(() =>
                                     <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" />
                                     </svg>
-                                    Dashboard
+                                    {{ t('nav.dashboard') }}
                                 </Link>
                                 <Link v-if="isSuperAdmin" :href="route('companies.index')" class="fv-nav-link"
                                     :class="route().current('companies.*') ? 'fv-nav-active' : ''">
@@ -348,43 +348,43 @@ const hasAnyTool = computed(() =>
                 <!-- Mobile Menu -->
                 <div v-show="showingMobileMenu" class="sm:hidden border-t" style="border-color: var(--fv-border, #2d4163);">
                     <div class="px-4 py-3 space-y-1">
-                        <Link :href="route('dashboard')" class="fv-mobile-link" :class="route().current('dashboard') ? 'fv-mobile-link-active' : ''">Dashboard</Link>
-                        <Link v-if="isSuperAdmin" :href="route('companies.index')" class="fv-mobile-link" :class="route().current('companies.*') ? 'fv-mobile-link-active' : ''">Companies</Link>
-                        <Link v-if="isSuperAdmin || user?.role === 'company_admin'" :href="route('users.index')" class="fv-mobile-link" :class="route().current('users.*') ? 'fv-mobile-link-active' : ''">Users</Link>
+                        <Link :href="route('dashboard')" class="fv-mobile-link" :class="route().current('dashboard') ? 'fv-mobile-link-active' : ''">{{ t('nav.dashboard') }}</Link>
+                        <Link v-if="isSuperAdmin" :href="route('companies.index')" class="fv-mobile-link" :class="route().current('companies.*') ? 'fv-mobile-link-active' : ''">{{ t('nav.companies') }}</Link>
+                        <Link v-if="isSuperAdmin || user?.role === 'company_admin'" :href="route('users.index')" class="fv-mobile-link" :class="route().current('users.*') ? 'fv-mobile-link-active' : ''">{{ t('nav.users') }}</Link>
                         <Link :href="route('tasks.index')" class="fv-mobile-link" style="color: #E2E8F0 !important;">
-                            My Tasks <span v-if="taskBadge > 0" class="fv-badge ml-1">{{ taskBadge }}</span>
+                            {{ t('nav.myTasks') }} <span v-if="taskBadge > 0" class="fv-badge ml-1">{{ taskBadge }}</span>
                         </Link>
                         <!-- Mobile module links when inside a company -->
                         <template v-if="hasSidebar">
                             <template v-if="analysisModules.length > 0">
-                                <div class="pt-2 pb-1 px-3 text-xs font-semibold uppercase tracking-widest" style="color: #3B82F6;">Analysis</div>
+                                <div class="pt-2 pb-1 px-3 text-xs font-semibold uppercase tracking-widest" style="color: #3B82F6;">{{ t('menu.analysis') }}</div>
                                 <Link v-for="m in analysisModules" :key="m.route"
                                     :href="route(m.route, activeCompanyId)"
                                     class="fv-mobile-link">{{ m.label }}</Link>
                             </template>
                             <template v-if="planningModules.length > 0">
-                                <div class="pt-2 pb-1 px-3 text-xs font-semibold uppercase tracking-widest" style="color: #3B82F6;">Planning</div>
+                                <div class="pt-2 pb-1 px-3 text-xs font-semibold uppercase tracking-widest" style="color: #3B82F6;">{{ t('menu.planning') }}</div>
                                 <Link v-for="m in planningModules" :key="m.route"
                                     :href="route(m.route, activeCompanyId)"
                                     class="fv-mobile-link">{{ m.label }}</Link>
                             </template>
                             <template v-if="hasAnyTool">
-                                <div class="pt-2 pb-1 px-3 text-xs font-semibold uppercase tracking-widest" style="color: #3B82F6;">Tools</div>
-                                <Link v-if="showLoanCalc"       :href="route('loan-engine.index')"                             class="fv-mobile-link" :class="route().current('loan-engine.*') ? 'fv-mobile-link-active' : ''">Loan Calculator</Link>
-                                <Link v-if="showDiscountCalc"   :href="route('discount-calculator.index')"                    class="fv-mobile-link" :class="route().current('discount-calculator.*') ? 'fv-mobile-link-active' : ''">Discount Calculator</Link>
-                                <Link v-if="showProductMix"     :href="route('product-mix.index')"                            class="fv-mobile-link" :class="route().current('product-mix.*') ? 'fv-mobile-link-active' : ''">Best Product Mix</Link>
-                                <Link v-if="showCreditRating"   :href="route('company.credit-rating.index', activeCompanyId)" class="fv-mobile-link" :class="route().current('company.credit-rating.*') ? 'fv-mobile-link-active' : ''">Portfolio Credit Rating</Link>
-                                <Link v-if="showCustomerCredit" :href="route('company.customer-credit.index', activeCompanyId)" class="fv-mobile-link" :class="route().current('company.customer-credit.*') ? 'fv-mobile-link-active' : ''">Customer Credit Rating</Link>
+                                <div class="pt-2 pb-1 px-3 text-xs font-semibold uppercase tracking-widest" style="color: #3B82F6;">{{ t('menu.tools') }}</div>
+                                <Link v-if="showLoanCalc"       :href="route('loan-engine.index')"                             class="fv-mobile-link" :class="route().current('loan-engine.*') ? 'fv-mobile-link-active' : ''">{{ t('menu.loanCalculator') }}</Link>
+                                <Link v-if="showDiscountCalc"   :href="route('discount-calculator.index')"                    class="fv-mobile-link" :class="route().current('discount-calculator.*') ? 'fv-mobile-link-active' : ''">{{ t('menu.discountCalculator') }}</Link>
+                                <Link v-if="showProductMix"     :href="route('product-mix.index')"                            class="fv-mobile-link" :class="route().current('product-mix.*') ? 'fv-mobile-link-active' : ''">{{ t('menu.productMix') }}</Link>
+                                <Link v-if="showCreditRating"   :href="route('company.credit-rating.index', activeCompanyId)" class="fv-mobile-link" :class="route().current('company.credit-rating.*') ? 'fv-mobile-link-active' : ''">{{ t('menu.creditRating') }}</Link>
+                                <Link v-if="showCustomerCredit" :href="route('company.customer-credit.index', activeCompanyId)" class="fv-mobile-link" :class="route().current('company.customer-credit.*') ? 'fv-mobile-link-active' : ''">{{ t('menu.customerCredit') }}</Link>
                             </template>
                             <div class="border-t my-1" style="border-color: var(--fv-border);"></div>
-                            <Link :href="route('company.settings.index', activeCompanyId)" class="fv-mobile-link">⚙ Settings</Link>
+                            <Link :href="route('company.settings.index', activeCompanyId)" class="fv-mobile-link">⚙ {{ t('menu.settings') }}</Link>
                         </template>
                     </div>
                     <div class="px-4 py-3 border-t space-y-1" style="border-color: var(--fv-border, #2d4163);">
                         <p class="text-sm font-semibold px-3" style="color: #E2E8F0;">{{ user.name }}</p>
                         <p class="text-xs px-3 mb-2" style="color: #3B82F6;">{{ user.email }}</p>
-                        <Link :href="route('profile.edit')" class="fv-mobile-link">Profile</Link>
-                        <Link :href="route('logout')" method="post" as="button" class="fv-mobile-link w-full text-left">Log Out</Link>
+                        <Link :href="route('profile.edit')" class="fv-mobile-link">{{ t('nav.profile') }}</Link>
+                        <Link :href="route('logout')" method="post" as="button" class="fv-mobile-link w-full text-left">{{ t('nav.logout') }}</Link>
                     </div>
                 </div>
 
@@ -410,7 +410,7 @@ const hasAnyTool = computed(() =>
                             <div v-if="sidebarExpanded"
                                 class="px-3 pt-1 pb-2 text-xs font-bold uppercase tracking-widest"
                                 style="color: #3B82F6;">
-                                Analysis
+                                {{ t('menu.analysis') }}
                             </div>
                             <div v-else class="h-px mx-2 mb-2 mt-1" style="background: var(--fv-border);"></div>
 
@@ -433,7 +433,7 @@ const hasAnyTool = computed(() =>
                             <div v-if="sidebarExpanded"
                                 class="px-3 pb-2 text-xs font-bold uppercase tracking-widest"
                                 style="color: #3B82F6;">
-                                Planning
+                                {{ t('menu.planning') }}
                             </div>
 
                             <Link v-for="mod in planningModules" :key="mod.route"
@@ -455,40 +455,40 @@ const hasAnyTool = computed(() =>
                             <div v-if="sidebarExpanded"
                                 class="px-3 pb-2 text-xs font-bold uppercase tracking-widest"
                                 style="color: #3B82F6;">
-                                Tools
+                                {{ t('menu.tools') }}
                             </div>
                             <div v-else class="h-px mx-2 mb-2" style="background: var(--fv-border);"></div>
 
                             <!-- Loan Calculator -->
                             <Link v-if="showLoanCalc"
                                 :href="route('loan-engine.index')"
-                                :title="!sidebarExpanded ? 'Loan Calculator' : ''"
+                                :title="!sidebarExpanded ? t('menu.loanCalculator') : ''"
                                 :class="['fv-sidebar-link', route().current('loan-engine.*') ? 'fv-sidebar-active' : '',
                                     sidebarExpanded ? 'px-3' : 'px-0 justify-center']">
                                 <svg class="flex-shrink-0 w-[18px] h-[18px]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"
                                         d="M9 7H7a2 2 0 00-2 2v9a2 2 0 002 2h10a2 2 0 002-2V9a2 2 0 00-2-2h-2M9 7V5a2 2 0 012-2h2a2 2 0 012 2v2M9 7h6M9 12h.01M12 12h.01M15 12h.01M9 15h.01M12 15h.01M15 15h.01"/>
                                 </svg>
-                                <span v-if="sidebarExpanded">Loan Calculator</span>
+                                <span v-if="sidebarExpanded">{{ t('menu.loanCalculator') }}</span>
                             </Link>
 
                             <!-- Discount Calculator -->
                             <Link v-if="showDiscountCalc"
                                 :href="route('discount-calculator.index')"
-                                :title="!sidebarExpanded ? 'Discount Calculator' : ''"
+                                :title="!sidebarExpanded ? t('menu.discountCalculator') : ''"
                                 :class="['fv-sidebar-link', route().current('discount-calculator.*') ? 'fv-sidebar-active' : '',
                                     sidebarExpanded ? 'px-3' : 'px-0 justify-center']">
                                 <svg class="flex-shrink-0 w-[18px] h-[18px]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"
                                         d="M7 7h.01M17 17h.01M6.5 17.5l11-11M12 3a9 9 0 100 18A9 9 0 0012 3z"/>
                                 </svg>
-                                <span v-if="sidebarExpanded">Discount Calculator</span>
+                                <span v-if="sidebarExpanded">{{ t('menu.discountCalculator') }}</span>
                             </Link>
 
                             <!-- Best Product Mix -->
                             <Link v-if="showProductMix"
                                 :href="route('product-mix.index')"
-                                :title="!sidebarExpanded ? 'Best Product Mix' : ''"
+                                :title="!sidebarExpanded ? t('menu.productMix') : ''"
                                 :class="['fv-sidebar-link', route().current('product-mix.*') ? 'fv-sidebar-active' : '',
                                     sidebarExpanded ? 'px-3' : 'px-0 justify-center']">
                                 <svg class="flex-shrink-0 w-[18px] h-[18px]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -497,33 +497,33 @@ const hasAnyTool = computed(() =>
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"
                                         d="M20.488 9H15V3.512A9.025 9.025 0 0120.488 9z"/>
                                 </svg>
-                                <span v-if="sidebarExpanded">Best Product Mix</span>
+                                <span v-if="sidebarExpanded">{{ t('menu.productMix') }}</span>
                             </Link>
 
                             <!-- Portfolio Credit Rating -->
                             <Link v-if="showCreditRating"
                                 :href="route('company.credit-rating.index', activeCompanyId)"
-                                :title="!sidebarExpanded ? 'Portfolio Credit Rating' : ''"
+                                :title="!sidebarExpanded ? t('menu.creditRating') : ''"
                                 :class="['fv-sidebar-link', route().current('company.credit-rating.*') ? 'fv-sidebar-active' : '',
                                     sidebarExpanded ? 'px-3' : 'px-0 justify-center']">
                                 <svg class="flex-shrink-0 w-[18px] h-[18px]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"
                                         d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/>
                                 </svg>
-                                <span v-if="sidebarExpanded">Portfolio Credit Rating</span>
+                                <span v-if="sidebarExpanded">{{ t('menu.creditRating') }}</span>
                             </Link>
 
                             <!-- Customer Credit Rating -->
                             <Link v-if="showCustomerCredit"
                                 :href="route('company.customer-credit.index', activeCompanyId)"
-                                :title="!sidebarExpanded ? 'Customer Credit Rating' : ''"
+                                :title="!sidebarExpanded ? t('menu.customerCredit') : ''"
                                 :class="['fv-sidebar-link', route().current('company.customer-credit.*') ? 'fv-sidebar-active' : '',
                                     sidebarExpanded ? 'px-3' : 'px-0 justify-center']">
                                 <svg class="flex-shrink-0 w-[18px] h-[18px]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"
                                         d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/>
                                 </svg>
-                                <span v-if="sidebarExpanded">Customer Credit Rating</span>
+                                <span v-if="sidebarExpanded">{{ t('menu.customerCredit') }}</span>
                             </Link>
                         </template>
 
@@ -533,7 +533,7 @@ const hasAnyTool = computed(() =>
                     <div class="py-3 px-2 border-t" style="border-color: var(--fv-border, #2d4163);">
                         <Link
                             :href="route('company.settings.index', activeCompanyId)"
-                            :title="!sidebarExpanded ? 'Settings' : ''"
+                            :title="!sidebarExpanded ? t('menu.settings') : ''"
                             :class="['fv-sidebar-link fv-sidebar-settings', route().current('company.settings.*') ? 'fv-sidebar-active' : '',
                                 sidebarExpanded ? 'px-3' : 'px-0 justify-center']">
                             <svg class="flex-shrink-0 w-[18px] h-[18px]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -541,7 +541,7 @@ const hasAnyTool = computed(() =>
                                     d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/>
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
                             </svg>
-                            <span v-if="sidebarExpanded">Settings</span>
+                            <span v-if="sidebarExpanded">{{ t('menu.settings') }}</span>
                         </Link>
                     </div>
 

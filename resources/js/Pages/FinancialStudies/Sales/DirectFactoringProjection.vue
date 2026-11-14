@@ -1041,6 +1041,7 @@ import { ref, reactive, computed, nextTick } from 'vue'
 import { Head, Link, router } from '@inertiajs/vue3'
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue'
 import StudyNav from '@/Components/Study/StudyNav.vue'
+import { nextStepAfter } from '@/Utils/streamOrder.js'
 
 // ── Props ─────────────────────────────────────────────────────────────────────
 const props = defineProps({
@@ -1413,34 +1414,9 @@ function calculate() {
 }
 
 // ── Next stream ───────────────────────────────────────────────────────────────
-const streamMeta = {
-  leasing:            { label: 'Leasing',            route: 'leasing' },
-  direct_factoring:   { label: 'Direct Factoring',   route: 'direct-factoring' },
-  reverse_factoring:  { label: 'Reverse Factoring',  route: 'reverse-factoring' },
-  ijara_mortgage:     { label: 'Ijara Mortgage',     route: 'ijara-mortgage' },
-  portfolio_mortgage: { label: 'Portfolio Mortgage', route: 'portfolio-mortgage' },
-  micro_finance:      { label: 'Micro Finance',      route: 'micro-finance' },
-  securitization:     { label: 'Securitization',     route: 'securitization' },
-}
-
-const nextStream = computed(() => {
-  const streams = (props.revenueStreams ?? []).filter(s => s !== 'securitization')
-  const idx = streams.indexOf('direct_factoring')
-  if (idx === -1 || idx === streams.length - 1) {
-    if ((props.revenueStreams ?? []).includes('securitization')) {
-      return { key: 'securitization', label: 'Securitization', url: `/companies/${props.company.id}/financial-studies/${props.study.id}/sales/securitization` }
-    }
-    return null
-  }
-  const nextKey = streams[idx + 1]
-  const meta    = streamMeta[nextKey]
-  if (!meta) return null
-  return {
-    key:   nextKey,
-    label: meta.label,
-    url:   `/companies/${props.company.id}/financial-studies/${props.study.id}/sales/${meta.route}`,
-  }
-})
+// Where Save & Next leads: the next stream in business order, then Manpower.
+// (One shared rule for every stream screen: resources/js/Utils/streamOrder.js)
+const nextStream = computed(() => nextStepAfter(props.revenueStreams, 'direct_factoring', props.company.id, props.study.id))
 
 // ── Save & Next ───────────────────────────────────────────────────────────────
 function saveAndNext() {

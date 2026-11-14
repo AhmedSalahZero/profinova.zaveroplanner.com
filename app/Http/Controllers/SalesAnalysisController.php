@@ -292,9 +292,11 @@ class SalesAnalysisController extends Controller
             'date_from'   => ['required', 'date'],
             'date_to'     => ['required', 'date'],
             'period'      => ['nullable', 'in:monthly,quarterly,semi_annually,annually'],
-            'dimension1'  => ['nullable', 'string'],
-            'dimension2'  => ['nullable', 'string'],
-            'metric'      => ['nullable', 'string'],
+            'dimension1'  => ['nullable', 'string', \Illuminate\Validation\Rule::in(array_keys(self::FIELDS))],
+            'dimension2'  => ['nullable', 'string', \Illuminate\Validation\Rule::in(array_keys(self::FIELDS))],
+            'metric'      => ['nullable', 'string', \Illuminate\Validation\Rule::in(self::METRIC_FIELDS)],
+            'compare_from' => ['nullable', 'date'],
+            'compare_to'   => ['nullable', 'date'],
             'top_n'       => ['nullable', 'integer', 'min:1', 'max:500'],
         ]);
 
@@ -323,9 +325,11 @@ class SalesAnalysisController extends Controller
             'date_from'   => ['required', 'date'],
             'date_to'     => ['required', 'date'],
             'period'      => ['nullable', 'in:monthly,quarterly,semi_annually,annually'],
-            'dimension1'  => ['nullable', 'string'],
-            'dimension2'  => ['nullable', 'string'],
-            'metric'      => ['nullable', 'string'],
+            'dimension1'  => ['nullable', 'string', \Illuminate\Validation\Rule::in(array_keys(self::FIELDS))],
+            'dimension2'  => ['nullable', 'string', \Illuminate\Validation\Rule::in(array_keys(self::FIELDS))],
+            'metric'      => ['nullable', 'string', \Illuminate\Validation\Rule::in(self::METRIC_FIELDS)],
+            'compare_from' => ['nullable', 'date'],
+            'compare_to'   => ['nullable', 'date'],
             'top_n'       => ['nullable', 'integer', 'min:1', 'max:500'],
         ]);
 

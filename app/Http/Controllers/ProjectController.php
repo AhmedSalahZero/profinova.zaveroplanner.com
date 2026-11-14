@@ -206,7 +206,7 @@ class ProjectController extends Controller
             ->keyBy('user_id');
 
         return Inertia::render('Projects/Index', [
-            'company' => ['id' => $co->id, 'name' => $co->name],
+            'company' => ['id' => $co->id, 'name' => $co->name, 'currency' => $co->currency ?? 'EGP'],
             'projects'     => $formatted,
             'companyUsers' => $companyUsers,
             'costRates'    => $costRates,
@@ -232,7 +232,7 @@ class ProjectController extends Controller
             ->get();
 
         return Inertia::render('Projects/Show', [
-            'company'      => ['id' => $co->id, 'name' => $co->name],
+            'company'      => ['id' => $co->id, 'name' => $co->name, 'currency' => $co->currency ?? 'EGP'],
             'project'      => $data,
             'companyUsers' => $companyUsers,
         ]);

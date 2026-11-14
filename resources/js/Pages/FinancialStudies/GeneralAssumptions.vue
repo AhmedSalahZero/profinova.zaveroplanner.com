@@ -430,7 +430,7 @@
 import { ref, reactive, computed } from 'vue'
 import { Head, Link, router, usePage } from '@inertiajs/vue3'
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue'
-import StudyWriteup from '@/Components/StudyWriteup.vue'
+import StudyWriteup from '@/Pages/FinancialStudies/StudyWriteup.vue'
 import StudyNav from '@/Components/Study/StudyNav.vue'
 
 // ── Props ─────────────────────────────────────────────────────────────────────
@@ -495,8 +495,8 @@ const writeupSummaryRows = computed(() => {
     reverse_factoring:  { key: 'margin_reverse_factoring',  label: 'Reverse Factoring' },
     ijara_mortgage:     { key: 'margin_ijara_mortgage',     label: 'Ijara Mortgage' },
     portfolio_mortgage: { key: 'margin_portfolio_mortgage', label: 'Portfolio Mortgage' },
-    micro:              { key: 'margin_micro',              label: 'Microfinance' },
-    consumer:           { key: 'margin_consumer',           label: 'Consumer Finance' },
+    micro_finance:      { key: 'margin_micro',              label: 'Microfinance' },
+    consumer_finance:   { key: 'margin_consumer',           label: 'Consumer Finance' },
      sukuk:             { key: 'margin_sukuk', label: 'Sukuk Purchase' },
 //
 //  (The issuance margin appears automatically in the CBE table rows already,
@@ -536,8 +536,8 @@ const writeupSummaryPills = computed(() => {
     reverse_factoring:  { label: 'Reverse Factoring',  bg: 'rgba(236,72,153,0.15)', color: '#ec4899', border: 'rgba(236,72,153,0.3)' },
     ijara_mortgage:     { label: 'Ijara Mortgage',     bg: 'rgba(20,184,166,0.15)', color: '#14b8a6', border: 'rgba(20,184,166,0.3)' },
     portfolio_mortgage: { label: 'Portfolio Mortgage', bg: 'rgba(245,158,11,0.15)', color: '#f59e0b', border: 'rgba(245,158,11,0.3)' },
-    micro:              { label: 'Microfinance',       bg: 'rgba(34,197,94,0.15)',  color: '#22c55e', border: 'rgba(34,197,94,0.3)'  },
-    consumer:           { label: 'Consumer Finance',   bg: 'rgba(251,146,60,0.15)', color: '#fb923c', border: 'rgba(251,146,60,0.3)' },
+    micro_finance:      { label: 'Microfinance',       bg: 'rgba(34,197,94,0.15)',  color: '#22c55e', border: 'rgba(34,197,94,0.3)'  },
+    consumer_finance:   { label: 'Consumer Finance',   bg: 'rgba(251,146,60,0.15)', color: '#fb923c', border: 'rgba(251,146,60,0.3)' },
     sukuk:              { label: 'Sukuk',              bg: 'rgba(99,102,241,0.15)', color: '#6366f1', border: 'rgba(99,102,241,0.3)' },
     securitization:     { label: 'Securitization',     bg: 'rgba(239,68,68,0.15)',  color: '#ef4444', border: 'rgba(239,68,68,0.3)'  },
   }

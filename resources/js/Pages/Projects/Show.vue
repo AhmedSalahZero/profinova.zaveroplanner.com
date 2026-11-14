@@ -682,7 +682,7 @@ const logForm = reactive({ log_date: '', hours: '', notes: '', progress_pct: 0 }
 function openLogModal(task) {
   loggingTask.value = task
   Object.assign(logForm, {
-    log_date: new Date().toISOString().split('T')[0],
+    log_date: todayLocal(),
     hours: '',
     notes: '',
     progress_pct: task.progress_pct || 0,
@@ -720,12 +720,22 @@ function toggleTask(id) {
 }
 
 // ── API Calls ──
+function todayLocal() {
+  const n = new Date()
+  const p = (v) => String(v).padStart(2, '0')
+  return `${n.getFullYear()}-${p(n.getMonth() + 1)}-${p(n.getDate())}`
+}
+function accepted(res, what) {
+  if (res && res.ok) return true
+  window.alert(`The ${what} could not be saved. Please try again.`)
+  return false
+}
 function apiFetch(url, opts = {}) {
   const token = document.cookie.split(';').find(c => c.trim().startsWith('XSRF-TOKEN='))
   const xsrf  = token ? decodeURIComponent(token.trim().split('=')[1]) : ''
   return fetch(url, {
     credentials: 'include',
-    headers: { 'Content-Type': 'application/json', 'X-XSRF-TOKEN': xsrf },
+    headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-XSRF-TOKEN': xsrf },
     ...opts,
   })
 }
@@ -733,6 +743,7 @@ const base = `/companies/${props.company.id}/projects/${props.project.id}`
 
 async function refreshProject() {
   const res = await apiFetch(`${base}/refresh`)
+  if (!res.ok) return
   const data = await res.json()
   Object.assign(project, data)
 }
@@ -742,60 +753,67 @@ async function saveTask() {
   saving.value = true
   const url = editingTask.value ? `${base}/tasks/${editingTask.value.id}` : `${base}/tasks`
   const method = editingTask.value ? 'PUT' : 'POST'
-  await apiFetch(url, { method, body: JSON.stringify(taskForm) })
+  const res = await apiFetch(url, { method, body: JSON.stringify(taskForm) })
   saving.value = false
+  if (!accepted(res, 'task')) return
   closeTaskModal()
   await refreshProject()
 }
 
 async function deleteTask(taskId) {
   if (!confirm('Delete this task and all its time logs?')) return
-  await apiFetch(`${base}/tasks/${taskId}`, { method: 'DELETE' })
+  const res = await apiFetch(`${base}/tasks/${taskId}`, { method: 'DELETE' })
+  if (!accepted(res, 'task deletion')) return
   await refreshProject()
 }
 
 async function saveLog() {
   if (!logForm.log_date || !logForm.hours) return
   saving.value = true
-  await apiFetch(`${base}/tasks/${loggingTask.value.id}/logs`, {
+  const res = await apiFetch(`${base}/tasks/${loggingTask.value.id}/logs`, {
     method: 'POST', body: JSON.stringify(logForm)
   })
   saving.value = false
+  if (!accepted(res, 'time log')) return
   showLogModal.value = false
   await refreshProject()
 }
 
 async function deleteLog(taskId, logId) {
-  await apiFetch(`${base}/tasks/${taskId}/logs/${logId}`, { method: 'DELETE' })
+  const res = await apiFetch(`${base}/tasks/${taskId}/logs/${logId}`, { method: 'DELETE' })
+  if (!accepted(res, 'log deletion')) return
   await refreshProject()
 }
 
 async function saveExpense() {
   if (!expenseForm.description || !expenseForm.amount || !expenseForm.expense_date) return
   saving.value = true
-  await apiFetch(`${base}/expenses`, { method: 'POST', body: JSON.stringify(expenseForm) })
+  const res = await apiFetch(`${base}/expenses`, { method: 'POST', body: JSON.stringify(expenseForm) })
   saving.value = false
+  if (!accepted(res, 'expense')) return
   showExpenseModal.value = false
   Object.assign(expenseForm, { category: 'consultant', custom_category: '', description: '', amount: '', expense_date: '' })
+  await refreshProject()
 }
 
 async function deleteExpense(expId) {
   if (!confirm('Delete this expense?')) return
-  await apiFetch(`${base}/expenses/${expId}`, { method: 'DELETE' })
+  const res = await apiFetch(`${base}/expenses/${expId}`, { method: 'DELETE' })
+  if (!accepted(res, 'expense deletion')) return
   await refreshProject()
 }
 
 // ── Formatting ──
 function fmtDate(d) {
   if (!d) return ''
-  return new Date(d).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })
+  return new Date(d).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric', timeZone: 'UTC' })
 }
 function fmtMoney(v) {
   return new Intl.NumberFormat('en-US', { style: 'currency', currency: project.currency || 'USD', maximumFractionDigits: 0 }).format(v || 0)
 }
 function isOverdue(due, status) {
   if (!due || status === 'completed') return false
-  return new Date(due) < new Date()
+  return String(due).slice(0, 10) < todayLocal()
 }
 function statusLabel(s) {
   return { not_started: 'Not Started', in_progress: 'In Progress', on_hold: 'On Hold', completed: 'Completed', cancelled: 'Cancelled' }[s] || s

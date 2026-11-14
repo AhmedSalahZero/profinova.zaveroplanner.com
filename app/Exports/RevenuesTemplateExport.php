@@ -34,7 +34,7 @@ class RevenuesTemplateExport implements FromArray, WithHeadings, WithStyles, Wit
         return $this->headers;
     }
 
-    public function styles(Worksheet $sheet)
+    public function styles(Worksheet $sheet): ?array
     {
         $colCount = count($this->headers);
 

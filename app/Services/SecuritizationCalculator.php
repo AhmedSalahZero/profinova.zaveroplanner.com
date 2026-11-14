@@ -233,7 +233,9 @@ class SecuritizationCalculator
 
                     // Payment: add final slice then clear
                     $bsRevRunning += $monthlyInt;
-                    $bsRevRunning  = max(0.0, $bsRevRunning - $cashInterest);
+                    // Capitalised grace (grace row with no installment): the accrued interest joins the loan balance.
+                    $isCapRow      = !empty($row['is_grace']) && $installment == 0.0;
+                    $bsRevRunning  = $isCapRow ? 0.0 : max(0.0, $bsRevRunning - $cashInterest);
 
                     $cohortMonthly[$mk]['accrued_revenue']      += $monthlyInt;
                     $cohortMonthly[$mk]['outstanding']          += $closing;
@@ -250,7 +252,10 @@ class SecuritizationCalculator
                         $periodCount++;
                         $scheduleAmounts    += $installment;
                         $interestInSchedule += $cashInterest;
-                        $npv += $installment / pow(1 + $monthlyDisc, $periodCount);
+                        // Discount by the MONTHS between the sale and this installment (the sale month counts as month 1).
+                        // Counting installments instead of months under-discounts quarterly / semi-annual loans.
+                        $monthsFromSale = (int) $secDate->diffInMonths($rowDate) + 1;
+                        $npv += $installment / pow(1 + $monthlyDisc, $monthsFromSale);
 
                         if ($rowDate->gt($secDate)) {
                             $collAmt = round($installment * $collRate, 2);
@@ -270,7 +275,12 @@ class SecuritizationCalculator
                 $rowDate = Carbon::parse($row['date'])->startOfMonth();
                 $mk      = $rowDate->format('Y-m');
 
-                if ($rowType === 'disbursement') continue;
+                if ($rowType === 'disbursement') {
+                    // Sold in the first month after the disbursement: the bank balance on the day of the sale is the
+                    // amount the bank lent (no installment has been paid yet).
+                    if ($rowDate->lt($secDate)) $lastClosingBeforeSec = (float)($row['closing_balance'] ?? 0);
+                    continue;
+                }
 
                 $closing    = (float)($row['closing_balance'] ?? 0);
                 $installment= (float)($row['installment']     ?? 0);
@@ -278,8 +288,16 @@ class SecuritizationCalculator
                 // Ensure bs_accrued_expense key exists
                 $cohortMonthly[$mk]['bs_accrued_expense'] = $cohortMonthly[$mk]['bs_accrued_expense'] ?? 0.0;
 
+                // A capitalised-grace payment row: nothing is paid, the period's interest is added to the bank loan.
+                $isBankCapRow = ($rowType !== 'accrual') && !empty($row['is_grace']) && $installment == 0.0;
+
                 if ($rowDate->lt($secDate)) {
                     if ($closing > 0) $lastClosingBeforeSec = $closing;
+                    if ($isBankCapRow) {
+                        $bsExpRunning += (float)($row['monthly_interest'] ?? 0);
+                        $bsExpRunning  = 0.0;   // joins the loan balance
+                        continue;
+                    }
                     if ($rowType === 'accrual') {
                         $bankSlice    = (float)($row['monthly_interest'] ?? 0);
                         $bsExpRunning += $bankSlice;
@@ -298,6 +316,22 @@ class SecuritizationCalculator
                 // From secDate onward
                 foreach (['interest_income','accrued_revenue','principal_collected','outstanding','bank_funding_cost','bs_accrued_revenue','new_disbursements'] as $k) {
                     $cohortMonthly[$mk][$k] = $cohortMonthly[$mk][$k] ?? 0.0;
+                }
+
+                // Principal the cohort's bank loan would have repaid this month (the aggregator removes it
+                // from the stream's bank repayments, so the sold cohort's bank loan stops being repaid).
+                $cohortMonthly[$mk]['bank_principal_repaid'] = ($cohortMonthly[$mk]['bank_principal_repaid'] ?? 0.0)
+                    + (($rowType === 'payment') ? (float) ($row['principal'] ?? 0) : 0.0);
+
+                if ($isBankCapRow) {
+                    $bankSlice     = (float)($row['monthly_interest'] ?? 0);
+                    $bsExpRunning += $bankSlice;
+                    $cohortMonthly[$mk]['bank_funding_cost']        += $bankSlice;          // P&L: earned (expensed), no cash
+                    $cohortMonthly[$mk]['bank_funding_cost_cash']    = $cohortMonthly[$mk]['bank_funding_cost_cash'] ?? 0.0;
+                    $cohortMonthly[$mk]['bank_interest_capitalised'] = ($cohortMonthly[$mk]['bank_interest_capitalised'] ?? 0.0) + $bsExpRunning;
+                    $bsExpRunning = 0.0;                                                     // joins the loan balance
+                    $cohortMonthly[$mk]['bs_accrued_expense']       += 0.0;
+                    continue;
                 }
 
                 if ($rowType === 'accrual') {
@@ -335,6 +369,16 @@ class SecuritizationCalculator
         $bsAccruedExpAtSec = (float) ($cohortMonthly[$prevYmKey]['bs_accrued_expense'] ?? 0);
 
         $principalAmounts  = round($scheduleAmounts - $interestInSchedule, 2);
+
+        // What the seller really carries on its books the day before the sale is the client balance of the cohort.
+        // For a cohort sold DURING a capitalised grace period the buyer's installments later repay principal that also
+        // contains interest still to be capitalised after the sale: that part is interest the buyer earns, not principal
+        // the seller gives up. (For every other loan the two amounts are the same, so nothing changes.)
+        $bookPrincipal = (float) ($cohortMonthly[$prevYmKey]['outstanding'] ?? 0);
+        if ($bookPrincipal > 0 && ($principalAmounts - $bookPrincipal) > 1.0) {
+            $interestInSchedule += ($principalAmounts - $bookPrincipal);
+            $principalAmounts    = round($bookPrincipal, 2);
+        }
         $profitOrLoss      = round($npv - $principalAmounts - $bsAccruedRevAtSec, 2);
         $settlementExpense = round($bankBalanceAtSec * $settlRate, 2);
         $collTotal         = round(array_sum($collectionMonthly), 2);
@@ -499,98 +543,72 @@ class SecuritizationCalculator
         return [$clientSchedules, $bankSchedules, $totalDisbursed];
     }
 
+    /**
+     * Microfinance — rebuilt exactly as the Microfinance pages calculate it. The cohort of a month is everything
+     * the company lent that month, from the existing branches AND the new branches:
+     *  • disbursement = loan officers (initial + hired) x cases x product mix % x average loan amount
+     *  • CLIENT loan: the flat rate converted to a decreasing rate over (tenor - grace), normal, monthly, paid at the end,
+     *    NO corridor changes (the client rate is locked at origination)
+     *  • BANK loan (bank-funded products only): its share (mtl_loans_pct, default 80 %) at CBE of the disbursement month
+     *    + margin_micro_finance (default 3 %), following the CBE changes from the disbursement month on.
+     */
     private static function rebuildMicrofinanceSchedules(
         object $study, array $ga, int $totalMonths, Carbon $startDate, array $cbeRates, int $disbMonthIdx
     ): array {
-        $rows = DB::table('microfinance_projection_rows')
-            ->where('study_id', $study->id)->orderBy('row_order')->get();
-
-        $config = DB::table('microfinance_projection_configs')
-            ->where('study_id', $study->id)->first();
-
         $clientSchedules = [];
         $bankSchedules   = [];
         $totalDisbursed  = 0.0;
 
-        if (!$config) return [$clientSchedules, $bankSchedules, $totalDisbursed];
+        $fundingConfig = DB::table('microfinance_funding_configs')->where('study_id', $study->id)->first();
+        $mtlPct        = $fundingConfig ? (json_decode($fundingConfig->mtl_loans_pct ?? '[]', true) ?? []) : [];
+        $bankMarginArr = $ga['margin_micro_finance'] ?? [];
+        $disbDate      = $startDate->copy()->addMonths($disbMonthIdx)->startOfMonth();
 
-        $fundingLoanRate = json_decode($config->funding_loans_rate ?? '[]', true) ?? [];
-        $fundingLoanPct  = json_decode($config->funding_loans_pct  ?? '[]', true) ?? [];
+        foreach (self::microfinanceCohortItems($study, $totalMonths, $disbMonthIdx) as $item) {
+            $tenor = (int) $item['tenor'];
+            $grace = (int) $item['grace'];
+            $decAnnual = \App\Http\Controllers\MicrofinanceProjectionController::flatToDecreasing((float) $item['flat'], max(1, $tenor - $grace));
 
-        foreach ($rows as $row) {
-            $portfolioByMonth = json_decode($row->portfolio_by_year  ?? '[]', true) ?? [];
-            $avgByMonth       = json_decode($row->avg_amount_monthly ?? '[]', true) ?? [];
-            $flatRateByMonth  = json_decode($row->flat_rate_monthly  ?? '[]', true) ?? [];
-
-            $monthlyPortfolio = (float)($portfolioByMonth[$disbMonthIdx] ?? 0);
-            if ($monthlyPortfolio <= 0) continue;
-
-            $avgAmount = (float)($avgByMonth[$disbMonthIdx] ?? 0);
-            if ($avgAmount <= 0) continue;
-
-            $loanCount  = (int)round($monthlyPortfolio / $avgAmount);
-            $flatRate   = (float)($flatRateByMonth[$disbMonthIdx] ?? 2) / 100;
-            $annualRate = $flatRate * 12;
-            $disbDate   = $startDate->copy()->addMonths($disbMonthIdx)->startOfMonth();
+            $common = [
+                'term_months'          => $tenor,
+                'grace_months'         => $grace,
+                'disbursement_date'    => $disbDate->format('Y-m-d'),
+                'schedule_type'        => 'normal',
+                'payment_timing'       => 'end',
+                'installment_interval' => 'monthly',
+                'step_pct'             => 0,
+                'step_interval'        => 'annual',
+            ];
 
             try {
-                $clientResult = LoanEngine::generate([
-                    'principal'            => $avgAmount,
-                    'annual_rate'          => $annualRate,
-                    'term_months'          => (int)$row->tenor_months,
-                    'disbursement_date'    => $disbDate->format('Y-m-d'),
-                    'payment_timing'       => 'end',
-                    'installment_interval' => 'monthly',
-                    'schedule_type'        => 'normal',
-                    'grace_months'         => (int)$row->grace_months,
-                    'step_pct'             => 0,
-                    'step_interval'        => 'annual',
-                    'corridor_changes'     => [],
-                    'margin'               => $annualRate,
-                ]);
-
-                // Scale the representative schedule up to full portfolio volume
-                $scaled = array_map(fn($r) => array_merge($r, [
-                    'opening_balance'  => (float)$r['opening_balance']        * $loanCount,
-                    'installment'      => (float)$r['installment']            * $loanCount,
-                    'interest'         => (float)($r['interest'] ?? 0)        * $loanCount,
-                    'interest_payment' => (float)($r['interest_payment'] ?? 0) * $loanCount,
-                    'accrued_interest' => (float)($r['accrued_interest'] ?? 0) * $loanCount,
-                    'principal'        => (float)($r['principal'] ?? 0)        * $loanCount,
-                    'closing_balance'  => (float)$r['closing_balance']        * $loanCount,
-                    'disbursement'     => (float)($r['disbursement'] ?? 0)    * $loanCount,
-                ]), $clientResult['schedule'] ?? []);
-
-                $clientSchedules[] = $scaled;
-                $totalDisbursed   += $monthlyPortfolio;
-
+                $clientResult      = LoanEngine::generate(array_merge($common, [
+                    'principal'        => $item['principal'],
+                    'annual_rate'      => $decAnnual,
+                    'corridor_changes' => [],
+                ]));
+                $clientSchedules[] = $clientResult['schedule'] ?? [];
+                $totalDisbursed   += $item['principal'];
             } catch (\Throwable $e) {
-                \Log::error("SecuritizationCalculator Microfinance client: " . $e->getMessage());
+                \Log::error("SecuritizationCalculator Microfinance client schedule error: " . $e->getMessage());
+                continue;
             }
 
-            $loanPct       = (float)($fundingLoanPct[$disbMonthIdx] ?? 70) / 100;
-            $bankPrincipal = $monthlyPortfolio * $loanPct;
-            $bankRateAnn   = (float)($fundingLoanRate[$disbMonthIdx] ?? 25) / 100;
+            if (!in_array($item['funded_by'], ['by_bank', 'by_mtl'], true)) {
+                continue;   // an ODA-funded product has no bank loan
+            }
 
+            $bankPrincipal = $item['principal'] * (float)($mtlPct[$disbMonthIdx] ?? 80) / 100;
             if ($bankPrincipal > 0) {
+                $bankMargin = (float)($bankMarginArr[$disbMonthIdx] ?? 3) / 100;
                 try {
-                    $bankResult      = LoanEngine::generate([
-                        'principal'            => $bankPrincipal,
-                        'annual_rate'          => $bankRateAnn,
-                        'term_months'          => (int)$row->tenor_months,
-                        'disbursement_date'    => $disbDate->format('Y-m-d'),
-                        'payment_timing'       => 'end',
-                        'installment_interval' => 'monthly',
-                        'schedule_type'        => 'normal',
-                        'grace_months'         => 0,
-                        'step_pct'             => 0,
-                        'step_interval'        => 'annual',
-                        'corridor_changes'     => [],
-                        'margin'               => $bankRateAnn,
-                    ]);
+                    $bankResult      = LoanEngine::generate(array_merge($common, [
+                        'principal'        => $bankPrincipal,
+                        'annual_rate'      => ($cbeRates[$disbMonthIdx] ?? 0.22) + $bankMargin,
+                        'corridor_changes' => self::buildCorridorChanges($cbeRates, $disbMonthIdx, $totalMonths, $startDate, $bankMargin),
+                    ]));
                     $bankSchedules[] = $bankResult['schedule'] ?? [];
                 } catch (\Throwable $e) {
-                    \Log::error("SecuritizationCalculator Microfinance bank: " . $e->getMessage());
+                    \Log::error("SecuritizationCalculator Microfinance bank schedule error: " . $e->getMessage());
                 }
             }
         }
@@ -598,33 +616,155 @@ class SecuritizationCalculator
         return [$clientSchedules, $bankSchedules, $totalDisbursed];
     }
 
+    /**
+     * Every loan group the company disburses in one month, as the Microfinance pages work them out
+     * (existing branches: loan officers of the config x the product rows; new branches: their own officers and product mix).
+     * @return array<int, array{principal:float, flat:float, tenor:int, grace:int, funded_by:string}>
+     */
+    private static function microfinanceCohortItems(object $study, int $totalMonths, int $disbMonthIdx): array
+    {
+        $items = [];
+        $mi    = $disbMonthIdx;
+
+        // ── Existing branches ────────────────────────────────────────────────
+        $config = DB::table('microfinance_projection_configs')->where('study_id', $study->id)->first();
+        if ($config) {
+            $totalLoans = 0;
+            foreach ((json_decode($config->loan_officers_hiring ?? '[]', true) ?? []) as $lo) {
+                $cum = (int)($lo['initial_count'] ?? 0);
+                for ($k = 0; $k <= $mi; $k++) {
+                    $cum += (int)(($lo['hiring'] ?? [])[$k] ?? 0);
+                }
+                $totalLoans += $cum * (int)(($lo['cases'] ?? [])[$mi] ?? 0);
+            }
+
+            $rows = DB::table('microfinance_projection_rows')
+                ->where('study_id', $study->id)->where('scope_type', 'all_branches')->orderBy('row_order')->get();
+            foreach ($rows as $row) {
+                $mix   = json_decode($row->product_mix_monthly ?? '[]', true) ?? [];
+                $avg   = json_decode($row->avg_amount_monthly ?? '[]', true) ?? [];
+                $flat  = json_decode($row->flat_rate_monthly ?? '[]', true) ?? [];
+                $loans = round($totalLoans * (float)($mix[$mi] ?? 0) / 100);
+                $avgL  = (float)($avg[$mi] ?? 0);
+                if ($loans < 1 || $avgL <= 0) continue;
+                $items[] = [
+                    'principal' => $loans * $avgL, 'flat' => (float)($flat[$mi] ?? 30),
+                    'tenor' => (int)$row->tenor_months, 'grace' => (int)$row->grace_months, 'funded_by' => (string)$row->funded_by,
+                ];
+            }
+        }
+
+        // ── New branches ─────────────────────────────────────────────────────
+        $nb = DB::table('microfinance_new_branch_configs')
+            ->where('study_id', $study->id)->where('scope_type', 'all_branches')->first();
+        if ($nb) {
+            $hiringList = json_decode($nb->new_loan_officers_hiring ?? '[]', true) ?? [];
+            $casesList  = json_decode($nb->new_loan_officers_cases  ?? '[]', true) ?? [];
+            $totalLoans = 0;
+            foreach ($hiringList as $idx => $entry) {
+                $cum = (int)($entry['initial_count'] ?? 0);
+                for ($k = 0; $k <= $mi; $k++) {
+                    $cum += (int)(($entry['hiring_by_month'] ?? [])[$k] ?? 0);
+                }
+                $totalLoans += $cum * (int)((($casesList[$idx] ?? [])['cases_by_month'] ?? [])[$mi] ?? 0);
+            }
+            foreach ((json_decode($nb->product_mix_config ?? '[]', true) ?? []) as $r) {
+                $avg   = $r['avg_amount_monthly'] ?? array_fill(0, $totalMonths, (float)($r['avg_loan_amount'] ?? 0));
+                $mix   = $r['product_mix_monthly'] ?? [];
+                $flat  = $r['flat_rate_monthly'] ?? [];
+                $loans = round($totalLoans * (float)($mix[$mi] ?? 0) / 100);
+                $avgL  = (float)($avg[$mi] ?? 0);
+                if ($loans < 1 || $avgL <= 0) continue;
+                $items[] = [
+                    'principal' => $loans * $avgL, 'flat' => (float)($flat[$mi] ?? 30),
+                    'tenor' => (int)($r['tenor_months'] ?? 12), 'grace' => (int)($r['grace_months'] ?? 0), 'funded_by' => (string)($r['funded_by'] ?? 'by_odas'),
+                ];
+            }
+        }
+
+        return $items;
+    }
+
+    /**
+     * Consumer Finance — rebuilt exactly as the Consumer Finance page calculates it:
+     *  • CLIENT loan: the flat rate of the disbursement month converted to a decreasing rate, normal schedule,
+     *    monthly, paid at the end, NO corridor changes (the client rate is locked at origination).
+     *  • BANK loan: its share (funding_loans_pct, default 80 %) at CBE of the disbursement month + margin_consumer
+     *    (default 3 %), following the CBE changes from the disbursement month on.
+     */
     private static function rebuildConsumerFinanceSchedules(
         object $study, array $ga, int $totalMonths, Carbon $startDate, array $cbeRates, int $disbMonthIdx
     ): array {
-        $bankMarginArr = $ga['margin_consumer_finance'] ?? array_fill(0, $totalMonths, 2);
+        $bankMarginArr = $ga['margin_consumer'] ?? array_fill(0, $totalMonths, 3);
         $rows = DB::table('consumer_finance_projection_rows')
             ->where('study_id', $study->id)->orderBy('row_order')->get();
 
-        return self::rebuildLoanBasedSchedules(
-            $rows, $totalMonths, $startDate, $cbeRates, $bankMarginArr, $disbMonthIdx,
-            fn($row) => [
-                'portfolio_by_month'   => json_decode($row->portfolio_by_year ?? '[]', true) ?? [],
+        $clientSchedules = [];
+        $bankSchedules   = [];
+        $totalDisbursed  = 0.0;
+        $disbDate        = $startDate->copy()->addMonths($disbMonthIdx)->startOfMonth();
+
+        foreach ($rows as $row) {
+            $portfolioByMonth = json_decode($row->portfolio_by_year   ?? '[]', true) ?? [];
+            $flatRates        = json_decode($row->flat_rate_monthly   ?? '[]', true) ?? [];
+            $fundingLoansPct  = json_decode($row->funding_loans_pct   ?? '[]', true) ?? [];
+
+            $principal = (float)($portfolioByMonth[$disbMonthIdx] ?? 0);
+            if ($principal <= 0) continue;
+
+            $tenor       = (int)($row->tenor_months ?? 24);
+            $grace       = (int)($row->grace_months ?? 0);
+            $amortMonths = max(1, $tenor - $grace);
+            $flatRate    = (float)($flatRates[$disbMonthIdx] ?? 30);
+            $decAnnual   = \App\Http\Controllers\ConsumerFinanceProjectionController::flatToDecreasing($flatRate, $amortMonths);
+
+            $common = [
+                'term_months'          => $tenor,
+                'grace_months'         => $grace,
+                'disbursement_date'    => $disbDate->format('Y-m-d'),
+                'schedule_type'        => 'normal',
                 'payment_timing'       => 'end',
-                'tenor_months'         => (int)$row->tenor_months,
-                'grace_months'         => (int)($row->grace_months ?? 0),
-                'spread_rate'          => (float)$row->spread_rate,
-                'installment_interval' => $row->installment_interval ?? 'monthly',
-                'schedule_type'        => $row->loan_type ?? 'normal',
-                'step_pct'             => (float)($row->step_pct ?? 0),
-                'step_interval'        => $row->installment_interval_step ?? 'annual',
-                'funding_loans_pct'    => json_decode($row->funding_loans_pct ?? '[]', true) ?? [],
-            ]
-        );
+                'installment_interval' => 'monthly',
+                'step_pct'             => 0,
+                'step_interval'        => 'annual',
+            ];
+
+            try {
+                $clientResult      = LoanEngine::generate(array_merge($common, [
+                    'principal'        => $principal,
+                    'annual_rate'      => $decAnnual,
+                    'corridor_changes' => [],
+                ]));
+                $clientSchedules[] = $clientResult['schedule'] ?? [];
+                $totalDisbursed   += $principal;
+            } catch (\Throwable $e) {
+                \Log::error("SecuritizationCalculator Consumer Finance client schedule error: " . $e->getMessage());
+                continue;
+            }
+
+            $bankPrincipal = round($principal * (float)($fundingLoansPct[$disbMonthIdx] ?? 80) / 100, 2);
+            if ($bankPrincipal > 0) {
+                $bankMargin = (float)($bankMarginArr[$disbMonthIdx] ?? 3) / 100;
+                $bankRate   = ($cbeRates[$disbMonthIdx] ?? 0.22) + $bankMargin;
+                try {
+                    $bankResult      = LoanEngine::generate(array_merge($common, [
+                        'principal'        => $bankPrincipal,
+                        'annual_rate'      => $bankRate,
+                        'corridor_changes' => self::buildCorridorChanges($cbeRates, $disbMonthIdx, $totalMonths, $startDate, $bankMargin),
+                    ]));
+                    $bankSchedules[] = $bankResult['schedule'] ?? [];
+                } catch (\Throwable $e) {
+                    \Log::error("SecuritizationCalculator Consumer Finance bank schedule error: " . $e->getMessage());
+                }
+            }
+        }
+
+        return [$clientSchedules, $bankSchedules, $totalDisbursed];
     }
 
     // ─────────────────────────────────────────────────────────────────────────
     //  GENERIC LOAN-BASED SCHEDULE REBUILDER
-    //  Shared by Leasing, Ijara, Consumer Finance
+    //  Shared by Leasing, Ijara
     // ─────────────────────────────────────────────────────────────────────────
 
     private static function rebuildLoanBasedSchedules(

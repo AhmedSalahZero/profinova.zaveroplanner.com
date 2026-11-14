@@ -839,7 +839,9 @@ class LoanEngine
                         $interestPayment = 0.0;
                         $installment     = 0.0;
                         $principalRow    = 0.0;
-                        $closeBalance    = round($monthBalance + $accruedInterest, 2);
+                        // The WHOLE period's interest is added to the balance at the end of the period
+                        // (not just this last month's slice), so the next period opens on this balance.
+                        $closeBalance    = $balanceAfter;
                     } elseif ($isGrace && $graceNoCap) {
                         $interestPayment = $periodInterest;
                         $installment     = $periodInterest;
@@ -919,9 +921,12 @@ class LoanEngine
         $totalInstallment = 0.0;
 
         foreach ($schedule as $row) {
-            $totalInterest    += ($row['interest_payment'] > 0)
-                ? $row['interest_payment']
-                : $row['interest'];
+            // Interest EARNED: every row carries it in monthly_interest (it includes interest that is
+            // capitalised into the balance during a grace period, which no cash is paid for).
+            // Rows without that field fall back to the cash interest.
+            $totalInterest    += array_key_exists('monthly_interest', $row)
+                ? (float) $row['monthly_interest']
+                : (($row['interest_payment'] > 0) ? $row['interest_payment'] : $row['interest']);
             $totalInstallment += $row['installment'];
             if ($row['principal'] > 0) {
                 $totalPrincipal += $row['principal'];

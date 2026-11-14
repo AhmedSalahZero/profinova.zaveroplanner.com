@@ -79,13 +79,18 @@ Route::middleware(['auth', 'verified', 'subscription.active'])->group(function (
     // SUPER ADMIN — Company Management
     // ══════════════════════════════════════════════════════
     Route::prefix('companies')->name('companies.')->group(function () {
-        Route::get('/',                [CompanyController::class, 'index'])->name('index');
-        Route::get('/create',          [CompanyController::class, 'create'])->name('create');
-        Route::post('/',               [CompanyController::class, 'store'])->name('store');
-        Route::get('/{company}',       [CompanyController::class, 'show'])->name('show');
-        Route::get('/{company}/edit',  [CompanyController::class, 'edit'])->name('edit');
-        Route::put('/{company}',       [CompanyController::class, 'update'])->name('update');
-        Route::delete('/{company}',    [CompanyController::class, 'destroy'])->name('destroy');
+        // Everything here is the super admin's…
+        Route::middleware('super.admin')->group(function () {
+            Route::get('/',                [CompanyController::class, 'index'])->name('index');
+            Route::get('/create',          [CompanyController::class, 'create'])->name('create');
+            Route::post('/',               [CompanyController::class, 'store'])->name('store');
+            Route::get('/{company}/edit',  [CompanyController::class, 'edit'])->name('edit');
+            Route::put('/{company}',       [CompanyController::class, 'update'])->name('update');
+            Route::delete('/{company}',    [CompanyController::class, 'destroy'])->name('destroy');
+        });
+
+        // …except opening a company page, which the members of that company may do (declared after /create on purpose).
+        Route::get('/{company}',       [CompanyController::class, 'show'])->middleware('company.access')->name('show');
     });
 
     // ══════════════════════════════════════════════════════
@@ -104,7 +109,7 @@ Route::middleware(['auth', 'verified', 'subscription.active'])->group(function (
     // ══════════════════════════════════════════════════════
     // COMPANY-SCOPED ROUTES
     // ══════════════════════════════════════════════════════
-    Route::prefix('companies/{company}')->name('company.')->group(function () {
+    Route::prefix('companies/{company}')->name('company.')->middleware(['company.access', 'module.enabled', 'role.permissions'])->group(function () {
 
         // ── Financial Studies ──────────────────────────
         Route::prefix('financial-studies')->name('financial-studies.')->group(function () {
@@ -123,9 +128,6 @@ Route::middleware(['auth', 'verified', 'subscription.active'])->group(function (
             Route::get('/{study}/general-assumptions',   [FinancialStudyController::class, 'generalAssumptionsStep'])->name('general-assumptions');
             Route::post('/{study}/general-assumptions',  [FinancialStudyController::class, 'saveGeneralAssumptionsStep'])->name('save-general-assumptions');
             Route::get('/{study}/sales',                 [FinancialStudyController::class, 'salesStep'])->name('sales');
-            Route::post('/{study}/sales',                [FinancialStudyController::class, 'saveSalesStep'])->name('save-sales');
-            Route::get('/{study}/cogs',                  [FinancialStudyController::class, 'cogsStep'])->name('cogs');
-            Route::post('/{study}/cogs',                 [FinancialStudyController::class, 'saveCogsStep'])->name('save-cogs');
             Route::get('/{study}/manpower',              [ManpowerProjectionController::class, 'index'])->name('manpower');
             Route::post('/{study}/manpower',             [ManpowerProjectionController::class, 'save'])->name('save-manpower');
             Route::post('/{study}/manpower/calculate',   [ManpowerProjectionController::class, 'calculate'])->name('manpower.calculate');
@@ -344,6 +346,7 @@ Route::middleware(['auth', 'verified', 'subscription.active'])->group(function (
             Route::get('/',                  [ProfitabilityController::class, 'dashboardPage'])->name('index');
             Route::get('/mapping',           [ProfitabilityController::class, 'mappingPage'])->name('mapping');
             Route::post('/mapping',          [ProfitabilityController::class, 'saveMappings'])->name('save-mappings');
+            Route::post('/manual-input',     [ProfitabilityController::class, 'saveManualInput'])->name('manual-input');
             Route::get('/data',              [ProfitabilityController::class, 'dashboardData'])->name('data');
             Route::get('/insights',          [ProfitabilityController::class, 'insights'])->name('insights');
             Route::post('/notes',            [ProfitabilityController::class, 'saveNote'])->name('store-note');
@@ -504,21 +507,21 @@ Route::middleware(['auth', 'verified', 'subscription.active'])->group(function (
     });
 
     // ── Loan Calculator Tool ───────────────────────────
-    Route::prefix('loan-engine')->name('loan-engine.')->group(function () {
+    Route::prefix('loan-engine')->name('loan-engine.')->middleware('module.enabled')->group(function () {
         Route::get('/',           [LoanEngineController::class, 'index'])->name('index');
         Route::post('/calculate', [LoanEngineController::class, 'calculate'])->name('calculate');
         Route::post('/export',    [LoanEngineController::class, 'export'])->name('export');
     });
 
     // ── Discount Calculator Tool ───────────────────────
-    Route::prefix('discount-calculator')->name('discount-calculator.')->group(function () {
+    Route::prefix('discount-calculator')->name('discount-calculator.')->middleware('module.enabled')->group(function () {
         Route::get('/',           [DiscountCalculatorController::class, 'index'])->name('index');
         Route::post('/calculate', [DiscountCalculatorController::class, 'calculate'])->name('calculate');
         Route::post('/export',    [DiscountCalculatorController::class, 'export'])->name('export');
     });
 
     // ── Best Product Mix Tool ──────────────────────────
-    Route::prefix('product-mix')->name('product-mix.')->group(function () {
+    Route::prefix('product-mix')->name('product-mix.')->middleware('module.enabled')->group(function () {
         Route::get('/',           [ProductMixController::class, 'index'])->name('index');
         Route::post('/calculate', [ProductMixController::class, 'calculate'])->name('calculate');
         Route::post('/export',    [ProductMixController::class, 'export'])->name('export');

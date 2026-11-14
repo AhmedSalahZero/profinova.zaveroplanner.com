@@ -215,7 +215,9 @@ class SalesDashboardController extends Controller
             ->sum('loan_amount');
 
         // Months in YTD window
-        $ytdMonths  = max(1, Carbon::parse($ytdFrom)->diffInMonths(Carbon::parse($ytdTo)) + 1);
+        $ytdStartD  = Carbon::parse($ytdFrom);
+        $ytdEndD    = Carbon::parse($ytdTo);
+        $ytdMonths  = max(1, ($ytdEndD->year - $ytdStartD->year) * 12 + ($ytdEndD->month - $ytdStartD->month) + 1);   // whole calendar months
         $avgMonthly = $ytd / $ytdMonths;
 
         // ── Active customers in selected period ──
@@ -432,7 +434,7 @@ class SalesDashboardController extends Controller
     public function takeaway(Request $request, $companyId)
     {
         $request->validate([
-            'field'          => ['required', 'string'],
+            'field'          => ['required', 'string', \Illuminate\Validation\Rule::in(array_keys(\App\Http\Controllers\SalesAnalysisController::FIELDS))],
             'date_from'      => ['required', 'date'],
             'date_to'        => ['required', 'date'],
             'selected_value' => ['nullable', 'string'],
@@ -669,7 +671,7 @@ class SalesDashboardController extends Controller
                 'created_by'           => Auth::id(),
             ],
             [
-                'note'       => $request->note,
+                'note'       => \App\Support\SafeHtml::clean($request->note),
                 'updated_at' => now(),
                 'created_at' => now(),
             ]
@@ -688,9 +690,9 @@ class SalesDashboardController extends Controller
         ]);
 
         $notes = DB::table('sales_dashboard_notes')
-            ->where('company_id', $companyId)
-            ->where('date_from', $request->date_from)
-            ->where('date_to', $request->date_to)
+            ->where('sales_dashboard_notes.company_id', $companyId)
+            ->where('sales_dashboard_notes.date_from', $request->date_from)
+            ->where('sales_dashboard_notes.date_to', $request->date_to)
             ->join('users', 'users.id', '=', 'sales_dashboard_notes.created_by')
             ->select('sales_dashboard_notes.*', 'users.name as author')
             ->orderByDesc('sales_dashboard_notes.updated_at')
@@ -707,7 +709,7 @@ class SalesDashboardController extends Controller
             ->where('id', $noteId)
             ->where('company_id', $companyId)
             ->where('created_by', Auth::id())
-            ->update(['note' => $request->note, 'updated_at' => now()]);
+            ->update(['note' => \App\Support\SafeHtml::clean($request->note), 'updated_at' => now()]);
 
         return response()->json(['success' => true]);
     }

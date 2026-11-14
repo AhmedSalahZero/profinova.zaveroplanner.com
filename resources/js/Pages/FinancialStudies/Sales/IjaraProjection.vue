@@ -7,7 +7,7 @@
       <StudyNav
         :company-id="company.id"
         :study-id="study.id"
-        current-page="sales_ijara_mortgage"
+        current-page="ijara_mortgage"
         :streams="revenueStreams"
         :statuses="sectionStatuses"
       />
@@ -960,6 +960,7 @@ import { ref, reactive, computed, watch } from 'vue'
 import { Head, Link, router } from '@inertiajs/vue3'
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue'
 import StudyNav from '@/Components/Study/StudyNav.vue'
+import { nextStepAfter } from '@/Utils/streamOrder.js'
 
 // ── Props ─────────────────────────────────────────────────────────────────────
 const props = defineProps({
@@ -1358,31 +1359,9 @@ function saveRows() {
 }
 
 // ── Save & Next ───────────────────────────────────────────────────────────────
-const streamMeta = {
-  leasing:            { label: 'Leasing',            route: 'leasing' },
-  direct_factoring:   { label: 'Direct Factoring',   route: 'direct-factoring' },
-  reverse_factoring:  { label: 'Reverse Factoring',  route: 'reverse-factoring' },
-  ijara_mortgage:     { label: 'Ijara Mortgage',     route: 'ijara-mortgage' },
-  portfolio_mortgage: { label: 'Portfolio Mortgage', route: 'portfolio-mortgage' },
-  micro_finance:      { label: 'Micro-Finance',      route: 'micro-finance' },
-  securitization:     { label: 'Securitization',     route: 'securitization' },
-}
-
-// nextStream: the stream immediately after 'ijara_mortgage' in THIS study's
-// active revenueStreams array. Null if ijara is last → button hidden.
-const nextStream = computed(() => {
-  const streams = props.revenueStreams ?? []
-  const idx = streams.indexOf('ijara_mortgage')
-  if (idx === -1 || idx === streams.length - 1) return null
-  const nextKey = streams[idx + 1]
-  const meta    = streamMeta[nextKey]
-  if (!meta) return null
-  return {
-    key:   nextKey,
-    label: meta.label,
-    url:   `/companies/${props.company.id}/financial-studies/${props.study.id}/sales/${meta.route}`,
-  }
-})
+// Where Save & Next leads: the next stream in business order, then Manpower.
+// (One shared rule for every stream screen: resources/js/Utils/streamOrder.js)
+const nextStream = computed(() => nextStepAfter(props.revenueStreams, 'ijara_mortgage', props.company.id, props.study.id))
 
 const savingAndNext = ref(false)
 function saveAndNext() {

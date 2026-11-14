@@ -143,9 +143,17 @@ class StudySectionStatus
      */
     public static function markSaved(int $studyId, string $section): void
     {
+        // If this section was calculated before, its results no longer match the inputs that were just saved:
+        // it becomes STALE (yellow, "Recalculate") instead of staying green. A section that was never
+        // calculated simply becomes "saved, not calculated" (blue).
+        $wasCalculated = (bool) DB::table('study_section_statuses')
+            ->where('study_id', $studyId)
+            ->where('section', $section)
+            ->value('is_calculated');
+
         self::upsert($studyId, $section, [
             'is_saved'            => true,
-            'needs_recalculation' => false,
+            'needs_recalculation' => $wasCalculated,
             'saved_at'            => now(),
         ]);
     }

@@ -232,7 +232,7 @@ const props = defineProps({
 })
 
 const companyCurrency = computed(() => {
-  return (props.company?.invested_currency || 'USD').toUpperCase().trim()
+  return (props.company?.currency || 'EGP').toUpperCase().trim()
 })
 
 const selectedType  = ref(props.periodType  ?? 'monthly')

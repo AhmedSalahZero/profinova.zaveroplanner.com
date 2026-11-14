@@ -5,7 +5,7 @@ namespace App\Exports;
 use App\Models\CreditRatingSession;
 use Maatwebsite\Excel\Concerns\WithMultipleSheets;
 
-class CreditRatingExporter implements WithMultipleSheets
+class CreditRatingExporter implements WithMultipleSheets, \Maatwebsite\Excel\Concerns\Export
 {
     public function __construct(private CreditRatingSession $session) {}
 

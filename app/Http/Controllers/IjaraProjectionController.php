@@ -244,6 +244,8 @@ class IjaraProjectionController extends Controller
                 'accrued_expense'       => 0.0,  // bank interest accrued not yet paid (BS liability)
                 'bs_accrued_revenue'    => 0.0,  // running BS balance: unearned client interest (summed across all loans)
                 'bs_accrued_expense'    => 0.0,  // running BS balance: unpaid bank interest (summed across all loans)
+                'bank_principal_repaid'     => 0.0,  // principal repaid to the bank, from the bank loan schedule
+                'bank_interest_capitalised' => 0.0,  // bank interest added to the bank loan during a capitalised grace
             ];
         }
 
@@ -312,8 +314,6 @@ class IjaraProjectionController extends Controller
                 // Per-loan BS accrual running balances — mirrors Leasing exactly.
                 // Each loan tracked independently.
                 $loanBsRev          = 0.0;
-                $loanBsExp          = 0.0;
-                $priorBankSlicesSum = 0.0;  // accumulates bank slices across accrual months in each period
 
                 foreach ($schedule as $schedRow) {
                     if (($schedRow['row_type'] ?? '') === 'disbursement') {
@@ -348,18 +348,14 @@ class IjaraProjectionController extends Controller
                     if ($rowType === 'accrual') {
                         // ── Accrual month ──────────────────────────────────────────────────
                         $accruedInt   = (float)($schedRow['monthly_interest'] ?? 0);
-                        $bankExpSlice = round($opening * $loansPct * $loansRate / 12, 4);
-                        $priorBankSlicesSum += $bankExpSlice;
 
                         $agg[$studyMonth]['accrued_revenue']     += $accruedInt;
-                        $agg[$studyMonth]['accrued_expense']     += $bankExpSlice;
                         $agg[$studyMonth]['equity_funding_cost'] += $opening * $equityPct * $equityRate / 12;
 
-                        // BS running balance — accrual month: accumulate both slices
+                        // BS running balance — accrual month: accumulate the client slice
+                        // (the bank side is taken from the bank loan schedule after this loop)
                         $loanBsRev += $accruedInt;
-                        $loanBsExp += $bankExpSlice;
                         $agg[$studyMonth]['bs_accrued_revenue'] += $loanBsRev;
-                        $agg[$studyMonth]['bs_accrued_expense'] += $loanBsExp;
 
                         $agg[$studyMonth]['outstanding_portfolio'] += $closing;
                         $agg[$studyMonth]['ecl_balance']           += $closing * $eclPct;
@@ -375,15 +371,6 @@ class IjaraProjectionController extends Controller
                         $fullCash     = (float)($schedRow['interest_payment'] ?? 0) + (float)($schedRow['interest'] ?? 0);
                         $currentSlice = (float)($schedRow['monthly_interest'] ?? 0);
 
-                        // ── Ijara bank cost: no LoanEngine bank schedule — compute directly ──
-                        // Leasing gets fullBankPayment from LoanEngine (a pre-built quarterly/semi cash figure).
-                        // Ijara recomputes bank cost per row as opening × loansPct × loansRate / 12,
-                        // which gives ONE month's charge — NOT the full period sum.
-                        // Fix: bankSlice = this month's P&L slice; fullBankPayment = priorSum + thisSlice (true CF).
-                        $paymentMonthSlice = round($opening * $loansPct * $loansRate / 12, 4);
-                        $bankSlice         = $paymentMonthSlice;                               // P&L: this month only
-                        $fullBankPayment   = round($priorBankSlicesSum + $paymentMonthSlice, 4); // CF: full period cash
-
                         $agg[$studyMonth]['interest_income']       += $fullCash;
                         $agg[$studyMonth]['accrued_revenue']       += $currentSlice;
                         $agg[$studyMonth]['principal_collected']   += $principalPaid;
@@ -392,19 +379,72 @@ class IjaraProjectionController extends Controller
                         $agg[$studyMonth]['active_contracts']      += 1;
 
                         $agg[$studyMonth]['equity_funding_cost'] += $opening * $equityPct * $equityRate / 12;
-                        $agg[$studyMonth]['debt_funding_cost']   += $fullBankPayment;  // CF: full period cash paid
-                        $agg[$studyMonth]['accrued_expense']     += $bankSlice;        // P&L: this month's slice only
 
-                        // BS running balance — payment month resets to 0 exactly:
-                        // loanBsExp holds all prior accrual slices; add this month's slice;
-                        // subtract full period cash → always 0.
+                        // BS running balance — payment month resets to 0 exactly.
                         $loanBsRev = max(0.0, $loanBsRev + $currentSlice - $fullCash);
-                        $loanBsExp = max(0.0, $loanBsExp + $bankSlice    - $fullBankPayment);
                         $agg[$studyMonth]['bs_accrued_revenue'] += $loanBsRev;
-                        $agg[$studyMonth]['bs_accrued_expense'] += $loanBsExp;
+                    }
+                }
 
-                        // Reset for next period
-                        $priorBankSlicesSum = 0.0;
+                // ── Bank loan behind this cohort (same rule as Leasing) ────────────────
+                // Bank interest (Income Statement, Cash Flow, balance sheet accrual) comes from the SAME
+                // bank loan schedule the Loan Report shows: the bank's share of the disbursement, at
+                // CBE + the bank lending margin (General Assumptions → Ijara bank lending margin),
+                // with the same term, type and payment timing as the client loan.
+                $bankPrincipal = round($principal * ((float)($fundingLoansPct[$disbMonth] ?? 80) / 100), 2);
+                if ($bankPrincipal > 0) {
+                    $bankMargin = ((float)($marginArr[$disbMonth] ?? 2)) / 100;
+                    $bankParams = array_merge($params, [
+                        'principal'        => $bankPrincipal,
+                        'annual_rate'      => $cbeNet + $bankMargin,
+                        'margin'           => $bankMargin,
+                        'corridor_changes' => array_map(fn ($c) => [
+                            'date'          => $c['date'],
+                            'corridor_rate' => $c['corridor_rate'],
+                            'margin'        => $bankMargin,
+                        ], $corridorChanges),
+                    ]);
+
+                    try {
+                        $bankSchedule = LoanEngine::generate($bankParams)['schedule'] ?? [];
+                    } catch (\Throwable $e) {
+                        \Log::error("IjaraCalc BANK EXCEPTION row#{$row->id} disbMonth#{$disbMonth}: " . $e->getMessage());
+                        $bankSchedule = [];
+                    }
+
+                    $expandedLoan = in_array($row->installment_interval, ['quarterly', 'semi_annual'], true);
+                    $bankBsExp    = 0.0;   // running BS balance of unpaid bank interest for THIS loan
+
+                    foreach ($bankSchedule as $bankRow) {
+                        if (($bankRow['row_type'] ?? '') === 'disbursement') continue;
+
+                        $bankDateStr = $bankRow['date'] ?? null;
+                        if (!$bankDateStr) continue;
+                        $bankMonth = (int) $startDate->copy()->diffInMonths(Carbon::parse($bankDateStr)->startOfMonth());
+                        if ($bankMonth < 0 || $bankMonth >= $totalMonths) continue;
+
+                        // P&L: the interest of THIS month. CF: the cash actually paid (payment rows only).
+                        $bankSlice = (float)($bankRow['monthly_interest'] ?? 0);
+                        $agg[$bankMonth]['accrued_expense'] += $bankSlice;
+                        $bankBsExp += $bankSlice;
+
+                        if (($bankRow['row_type'] ?? 'payment') === 'payment') {
+                            $agg[$bankMonth]['bank_principal_repaid'] += (float) ($bankRow['principal'] ?? 0);
+
+                            if (!empty($bankRow['is_grace']) && (float)($bankRow['installment'] ?? 0) == 0.0) {
+                                // Capitalised grace: the bank is not paid. The interest of the period is added to the
+                                // bank loan balance and leaves the "unpaid bank interest" liability.
+                                $agg[$bankMonth]['bank_interest_capitalised'] += $bankBsExp;
+                                $bankBsExp = 0.0;
+                            } else {
+                                $bankCash = $expandedLoan
+                                    ? (float)($bankRow['interest_payment'] ?? 0)
+                                    : (float)($bankRow['interest']         ?? 0);
+                                $agg[$bankMonth]['debt_funding_cost'] += $bankCash;
+                                $bankBsExp = max(0.0, $bankBsExp - $bankCash);
+                            }
+                        }
+                        $agg[$bankMonth]['bs_accrued_expense'] += $bankBsExp;
                     }
                 }
             }
@@ -437,6 +477,8 @@ class IjaraProjectionController extends Controller
                 'accrued_expense'       => round($bucket['accrued_expense'],        4),
                 'bs_accrued_revenue'    => round($bucket['bs_accrued_revenue'],     4),
                 'bs_accrued_expense'    => round($bucket['bs_accrued_expense'],     4),
+                'bank_principal_repaid'     => round($bucket['bank_principal_repaid'],     2),
+                'bank_interest_capitalised' => round($bucket['bank_interest_capitalised'], 2),
                 'created_at'            => now(),
                 'updated_at'            => now(),
             ]);

@@ -65,14 +65,47 @@ class KpiController extends Controller
     }
 
     // ─────────────────────────────────────────────────────────────────────────
+    // HELPER — a period type + label from the address, falling back to this month when they make no sense
+    // ─────────────────────────────────────────────────────────────────────────
+    private function periodFromRequest(): array
+    {
+        $type  = request('period_type', 'monthly');
+        $label = (string) request('period_label', '');
+
+        if (!in_array($type, ['monthly', 'quarterly', 'annual'], true)) {
+            $type  = 'monthly';
+            $label = '';
+        }
+
+        if (!self::validLabel($type, $label)) {
+            $label = match ($type) {
+                'quarterly' => now()->format('Y') . '-Q' . (int) ceil(now()->month / 3),
+                'annual'    => now()->format('Y'),
+                default     => now()->format('Y-m'),
+            };
+        }
+
+        return [$type, $label];
+    }
+
+    private static function validLabel(string $type, string $label): bool
+    {
+        return match ($type) {
+            'monthly'   => (bool) preg_match('/^\d{4}-(0[1-9]|1[0-2])$/', $label),
+            'quarterly' => (bool) preg_match('/^\d{4}-Q[1-4]$/', $label),
+            'annual'    => (bool) preg_match('/^\d{4}$/', $label),
+            default     => false,
+        };
+    }
+
+    // ─────────────────────────────────────────────────────────────────────────
     // DASHBOARD  GET /companies/{company}/kpis
     // ─────────────────────────────────────────────────────────────────────────
     public function dashboard(Company $company)
     {
         $this->getCompany($company->id);
 
-        $periodType  = request('period_type',  'monthly');
-        $periodLabel = request('period_label', now()->format('Y-m'));
+        [$periodType, $periodLabel] = $this->periodFromRequest();
 
         $definitions = $this->getDefinitions($company->id);
 
@@ -133,8 +166,7 @@ class KpiController extends Controller
     {
         $this->getCompany($company->id);
 
-        $periodType  = request('period_type',  'monthly');
-        $periodLabel = request('period_label', now()->format('Y-m'));
+        [$periodType, $periodLabel] = $this->periodFromRequest();
 
         $definitions = $this->getDefinitions($company->id);
 
@@ -180,44 +212,41 @@ class KpiController extends Controller
         $this->getCompany($company->id);
 
         $request->validate([
-            'period_type'  => 'required|in:monthly,quarterly,annual',
-            'period_label' => 'required|string',
-            'entries'      => 'required|array',
+            'period_type'                  => 'required|in:monthly,quarterly,annual',
+            'period_label'                 => 'required|string',
+            'entries'                      => 'required|array',
+            'entries.*.kpi_definition_id'  => 'required|integer',
+            'entries.*.actual'             => 'nullable|numeric',
+            'entries.*.target'             => 'nullable|numeric',
+            'entries.*.notes'              => 'nullable|string|max:1000',
         ]);
 
+        if (!self::validLabel($request->period_type, (string) $request->period_label)) {
+            throw \Illuminate\Validation\ValidationException::withMessages(['period_label' => 'The period label does not match the period type.']);
+        }
+
+        // Only KPIs this company can see: the global ones and its own custom ones
+        $visible = KpiDefinition::where(function ($q) use ($company) {
+            $q->whereNull('company_id')->orWhere('company_id', $company->id);
+        })->get()->keyBy('id');
+
         foreach ($request->entries as $entry) {
-            $def = KpiDefinition::find($entry['kpi_definition_id']);
+            $def = $visible->get((int) $entry['kpi_definition_id']);
             if (!$def) continue;
 
             $actual = isset($entry['actual']) && $entry['actual'] !== '' ? (float)$entry['actual'] : null;
             $target = isset($entry['target']) && $entry['target'] !== '' ? (float)$entry['target'] : null;
 
-            $variance     = ($actual !== null && $target !== null) ? round($actual - $target, 4) : null;
-            $variancePct  = ($variance !== null && $target != 0) ? round($variance / $target * 100, 2) : null;
-
-            $status = 'no_data';
-            if ($actual !== null && $target !== null && $target != 0) {
-                $pct = $actual / $target;
-                if ($def->higher_is_better) {
-                    $status = $pct >= 1.0 ? 'on_track' : ($pct >= 0.8 ? 'at_risk' : 'off_track');
-                } else {
-                    $status = $pct <= 1.0 ? 'on_track' : ($pct <= 1.2 ? 'at_risk' : 'off_track');
-                }
-            }
-
             KpiTracking::updateOrCreate(
                 [
                     'company_id'        => $company->id,
-                    'kpi_definition_id' => $entry['kpi_definition_id'],
+                    'kpi_definition_id' => $def->id,
                     'period_type'       => $request->period_type,
                     'period_label'      => $request->period_label,
                 ],
                 [
                     'target'           => $target,
                     'actual'           => $actual,
-                    'variance'         => $variance,
-                    'variance_percent' => $variancePct,
-                    'status'           => $status,
                     'notes'            => $entry['notes'] ?? null,
                     'auto_synced'      => false,
                     'entered_by'       => auth()->id(),

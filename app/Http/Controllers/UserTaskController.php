@@ -27,7 +27,10 @@ class UserTaskController extends Controller
             ->map(fn($t) => $this->formatTask($t));
 
         // All companies for the "related company" dropdown
-        $companies = Company::orderBy('name')->get(['id', 'name']);
+        // A user sees only his own company here (the super admin sees all): another customer's name is private.
+        $companies = Company::query()
+            ->when(! $user->is_super_admin, fn ($q) => $q->where('id', $user->company_id))
+            ->orderBy('name')->get(['id', 'name']);
 
         // Summary counts
         $counts = [
@@ -46,6 +49,16 @@ class UserTaskController extends Controller
         ]);
     }
 
+    /** A task may be linked only to the user's own company (the super admin may pick any). */
+    private function companyRule(): array
+    {
+        $user = Auth::user();
+
+        return ['nullable', 'integer', $user->is_super_admin
+            ? \Illuminate\Validation\Rule::exists('companies', 'id')
+            : \Illuminate\Validation\Rule::in([(int) $user->company_id])];
+    }
+
     // ─────────────────────────────────────────────────────────────────────────
     // STORE — create new task
     // ─────────────────────────────────────────────────────────────────────────
@@ -58,7 +71,7 @@ class UserTaskController extends Controller
             'description'              => 'nullable|string',
             'priority'                 => 'required|in:low,medium,high',
             'status'                   => 'required|in:not_started,in_progress,completed,cancelled',
-            'company_id'               => 'nullable|integer',
+            'company_id'               => $this->companyRule(),
             'expected_start_date'      => 'nullable|date',
             'expected_duration_days'   => 'nullable|integer|min:1',
             'expected_end_date'        => 'nullable|date',
@@ -103,7 +116,7 @@ class UserTaskController extends Controller
             'description'              => 'nullable|string',
             'priority'                 => 'required|in:low,medium,high',
             'status'                   => 'required|in:not_started,in_progress,completed,cancelled',
-            'company_id'               => 'nullable|integer',
+            'company_id'               => $this->companyRule(),
             'expected_start_date'      => 'nullable|date',
             'expected_duration_days'   => 'nullable|integer|min:1',
             'expected_end_date'        => 'nullable|date',

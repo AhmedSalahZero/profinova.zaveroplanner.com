@@ -4,28 +4,32 @@
     "type": "module",
     "scripts": {
         "build": "vite build",
-        "dev": "vite"
+        "dev": "vite",
+        "test": "vitest run",
+        "test:watch": "vitest"
     },
     "devDependencies": {
         "@inertiajs/vue3": "^2.0.0",
         "@tailwindcss/forms": "^0.5.3",
         "@tailwindcss/vite": "^4.0.0",
         "@vitejs/plugin-vue": "^6.0.0",
+        "@vue/test-utils": "^2.5.1",
         "autoprefixer": "^10.4.12",
         "axios": "^1.11.0",
         "concurrently": "^9.0.1",
+        "jsdom": "^26.1.0",
         "laravel-vite-plugin": "^2.0.0",
         "postcss": "^8.4.31",
         "tailwindcss": "^3.2.1",
         "vite": "^7.0.7",
-        "vue": "^3.4.0"
+        "vitest": "^3.2.7",
+        "vue": "^3.5.45"
     },
     "dependencies": {
         "chart.js": "^4.5.1",
-        "financejs": "^4.1.0",
         "financial": "^0.2.4",
         "mathjs": "^15.1.1",
-        "pinia": "^4.0.3",
-        "vue-i18n": "^9.14.5"
+        "pinia": "^3.0.4",
+        "vue-i18n": "^11.4.19"
     }
 }

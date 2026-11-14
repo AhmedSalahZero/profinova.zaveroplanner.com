@@ -338,9 +338,9 @@
                     <button @click="deleteNote(note.id)" class="text-xs text-red-400 hover:text-red-300 transition-colors">Delete</button>
                   </div>
                 </div>
-                <div v-if="editingNoteId !== note.id" class="prose-dark text-sm text-gray-300" v-html="note.note"></div>
+                <div v-if="editingNoteId !== note.id" class="prose-dark text-sm text-gray-300" v-html="cleanHtml(note.note)"></div>
                 <template v-else>
-                  <div ref="editorEl" contenteditable="true"
+                  <div :ref="setEditorEl" contenteditable="true"
                     class="editor-area min-h-[100px] text-sm text-gray-100 bg-[#0C1829] rounded-lg p-3 border border-blue-400/50 focus:border-blue-500 focus:outline-none"
                     @input="onEditorInput" @keydown="onEditorKeydown"
                     data-placeholder="Edit your note...">
@@ -361,7 +361,7 @@
             <!-- New note editor -->
             <div v-if="editingNoteId === null">
               <p class="text-xs text-white mb-3">Add a new note for this period</p>
-              <div ref="editorEl" contenteditable="true"
+              <div :ref="setEditorEl" contenteditable="true"
                 class="editor-area min-h-[120px] text-sm text-gray-100 bg-[#0C1829] rounded-lg p-4 border border-blue-400/50 focus:border-blue-500 focus:outline-none mb-3"
                 @input="onEditorInput" @keydown="onEditorKeydown"
                 data-placeholder="Write your revenue analysis notes here...">
@@ -441,6 +441,7 @@
 </template>
 
 <script setup>
+import cleanHtml from '@/Utils/safeHtml.js'
 import { ref, onMounted, nextTick } from 'vue'
 import { Head, Link } from '@inertiajs/vue3'
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue'
@@ -669,6 +670,9 @@ async function fetchTakeaway(field, selectedValue) {
 
 // ── Notes ──
 const editorEl      = ref(null)
+// The inline editor sits inside the notes list (v-for). A plain ref there would turn into a LIST
+// and clicking Edit would fail, so this function keeps editorEl pointing at the one real element.
+function setEditorEl(el) { if (el) editorEl.value = el }
 const editingNoteId = ref(null)
 
 async function loadNotes() {
@@ -683,7 +687,7 @@ async function loadNotes() {
 
 function startEdit(n) {
   editingNoteId.value = n.id
-  nextTick(() => { if (editorEl.value) { editorEl.value.innerHTML = n.note; editorEl.value.focus() } })
+  nextTick(() => { if (editorEl.value) { editorEl.value.innerHTML = cleanHtml(n.note); editorEl.value.focus() } })
 }
 function cancelEdit() {
   editingNoteId.value = null

@@ -983,10 +983,17 @@ async function calculate() {
 async function saveAndNext() {
   saving.value = true
   try {
-    await apiFetch(
+    const res = await apiFetch(
       `/companies/${props.company.id}/financial-studies/${props.study.id}/manpower`,
       { rows: buildPayload() }
     )
+    // Only move on when the server confirms the save (a refused save keeps the user here).
+    const json = await res.json().catch(() => ({}))
+    if (!res.ok || !json.success) {
+      flash(json.message || 'Save failed', 'error')
+      saving.value = false
+      return
+    }
     router.visit(nextStep.value.href)
   } catch (e) {
     flash('Save failed: ' + e.message, 'error')

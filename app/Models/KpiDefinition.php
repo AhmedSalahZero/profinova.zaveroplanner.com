@@ -8,6 +8,7 @@ class KpiDefinition extends Model
 {
     protected $fillable = [
         'organization_id',
+        'company_id',
         'name',
         'category',
         'unit',

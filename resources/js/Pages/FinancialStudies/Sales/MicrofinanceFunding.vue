@@ -365,6 +365,10 @@
                 <p class="text-xs text-white mt-0.5">
                   {{ reportLoans.length }} loan group(s) · Click a row to expand its full amortisation schedule
                 </p>
+                <p class="text-xs mt-1 px-2 py-1 rounded" style="background:#1a1400; border:1px solid #92400e; color:#fde68a;">
+                  Indicative only. The ODA cost in the financial statements comes from the ODA Statement (Net CBE + ODA margin).
+                </p>
+
               </div>
               <div class="flex items-center gap-3">
                 <a :href="`/companies/${company.id}/financial-studies/${study.id}/sales/microfinance/funding/report/export`"
@@ -667,6 +671,7 @@ import { ref, reactive, computed } from 'vue'
 import { Head, Link, router } from '@inertiajs/vue3'
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue'
 import StudyNav from '@/Components/Study/StudyNav.vue'
+import { nextStepAfter } from '@/Utils/streamOrder.js'
 
 const props = defineProps({
   company:          Object,
@@ -926,24 +931,9 @@ function schedCellStyle(row, side) {
 }
 
 // ── Save & Next ───────────────────────────────────────────────────────────────
-const streamMeta = {
-  leasing:            { label: 'Leasing',           slug: 'leasing' },
-  direct_factoring:   { label: 'Direct Factoring',  slug: 'direct-factoring' },
-  reverse_factoring:  { label: 'Reverse Factoring', slug: 'reverse-factoring' },
-  ijara_mortgage:     { label: 'Ijara Mortgage',    slug: 'ijara-mortgage' },
-  portfolio_mortgage: { label: 'Portfolio Mortgage',slug: 'portfolio-mortgage' },
-  micro_finance:      { label: 'Microfinance',      slug: 'microfinance' },
-  securitization:     { label: 'Securitization',    slug: 'securitization' },
-}
-const nextStream = computed(() => {
-  const streams = (props.revenueStreams ?? []).filter(s => s !== 'securitization')
-  const idx = streams.indexOf('micro_finance')
-  if (idx < 0 || idx >= streams.length - 1) {
-    return props.revenueStreams?.includes('securitization') ? streamMeta['securitization'] : null
-  }
-  const key = streams[idx + 1]
-  return streamMeta[key] ?? null
-})
+// Where Save & Next leads: the next stream in business order, then Manpower.
+// (One shared rule for every stream screen: resources/js/Utils/streamOrder.js)
+const nextStream = computed(() => nextStepAfter(props.revenueStreams, 'micro_finance', props.company.id, props.study.id))
 
 const saving      = ref(false)
 const calculating = ref(false)
@@ -992,7 +982,7 @@ function saveAndNext() {
   router.post(saveUrl, buildPayload(), {
     preserveScroll: true,
     onSuccess: () => {
-      router.visit(`/companies/${props.company.id}/financial-studies/${props.study.id}/sales/${nextStream.value.slug}`)
+      router.visit(nextStream.value.url)
     },
     onError: () => { showFlash('Save failed.', 'error'); saving.value = false },
     onFinish: () => { saving.value = false },

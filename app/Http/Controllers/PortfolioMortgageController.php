@@ -310,8 +310,10 @@ class PortfolioMortgageController extends Controller
 
             // ── Walk each check in the portfolio (client side) ────────────────
             for ($checkIdx = 0; $checkIdx < $tenorMonths; $checkIdx++) {
+                // EVERY cheque of the portfolio is bought and calculated — also the ones that fall due after the
+                // study ends. The statements only show what happens inside the study months (the walk below and
+                // the collection are limited to the study), so those cheques simply stay open at the end.
                 $dueMonth = $purchaseMonth + $checkIdx + 1;
-                if ($dueMonth >= $totalMonths) break;
 
                 $totalDays   = $this->actualDaysBetween($startDate, $purchaseMonth, $dueMonth);
                 $netDisb     = $checkFaceValue / pow(1 + $dailyRateOrig, $totalDays);
@@ -387,7 +389,6 @@ class PortfolioMortgageController extends Controller
             $totalNetDisb = 0.0;
             for ($checkIdx = 0; $checkIdx < $tenorMonths; $checkIdx++) {
                 $dueMonth = $purchaseMonth + $checkIdx + 1;
-                if ($dueMonth >= $totalMonths) break;
                 $totalDays    = $this->actualDaysBetween($startDate, $purchaseMonth, $dueMonth);
                 $totalNetDisb += $checkFaceValue / pow(1 + $dailyRateOrig, $totalDays);
             }

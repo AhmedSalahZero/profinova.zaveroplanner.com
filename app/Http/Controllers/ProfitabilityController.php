@@ -157,7 +157,7 @@ class ProfitabilityController extends Controller
 
         // ── 4. Manual inputs for this date range ──
         // We aggregate all manual inputs whose periods fall within the date range
-        $manuals = $this->aggregateManualInputs($cid, $from, $to);
+        $manuals = $this->aggregateManualInputs($cid, $from, $to, $periodType);
 
         // D&A / Interest / Tax: use mapped expense data + manual inputs
         $da       = $byLine['da']       + $manuals['da'];
@@ -283,7 +283,8 @@ class ProfitabilityController extends Controller
         // Build expense by period by pl_line
         $expByPeriod = [];
         foreach ($expenseRows as $r) {
-            $line = $mappings[$r->expense_category] ?? 'other';
+            $line = $mappings[$r->expense_category] ?? null;
+            if ($line === null) continue;   // unmapped categories are not in the P&L (the dashboard flags them) — same rule as the totals
             $expByPeriod[$r->period][$line] = ($expByPeriod[$r->period][$line] ?? 0) + (float) $r->total;
         }
 
@@ -340,26 +341,50 @@ class ProfitabilityController extends Controller
     // PRIVATE: Aggregate manual inputs within a date range
     // ─────────────────────────────────────────────────────────────────────────
 
-    private function aggregateManualInputs($cid, $from, $to): array
+    private function aggregateManualInputs($cid, $from, $to, string $periodType = 'month'): array
     {
-        // Get all manual inputs for this company and sum them
-        // We use 'month' period type to match against the date range
+        // Sum the manual amounts typed in at the granularity the user is looking at (month / quarter / half / year)
+        // whose period starts inside the chosen dates. A period that is only partly inside the dates counts in full,
+        // because the amount was typed for the whole period.
         $result = ['da' => 0, 'interest' => 0, 'tax' => 0];
 
+        $rangeStart = \Carbon\Carbon::parse($from)->startOfMonth();
+        $rangeEnd   = \Carbon\Carbon::parse($to);
+
         $rows = ProfitabilityManualInput::where('company_id', $cid)
-            ->where('period_type', 'month')->get();
+            ->where('period_type', $periodType)->get();
 
         foreach ($rows as $row) {
-            // Convert YYYY-MM label to a date for range comparison
-            $periodDate = $row->period_label . '-01';
-            if ($periodDate >= $from && $periodDate <= $to) {
-                $result['da']       += (float) $row->da_amount;
-                $result['interest'] += (float) $row->interest_amount;
-                $result['tax']      += (float) $row->tax_amount;
+            $start = $this->periodStart($periodType, (string) $row->period_label);
+            if ($start === null || $start->lt($rangeStart) || $start->gt($rangeEnd)) {
+                continue;
             }
+            $result['da']       += (float) $row->da_amount;
+            $result['interest'] += (float) $row->interest_amount;
+            $result['tax']      += (float) $row->tax_amount;
         }
 
         return $result;
+    }
+
+    /** First day of a period label such as 2025-Jan, 2025-Q1, 2025-H2 or 2025 — null when the label is not understood. */
+    private function periodStart(string $type, string $label): ?\Carbon\Carbon
+    {
+        if ($type === 'month') {
+            $d = \DateTime::createFromFormat('!Y-M', $label) ?: \DateTime::createFromFormat('!Y-m', $label);
+            return $d ? \Carbon\Carbon::instance($d) : null;
+        }
+        if ($type === 'quarter' && preg_match('/^(\d{4})-Q([1-4])$/', $label, $m)) {
+            return \Carbon\Carbon::create((int) $m[1], ((int) $m[2] - 1) * 3 + 1, 1)->startOfDay();
+        }
+        if ($type === 'semi' && preg_match('/^(\d{4})-H([12])$/', $label, $m)) {
+            return \Carbon\Carbon::create((int) $m[1], $m[2] === '1' ? 1 : 7, 1)->startOfDay();
+        }
+        if ($type === 'year' && preg_match('/^(\d{4})$/', $label, $m)) {
+            return \Carbon\Carbon::create((int) $m[1], 1, 1)->startOfDay();
+        }
+
+        return null;
     }
 
     // ─────────────────────────────────────────────────────────────────────────
@@ -448,11 +473,12 @@ class ProfitabilityController extends Controller
 
         $byLine = ['cogs' => 0, 'opex' => 0, 'da' => 0, 'interest' => 0, 'tax' => 0, 'other' => 0];
         foreach ($expenseRows as $r) {
-            $line = $mappings[$r->expense_category] ?? 'opex';
+            $line = $mappings[$r->expense_category] ?? null;
+            if ($line === null) continue;   // unmapped categories are not in the P&L — same rule as the dashboard totals
             $byLine[$line] += (float) $r->total;
         }
 
-        $manuals     = $this->aggregateManualInputs($cid, $from, $to);
+        $manuals     = $this->aggregateManualInputs($cid, $from, $to, 'month');
         $da          = $byLine['da']       + $manuals['da'];
         $interest    = $byLine['interest'] + $manuals['interest'];
         $tax         = $byLine['tax']      + $manuals['tax'];
@@ -545,7 +571,7 @@ class ProfitabilityController extends Controller
             'company_id' => $company->id,
             'date_from'            => $request->date_from,
             'date_to'              => $request->date_to,
-            'note'                 => $request->note,
+            'note'                 => \App\Support\SafeHtml::clean($request->note),
             'created_by'           => Auth::id(),
             'created_at'           => now(),
             'updated_at'           => now(),
@@ -583,7 +609,7 @@ class ProfitabilityController extends Controller
         $request->validate(['note' => ['required', 'string', 'max:50000']]);
         DB::table('profitability_dashboard_notes')
             ->where('id', $noteId)->where('company_id', $company->id)->where('created_by', Auth::id())
-            ->update(['note' => $request->note, 'updated_at' => now()]);
+            ->update(['note' => \App\Support\SafeHtml::clean($request->note), 'updated_at' => now()]);
         return response()->json(['success' => true]);
     }
 

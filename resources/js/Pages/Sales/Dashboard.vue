@@ -415,7 +415,7 @@
                 </div>
                 <!-- Rendered rich text content -->
                 <div class="prose-dark text-sm text-gray-300 leading-relaxed"
-                  v-html="n.note">
+                  v-html="cleanHtml(n.note)">
                 </div>
               </div>
             </div>
@@ -713,6 +713,7 @@
 </template>
 
 <script setup>
+import cleanHtml from '@/Utils/safeHtml.js'
 import { ref, computed, onMounted, nextTick, watch } from 'vue'
 import { Head, Link } from '@inertiajs/vue3'
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue'
@@ -1155,7 +1156,7 @@ const activeFormats  = ref({})
 async function loadNotes() {
   try {
     const { data } = await axios.get(
-      route('sales.get-notes', props.company.id),
+      route('company.sales.get-notes', { company: props.company.id }),
       { params: { date_from: dateFrom.value, date_to: dateTo.value } }
     )
     notes.value = data.notes || []
@@ -1166,7 +1167,7 @@ function startEdit(n) {
   editingNoteId.value = n.id
   nextTick(() => {
     if (editorEl.value) {
-      editorEl.value.innerHTML = n.note
+      editorEl.value.innerHTML = cleanHtml(n.note)
       editorEl.value.focus()
     }
   })
@@ -1195,7 +1196,7 @@ async function saveNote() {
   try {
     if (editingNoteId.value) {
       await axios.put(
-        route('sales.update-note', { company: props.company.id, note: editingNoteId.value }),
+        route('company.sales.update-note', { company: props.company.id, noteId: editingNoteId.value }),
         { note: html }
       )
     } else {

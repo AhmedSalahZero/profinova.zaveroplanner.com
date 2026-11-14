@@ -423,7 +423,7 @@ class ReverseFactoringProjectionController extends Controller
 
                     if ($rowType === 'accrual') {
                         // Accrual month: bank interest slice → accrued_expense (BS liability)
-                        $bankSlice = round($monthlyInt * $bankLoansPct, 2);
+                        $bankSlice = round($monthlyInt, 2);   // the bank schedule is already built on the bank share
                         $agg[$studyMonth]['accrued_expense'] += $bankSlice;
                         $priorBankSlicesSum += $bankSlice;
 
@@ -432,7 +432,7 @@ class ReverseFactoringProjectionController extends Controller
                         $agg[$studyMonth]['bs_accrued_expense'] += $loanBsExp;
                     } elseif ($isExpanded) {
                         // Payment month: bank slice = fullBankPayment - priorBankSlices (exact)
-                        $fullBankPayment = round($interestPaymt * $bankLoansPct, 2);
+                        $fullBankPayment = round($interestPaymt, 2);
                         $bankSlice       = round($fullBankPayment - $priorBankSlicesSum, 2);
                         $agg[$studyMonth]['accrued_expense']   += $bankSlice;
                         $agg[$studyMonth]['bank_funding_cost'] += $fullBankPayment;
@@ -446,7 +446,7 @@ class ReverseFactoringProjectionController extends Controller
                         // Both columns updated:
                         //   bank_funding_cost → cash paid, used by CF
                         //   accrued_expense   → P&L recognition, used by Income Statement
-                        $monthlyBankInt = round($monthlyInt * $bankLoansPct, 2);
+                        $monthlyBankInt = round($monthlyInt, 2);
                         $agg[$studyMonth]['bank_funding_cost'] += $monthlyBankInt;
                         $agg[$studyMonth]['accrued_expense']   += $monthlyBankInt;
                         // BS stays 0 — no accrual on monthly schedules

@@ -196,7 +196,7 @@ class FinancialStudyController extends Controller
 
     // Build general_assumptions JSON
     $assumptions = [
-        'intro_paragraph'            => $request->intro_paragraph ?? '',
+        'intro_paragraph'            => \App\Support\SafeHtml::clean($request->intro_paragraph),
         'salary_tax_rate'            => (float) $request->salary_tax_rate,
         'social_insurance_rate'      => (float) $request->social_insurance_rate,
         'micro_mode'                 => $request->micro_mode ?? 'all_branches',
@@ -364,7 +364,7 @@ class FinancialStudyController extends Controller
     ) ?? [];
 
     $assumptions = array_merge($existingGA, [
-        'intro_paragraph'       => $request->intro_paragraph ?? '',
+        'intro_paragraph'       => \App\Support\SafeHtml::clean($request->intro_paragraph),
         'salary_tax_rate'       => (float) $request->salary_tax_rate,
         'social_insurance_rate' => (float) $request->social_insurance_rate,
         'micro_mode'            => $request->micro_mode ?? 'all_branches',
@@ -604,41 +604,10 @@ public function setActiveDashboardStudy($companyId, $studyId)
         StudySectionStatus::invalidateDependentsOfGA((int) $studyId);
 
         if ($request->input('submit_button') === 'next') {
-            // Redirect to first active revenue stream's sales projection page.
-            // For NBFS, Leasing is always the first stream — other streams follow the same pattern.
-            $products = json_decode($study->products ?? '[]', true) ?? [];
-
-            // Pick the first stream the company has enabled, defaulting to leasing
-            // NOTE: consumer_finance and sukuk MUST be included here — omitting them
-            // caused "Save & Next" to silently fall through to the 'leasing' default
-            // even when the company's first product was consumer_finance or sukuk.
-            $streamRouteMap = [
-                'leasing'            => 'leasing',
-                'direct_factoring'   => 'direct-factoring',
-                'reverse_factoring'  => 'reverse-factoring',
-                'ijara_mortgage'     => 'ijara-mortgage',
-                'portfolio_mortgage' => 'portfolio-mortgage',
-                'consumer_finance'   => 'consumer-finance',
-                'sukuk'              => 'sukuk',
-                'micro_finance'      => 'microfinance',
-                // securitization is always last — never the first stream to visit
-                'securitization'     => 'securitization',
-            ];
-
-            $firstStream = 'leasing'; // default
-            foreach ($streamRouteMap as $key => $slug) {
-                if (in_array($key, $products)) {
-                    $firstStream = $slug;
-                    break;
-                }
-            }
-
-            // Inertia::location() forces a hard redirect after router.post() — always works
-            $url = route('company.financial-studies.sales-projection.' . $firstStream, [
-                'company' => $companyId,
-                'study'   => $studyId,
-            ]);
-            return \Inertia\Inertia::location($url);
+            // Redirect to the first active revenue stream's sales projection page.
+            return \Inertia\Inertia::location(
+                $this->firstStreamUrl($companyId, $studyId, $study->products ?? '[]')
+            );
         }
 
         return \Inertia\Inertia::location(
@@ -647,142 +616,55 @@ public function setActiveDashboardStudy($companyId, $studyId)
     }
 
     // ─────────────────────────────────────────────
-    //  SALES STEP — show Sales Projection page
+    //  SALES STEP — the "Sales" step of a study is now one page per revenue stream.
+    //  The old single Sales page (and the COGS page) were removed; this address
+    //  stays so the study card's "Continue" button and old bookmarks still work.
     // ─────────────────────────────────────────────
     public function salesStep($companyId, $studyId)
-    {
-        $company = DB::table('companies')->where('id', $companyId)->firstOrFail();
-        $study   = DB::table('financial_studies')
-            ->where('id', $studyId)
-            ->where('company_id', $companyId)
-            ->firstOrFail();
-
-        $products    = json_decode($study->products ?? '[]', true) ?? [];
-        $projections = json_decode($study->projections ?? 'null', true);
-        $writeups    = json_decode($study->writeups ?? '{}', true) ?? [];
-
-        return Inertia::render('FinancialStudies/SalesProjection', [
-            'company'  => ['id' => $company->id, 'name' => $company->name],
-            'study'    => [
-                'id'               => $study->id,
-                'name'             => $study->name,
-                'duration_years'   => (int) $study->duration_years,
-                'study_currency'   => $study->study_currency,
-                'study_start_date' => $study->study_start_date,
-                'study_end_date'   => $study->study_end_date,
-            ],
-            'products'      => $products,
-            'existingSales' => $projections['sales'] ?? null,
-            'writeupText'   => $writeups['sales']['text'] ?? '',
-            'currentStep'   => 2,
-            'sectionStatuses' => StudySectionStatus::forStudy((int) $studyId),
-            'revenueStreams'   => $products,
-        ]);
-    }
-
-    // ─────────────────────────────────────────────
-    //  SAVE SALES STEP
-    // ─────────────────────────────────────────────
-    public function saveSalesStep(Request $request, $companyId, $studyId)
     {
         $study = DB::table('financial_studies')
             ->where('id', $studyId)
             ->where('company_id', $companyId)
             ->firstOrFail();
 
-        // Merge into existing projections (preserve other steps)
-        $existing    = $study->projections ?? '{}';
-        $projections = json_decode($existing, true);
-        if (!is_array($projections)) $projections = [];
-
-        $projections['sales'] = $request->input('sales_data', []);
-
-        DB::table('financial_studies')
-            ->where('id', $studyId)
-            ->update([
-                'projections' => json_encode($projections),
-                'updated_at'  => now(),
-            ]);
-
-        $action = $request->input('submit_button', 'save');
-
-        if ($action === 'next') {
-            return response()->json([
-                'success'  => true,
-                'redirect' => route('company.financial-studies.cogs', ['company' => $companyId, 'study' => $studyId]),
-            ]);
-        }
-
-        return response()->json([
-            'success'  => true,
-            'redirect' => route('company.financial-studies.index', ['company' => $companyId]),
-        ]);
+        return redirect()->to($this->firstStreamUrl($companyId, $studyId, $study->products ?? '[]'));
     }
 
-    // ─────────────────────────────────────────────
-    //  COGS STEP — show COGS page
-    // ─────────────────────────────────────────────
-    public function cogsStep($companyId, $studyId)
+    /**
+     * Address of the first sales projection page the study should visit:
+     * the first stream the study has enabled, defaulting to Leasing.
+     *
+     * NOTE: consumer_finance and sukuk MUST be in the map - omitting them once made
+     * "Save & Next" silently fall through to the 'leasing' default.
+     */
+    private function firstStreamUrl($companyId, $studyId, $productsJson): string
     {
-        $company = DB::table('companies')->where('id', $companyId)->firstOrFail();
-        $study   = DB::table('financial_studies')
-            ->where('id', $studyId)
-            ->where('company_id', $companyId)
-            ->firstOrFail();
+        $products = is_array($productsJson) ? $productsJson : (json_decode($productsJson ?: '[]', true) ?? []);
 
-        $products = json_decode($study->products ?? '[]', true) ?? [];
-        $cogsData = json_decode($study->cogs_data ?? '[]', true) ?? [];
-        $writeups = json_decode($study->writeups ?? '{}', true) ?? [];
+        $streamRouteMap = [
+            'leasing'            => 'leasing',
+            'direct_factoring'   => 'direct-factoring',
+            'reverse_factoring'  => 'reverse-factoring',
+            'ijara_mortgage'     => 'ijara-mortgage',
+            'portfolio_mortgage' => 'portfolio-mortgage',
+            'consumer_finance'   => 'consumer-finance',
+            'sukuk'              => 'sukuk',
+            'micro_finance'      => 'microfinance',
+            // securitization is always last - never the first stream to visit
+            'securitization'     => 'securitization',
+        ];
 
-        return Inertia::render('FinancialStudies/CogsStep', [
-            'company'      => ['id' => $company->id, 'name' => $company->name],
-            'study'        => [
-                'id'               => $study->id,
-                'name'             => $study->name,
-                'duration_years'   => (int) $study->duration_years,
-                'study_currency'   => $study->study_currency,
-                'start_date'       => $study->study_start_date
-                    ? substr($study->study_start_date, 0, 7)
-                    : '',
-            ],
-            'products'    => $products,   // revenue_streams array
-            'cogsData'    => $cogsData,
-            'writeupText' => $writeups['cogs']['text'] ?? '',
-        ]);
-    }
-
-    // ─────────────────────────────────────────────
-    //  SAVE COGS STEP
-    // ─────────────────────────────────────────────
-    public function saveCogsStep(Request $request, $companyId, $studyId)
-    {
-        DB::table('financial_studies')
-            ->where('id', $studyId)
-            ->where('company_id', $companyId)
-            ->firstOrFail();
-
-        $request->validate([
-            'cogs_data'     => 'nullable|array',
-            'submit_button' => 'required|string|in:save,next',
-        ]);
-
-        DB::table('financial_studies')
-            ->where('id', $studyId)
-            ->update([
-                'cogs_data'  => json_encode($request->input('cogs_data')),
-                'updated_at' => now(),
-            ]);
-
-        if ($request->input('submit_button') === 'next') {
-            return response()->json([
-                'success'  => true,
-                'redirect' => route('company.financial-studies.manpower', ['company' => $companyId, 'study' => $studyId]),
-            ]);
+        $firstStream = 'leasing';
+        foreach ($streamRouteMap as $key => $slug) {
+            if (in_array($key, $products)) {
+                $firstStream = $slug;
+                break;
+            }
         }
 
-        return response()->json([
-            'success'  => true,
-            'redirect' => null,
+        return route('company.financial-studies.sales-projection.' . $firstStream, [
+            'company' => $companyId,
+            'study'   => $studyId,
         ]);
     }
 
@@ -1634,6 +1516,8 @@ public function setActiveDashboardStudy($companyId, $studyId)
     public function fixedAssetsGeneralCalculate(Request $request, $companyId, $studyId)
     {
         // Calculation logic will be completed in the Financial Results build session
+        // The study must belong to THIS company (otherwise a user could flip another company's section status).
+        DB::table('financial_studies')->where('id', $studyId)->where('company_id', $companyId)->firstOrFail();
         StudySectionStatus::markCalculated((int) $studyId, 'fixed_assets_general');
         return response()->json(['success' => true, 'message' => 'Fixed assets (general) calculated.']);
     }
@@ -1723,6 +1607,8 @@ public function setActiveDashboardStudy($companyId, $studyId)
 
     public function fixedAssetsPerEmployeeCalculate(Request $request, $companyId, $studyId)
     {
+        // The study must belong to THIS company (otherwise a user could flip another company's section status).
+        DB::table('financial_studies')->where('id', $studyId)->where('company_id', $companyId)->firstOrFail();
         StudySectionStatus::markCalculated((int) $studyId, 'fixed_assets_per_employee');
         return response()->json(['success' => true, 'message' => 'Fixed assets (per employee) calculated.']);
     }
@@ -1821,6 +1707,8 @@ public function setActiveDashboardStudy($companyId, $studyId)
 
     public function fixedAssetsNewBranchesCalculate(Request $request, $companyId, $studyId)
     {
+        // The study must belong to THIS company (otherwise a user could flip another company's section status).
+        DB::table('financial_studies')->where('id', $studyId)->where('company_id', $companyId)->firstOrFail();
         StudySectionStatus::markCalculated((int) $studyId, 'fixed_assets_new_branches');
         return response()->json(['success' => true, 'message' => 'Fixed assets (new branches) calculated.']);
     }

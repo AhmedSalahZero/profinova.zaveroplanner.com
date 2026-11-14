@@ -1,5 +1,5 @@
 <template>
-  <Head :title="`Edit ${user.name} — FinVero NBFS`" />
+  <Head :title="`${t('users.editUser')} ${user.name} — FinVero NBFS`" />
   <AuthenticatedLayout>
     <div class="min-h-screen bg-[#0c203d] text-white">
 
@@ -14,7 +14,7 @@
             </Link>
             <div class="min-w-0">
               <p class="text-xs font-semibold text-blue-400 uppercase tracking-widest mb-0.5">
-                Users · Edit
+                {{ t('users.title') }} · {{ t('common.edit') }}
               </p>
               <h1 class="text-2xl font-bold fv-text-primary truncate">{{ user.name }}</h1>
             </div>
@@ -31,7 +31,7 @@
           :roles="roles"
           :auth-role="authRole"
           :is-edit="true"
-          submit-label="Save Changes"
+          :submit-label="t('common.saveChanges')"
           :processing="form.processing"
           :admin-count="adminCount"
           @submit="submit"
@@ -44,9 +44,12 @@
 
 <script setup>
 import { computed } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { Head, Link, useForm } from '@inertiajs/vue3'
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue'
 import UserForm from './UserForm.vue'
+
+const { t } = useI18n()
 
 const props = defineProps({
   user:        Object,

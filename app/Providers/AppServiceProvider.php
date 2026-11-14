@@ -21,5 +21,10 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         Vite::prefetch(concurrency: 3);
+
+        // Excel files: text that starts with = + - @ is written as text, never run as a formula.
+        if (class_exists(\PhpOffice\PhpSpreadsheet\Cell\Cell::class) && method_exists(\PhpOffice\PhpSpreadsheet\Cell\Cell::class, 'setValueBinder')) {
+            \PhpOffice\PhpSpreadsheet\Cell\Cell::setValueBinder(new \App\Support\SafeSpreadsheetBinder());
+        }
     }
 }

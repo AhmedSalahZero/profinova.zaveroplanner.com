@@ -73,17 +73,22 @@ class ConsumerFinanceProjectionController extends Controller
     /**
      * Build corridor change array for bank/ODA loans only.
      * Client loans are locked at origination — NOT affected by corridor changes.
+     *
+     * The list starts at the loan's own disbursement month ($fromMonth) and every change is dated from the
+     * STUDY start (same as Leasing): a loan disbursed in March meets a July CBE change in July, and starts at
+     * March's CBE rate, not January's.
      */
-    private function buildBankCorridorChanges(array $cbeRates, float $margin, Carbon $startDate): array
+    private function buildBankCorridorChanges(array $cbeRates, float $margin, Carbon $studyStart, int $fromMonth = 0): array
     {
         $changes  = [];
         $prevRate = null;
         foreach ($cbeRates as $mi => $rate) {
+            if ($mi < $fromMonth) continue;
             // rate and margin are already in decimal (e.g. 0.22, 0.03)
             // applyCorridorChanges adds corridor_rate + margin directly → keep as decimal
             $annualRate = round(($rate + $margin) * 10000) / 10000;
             if ($prevRate === null || $annualRate !== $prevRate) {
-                $changeDate = $startDate->copy()->addMonths($mi)->startOfMonth();
+                $changeDate = $studyStart->copy()->addMonths($mi)->startOfMonth();
                 $changes[]  = [
                     'date'          => $changeDate->format('Y-m-d'),
                     'corridor_rate' => round($rate, 6),      // decimal (e.g. 0.22)
@@ -267,6 +272,7 @@ class ConsumerFinanceProjectionController extends Controller
                 'interest_income'       => 0.0,
                 'admin_fee_income'      => 0.0,
                 'bank_funding_cost'     => 0.0,
+                'bank_principal_repaid' => 0.0,   // principal of the bank loan schedule (what is really repaid to the bank)
                 'oda_funding_cost'      => 0.0,
                 'ecl_balance'           => 0.0,   // IFRS 9 stock
                 'ecl_provision'         => 0.0,
@@ -328,7 +334,7 @@ class ConsumerFinanceProjectionController extends Controller
                 $bankMargin = (float)($marginArr[$disbMonth] ?? 3) / 100;
                 // bank rate in decimal (e.g. 0.25) — LoanEngine expects decimal
                 $bankRate   = $cbeRates[$disbMonth] + $bankMargin;
-                $bankCorridorChanges = $this->buildBankCorridorChanges($cbeRates, $bankMargin, $disbDate);
+                $bankCorridorChanges = $this->buildBankCorridorChanges($cbeRates, $bankMargin, $startDate, $disbMonth);
 
                 $bankResult = null;
                 if ($bankPrincipal > 0) {
@@ -422,6 +428,9 @@ class ConsumerFinanceProjectionController extends Controller
                         $mi = (int) $startDate->copy()->diffInMonths($rowDate);
                         if ($mi < 0 || $mi >= $totalMonths) continue;
                         $agg[$mi]['bank_funding_cost'] += (float)($bp['interest'] ?? $bp['interest_payment'] ?? 0);
+                        if (($bp['row_type'] ?? '') === 'payment') {
+                            $agg[$mi]['bank_principal_repaid'] += (float)($bp['principal'] ?? 0);
+                        }
                     }
                 }
 
@@ -478,6 +487,7 @@ class ConsumerFinanceProjectionController extends Controller
                 'admin_fee_income'      => round($row['admin_fee_income'],      2),
                 'ecl_provision'         => round($row['ecl_provision'],         2),
                 'bank_funding_cost'     => round($row['bank_funding_cost'],     2),
+                'bank_principal_repaid' => round($row['bank_principal_repaid'], 2),
                 'oda_funding_cost'      => round($row['oda_funding_cost'],      2),
                 'equity_funding_cost'   => 0.0,   // equity has no explicit cost in this model
                 'active_contracts'      => $row['active_contracts'],
@@ -576,7 +586,7 @@ class ConsumerFinanceProjectionController extends Controller
                 $bankPrincipal = round($principal * $bankLoansPct, 2);
                 $bankMargin    = (float)($marginArr[$disbMonth] ?? 3) / 100;    // % → decimal
                 $bankRate      = $cbeRates[$disbMonth] + $bankMargin;            // decimal (e.g. 0.25)
-                $bankCorridorChanges = $this->buildBankCorridorChanges($cbeRates, $bankMargin, $disbDate);
+                $bankCorridorChanges = $this->buildBankCorridorChanges($cbeRates, $bankMargin, $startDate, $disbMonth);
 
                 $bankSchedule = [];
                 $bankSummary  = ['total_interest' => 0, 'total_paid' => 0];
@@ -711,60 +721,60 @@ class ConsumerFinanceProjectionController extends Controller
             $sheet->setCellValue('A7', 'CLIENT LOAN SCHEDULE');
             $headers = ['Period', 'Date', 'Type', 'Opening Balance', 'Interest', 'Principal', 'Installment', 'Closing Balance'];
             foreach ($headers as $ci => $h) {
-                $sheet->setCellValueByColumnAndRow($ci + 1, 8, $h);
+                $sheet->setCellValue([$ci + 1, 8], $h);
             }
 
             $r = 9;
             foreach (($loan['client_schedule'] ?? []) as $row) {
-                $sheet->setCellValueByColumnAndRow(1, $r, $row['period']          ?? '');
-                $sheet->setCellValueByColumnAndRow(2, $r, $row['date']            ?? '');
-                $sheet->setCellValueByColumnAndRow(3, $r, $row['row_type']        ?? '');
-                $sheet->setCellValueByColumnAndRow(4, $r, $row['opening_balance'] ?? 0);
-                $sheet->setCellValueByColumnAndRow(5, $r, $row['interest']        ?? $row['interest_payment'] ?? 0);
-                $sheet->setCellValueByColumnAndRow(6, $r, $row['principal']       ?? 0);
-                $sheet->setCellValueByColumnAndRow(7, $r, $row['installment']     ?? 0);
-                $sheet->setCellValueByColumnAndRow(8, $r, $row['closing_balance'] ?? 0);
+                $sheet->setCellValue([1, $r], $row['period']          ?? '');
+                $sheet->setCellValue([2, $r], $row['date']            ?? '');
+                $sheet->setCellValue([3, $r], $row['row_type']        ?? '');
+                $sheet->setCellValue([4, $r], $row['opening_balance'] ?? 0);
+                $sheet->setCellValue([5, $r], $row['interest']        ?? $row['interest_payment'] ?? 0);
+                $sheet->setCellValue([6, $r], $row['principal']       ?? 0);
+                $sheet->setCellValue([7, $r], $row['installment']     ?? 0);
+                $sheet->setCellValue([8, $r], $row['closing_balance'] ?? 0);
                 $r++;
             }
 
             // BANK SCHEDULE (below client)
             $r += 2;
-            $sheet->setCellValueByColumnAndRow(1, $r, 'BANK MTL FUNDING SCHEDULE');
+            $sheet->setCellValue([1, $r], 'BANK MTL FUNDING SCHEDULE');
             $r++;
             foreach ($headers as $ci => $h) {
-                $sheet->setCellValueByColumnAndRow($ci + 1, $r, $h);
+                $sheet->setCellValue([$ci + 1, $r], $h);
             }
             $r++;
             foreach (($loan['bank_schedule'] ?? []) as $row) {
-                $sheet->setCellValueByColumnAndRow(1, $r, $row['period']          ?? '');
-                $sheet->setCellValueByColumnAndRow(2, $r, $row['date']            ?? '');
-                $sheet->setCellValueByColumnAndRow(3, $r, $row['row_type']        ?? '');
-                $sheet->setCellValueByColumnAndRow(4, $r, $row['opening_balance'] ?? 0);
-                $sheet->setCellValueByColumnAndRow(5, $r, $row['interest']        ?? $row['interest_payment'] ?? 0);
-                $sheet->setCellValueByColumnAndRow(6, $r, $row['principal']       ?? 0);
-                $sheet->setCellValueByColumnAndRow(7, $r, $row['installment']     ?? 0);
-                $sheet->setCellValueByColumnAndRow(8, $r, $row['closing_balance'] ?? 0);
+                $sheet->setCellValue([1, $r], $row['period']          ?? '');
+                $sheet->setCellValue([2, $r], $row['date']            ?? '');
+                $sheet->setCellValue([3, $r], $row['row_type']        ?? '');
+                $sheet->setCellValue([4, $r], $row['opening_balance'] ?? 0);
+                $sheet->setCellValue([5, $r], $row['interest']        ?? $row['interest_payment'] ?? 0);
+                $sheet->setCellValue([6, $r], $row['principal']       ?? 0);
+                $sheet->setCellValue([7, $r], $row['installment']     ?? 0);
+                $sheet->setCellValue([8, $r], $row['closing_balance'] ?? 0);
                 $r++;
             }
 
             // ODA SCHEDULE (if any)
             if (!empty($loan['oda_schedule'])) {
                 $r += 2;
-                $sheet->setCellValueByColumnAndRow(1, $r, 'ODA FUNDING SCHEDULE');
+                $sheet->setCellValue([1, $r], 'ODA FUNDING SCHEDULE');
                 $r++;
                 foreach ($headers as $ci => $h) {
-                    $sheet->setCellValueByColumnAndRow($ci + 1, $r, $h);
+                    $sheet->setCellValue([$ci + 1, $r], $h);
                 }
                 $r++;
                 foreach ($loan['oda_schedule'] as $row) {
-                    $sheet->setCellValueByColumnAndRow(1, $r, $row['period']          ?? '');
-                    $sheet->setCellValueByColumnAndRow(2, $r, $row['date']            ?? '');
-                    $sheet->setCellValueByColumnAndRow(3, $r, $row['row_type']        ?? '');
-                    $sheet->setCellValueByColumnAndRow(4, $r, $row['opening_balance'] ?? 0);
-                    $sheet->setCellValueByColumnAndRow(5, $r, $row['interest']        ?? $row['interest_payment'] ?? 0);
-                    $sheet->setCellValueByColumnAndRow(6, $r, $row['principal']       ?? 0);
-                    $sheet->setCellValueByColumnAndRow(7, $r, $row['installment']     ?? 0);
-                    $sheet->setCellValueByColumnAndRow(8, $r, $row['closing_balance'] ?? 0);
+                    $sheet->setCellValue([1, $r], $row['period']          ?? '');
+                    $sheet->setCellValue([2, $r], $row['date']            ?? '');
+                    $sheet->setCellValue([3, $r], $row['row_type']        ?? '');
+                    $sheet->setCellValue([4, $r], $row['opening_balance'] ?? 0);
+                    $sheet->setCellValue([5, $r], $row['interest']        ?? $row['interest_payment'] ?? 0);
+                    $sheet->setCellValue([6, $r], $row['principal']       ?? 0);
+                    $sheet->setCellValue([7, $r], $row['installment']     ?? 0);
+                    $sheet->setCellValue([8, $r], $row['closing_balance'] ?? 0);
                     $r++;
                 }
             }
@@ -773,11 +783,11 @@ class ConsumerFinanceProjectionController extends Controller
         $filename = 'ConsumerFinance_LoanReport_' . now()->format('Ymd_His') . '.xlsx';
         $writer   = new \PhpOffice\PhpSpreadsheet\Writer\Xlsx($spreadsheet);
 
-        header('Content-Type: application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
-        header('Content-Disposition: attachment; filename="' . $filename . '"');
-        header('Cache-Control: max-age=0');
-
-        $writer->save('php://output');
-        exit;
+        return response()->streamDownload(function () use ($writer) {
+            $writer->save('php://output');
+        }, $filename, [
+            'Content-Type'  => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+            'Cache-Control' => 'max-age=0',
+        ]);
     }
 }

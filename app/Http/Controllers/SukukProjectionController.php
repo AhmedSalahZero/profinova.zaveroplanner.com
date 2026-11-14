@@ -31,7 +31,7 @@ class SukukProjectionController extends Controller
         [$company, $study] = $this->resolveStudy($companyId, $studyId);
 
         $totalMonths = (int)($study->duration_years ?? 1) * 12;
-        $ga = json_decode($study->assumptions ?? '{}', true) ?? [];
+        $ga = json_decode($study->general_assumptions ?? '{}', true) ?? [];
 
         // ── GA rates (flat keys, not nested) ───────────────────────────────
         $cbeCorridor          = $ga['cbe_corridor']          ?? array_fill(0, $totalMonths, 22);
@@ -294,7 +294,7 @@ class SukukProjectionController extends Controller
                 if ($faceValue <= 0) continue;
 
                 $costBasis        = $faceValue * $purchasePricePct;
-                $premDiscPerMonth = ($costBasis - $faceValue) / max($tenorMonths, 1);
+                $premDiscPerMonth = ($faceValue - $costBasis) / max($tenorMonths, 1);   // discount (cost < face) = income, premium = cost
 
                 $agg[$purchaseMonth]['new_investments'] += $faceValue;
 
@@ -462,7 +462,7 @@ class SukukProjectionController extends Controller
         $startDate   = Carbon::parse($study->study_start_date);
 
         // Load CBE rates from GA for variable-rate tranches
-        $ga          = json_decode($study->assumptions ?? '{}', true) ?? [];
+        $ga          = json_decode($study->general_assumptions ?? '{}', true) ?? [];
         $cbeCorridor = (array)($ga['cbe_corridor'] ?? array_fill(0, $totalMonths, 22));
         $cbeChanges  = (array)($ga['cbe_changes']  ?? array_fill(0, $totalMonths, 0));
 
@@ -671,7 +671,7 @@ class SukukProjectionController extends Controller
         $totalMonths = (int)($study->duration_years ?? 1) * 12;
         $startDate   = Carbon::parse($study->study_start_date);
 
-        $ga          = json_decode($study->assumptions ?? '{}', true) ?? [];
+        $ga          = json_decode($study->general_assumptions ?? '{}', true) ?? [];
         $cbeCorridor = (array)($ga['cbe_corridor'] ?? array_fill(0, $totalMonths, 22));
         $cbeChanges  = (array)($ga['cbe_changes']  ?? array_fill(0, $totalMonths, 0));
 
@@ -846,21 +846,21 @@ class SukukProjectionController extends Controller
         $headers = ['Tranche', 'Date', 'Type', 'Opening Balance', 'Proceeds Received',
                     'Distribution Cost', 'Principal Repaid', 'Issuance Cost', 'Prem/Disc Amort', 'Closing Balance'];
         foreach ($headers as $col => $header) {
-            $sheet->setCellValueByColumnAndRow($col + 1, 1, $header);
+            $sheet->setCellValue([$col + 1, 1], $header);
         }
 
         $rowNum = 2;
         foreach ($rows as $row) {
-            $sheet->setCellValueByColumnAndRow(1, $rowNum, $row['tranche_name']);
-            $sheet->setCellValueByColumnAndRow(2, $rowNum, $row['date']);
-            $sheet->setCellValueByColumnAndRow(3, $rowNum, $row['row_type']);
-            $sheet->setCellValueByColumnAndRow(4, $rowNum, $row['opening_balance']);
-            $sheet->setCellValueByColumnAndRow(5, $rowNum, $row['proceeds']);
-            $sheet->setCellValueByColumnAndRow(6, $rowNum, $row['distribution_cost']);
-            $sheet->setCellValueByColumnAndRow(7, $rowNum, $row['principal_repaid']);
-            $sheet->setCellValueByColumnAndRow(8, $rowNum, $row['issuance_cost']);
-            $sheet->setCellValueByColumnAndRow(9, $rowNum, $row['prem_disc_amort']);
-            $sheet->setCellValueByColumnAndRow(10, $rowNum, $row['closing_balance']);
+            $sheet->setCellValue([1, $rowNum], $row['tranche_name']);
+            $sheet->setCellValue([2, $rowNum], $row['date']);
+            $sheet->setCellValue([3, $rowNum], $row['row_type']);
+            $sheet->setCellValue([4, $rowNum], $row['opening_balance']);
+            $sheet->setCellValue([5, $rowNum], $row['proceeds']);
+            $sheet->setCellValue([6, $rowNum], $row['distribution_cost']);
+            $sheet->setCellValue([7, $rowNum], $row['principal_repaid']);
+            $sheet->setCellValue([8, $rowNum], $row['issuance_cost']);
+            $sheet->setCellValue([9, $rowNum], $row['prem_disc_amort']);
+            $sheet->setCellValue([10, $rowNum], $row['closing_balance']);
             $rowNum++;
         }
 

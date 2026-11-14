@@ -88,6 +88,27 @@ class FinancialStatementController extends Controller
         ];
     }
 
+    /** A statement can only be opened through its own company — the id in the address alone is not enough. */
+    private function owned(Company $company, FinancialStatement $statement): void
+    {
+        abort_unless((int) $statement->company_id === (int) $company->id, 404);
+    }
+
+    /** One statement per company per period — say so politely instead of failing on the database's unique rule. */
+    private function refuseDuplicatePeriod(Company $company, $from, $to, ?int $ignoreId = null): void
+    {
+        $taken = FinancialStatement::where('company_id', $company->id)
+            ->whereDate('period_from', $from)->whereDate('period_to', $to)
+            ->when($ignoreId, fn($q) => $q->where('id', '!=', $ignoreId))
+            ->exists();
+
+        if ($taken) {
+            throw \Illuminate\Validation\ValidationException::withMessages([
+                'period_from' => 'A statement for exactly this period already exists. Open it and edit it instead.',
+            ]);
+        }
+    }
+
     // ─────────────────────────────────────────────
     // INDEX — list all statements for a company
     // ─────────────────────────────────────────────
@@ -136,6 +157,7 @@ class FinancialStatementController extends Controller
             'notes'       => 'nullable|string|max:2000',
             'sections'    => 'required|array',
         ]);
+        $this->refuseDuplicatePeriod($company, $request->period_from, $request->period_to);
 
         DB::transaction(function () use ($request, $company) {
             $statement = FinancialStatement::create([
@@ -166,6 +188,7 @@ class FinancialStatementController extends Controller
     // ─────────────────────────────────────────────
     public function edit(Company $company, FinancialStatement $statement)
     {
+        $this->owned($company, $statement);
         // Load sections with line items using simple raw queries — avoids any relationship chain issues
         $rawSections = FsSection::where('financial_statement_id', $statement->id)
             ->orderBy('sort_order')
@@ -244,6 +267,7 @@ class FinancialStatementController extends Controller
     // ─────────────────────────────────────────────
     public function update(Request $request, Company $company, FinancialStatement $statement)
     {
+        $this->owned($company, $statement);
         $request->validate([
             'period_from' => 'required|date',
             'period_to'   => 'required|date|after:period_from',
@@ -251,6 +275,7 @@ class FinancialStatementController extends Controller
             'notes'       => 'nullable|string|max:2000',
             'sections'    => 'required|array',
         ]);
+        $this->refuseDuplicatePeriod($company, $request->period_from, $request->period_to, $statement->id);
 
         DB::transaction(function () use ($request, $statement) {
             $statement->update([
@@ -326,6 +351,7 @@ class FinancialStatementController extends Controller
     // ─────────────────────────────────────────────
     public function show(Company $company, FinancialStatement $statement)
     {
+        $this->owned($company, $statement);
         $sections = FsSection::where('financial_statement_id', $statement->id)
             ->with('lineItems')
             ->orderBy('statement_type')
@@ -408,6 +434,11 @@ class FinancialStatementController extends Controller
         $allStatements = FinancialStatement::where('company_id', $company->id)
             ->orderBy('period_from')
             ->get();
+
+        if ($allStatements->isEmpty()) {
+            return redirect()->route('company.financial-statements.index', ['company' => $company->id])
+                ->withErrors(['year' => 'There are no statements to compare yet.']);
+        }
 
         // ── Build available years list for the dropdowns ──
         $availableYears = $allStatements
@@ -756,6 +787,7 @@ class FinancialStatementController extends Controller
     // ─────────────────────────────────────────────
     public function destroy(Company $company, FinancialStatement $statement)
     {
+        $this->owned($company, $statement);
         $statement->delete();
         return back()->with('success', 'Financial statement deleted.');
     }
@@ -772,11 +804,14 @@ class FinancialStatementController extends Controller
     // ─────────────────────────────────────────────
     public function copy(Request $request, Company $company, FinancialStatement $statement)
     {
+        $this->owned($company, $statement);
         $request->validate([
             'period_from'  => 'required|date',
             'period_to'    => 'required|date|after:period_from',
             'copy_amounts' => 'nullable|boolean',
         ]);
+
+        $this->refuseDuplicatePeriod($company, $request->period_from, $request->period_to);
 
         $copyAmounts = (bool) $request->input('copy_amounts', true);
 
@@ -844,6 +879,7 @@ class FinancialStatementController extends Controller
     // ─────────────────────────────────────────────
     public function export(Company $company, FinancialStatement $statement)
     {
+        $this->owned($company, $statement);
         $filename = $company->name . '_FinancialStatement_' . $statement->period_from . '_' . $statement->period_to . '.xlsx';
         return FinancialStatementExport::download($statement, $filename);
     }
@@ -876,10 +912,10 @@ class FinancialStatementController extends Controller
     public function downloadTemplate(Request $request, Company $company)
     {
         $request->validate([
-            'statement_id' => 'required|exists:financial_statements,id',
+            'statement_id' => ['required', \Illuminate\Validation\Rule::exists('financial_statements', 'id')->where('company_id', $company->id)],
         ]);
 
-        $statement = FinancialStatement::findOrFail($request->statement_id);
+        $statement = FinancialStatement::where('company_id', $company->id)->findOrFail($request->statement_id);
 
         $sections = FsSection::where('financial_statement_id', $statement->id)
             ->with('lineItems')
@@ -901,7 +937,7 @@ class FinancialStatementController extends Controller
     public function processUpload(Request $request, Company $company)
     {
         $request->validate([
-            'statement_id' => 'required|exists:financial_statements,id',
+            'statement_id' => ['required', \Illuminate\Validation\Rule::exists('financial_statements', 'id')->where('company_id', $company->id)],
             'period_from'  => 'required|date',
             'period_to'    => 'required|date|after:period_from',
             'status'       => 'required|in:draft,final',
@@ -909,8 +945,10 @@ class FinancialStatementController extends Controller
             'file'         => 'required|file|mimes:xlsx,xls|max:10240',
         ]);
 
+        $this->refuseDuplicatePeriod($company, $request->period_from, $request->period_to);
+
         // Load the template statement structure
-        $templateStatement = FinancialStatement::findOrFail($request->statement_id);
+        $templateStatement = FinancialStatement::where('company_id', $company->id)->findOrFail($request->statement_id);
         $templateSections  = FsSection::where('financial_statement_id', $templateStatement->id)
             ->with('lineItems')
             ->orderBy('statement_type')

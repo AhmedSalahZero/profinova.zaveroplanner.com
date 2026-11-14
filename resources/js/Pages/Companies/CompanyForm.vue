@@ -350,8 +350,8 @@ const calculatedEndDate = computed(() => {
 
   if (!startDate || !durationMonths || durationMonths < 1) return null
 
-  const date = new Date(startDate + 'T00:00:00')
-  date.setMonth(date.getMonth() + durationMonths)
+  const date = new Date(startDate + 'T00:00:00Z')
+  date.setUTCMonth(date.getUTCMonth() + durationMonths)
 
   if (Number.isNaN(date.getTime())) return null
 

@@ -40,8 +40,10 @@ class PasswordResetLinkController extends Controller
             $request->only('email')
         );
 
-        if ($status == Password::RESET_LINK_SENT) {
-            return back()->with('status', __($status));
+        // An unknown address gets the SAME answer as a known one, so this form cannot be used
+        // to find out who has an account.
+        if ($status == Password::RESET_LINK_SENT || $status == Password::INVALID_USER) {
+            return back()->with('status', __(Password::RESET_LINK_SENT));
         }
 
         throw ValidationException::withMessages([

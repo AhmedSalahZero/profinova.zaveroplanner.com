@@ -861,6 +861,9 @@
                 <p class="text-xs text-emerald-400 font-semibold uppercase tracking-widest">Microfinance Loan Report — New Branches</p>
                 <p class="text-sm font-bold text-white mt-0.5">All Disbursement Cohorts — Client &amp; Funding Schedule</p>
                 <p class="text-xs text-white mt-0.5">{{ reportLoans.length }} cohort(s) · Click a row to expand its full schedule</p>
+                <p class="text-xs mt-1 px-2 py-1 rounded" style="background:#1a1400; border:1px solid #92400e; color:#fde68a;">
+                  Indicative only. The ODA cost in the financial statements comes from the ODA Statement (Net CBE + ODA margin).
+                </p>
               </div>
               <div class="flex items-center gap-3">
                 <a :href="`/companies/${company.id}/financial-studies/${study.id}/sales/microfinance/new-branches/report/export`"

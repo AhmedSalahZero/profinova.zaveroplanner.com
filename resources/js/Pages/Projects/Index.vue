@@ -308,7 +308,7 @@ const deleteTarget = ref(null)
 // ── Project Form ──
 const emptyForm = () => ({
   name: '', description: '', phase: '', status: 'not_started',
-  start_date: '', end_date: '', currency: props.company.base_currency || 'USD'
+  start_date: '', end_date: '', currency: props.company.currency || 'EGP'
 })
 const form = reactive(emptyForm())
 
@@ -323,7 +323,7 @@ function openEditModal(proj) {
     name: proj.name, description: proj.description || '',
     phase: proj.phase || '', status: proj.status,
     start_date: proj.start_date || '', end_date: proj.end_date || '',
-    currency: proj.currency || 'USD',
+    currency: proj.currency || props.company.currency || 'EGP',
   })
   showProjectModal.value = true
 }
@@ -335,8 +335,9 @@ async function saveProject() {
     ? `/companies/${props.company.id}/projects/${editingProject.value.id}`
     : `/companies/${props.company.id}/projects`
   const method = editingProject.value ? 'PUT' : 'POST'
-  await apiFetch(url, { method, body: JSON.stringify(form) })
+  const res = await apiFetch(url, { method, body: JSON.stringify(form) })
   saving.value = false
+  if (!res.ok) { window.alert('The project could not be saved. Please try again.'); return }
   showProjectModal.value = false
   window.location.reload()
 }
@@ -344,8 +345,9 @@ async function saveProject() {
 function confirmDelete(proj) { deleteTarget.value = proj }
 
 async function deleteProject() {
-  await apiFetch(`/companies/${props.company.id}/projects/${deleteTarget.value.id}`, { method: 'DELETE' })
+  const res = await apiFetch(`/companies/${props.company.id}/projects/${deleteTarget.value.id}`, { method: 'DELETE' })
   deleteTarget.value = null
+  if (!res.ok) { window.alert('The project could not be deleted. Please try again.'); return }
   window.location.reload()
 }
 
@@ -357,7 +359,7 @@ function openCostRatesModal() {
     rateForm[u.id] = {
       hourly_rate: existing?.hourly_rate ?? '',
       daily_rate:  existing?.daily_rate ?? '',
-      currency:    existing?.currency ?? 'USD',
+      currency:    existing?.currency ?? props.company.currency ?? 'EGP',
     }
   })
   showCostRatesModal.value = true
@@ -368,12 +370,13 @@ async function saveCostRates() {
     user_id:     u.id,
     hourly_rate: rateForm[u.id].hourly_rate || null,
     daily_rate:  rateForm[u.id].daily_rate || null,
-    currency:    rateForm[u.id].currency || 'USD',
+    currency:    rateForm[u.id].currency || props.company.currency || 'EGP',
   }))
-  await apiFetch(`/companies/${props.company.id}/projects/cost-rates`, {
+  const res = await apiFetch(`/companies/${props.company.id}/projects/cost-rates`, {
     method: 'POST', body: JSON.stringify({ rates })
   })
   saving.value = false
+  if (!res.ok) { window.alert('The cost rates could not be saved. Please try again.'); return }
   showCostRatesModal.value = false
   flash.value = 'Cost rates saved.'
   setTimeout(() => flash.value = null, 3000)
@@ -385,14 +388,14 @@ function apiFetch(url, opts = {}) {
   const xsrf  = token ? decodeURIComponent(token.trim().split('=')[1]) : ''
   return fetch(url, {
     credentials: 'include',
-    headers: { 'Content-Type': 'application/json', 'X-XSRF-TOKEN': xsrf },
+    headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-XSRF-TOKEN': xsrf },
     ...opts,
   })
 }
 
 function fmtDate(d) {
   if (!d) return ''
-  return new Date(d).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })
+  return new Date(d).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric', timeZone: 'UTC' })
 }
 function fmtMoney(v, cur) {
   return new Intl.NumberFormat('en-US', { style: 'currency', currency: cur || 'USD', maximumFractionDigits: 0 }).format(v)

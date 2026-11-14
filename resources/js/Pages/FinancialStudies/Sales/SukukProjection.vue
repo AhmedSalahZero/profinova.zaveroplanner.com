@@ -1099,6 +1099,7 @@ import { ref, reactive, computed } from 'vue'
 import { Head, Link, router } from '@inertiajs/vue3'
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue'
 import StudyNav from '@/Components/Study/StudyNav.vue'
+import { nextStepAfter } from '@/Utils/streamOrder.js'
 
 // ── Props ─────────────────────────────────────────────────────────────────────
 const props = defineProps({
@@ -1408,51 +1409,9 @@ function rowTypeBadge(t) {
 }
 
 // ── Save & Next stream routing ────────────────────────────────────────────────
-const streamMeta = {
-  leasing:            { label: 'Leasing',            route: 'leasing' },
-  direct_factoring:   { label: 'Direct Factoring',   route: 'direct-factoring' },
-  reverse_factoring:  { label: 'Reverse Factoring',  route: 'reverse-factoring' },
-  ijara_mortgage:     { label: 'Ijara Mortgage',     route: 'ijara-mortgage' },
-  portfolio_mortgage: { label: 'Portfolio Mortgage', route: 'portfolio-mortgage' },
-  consumer_finance:   { label: 'Consumer Finance',   route: 'consumer-finance' },
-  sukuk:              { label: 'Sukuk',               route: 'sukuk' },
-  micro_finance:      { label: 'Microfinance',        route: 'microfinance' },
-  microfinance:       { label: 'Microfinance',        route: 'microfinance' },
-  securitization:     { label: 'Securitization',     route: 'securitization' },
-}
-
-const nextStream = computed(() => {
-  const allStreams = props.revenueStreams ?? []
-  const streams   = allStreams.filter(s => s !== 'securitization')
-  const idx       = streams.indexOf('sukuk')
-
-  // A stream exists after sukuk — go there
-  if (idx !== -1 && idx < streams.length - 1) {
-    const nextKey = streams[idx + 1]
-    const meta    = streamMeta[nextKey]
-    if (meta) return {
-      key:   nextKey,
-      label: meta.label,
-      url:   `/companies/${props.company.id}/financial-studies/${props.study.id}/sales/${meta.route}`,
-    }
-  }
-
-  // sukuk is last non-securitization stream — go to securitization if active
-  if (allStreams.includes('securitization')) {
-    return {
-      key:   'securitization',
-      label: 'Securitization',
-      url:   `/companies/${props.company.id}/financial-studies/${props.study.id}/sales/securitization`,
-    }
-  }
-
-  // Absolutely last stream — fall through to Manpower (next wizard step)
-  return {
-    key:   'manpower',
-    label: 'Manpower',
-    url:   `/companies/${props.company.id}/financial-studies/${props.study.id}/manpower`,
-  }
-})
+// Where Save & Next leads: the next stream in business order, then Manpower.
+// (One shared rule for every stream screen: resources/js/Utils/streamOrder.js)
+const nextStream = computed(() => nextStepAfter(props.revenueStreams, 'sukuk', props.company.id, props.study.id))
 
 // ── Build payloads ────────────────────────────────────────────────────────────
 function buildPayload() {

@@ -34,7 +34,7 @@ class SalesTemplateExport implements FromArray, WithHeadings, WithStyles, WithCo
         return $this->headers;
     }
 
-    public function styles(Worksheet $sheet)
+    public function styles(Worksheet $sheet): ?array
     {
         $colCount = count($this->headers);
         $lastCol  = \PhpOffice\PhpSpreadsheet\Cell\Coordinate::stringFromColumnIndex($colCount);

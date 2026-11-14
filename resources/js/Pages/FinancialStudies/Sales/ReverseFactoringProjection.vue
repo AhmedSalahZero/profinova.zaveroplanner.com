@@ -6,7 +6,7 @@
       <StudyNav
         :company-id="company.id"
         :study-id="study.id"
-        current-page="sales_reverse_factoring"
+        current-page="reverse_factoring"
         :streams="revenueStreams"
         :statuses="sectionStatuses"
       />
@@ -791,6 +791,7 @@ import { ref, reactive, computed } from 'vue'
 import { Head, Link, router } from '@inertiajs/vue3'
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue'
 import StudyNav from '@/Components/Study/StudyNav.vue'
+import { nextStepAfter } from '@/Utils/streamOrder.js'
 
 const props = defineProps({
   company:         Object,
@@ -1124,44 +1125,9 @@ const writeupOpen = ref(false)
 const writeupText = ref('')
 
 // ── Save & Next — dynamic, Securitization forced last ─────────────────────────
-const STREAM_ORDER = [
-  'leasing',
-  'direct_factoring',
-  'reverse_factoring',
-  'ijara_mortgage',
-  'portfolio_mortgage',
-  'micro_finance',
-  'securitization',   // always last
-]
-const streamMeta = {
-  leasing:            { label: 'Leasing',            route: 'leasing'            },
-  direct_factoring:   { label: 'Direct Factoring',   route: 'direct-factoring'   },
-  reverse_factoring:  { label: 'Reverse Factoring',  route: 'reverse-factoring'  },
-  ijara_mortgage:     { label: 'Ijara Mortgage',     route: 'ijara-mortgage'     },
-  portfolio_mortgage: { label: 'Portfolio Mortgage', route: 'portfolio-mortgage' },
-  micro_finance:      { label: 'Micro-Finance',      route: 'micro-finance'      },
-  securitization:     { label: 'Securitization',     route: 'securitization'     },
-}
-
-const nextStream = computed(() => {
-  const active = props.revenueStreams ?? []
-  // Sort active streams by canonical order, securitization always last
-  const sorted = [...active].sort((a, b) => {
-    if (a === 'securitization') return 1
-    if (b === 'securitization') return -1
-    return STREAM_ORDER.indexOf(a) - STREAM_ORDER.indexOf(b)
-  })
-  const idx = sorted.indexOf('reverse_factoring')
-  if (idx === -1 || idx === sorted.length - 1) return null
-  const nextKey = sorted[idx + 1]
-  const meta    = streamMeta[nextKey]
-  if (!meta) return null
-  return {
-    key:   nextKey,
-    label: meta.label,
-    url:   `/companies/${props.company.id}/financial-studies/${props.study.id}/sales/${meta.route}`,
-  }
-})
+// Where Save & Next leads: the next stream in business order, then Manpower.
+// (One shared rule for every stream screen: resources/js/Utils/streamOrder.js)
+const nextStream = computed(() => nextStepAfter(props.revenueStreams, 'reverse_factoring', props.company.id, props.study.id))
 
 // ── Build payload ──────────────────────────────────────────────────────────────
 function buildPayload() {

@@ -18,7 +18,16 @@ class EnsureCompanySubscriptionIsActive
     {
         $user = $request->user();
 
-        if (!$user || $user->is_super_admin) {
+        if (!$user) {
+            return $next($request);
+        }
+
+        // A user switched off on the Users page, or whose company was switched off, is signed out on the next request.
+        if (self::isDeactivated($user->is_active) || (!$user->is_super_admin && $user->company && self::isDeactivated($user->company->is_active))) {
+            return $this->signOut($request, 'Your account has been deactivated. Please contact your administrator.');
+        }
+
+        if ($user->is_super_admin) {
             return $next($request);
         }
 
@@ -31,8 +40,17 @@ class EnsureCompanySubscriptionIsActive
             return $next($request);
         }
 
-        $message = (string) config('subscription.expired_message');
+        return $this->signOut($request, (string) config('subscription.expired_message'));
+    }
 
+    /** Only an explicit "off" counts; a missing value (a just-created object) is treated as active. */
+    private static function isDeactivated(mixed $flag): bool
+    {
+        return $flag !== null && ! (bool) $flag;
+    }
+
+    private function signOut(Request $request, string $message): Response
+    {
         Auth::guard('web')->logout();
 
         if ($request->hasSession()) {

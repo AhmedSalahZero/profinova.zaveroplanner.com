@@ -13,14 +13,6 @@
               <p class="text-gray-400 text-sm mt-0.5">{{ company.name }}</p>
             </div>
             <div class="flex items-center gap-3">
-              <Link v-if="statements.length >= 1"
-                :href="`/companies/${company.id}/cash-forecast`"
-                class="flex items-center gap-2 bg-cyan-700 hover:bg-cyan-600 text-white text-sm font-medium px-4 py-2.5 rounded-lg transition-colors">
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6"/>
-                </svg>
-                💧 Cash Forecast
-              </Link>
               <Link v-if="statements.length >= 2"
                 :href="`/companies/${company.id}/financial-statements/compare?mode=monthly`"
                 class="flex items-center gap-2 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium px-4 py-2.5 rounded-lg transition-colors">
@@ -93,7 +85,7 @@
 
         <!-- Year-Grouped Table -->
         <div v-else class="space-y-4">
-          <template v-for="(group, year) in statementsByYear" :key="year">
+          <template v-for="[year, group] in statementsByYear" :key="year">
             <div class="bg-[#0C1829] rounded-xl border border-[#1490A8] overflow-hidden">
 
               <!-- Year Header Row (Father) -->
@@ -361,10 +353,9 @@ const statementsByYear = computed(() => {
       if (!groups[year]) groups[year] = []
       groups[year].push(stmt)
     })
-  // Sort years descending
-  return Object.fromEntries(
-    Object.entries(groups).sort(([a], [b]) => Number(b) - Number(a))
-  )
+  // Sort years descending. This must be a LIST of [year, statements]: a plain object always
+  // lists whole-number keys (years) in ascending order, which would undo the sort.
+  return Object.entries(groups).sort(([a], [b]) => Number(b) - Number(a))
 })
 
 // ── Expand/collapse years — all expanded by default ────────────────────────
@@ -378,7 +369,8 @@ function toggleYear(year) {
 // ── Date helpers ───────────────────────────────────────────────────────────
 function formatDate(d) {
   if (!d) return '—'
-  return new Date(d).toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' })
+  // timeZone UTC: a date like 2026-01-31 is a calendar day, so it must not move by a day for people west of UTC
+  return new Date(d).toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric', timeZone: 'UTC' })
 }
 
 // ── Delete ─────────────────────────────────────────────────────────────────
@@ -400,12 +392,12 @@ function confirmCopy(stmt) {
   copyForm.copy_amounts = true
 
   // Pre-fill dates: suggest next month after the source statement's period_to
-  const srcTo  = new Date(stmt.period_to)
-  const nextFrom = new Date(srcTo)
-  nextFrom.setDate(nextFrom.getDate() + 1)
-  const nextTo = new Date(nextFrom)
-  nextTo.setMonth(nextTo.getMonth() + 1)
-  nextTo.setDate(nextTo.getDate() - 1)
+  // All in UTC, so the suggestion is the same in every timezone and never skips or repeats a day.
+  const srcTo    = new Date(stmt.period_to)
+  const nextFrom = new Date(Date.UTC(srcTo.getUTCFullYear(), srcTo.getUTCMonth(), srcTo.getUTCDate() + 1))
+  const y = nextFrom.getUTCFullYear(), m = nextFrom.getUTCMonth(), d = nextFrom.getUTCDate()
+  const lastDayNextMonth = new Date(Date.UTC(y, m + 2, 0)).getUTCDate()
+  const nextTo = new Date(Date.UTC(y, m + 1, Math.min(d, lastDayNextMonth)) - 86400000)
 
   copyForm.period_from = nextFrom.toISOString().slice(0, 10)
   copyForm.period_to   = nextTo.toISOString().slice(0, 10)

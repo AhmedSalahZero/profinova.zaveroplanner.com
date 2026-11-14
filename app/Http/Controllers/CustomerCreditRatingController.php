@@ -154,7 +154,7 @@ class CustomerCreditRatingController extends Controller
         $totalWeight  = 0;
 
         foreach ($criteria as $c) {
-            $score  = max(1, min(5, (int) $c['score']));
+            $score  = max(1, min(5, (int) round((float) $c['score'])));   // same rounding as Save
             $weight = (float) $c['weight'];
             $weightedSum  += $score * $weight;
             $totalWeight  += $weight;
@@ -309,7 +309,7 @@ class CustomerCreditRatingController extends Controller
             'criteria.*.key'       => 'required|string',
             'criteria.*.weight'    => 'required|numeric|min:0|max:100',
             'criteria.*.score'     => 'required|numeric|min:1|max:5',
-            'kpi_checks'           => 'required|array',
+            'kpi_checks'           => 'present|array',
             'kpi_checks.*.kpi_key' => 'required|string',
             'kpi_checks.*.threshold_value'    => 'required|numeric',
             'kpi_checks.*.threshold_operator' => 'required|in:gte,lte',
@@ -339,7 +339,7 @@ class CustomerCreditRatingController extends Controller
             'criteria.*.weight'    => 'required|numeric|min:0|max:100',
             'criteria.*.score'     => 'required|numeric|min:1|max:5',
             'criteria.*.notes'     => 'nullable|string',
-            'kpi_checks'           => 'required|array',
+            'kpi_checks'           => 'present|array',
             'kpi_checks.*.kpi_key' => 'required|string',
             'kpi_checks.*.threshold_value'     => 'required|numeric',
             'kpi_checks.*.threshold_operator'  => 'required|in:gte,lte',

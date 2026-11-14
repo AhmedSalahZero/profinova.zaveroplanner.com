@@ -486,7 +486,10 @@ const dateTo   = ref(props.defaultTo   ?? props.maxDate ?? '')
 // ── Computed helpers ──
 
 const breakEvenStatus = computed(() => {
-  if (!result.value || result.value.breakeven_pct === null) return 'healthy'
+  if (!result.value) return 'healthy'
+  // No breakeven percentage means the business cannot break even in this period (no revenue, or the
+  // variable costs use up all the revenue). That is NOT healthy, unless there is nothing to judge.
+  if (result.value.breakeven_pct === null) return result.value.total_expense > 0 ? 'at_risk' : 'healthy'
   const pct = result.value.breakeven_pct
   if (pct <= 80) return 'healthy'
   if (pct <= 100) return 'caution'

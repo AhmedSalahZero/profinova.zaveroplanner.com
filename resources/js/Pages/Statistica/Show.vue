@@ -586,44 +586,29 @@ const chartSvgRef = ref(null)
 
 const onChartMouseMove = (e) => {
   const pts = filteredEntries.value
-  if (!pts.length || !chartSvgRef.value) return
+  const sc  = scale.value
+  if (!pts.length || !chartSvgRef.value || !sc) return
 
   // Convert mouse position to SVG coordinate space
-  const svg    = chartSvgRef.value
-  const rect   = svg.getBoundingClientRect()
+  const rect   = chartSvgRef.value.getBoundingClientRect()
   const mouseX = ((e.clientX - rect.left) / rect.width) * chartW
 
-  // Determine if forecast is included in the coordinate space
-  const includeForecast = showForecast.value && props.forecast.length > 0
-  const allPts  = includeForecast ? [...pts, ...props.forecast] : pts
-  const n       = allPts.length
+  const allPts = sc.includeForecast ? [...pts, ...props.forecast] : pts
 
   // Find nearest point index
-  const toX = (i) => chartPad.l + (i / (n - 1)) * (chartW - chartPad.l - chartPad.r)
   let   nearest = 0
   let   minDist = Infinity
-  for (let i = 0; i < n; i++) {
-    const d = Math.abs(toX(i) - mouseX)
+  for (let i = 0; i < sc.n; i++) {
+    const d = Math.abs(sc.toX(i) - mouseX)
     if (d < minDist) { minDist = d; nearest = i }
   }
 
-  // Get value range for Y position
-  const allVals = includeForecast
-    ? [...pts.map(p => p.value), ...props.forecast.map(f => f.value), ...props.forecast.map(f => f.upper), ...props.forecast.map(f => f.lower)]
-    : pts.map(p => p.value)
-  const minVal = Math.min(...allVals)
-  const maxVal = Math.max(...allVals)
-  const range  = maxVal - minVal || 1
-  const toY    = (v) => chartPad.t + ((maxVal - v) / range) * (chartH - chartPad.t - chartPad.b)
-
   const pt         = allPts[nearest]
   const isForecast = nearest >= pts.length
-  const svgX       = toX(nearest)
-  const svgY       = toY(pt.value)
 
   tooltip.visible    = true
-  tooltip.x          = svgX
-  tooltip.y          = svgY
+  tooltip.x          = sc.toX(nearest)
+  tooltip.y          = sc.toY(pt.value)
   tooltip.date       = pt.entry_date ?? pt.date
   tooltip.value      = pt.value
   tooltip.isForecast = isForecast
@@ -675,8 +660,9 @@ const applyQuickRange = (key) => {
   }
   const days = { '1m': 30, '3m': 90, '6m': 180, '1y': 365 }[key]
   const end   = new Date()
-  const start = new Date(end.getTime() - days * 86400000)
-  const fmt   = (d) => d.toISOString().split('T')[0]
+  const start = new Date(end)
+  start.setDate(start.getDate() - days)   // calendar days, so a clock change cannot shift it
+  const fmt   = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
   customStart.value = fmt(start)
   customEnd.value   = fmt(end)
   navigateWithDates(fmt(start), fmt(end))
@@ -690,109 +676,89 @@ const applyCustomRange = () => {
 // filteredEntries is now just the server-returned entries (already filtered)
 const filteredEntries = computed(() => props.entries)
 
-const chartData = computed(() => {
+// ONE shared coordinate system for the history line, the forecast line, the
+// forecast band and the hover tooltip, so they always line up.
+const scale = computed(() => {
   const pts = filteredEntries.value
-  if (pts.length < 2) return { points: [], linePath: '', areaPath: '', yTicks: [], xTicks: [] }
-
-  const vals   = pts.map(p => p.value)
-  const minVal = Math.min(...vals)
-  const maxVal = Math.max(...vals)
+  if (pts.length < 2) return null
+  const includeForecast = showForecast.value && props.forecast.length > 0
+  const all = includeForecast ? [...pts, ...props.forecast] : pts
+  const n   = all.length
+  const vals = all.map(p => p.value)
+  if (includeForecast) {
+    props.forecast.forEach(f => { vals.push(f.upper, f.lower) })
+  }
+  const clean  = vals.filter(v => v !== null && v !== undefined && !Number.isNaN(Number(v))).map(Number)
+  const minVal = Math.min(...clean)
+  const maxVal = Math.max(...clean)
   const range  = maxVal - minVal || 1
   const pad    = chartPad
+  return {
+    includeForecast, n, minVal, maxVal, range,
+    toX: (i) => pad.l + (i / (n - 1)) * (chartW - pad.l - pad.r),
+    toY: (v) => pad.t + ((maxVal - v) / range) * (chartH - pad.t - pad.b),
+  }
+})
 
-  const toX = (i) => pad.l + (i / (pts.length - 1)) * (chartW - pad.l - pad.r)
-  const toY = (v) => pad.t + ((maxVal - v) / range) * (chartH - pad.t - pad.b)
+const chartData = computed(() => {
+  const pts = filteredEntries.value
+  const sc  = scale.value
+  if (!sc) return { points: [], linePath: '', areaPath: '', yTicks: [], xTicks: [] }
+  const pad = chartPad
 
-  const points = pts.map((p, i) => ({ x: toX(i), y: toY(p.value), value: p.value, date: p.entry_date }))
+  const points = pts.map((p, i) => ({ x: sc.toX(i), y: sc.toY(p.value), value: p.value, date: p.entry_date }))
   const linePath = 'M' + points.map(p => `${p.x},${p.y}`).join(' L')
-  const areaPath = linePath + ` L${points[points.length-1].x},${chartH - pad.b} L${pad.l},${chartH - pad.b} Z`
+  const areaPath = linePath + ` L${points[points.length-1].x},${chartH - pad.b} L${points[0].x},${chartH - pad.b} Z`
 
   // Y ticks (5 lines)
   const yTicks = Array.from({ length: 5 }, (_, i) => {
-    const v = minVal + (i / 4) * range
-    return { value: v, y: toY(v) }
+    const v = sc.minVal + (i / 4) * sc.range
+    return { value: v, y: sc.toY(v) }
   })
 
   // X ticks (up to 6)
   const step = Math.max(1, Math.floor(pts.length / 6))
-  const xTicks = pts
-    .filter((_, i) => i % step === 0 || i === pts.length - 1)
-    .map((p, _, arr) => {
-      const idx = pts.indexOf(p)
-      return { x: toX(idx), label: formatDateShort(p.entry_date) }
-    })
+  const xTicks = []
+  pts.forEach((p, idx) => {
+    if (idx % step === 0 || idx === pts.length - 1) xTicks.push({ x: sc.toX(idx), label: formatDateShort(p.entry_date) })
+  })
 
   return { points, linePath, areaPath, yTicks, xTicks }
 })
 
-// Forecast chart paths (extend the same coordinate space)
+const forecastReady = () => scale.value && scale.value.includeForecast
+
+// Forecast chart paths (same coordinate space as the history)
 const forecastLinePath = computed(() => {
-  if (!showForecast.value || !props.forecast.length || !filteredEntries.value.length) return ''
+  if (!forecastReady()) return ''
+  const sc = scale.value
   const hist = filteredEntries.value
-  const all  = [...hist, ...props.forecast]
-  const vals   = all.map(p => p.value)
-  const minVal = Math.min(...vals)
-  const maxVal = Math.max(...vals)
-  const range  = maxVal - minVal || 1
-  const pad    = chartPad
-  const n      = all.length
-
-  const toX = (i) => pad.l + (i / (n - 1)) * (chartW - pad.l - pad.r)
-  const toY = (v) => pad.t + ((maxVal - v) / range) * (chartH - pad.t - pad.b)
-
-  // Forecast starts at hist.length - 1
-  const fPts = props.forecast.map((f, i) => `${toX(hist.length - 1 + i + 1)},${toY(f.value)}`)
-  const startPt = `${toX(hist.length - 1)},${toY(hist[hist.length-1].value)}`
+  const fPts = props.forecast.map((f, i) => `${sc.toX(hist.length + i)},${sc.toY(f.value)}`)
+  const startPt = `${sc.toX(hist.length - 1)},${sc.toY(hist[hist.length - 1].value)}`
   return `M${startPt} L` + fPts.join(' L')
 })
 
 const forecastBandPath = computed(() => {
-  if (!showForecast.value || !props.forecast.length || !filteredEntries.value.length) return ''
-  const hist = filteredEntries.value
-  const all  = [...hist, ...props.forecast]
-  const allVals  = [...all.map(p => p.value), ...props.forecast.map(f => f.upper), ...props.forecast.map(f => f.lower)]
-  const minVal = Math.min(...allVals)
-  const maxVal = Math.max(...allVals)
-  const range  = maxVal - minVal || 1
-  const pad    = chartPad
-  const n      = all.length
-
-  const toX = (i) => pad.l + (i / (n - 1)) * (chartW - pad.l - pad.r)
-  const toY = (v) => pad.t + ((maxVal - v) / range) * (chartH - pad.t - pad.b)
-
-  const upper = props.forecast.map((f, i) => `${toX(hist.length + i)},${toY(f.upper)}`)
-  const lower = props.forecast.map((f, i) => `${toX(hist.length + i)},${toY(f.lower)}`).reverse()
+  if (!forecastReady()) return ''
+  const sc = scale.value
+  const hl = filteredEntries.value.length
+  const upper = props.forecast.map((f, i) => `${sc.toX(hl + i)},${sc.toY(f.upper)}`)
+  const lower = props.forecast.map((f, i) => `${sc.toX(hl + i)},${sc.toY(f.lower)}`).reverse()
   return `M${upper.join(' L')} L${lower.join(' L')} Z`
 })
 
 const forecastUpperPath = computed(() => {
-  if (!showForecast.value || !props.forecast.length || !filteredEntries.value.length) return ''
-  const hist = filteredEntries.value
-  const all  = [...hist, ...props.forecast]
-  const allVals = [...all.map(p => p.value), ...props.forecast.map(f => f.upper)]
-  const minVal = Math.min(...allVals)
-  const maxVal = Math.max(...allVals)
-  const range  = maxVal - minVal || 1
-  const pad    = chartPad
-  const n      = all.length
-  const toX = (i) => pad.l + (i / (n - 1)) * (chartW - pad.l - pad.r)
-  const toY = (v) => pad.t + ((maxVal - v) / range) * (chartH - pad.t - pad.b)
-  return 'M' + props.forecast.map((f, i) => `${toX(hist.length + i)},${toY(f.upper)}`).join(' L')
+  if (!forecastReady()) return ''
+  const sc = scale.value
+  const hl = filteredEntries.value.length
+  return 'M' + props.forecast.map((f, i) => `${sc.toX(hl + i)},${sc.toY(f.upper)}`).join(' L')
 })
 
 const forecastLowerPath = computed(() => {
-  if (!showForecast.value || !props.forecast.length || !filteredEntries.value.length) return ''
-  const hist = filteredEntries.value
-  const all  = [...hist, ...props.forecast]
-  const allVals = [...all.map(p => p.value), ...props.forecast.map(f => f.lower)]
-  const minVal = Math.min(...allVals)
-  const maxVal = Math.max(...allVals)
-  const range  = maxVal - minVal || 1
-  const pad    = chartPad
-  const n      = all.length
-  const toX = (i) => pad.l + (i / (n - 1)) * (chartW - pad.l - pad.r)
-  const toY = (v) => pad.t + ((maxVal - v) / range) * (chartH - pad.t - pad.b)
-  return 'M' + props.forecast.map((f, i) => `${toX(hist.length + i)},${toY(f.lower)}`).join(' L')
+  if (!forecastReady()) return ''
+  const sc = scale.value
+  const hl = filteredEntries.value.length
+  return 'M' + props.forecast.map((f, i) => `${sc.toX(hl + i)},${sc.toY(f.lower)}`).join(' L')
 })
 
 // ── Tooltip position (screen coordinates) ────────────────────────────────────
@@ -880,7 +846,9 @@ const openEntryModal = (entry) => {
     Object.assign(entryForm, { entry_date: entry.entry_date, value: entry.value, notes: entry.notes ?? '' })
     entryModal.editing = entry.id
   } else {
-    const today = new Date().toISOString().split('T')[0]
+    const n = new Date()
+    const p2 = (v) => String(v).padStart(2, '0')
+    const today = `${n.getFullYear()}-${p2(n.getMonth() + 1)}-${p2(n.getDate())}`
     Object.assign(entryForm, { entry_date: today, value: '', notes: '' })
     entryModal.editing = null
   }
@@ -998,11 +966,11 @@ const formatValue = (v) => {
 }
 const formatDate = (d) => {
   if (!d) return ''
-  return new Date(d + 'T00:00:00').toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })
+  return new Date(d + 'T00:00:00Z').toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric', timeZone: 'UTC' })
 }
 const formatDateShort = (d) => {
   if (!d) return ''
-  return new Date(d + 'T00:00:00').toLocaleDateString('en-GB', { day: '2-digit', month: 'short' })
+  return new Date(d + 'T00:00:00Z').toLocaleDateString('en-GB', { day: '2-digit', month: 'short', timeZone: 'UTC' })
 }
 const round2 = (v) => Math.round(v * 100) / 100
 const round4 = (v) => Math.round(v * 10000) / 10000

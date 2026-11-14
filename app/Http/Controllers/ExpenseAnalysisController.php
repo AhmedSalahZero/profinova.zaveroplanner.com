@@ -52,13 +52,13 @@ class ExpenseAnalysisController extends Controller
     public function processUpload(Request $request, Company $company)
     {
         $request->validate([
-            'file'        => ['required', 'file', 'mimes:xlsx,xls,csv'],
+            'file'        => ['required', 'file', 'mimes:xlsx,xls,csv', 'max:51200'],
             'period_from' => ['required', 'date'],
             'period_to'   => ['required', 'date', 'after_or_equal:period_from'],
             'date_format' => ['required', 'in:DD/MM/YYYY,MM/DD/YYYY,YYYY/MM/DD,DD-MM-YYYY,MM-DD-YYYY,YYYY-MM-DD'],
         ]);
 
-        $path   = $request->file('file')->store('expense-uploads', 'public');
+        $path   = $request->file('file')->store('expense-uploads', 'local');
         $upload = ExpenseUpload::create([
             'company_id'  => $company->id,
             'uploaded_by' => Auth::id(),
@@ -211,7 +211,12 @@ class ExpenseAnalysisController extends Controller
             'stats_per_category' => $statsPerCategory,
         ]);
         } catch (\Exception $e) {
-            return response()->json(['error' => $e->getMessage(), 'file' => basename($e->getFile()), 'line' => $e->getLine()], 500);
+            return response()->json(
+                config('app.debug')
+                    ? ['error' => $e->getMessage(), 'file' => basename($e->getFile()), 'line' => $e->getLine()]
+                    : ['error' => 'The dashboard could not be produced.'],
+                500
+            );
         }
     }
 
@@ -258,6 +263,10 @@ class ExpenseAnalysisController extends Controller
             'report_type' => ['required', 'in:category_breakdown,subcategory_breakdown,item_breakdown,trend,min_avg_max,period_comparison'],
             'date_from'   => ['required', 'date'],
             'date_to'     => ['required', 'date'],
+            'period'      => ['nullable', 'in:monthly,quarterly,semi_annually,annually'],
+            'category'    => ['nullable', 'string', 'max:255'],
+            'compare_from' => ['nullable', 'date'],
+            'compare_to'   => ['nullable', 'date'],
         ]);
 
         try {
@@ -293,11 +302,12 @@ class ExpenseAnalysisController extends Controller
 
         } catch (\Exception $e) {
             // Return the real error so you can see what's failing
-            return response()->json([
-                'error' => $e->getMessage(),
-                'file'  => basename($e->getFile()),
-                'line'  => $e->getLine(),
-            ], 500);
+            return response()->json(
+                config('app.debug')
+                    ? ['error' => $e->getMessage(), 'file' => basename($e->getFile()), 'line' => $e->getLine()]
+                    : ['error' => 'The report could not be produced.'],
+                500
+            );
         }
     }
 
@@ -594,7 +604,7 @@ class ExpenseAnalysisController extends Controller
             'company_id' => $company->id,
             'date_from'  => $request->date_from,
             'date_to'    => $request->date_to,
-            'note'       => $request->note,
+            'note'       => \App\Support\SafeHtml::clean($request->note),
             'created_by' => Auth::id(),
             'created_at' => now(),
             'updated_at' => now(),
@@ -606,9 +616,9 @@ class ExpenseAnalysisController extends Controller
     public function getNotes(Request $request, Company $company)
     {
         $notes = \Illuminate\Support\Facades\DB::table('expense_dashboard_notes')
-            ->where('company_id', $company->id)
-            ->where('date_from', $request->date_from)
-            ->where('date_to',   $request->date_to)
+            ->where('expense_dashboard_notes.company_id', $company->id)
+            ->where('expense_dashboard_notes.date_from', $request->date_from)
+            ->where('expense_dashboard_notes.date_to',   $request->date_to)
             ->join('users', 'users.id', '=', 'expense_dashboard_notes.created_by')
             ->select('expense_dashboard_notes.*', 'users.name as author')
             ->orderByDesc('expense_dashboard_notes.updated_at')->get();
@@ -621,7 +631,7 @@ class ExpenseAnalysisController extends Controller
         $request->validate(['note' => ['required', 'string', 'max:50000']]);
         \Illuminate\Support\Facades\DB::table('expense_dashboard_notes')
             ->where('id', $noteId)->where('company_id', $company->id)->where('created_by', Auth::id())
-            ->update(['note' => $request->note, 'updated_at' => now()]);
+            ->update(['note' => \App\Support\SafeHtml::clean($request->note), 'updated_at' => now()]);
         return response()->json(['success' => true]);
     }
 
@@ -831,7 +841,7 @@ class ExpenseAnalysisController extends Controller
         $insights = [];
 
         $totalExpense = (float) ExpenseData::where('company_id', $cid)->whereBetween('date', [$from, $to])->sum('expense_amount');
-        $totalRevenue = (float) (RevenuesData::where('company_id', $cid)->whereBetween('date', [$from, $to])->selectRaw('SUM(interest_revenues_amount + admin_fees_revenues_amount + corridor_change_amount + other_revenues_amount) as total')->value('total') ?? 0);
+        $totalRevenue = (float) (RevenuesData::where('company_id', $cid)->whereBetween('date', [$from, $to])->selectRaw('SUM(COALESCE(interest_revenues_amount,0) + COALESCE(admin_fees_revenues_amount,0) + COALESCE(corridor_change_amount,0) + COALESCE(other_revenues_amount,0)) as total')->value('total') ?? 0);
 
         $monthlyRows = ExpenseData::where('company_id', $cid)
             ->whereBetween('date', [$from, $to])

@@ -433,6 +433,7 @@ class BalanceSheetBuilder
             // (added by the aggregator). Do NOT subtract it again here — that was the double-subtraction bug.
             $cumPortfolioLoans      += (float) ($r['cf_total_bank_funding_received']       ?? 0);
             $cumPortfolioLoans      -= (float) ($r['portfolio_mortgage_bank_loan_received'] ?? 0);
+            $cumPortfolioLoans      += (float) ($r['bank_funding_capitalised']             ?? 0);   // capitalised grace: unpaid bank interest joins the loan
             $cumPortfolioLoans      -= (float) ($r['bank_funding_repayment']               ?? 0);
             $cumPortfolioLoans      -= (float) ($r['df_bank_principal_repaid']             ?? 0);
             $cumPortfolioLoans       = max(0, $cumPortfolioLoans);

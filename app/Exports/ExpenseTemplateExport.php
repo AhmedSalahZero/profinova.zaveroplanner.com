@@ -33,7 +33,7 @@ class ExpenseTemplateExport implements FromArray, WithHeadings, WithStyles, With
         ];
     }
 
-    public function styles(Worksheet $sheet)
+    public function styles(Worksheet $sheet): ?array
     {
         return [
             1 => [

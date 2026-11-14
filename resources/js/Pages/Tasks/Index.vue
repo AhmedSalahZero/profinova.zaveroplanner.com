@@ -143,7 +143,7 @@
                       <span v-if="task.expected_start_date">🚀 Start: {{ formatDate(task.expected_start_date) }}</span>
                       <span v-if="task.expected_duration_days">⏱ {{ task.expected_duration_days }}d planned</span>
                       <span v-if="task.company_name" class="text-blue-400">🏢 {{ task.company_name }}</span>
-                      <span v-if="task.delay_days !== null && task.delay_days !== 0"
+                      <span v-if="task.delay_days != null && task.delay_days !== 0"
                         :class="task.delay_days > 0 ? 'text-red-400' : 'text-green-400'">
                         {{ task.delay_days > 0 ? `+${task.delay_days}d delay` : `${Math.abs(task.delay_days)}d early` }}
                       </span>
@@ -315,6 +315,7 @@
 
             </div>
 
+            <p v-if="errors.form" class="px-6 pb-2 text-red-400 text-xs">{{ errors.form }}</p>
             <!-- Footer -->
             <div class="px-6 py-4 border-t border-blue-800/50 flex justify-end gap-3 flex-shrink-0">
               <button @click="modal.open = false"
@@ -426,7 +427,8 @@ const priorityFilters = [
 const filteredTasks = computed(() => {
   return tasks.value.filter(t => {
     if (filterStatus.value === 'overdue' && !t.is_overdue) return false
-    if (filterStatus.value !== 'all' && filterStatus.value !== 'overdue' && t.status !== filterStatus.value) return false
+    if (filterStatus.value === 'due_today' && !t.is_due_today) return false
+    if (filterStatus.value !== 'all' && filterStatus.value !== 'overdue' && filterStatus.value !== 'due_today' && t.status !== filterStatus.value) return false
     if (filterPriority.value !== 'all' && t.priority !== filterPriority.value) return false
     if (search.value) {
       const q = search.value.toLowerCase()
@@ -443,19 +445,19 @@ const kpiCards = computed(() => [
   { label: 'In Progress', value: counts.value.in_progress, color: 'text-blue-400', filter: 'in_progress' },
   { label: 'Completed',   value: counts.value.completed,   color: 'text-green-400', filter: 'completed' },
   { label: 'Overdue',     value: counts.value.overdue,     color: 'text-red-400',  filter: 'overdue' },
-  { label: 'Due Today',   value: counts.value.due_today,   color: 'text-amber-400', filter: 'overdue' },
+  { label: 'Due Today',   value: counts.value.due_today,   color: 'text-amber-400', filter: 'due_today' },
 ])
 
 // ── Helpers ──────────────────────────────────────────────────────────────────
 function formatDate(d) {
   if (!d) return ''
-  return new Date(d).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })
+  return new Date(d).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric', timeZone: 'UTC' })
 }
 
 function addDays(dateStr, days) {
   if (!dateStr || !days) return ''
-  const d = new Date(dateStr)
-  d.setDate(d.getDate() + days - 1)
+  const d = new Date(String(dateStr).slice(0, 10) + 'T00:00:00Z')
+  d.setUTCDate(d.getUTCDate() + days - 1)
   return d.toISOString().split('T')[0]
 }
 
@@ -505,8 +507,12 @@ function statusCircleClass(s) {
 }
 
 // ── Modal ────────────────────────────────────────────────────────────────────
+function clearErrors() {
+  Object.keys(errors).forEach(k => delete errors[k])
+}
+
 function openModal(task = null) {
-  Object.assign(errors, {})
+  clearErrors()
   if (task) {
     Object.assign(form, {
       title:                  task.title,
@@ -538,7 +544,12 @@ function getCsrfToken() {
   return match ? decodeURIComponent(match[1]) : ''
 }
 
+function jsonHeaders() {
+  return { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-XSRF-TOKEN': getCsrfToken() }
+}
+
 async function saveTask() {
+  clearErrors()
   if (!form.title.trim()) { errors.title = 'Task name is required.'; return }
   saving.value = true
   const url    = modal.editing ? `/tasks/${modal.id}` : '/tasks'
@@ -547,11 +558,11 @@ async function saveTask() {
     const res  = await fetch(url, {
       method,
       credentials: 'include',
-      headers: { 'Content-Type': 'application/json', 'X-XSRF-TOKEN': getCsrfToken() },
+      headers: jsonHeaders(),
       body: JSON.stringify(form),
     })
-    const data = await res.json()
-    if (data.success) {
+    const data = await res.json().catch(() => ({}))
+    if (res.ok && data.success) {
       if (modal.editing) {
         const idx = tasks.value.findIndex(t => t.id === modal.id)
         if (idx !== -1) tasks.value[idx] = data.task
@@ -561,7 +572,12 @@ async function saveTask() {
       }
       rebuildCounts()
       modal.open = false
+    } else {
+      const first = data.errors ? Object.values(data.errors).flat()[0] : null
+      errors.form = first || data.message || 'The task could not be saved. Please try again.'
     }
+  } catch (e) {
+    errors.form = 'The task could not be saved. Please try again.'
   } finally {
     saving.value = false
   }
@@ -571,11 +587,12 @@ async function saveTask() {
 function confirmDelete(task) { deleteTarget.value = task }
 async function deleteTask() {
   const id = deleteTarget.value.id
-  await fetch(`/tasks/${id}`, {
+  const res = await fetch(`/tasks/${id}`, {
     method: 'DELETE',
     credentials: 'include',
-    headers: { 'X-XSRF-TOKEN': getCsrfToken() },
+    headers: { 'Accept': 'application/json', 'X-XSRF-TOKEN': getCsrfToken() },
   })
+  if (!res.ok) { deleteTarget.value = null; return }
   tasks.value = tasks.value.filter(t => t.id !== id)
   rebuildCounts()
   deleteTarget.value = null
@@ -585,12 +602,13 @@ async function deleteTask() {
 const statusCycle = { not_started: 'in_progress', in_progress: 'completed', completed: 'not_started', cancelled: 'not_started' }
 async function cycleStatus(task) {
   const next = statusCycle[task.status]
-  await fetch(`/tasks/${task.id}/status`, {
+  const res = await fetch(`/tasks/${task.id}/status`, {
     method: 'PATCH',
     credentials: 'include',
-    headers: { 'Content-Type': 'application/json', 'X-XSRF-TOKEN': getCsrfToken() },
+    headers: jsonHeaders(),
     body: JSON.stringify({ status: next }),
   })
+  if (!res.ok) return
   task.status = next
   rebuildCounts()
 }

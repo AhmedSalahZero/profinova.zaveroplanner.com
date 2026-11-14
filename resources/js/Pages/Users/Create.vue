@@ -1,5 +1,5 @@
 <template>
-  <Head title="New User — FinVero NBFS" />
+  <Head :title="`${t('users.newUser')} — FinVero NBFS`" />
   <AuthenticatedLayout>
     <div class="min-h-screen bg-[#0c203d] text-white">
 
@@ -14,9 +14,9 @@
             </Link>
             <div>
               <p class="text-xs font-semibold text-blue-400 uppercase tracking-widest mb-0.5">
-                Users · New
+                {{ t('users.title') }} · {{ t('common.new') }}
               </p>
-              <h1 class="text-2xl font-bold fv-text-primary">Add User</h1>
+              <h1 class="text-2xl font-bold fv-text-primary">{{ t('users.addUser') }}</h1>
             </div>
           </div>
         </div>
@@ -31,7 +31,7 @@
           :roles="roles"
           :auth-role="authRole"
           :is-edit="false"
-          submit-label="Create User"
+          :submit-label="t('users.createUser')"
           :processing="form.processing"
           :admin-count="adminCount"
           :user-limit="userLimit"
@@ -46,9 +46,12 @@
 
 <script setup>
 import { computed } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { Head, Link, useForm } from '@inertiajs/vue3'
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue'
 import UserForm from './UserForm.vue'
+
+const { t } = useI18n()
 
 const props = defineProps({
   companies:   Array,

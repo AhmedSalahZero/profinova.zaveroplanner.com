@@ -225,7 +225,6 @@ class LeasingProjectionController extends Controller
                 'admin_fee_income'        => 0.0,
                 'principal_collected'     => 0.0,
                 'outstanding_portfolio'   => 0.0,
-                'bank_funded_outstanding' => 0.0,
                 'new_disbursements'       => 0.0,
                 'ecl_balance'             => 0.0,
                 'ecl_provision'           => 0.0,
@@ -233,6 +232,8 @@ class LeasingProjectionController extends Controller
                 'accrued_expense'         => 0.0,  // bank interest accrued not yet paid (BS liability)
                 'bs_accrued_revenue'      => 0.0,  // running BS balance: unearned client interest (summed across all loans)
                 'bs_accrued_expense'      => 0.0,  // running BS balance: unpaid bank interest (summed across all loans)
+                'bank_principal_repaid'   => 0.0,  // bank loan principal repaid this month (from the bank loan schedule)
+                'bank_interest_capitalised' => 0.0, // bank interest added to the bank loan during a capitalised grace (no cash)
                 'active_contracts'        => 0,
             ];
         }
@@ -303,19 +304,14 @@ class LeasingProjectionController extends Controller
                     continue;
                 }
 
-                // Track prior bank interest slices within each quarter/semi-annual period.
-                // Resets to 0 on every payment row (start of new period).
-                $priorBankSlicesSum = 0.0;
-
                 // Per-loan BS accrual running balances.
                 // Each loan is tracked independently so that one loan's payment month
                 // does not affect another loan's accumulated balance.
                 // Formula (from accrual statement):
                 //   bs_accrued_revenue[m] = prev + recognized_slice - cash_collected
-                //   bs_accrued_expense[m] = prev + bank_slice      - bank_cash_paid
+                //   (bank side: see the bank loan block after this loop)
                 // Result is always >= 0. Resets to 0 on payment months naturally.
                 $loanBsRev     = 0.0;  // running revenue accrual balance for THIS loan
-                $loanBsExp     = 0.0;  // running expense accrual balance for THIS loan
 
                 foreach ($schedule as $schedRow) {
                     if (($schedRow['row_type'] ?? '') === 'disbursement') {
@@ -347,50 +343,28 @@ class LeasingProjectionController extends Controller
                     $isExpanded    = ($row->installment_interval === 'quarterly'
                                    || $row->installment_interval === 'semi_annual');
 
-                    if ($rowType === 'accrual') {
-                        // Accrual month: bank slice = monthlyInt × loansPct (accumulate for exact payment month)
-                        $bankSlice = round($monthlyInt * $loansPct, 2);
-                        $priorBankSlicesSum += $bankSlice;
+                    // A grace payment row with no installment: the interest of the period is NOT collected,
+                    // it is added to the loan balance (capitalised). Income is earned, but no cash comes in.
+                    $isCapRow = $rowType !== 'accrual' && !empty($schedRow['is_grace']) && (float)($schedRow['installment'] ?? 0) == 0.0;
 
+                    if ($rowType === 'accrual') {
                         $agg[$studyMonth]['accrued_revenue'] += $monthlyInt;
-                        $agg[$studyMonth]['accrued_expense'] += $bankSlice;
 
                         // Per-loan BS running balance — accrual month:
                         // prev balance + this month's recognized slice (no payment yet)
                         $loanBsRev += $monthlyInt;
-                        $loanBsExp += $bankSlice;
                         $agg[$studyMonth]['bs_accrued_revenue'] += $loanBsRev;
-                        $agg[$studyMonth]['bs_accrued_expense'] += $loanBsExp;
 
                         $agg[$studyMonth]['outstanding_portfolio'] += $closing;
                         $agg[$studyMonth]['ecl_balance']           += $closing * $eclPct;
                         $agg[$studyMonth]['active_contracts']      += 1;
 
                     } elseif ($isExpanded) {
-                        // Payment month of quarterly/semi-annual schedule.
-                        //
-                        // ARCHITECTURE — mirrors revenue side exactly:
-                        //   Revenue:   interest_income  = cash (full quarter)   ← CF reads this
-                        //              accrued_revenue  = P&L slice (this month) ← P&L reads this
-                        //   Bank cost: bank_funding_cost = cash (full quarter)   ← CF reads this
-                        //              accrued_expense  = P&L slice (this month) ← P&L reads this
-                        //
-                        // CF: bank_funding_payment = -(bank_funding_repayment + bank_funding_cost)
-                        //     bank_funding_cost on payment month = fullBankPayment ✅ correct cash
-                        // P&L: aggregator adds accrued_expense to bank_funding_cost on accrual months
-                        //      and on payment month: bank_funding_cost (cash) already > 0,
-                        //      aggregator condition (bkCost == 0) is false → does NOT add accrued_expense again.
-                        //      But we need P&L to show bankSlice (not fullBankPayment) on payment month.
-                        //      FIX: aggregator must use same $plBankCost logic as $plInterest:
-                        //           $plBankCost = accruedExpDelta > 0 ? accruedExpDelta : bkCost
-                        //      This gives bankSlice on ALL months (payment month: accruedExpDelta=bankSlice>0)
-                        $fullBankPayment = round($interestPaymt * $loansPct, 2);
-                        $bankSlice       = round($fullBankPayment - $priorBankSlicesSum, 2);
-
+                        // Payment month of quarterly/semi-annual schedule (client side).
+                        //   interest_income = cash received (full period) ← CF reads this
+                        //   accrued_revenue = P&L slice (this month)        ← P&L reads this
                         $agg[$studyMonth]['accrued_revenue']      += $monthlyInt;
                         $agg[$studyMonth]['interest_income']      += $interestPaymt;
-                        $agg[$studyMonth]['bank_funding_cost']    += $fullBankPayment;  // cash for CF
-                        $agg[$studyMonth]['accrued_expense']      += $bankSlice;        // P&L slice for aggregator
                         $agg[$studyMonth]['principal_collected']  += $principalPaid;
                         $agg[$studyMonth]['outstanding_portfolio'] += $closing;
                         $agg[$studyMonth]['ecl_balance']           += $closing * $eclPct;
@@ -399,30 +373,84 @@ class LeasingProjectionController extends Controller
                         // Per-loan BS running balance — payment month:
                         // prev + current slice - full cash collected = 0 (resets exactly)
                         // interestPaymt = sum of all slices in period → balance clears to 0
-                        $loanBsRev = max(0.0, $loanBsRev + $monthlyInt   - $interestPaymt);
-                        $loanBsExp = max(0.0, $loanBsExp + $bankSlice    - $fullBankPayment);
+                        // Capitalised grace: the accrued interest moves into the loan balance (the portfolio),
+                        // so it must leave the accrued-interest asset.
+                        $loanBsRev = $isCapRow ? 0.0 : max(0.0, $loanBsRev + $monthlyInt   - $interestPaymt);
                         $agg[$studyMonth]['bs_accrued_revenue'] += $loanBsRev;
-                        $agg[$studyMonth]['bs_accrued_expense'] += $loanBsExp;
-
-                        // Reset for next period
-                        $priorBankSlicesSum = 0.0;
 
                     } else {
                         // Monthly schedule — payment every month.
                         // P&L: monthly_interest IS the interest earned and received this month.
                         // No accrual builds up — interest is recognized and collected same month.
                         // accrued_revenue stays 0; interest_income gets the full monthly amount.
-                        $agg[$studyMonth]['interest_income']      += $monthlyInt;
-                        $agg[$studyMonth]['accrued_revenue'] += $monthlyInt;
+                        $agg[$studyMonth]['interest_income']      += $isCapRow ? 0.0 : $monthlyInt;   // cash: none while capitalised
+                        $agg[$studyMonth]['accrued_revenue'] += $monthlyInt;                                // P&L: always earned
                         $agg[$studyMonth]['principal_collected']  += $principalPaid;
                         $agg[$studyMonth]['outstanding_portfolio'] += $closing;
                         $agg[$studyMonth]['ecl_balance']           += $closing * $eclPct;
                         $agg[$studyMonth]['active_contracts']      += 1;
+                    }
+                }
 
-                        // Bank funding cost for monthly — accumulated here, computed in Pass 3
-                        if ($studyMonth > $disbMonth) {
-                            $agg[$studyMonth]['bank_funded_outstanding'] += $closing * $loansPct;
+                // ── Bank loan behind this cohort ───────────────────────────────────────
+                // Bank interest (Income Statement, Cash Flow, balance sheet accrual) comes from the SAME
+                // bank loan schedule the Loan Report shows: the bank's share of the disbursement, at
+                // CBE + the bank lending margin (General Assumptions → "Leasing MTLs Banks Lending Margin %"),
+                // with the same term, type and payment timing as the client loan.
+                $bankPrincipal = round($principal * ((float)($fundingLoansPct[$disbMonth] ?? 80) / 100), 2);
+                if ($bankPrincipal > 0) {
+                    $bankMargin  = ((float)($marginArr[$disbMonth] ?? 2)) / 100;
+                    $bankParams  = array_merge($params, [
+                        'principal'        => $bankPrincipal,
+                        'annual_rate'      => $cbeNet + $bankMargin,
+                        'margin'           => $bankMargin,
+                        'corridor_changes' => array_map(fn ($c) => [
+                            'date'          => $c['date'],
+                            'corridor_rate' => $c['corridor_rate'],
+                            'margin'        => $bankMargin,
+                        ], $corridorChanges),
+                    ]);
+
+                    try {
+                        $bankSchedule = LoanEngine::generate($bankParams)['schedule'] ?? [];
+                    } catch (\Throwable $e) {
+                        \Log::error("LeasingCalc BANK EXCEPTION row#{$row->id} disbMonth#{$disbMonth}: " . $e->getMessage());
+                        $bankSchedule = [];
+                    }
+
+                    $expandedLoan = in_array($row->installment_interval, ['quarterly', 'semi_annual'], true);
+                    $bankBsExp    = 0.0;   // running BS balance of unpaid bank interest for THIS loan
+
+                    foreach ($bankSchedule as $bankRow) {
+                        if (($bankRow['row_type'] ?? '') === 'disbursement') continue;
+
+                        $bankDateStr = $bankRow['date'] ?? null;
+                        if (!$bankDateStr) continue;
+                        $bankMonth = (int) $startDate->copy()->diffInMonths(Carbon::parse($bankDateStr)->startOfMonth());
+                        if ($bankMonth < 0 || $bankMonth >= $totalMonths) continue;
+
+                        // P&L: the interest of THIS month. CF: the cash actually paid (payment rows only).
+                        $bankSlice = (float)($bankRow['monthly_interest'] ?? 0);
+                        $agg[$bankMonth]['accrued_expense'] += $bankSlice;
+                        $bankBsExp += $bankSlice;
+
+                        if (($bankRow['row_type'] ?? 'payment') === 'payment') {
+                            $agg[$bankMonth]['bank_principal_repaid'] += (float) ($bankRow['principal'] ?? 0);
+
+                            if (!empty($bankRow['is_grace']) && (float)($bankRow['installment'] ?? 0) == 0.0) {
+                                // Capitalised grace: the bank is not paid. The interest of the period is added to the
+                                // bank loan balance and leaves the "unpaid bank interest" liability.
+                                $agg[$bankMonth]['bank_interest_capitalised'] += $bankBsExp;
+                                $bankBsExp = 0.0;
+                            } else {
+                                $bankCash = $expandedLoan
+                                    ? (float)($bankRow['interest_payment'] ?? 0)
+                                    : (float)($bankRow['interest']         ?? 0);
+                                $agg[$bankMonth]['bank_funding_cost'] += $bankCash;
+                                $bankBsExp = max(0.0, $bankBsExp - $bankCash);
+                            }
                         }
+                        $agg[$bankMonth]['bs_accrued_expense'] += $bankBsExp;
                     }
                 }
             }
@@ -434,23 +462,6 @@ class LeasingProjectionController extends Controller
             $agg[$mi]['ecl_provision'] = round($agg[$mi]['ecl_balance'] - $prevEclBalance, 2);
             $prevEclBalance            = $agg[$mi]['ecl_balance'];
         }
-
-        // ── Pass 3: Bank funding cost (monthly schedules only) ───────────────────
-        // Monthly contracts: bank_funded_outstanding was accumulated on payment rows.
-        // Monthly cost = outstanding × CBE rate / 12.
-        //
-        // Quarterly/semi-annual contracts: bank_funding_cost was written directly
-        // in the schedule loop (accrual rows → accrued_expense, payment rows → bank_funding_cost).
-        // bank_funded_outstanding is 0 for those rows — this pass adds nothing for them.
-        for ($mi = 0; $mi < $totalMonths; $mi++) {
-                $cbeRate     = $cbeRates[$mi] ?? 0.22;
-                $monthlyBankCost = round(
-                    $agg[$mi]['bank_funded_outstanding'] * $cbeRate / 12,
-                    2
-                );
-                $agg[$mi]['bank_funding_cost'] += $monthlyBankCost;  // CF
-                $agg[$mi]['accrued_expense']   += $monthlyBankCost;  // P&L — mirrors revenue fix
-            }
 
         // ── Persist ───────────────────────────────────────────────────────────
         DB::table('leasing_projection_results')->where('study_id', $studyId)->delete();
@@ -470,6 +481,8 @@ class LeasingProjectionController extends Controller
                 'accrued_expense'       => round($bucket['accrued_expense'],      2),
                 'bs_accrued_revenue'    => round($bucket['bs_accrued_revenue'],   2),
                 'bs_accrued_expense'    => round($bucket['bs_accrued_expense'],   2),
+                'bank_principal_repaid' => round($bucket['bank_principal_repaid'], 2),
+                'bank_interest_capitalised' => round($bucket['bank_interest_capitalised'], 2),
                 'active_contracts'      => $bucket['active_contracts'],
                 'created_at'            => now(),
                 'updated_at'            => now(),

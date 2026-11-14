@@ -1,5 +1,5 @@
 <template>
-  <Head title="User Management — ProFinova NBFS" />
+  <Head :title="`${t('users.subtitle')} — ProFinova NBFS`" />
   <AuthenticatedLayout>
     <div class="min-h-screen bg-[#0c203d] text-white">
 
@@ -9,9 +9,9 @@
           <div class="flex items-center justify-between gap-4 flex-wrap">
             <div>
               <p class="text-xs font-semibold text-blue-400 uppercase tracking-widest mb-0.5">
-                Administration
+                {{ t('users.administration') }}
               </p>
-              <h1 class="text-2xl font-bold fv-text-primary">User Management</h1>
+              <h1 class="text-2xl font-bold fv-text-primary">{{ t('users.subtitle') }}</h1>
             </div>
             <Link
               v-if="canManageUsers"
@@ -21,7 +21,7 @@
               <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/>
               </svg>
-              Add User
+              {{ t('users.addUser') }}
             </Link>
           </div>
         </div>
@@ -33,39 +33,39 @@
 
           <!-- Search -->
           <div class="relative flex-1 min-w-[220px] max-w-sm">
-            <svg class="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <svg class="absolute start-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-4.35-4.35M17 11A6 6 0 1 0 5 11a6 6 0 0 0 12 0z"/>
             </svg>
             <input
               v-model="search"
               type="text"
-              placeholder="Search users..."
-              class="fv-input pl-9 w-full"
+              :placeholder="t('users.searchUsers')"
+              class="fv-input ps-9 w-full"
             />
           </div>
 
           <!-- Company filter (Super Admin only) -->
           <select v-if="authRole === 'super_admin'" v-model="filterCompany" class="fv-input">
-            <option value="">All Companies</option>
+            <option value="">{{ t('users.allCompanies') }}</option>
             <option v-for="c in companies" :key="c.id" :value="c.id">{{ c.name }}</option>
           </select>
 
           <!-- Role filter -->
           <select v-model="filterRole" class="fv-input">
-            <option value="">All Roles</option>
+            <option value="">{{ t('users.allRoles') }}</option>
             <option v-for="r in roleOptions" :key="r.value" :value="r.value">{{ r.label }}</option>
           </select>
 
           <!-- Status filter -->
           <select v-model="filterStatus" class="fv-input">
-            <option value="">All Status</option>
-            <option value="active">Active</option>
-            <option value="inactive">Inactive</option>
+            <option value="">{{ t('users.allStatus') }}</option>
+            <option value="active">{{ t('common.active') }}</option>
+            <option value="inactive">{{ t('common.inactive') }}</option>
           </select>
 
           <!-- Count -->
-          <span class="text-sm text-slate-500 ml-auto">
-            {{ filteredUsers.length }} user{{ filteredUsers.length !== 1 ? 's' : '' }}
+          <span class="text-sm text-slate-500 ms-auto">
+            {{ t('users.count', { n: filteredUsers.length }, filteredUsers.length) }}
           </span>
         </div>
       </div>
@@ -89,7 +89,7 @@
             <svg class="w-12 h-12 mx-auto text-slate-700 mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M17 20h5v-2a4 4 0 00-5.916-3.5M9 20H4v-2a4 4 0 015.916-3.5M15 7a4 4 0 11-8 0 4 4 0 018 0zm6 3a3 3 0 11-6 0 3 3 0 016 0zm-18 0a3 3 0 116 0 3 3 0 01-6 0z"/>
             </svg>
-            <p class="text-slate-400 text-sm">No users found</p>
+            <p class="text-slate-400 text-sm">{{ t('users.noUsers') }}</p>
           </div>
 
           <!-- User rows -->
@@ -109,7 +109,7 @@
                 <div class="flex items-center gap-2 flex-wrap">
                   <span class="font-semibold fv-text-primary text-sm">{{ user.name }}</span>
                   <!-- Inactive badge -->
-                  <span v-if="!user.is_active" class="fv-badge-inactive">Inactive</span>
+                  <span v-if="!user.is_active" class="fv-badge-inactive">{{ t('common.inactive') }}</span>
                 </div>
                 <div class="text-xs text-slate-500 mt-0.5 truncate">{{ user.email }}</div>
                 <div v-if="user.job_title" class="text-xs text-slate-600 mt-0.5">{{ user.job_title }}</div>
@@ -132,7 +132,7 @@
                 <!-- Toggle active -->
                 <button
                   @click="toggleActive(user)"
-                  :title="user.is_active ? 'Deactivate' : 'Activate'"
+                  :title="user.is_active ? t('users.deactivate') : t('users.activate')"
                   class="fv-icon-btn"
                   :class="user.is_active ? 'text-emerald-400 hover:text-red-400' : 'text-slate-500 hover:text-emerald-400'"
                 >
@@ -181,14 +181,14 @@
                     d="M12 9v2m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/>
                 </svg>
               </div>
-              <h3 class="text-lg font-bold fv-text-primary text-center mb-1">Delete User</h3>
+              <h3 class="text-lg font-bold fv-text-primary text-center mb-1">{{ t('users.deleteUser') }}</h3>
               <p class="text-sm text-slate-400 text-center mb-6">
-                Are you sure you want to delete <strong class="text-white">{{ deleteTarget.name }}</strong>?
-                This action cannot be undone.
+                {{ t('users.deleteConfirm') }} <strong class="text-white">{{ deleteTarget.name }}</strong>?
+                {{ t('common.cannotUndo') }}
               </p>
               <div class="flex gap-3">
-                <button @click="deleteTarget = null" class="fv-btn-ghost flex-1">Cancel</button>
-                <button @click="doDelete" class="fv-btn-danger flex-1">Delete</button>
+                <button @click="deleteTarget = null" class="fv-btn-ghost flex-1">{{ t('common.cancel') }}</button>
+                <button @click="doDelete" class="fv-btn-danger flex-1">{{ t('common.delete') }}</button>
               </div>
             </div>
           </div>
@@ -201,8 +201,11 @@
 
 <script setup>
 import { ref, computed } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { Head, Link, router } from '@inertiajs/vue3'
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue'
+
+const { t } = useI18n()
 
 const props = defineProps({
   users:       Array,
@@ -237,15 +240,15 @@ const filteredUsers = computed(() => {
 })
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
-const roleOptions = [
-  { value: 'company_admin', label: 'Company Admin' },
-  { value: 'manager',       label: 'Manager' },
-  { value: 'analyst',       label: 'Analyst' },
-  { value: 'viewer',        label: 'Viewer' },
-]
+const roleOptions = computed(() => [
+  { value: 'company_admin', label: t('roles.company_admin') },
+  { value: 'manager',       label: t('roles.manager') },
+  { value: 'analyst',       label: t('roles.analyst') },
+  { value: 'viewer',        label: t('roles.viewer') },
+])
 
 function roleLabel(role) {
-  return roleOptions.find(r => r.value === role)?.label ?? role
+  return roleOptions.value.find(r => r.value === role)?.label ?? role
 }
 
 function roleBadgeClass(role) {

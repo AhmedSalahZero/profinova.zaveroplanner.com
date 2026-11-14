@@ -382,7 +382,7 @@
                     </button>
                   </div>
                 </div>
-                <div class="prose-dark text-sm text-gray-300 leading-relaxed" v-html="n.note"></div>
+                <div class="prose-dark text-sm text-gray-300 leading-relaxed" v-html="cleanHtml(n.note)"></div>
               </div>
             </div>
             <div v-else class="px-6 py-4 text-xs text-gray-400 border-b border-[#1490A8]">
@@ -479,6 +479,7 @@
 </template>
 
 <script setup>
+import cleanHtml from '@/Utils/safeHtml.js'
 import { ref, computed, nextTick } from 'vue'
 import { Head, Link } from '@inertiajs/vue3'
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue'
@@ -710,7 +711,7 @@ async function loadNotes() {
 function startEdit(n) {
   editingNoteId.value = n.id
   nextTick(() => {
-    if (profEditorEl.value) { profEditorEl.value.innerHTML = n.note; profEditorEl.value.focus() }
+    if (profEditorEl.value) { profEditorEl.value.innerHTML = cleanHtml(n.note); profEditorEl.value.focus() }
     setTimeout(() => profEditorEl.value?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 100)
   })
 }

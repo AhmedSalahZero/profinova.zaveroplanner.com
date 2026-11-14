@@ -56,7 +56,7 @@
               <span class="text-gray-500">→</span>
               <input type="date" v-model="dateTo" :min="minDate" :max="maxDate"
                 class="bg-transparent text-white text-sm focus:outline-none"/>
-              <button @click="loadData"
+              <button @click="refreshAll"
                 class="ml-2 bg-blue-600 hover:bg-blue-700 text-white text-xs font-medium px-3 py-1.5 rounded-lg transition-colors">
                 Apply
               </button>
@@ -294,7 +294,7 @@
                     </button>
                   </div>
                 </div>
-                <div class="prose-dark text-sm text-gray-300 leading-relaxed" v-html="n.note"></div>
+                <div class="prose-dark text-sm text-gray-300 leading-relaxed" v-html="cleanHtml(n.note)"></div>
               </div>
             </div>
             <div v-else class="px-6 py-4 text-xs text-gray-400 border-b border-[#1490A8]">
@@ -371,7 +371,8 @@
 </template>
 
 <script setup>
-import { ref, onMounted, nextTick } from 'vue'
+import cleanHtml from '@/Utils/safeHtml.js'
+import { ref, onMounted, onBeforeUnmount, nextTick } from 'vue'
 import { Head, Link } from '@inertiajs/vue3'
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue'
 import axios from 'axios'
@@ -539,6 +540,9 @@ function renderTrendChart(rows) {
 }
 
 // ── DONUT CHART — IDENTICAL to Sales Dashboard renderSingleBreakdownChart ──
+let chartTimer = null
+onBeforeUnmount(() => { if (chartTimer) clearTimeout(chartTimer) })
+
 function renderDonutChart() {
   if (donutChart) { donutChart.destroy(); donutChart = null }
   const canvas = document.getElementById('breakdown-donut-chart')
@@ -665,7 +669,7 @@ async function loadData() {
     await loadChartJs()
     await nextTick()
     // Same pattern as Sales Dashboard
-    setTimeout(() => {
+    chartTimer = setTimeout(() => {
       renderTrendChart(res.data.monthly_trend || [])
       renderDonutChart()
     }, 100)
@@ -696,7 +700,7 @@ async function loadNotes() {
 function startEdit(n) {
   editingNoteId.value = n.id
   nextTick(() => {
-    if (editorEl.value) { editorEl.value.innerHTML = n.note; editorEl.value.focus() }
+    if (editorEl.value) { editorEl.value.innerHTML = cleanHtml(n.note); editorEl.value.focus() }
     setTimeout(() => editorEl.value?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 100)
   })
 }
@@ -742,14 +746,15 @@ function editorCmd(cmd, value = null) {
   else { document.execCommand(cmd, false, value) }
 }
 
-// Override loadData to also reload insights and notes
-const _origLoadData = loadData
-
-onMounted(async () => {
+// Reload everything for the chosen dates: the figures, the insights AND the notes.
+// (Used when the page opens and by the Apply button, so no part is left on the old period.)
+async function refreshAll() {
   await loadData()
   await loadInsights()
   await loadNotes()
-})
+}
+
+onMounted(refreshAll)
 
 // ── MIN/AVG/MAX BAR HELPERS ──
 function minPct(s) { return 0 }

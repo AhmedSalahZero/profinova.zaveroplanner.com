@@ -55,6 +55,24 @@
                 </svg>
                 {{ calculating ? 'Calculating…' : 'Calculate' }}
               </button>
+
+              <!-- Save & Next → Manpower (Securitization is always the last stream) -->
+              <button @click="saveAndNext"
+                :disabled="savingAndNext || saving || calculating || hasDuplicates"
+                class="flex items-center gap-1.5 text-sm font-semibold px-4 py-2 rounded-lg disabled:opacity-50"
+                style="background:#1e3a5f; border:1px solid #6366f1; color:#a5b4fc;">
+                <svg v-if="savingAndNext" class="animate-spin w-4 h-4" fill="none" viewBox="0 0 24 24">
+                  <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/>
+                  <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z"/>
+                </svg>
+                <template v-else>
+                  Save &amp; Next
+                  <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/>
+                  </svg>
+                </template>
+                <span class="text-xs font-normal opacity-60 ml-0.5">{{ nextStream.label }}</span>
+              </button>
             </div>
           </div>
 
@@ -429,6 +447,7 @@ import { ref, computed, reactive } from 'vue'
 import { Head, Link, router, usePage } from '@inertiajs/vue3'
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue'
 import StudyNav from '@/Components/Study/StudyNav.vue'
+import { nextStepAfter } from '@/Utils/streamOrder.js'
 
 // ── Props ─────────────────────────────────────────────────────────────────────
 const props = defineProps({
@@ -605,6 +624,22 @@ function saveRows() {
       onSuccess: () => showFlash('Securitization configuration saved.'),
       onError:   (e) => showFlash(Object.values(e)[0] ?? 'Save failed.', 'error'),
       onFinish:  () => { saving.value = false },
+    }
+  )
+}
+
+const nextStream = computed(() => nextStepAfter(props.revenueStreams, 'securitization', props.company.id, props.study.id))
+const savingAndNext = ref(false)
+function saveAndNext() {
+  savingAndNext.value = true
+  router.post(
+    `/companies/${props.company.id}/financial-studies/${props.study.id}/sales/securitization`,
+    { rows: rows.value },
+    {
+      preserveScroll: true,
+      onSuccess: () => { router.visit(nextStream.value.url) },
+      onError:   (e) => showFlash(Object.values(e)[0] ?? 'Save failed.', 'error'),
+      onFinish:  () => { savingAndNext.value = false },
     }
   )
 }
