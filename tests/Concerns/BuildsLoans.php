@@ -72,7 +72,8 @@ trait BuildsLoans
     /** Every combination of schedule type that the platform offers. */
     private static function scheduleTypes(): array
     {
-        return ['normal', 'variable', 'step_up', 'step_down', 'grace_no_cap', 'grace_cap', 'step_up_grace', 'step_down_grace'];
+        return ['normal', 'variable', 'step_up', 'step_down', 'grace_no_cap', 'grace_cap', 'step_up_grace', 'step_down_grace',
+            'step_up_grace_no_cap', 'step_down_grace_no_cap'];   // round 2: Vero's grace + step without capitalization
     }
 
     /** Options needed by a given schedule type (grace months, step %, step interval). */

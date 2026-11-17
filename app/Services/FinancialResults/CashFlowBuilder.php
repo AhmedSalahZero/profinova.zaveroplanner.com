@@ -2,7 +2,8 @@
 
 namespace App\Services\FinancialResults;
 
-use Carbon\Carbon;
+use App\Support\MonthlySeries;
+use App\Support\OperationStart;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -18,6 +19,19 @@ use Illuminate\Support\Facades\DB;
  *   3. Tax pass (aggregator)
  *   4. BalanceSheetBuilder::build() ← reads net_profit, tax_paid, bs_oda from oda_end_balance
  *
+ * Interest on the bank account (phase 5, the same rule as Vero), each month in this order:
+ *   1. cash before interest = opening + every flow of the month (stream overdraft drawdowns included) − the
+ *      overdraft repaid from the cash above the minimum;
+ *   2. surplus cash interest = credit rate ÷ 12 × (opening + cash before interest) ÷ 2, nothing when that average is
+ *      negative;
+ *   3. overdraft interest = (CBE corridor + overdraft margin) ÷ 12 × (opening overdraft + overdraft after this
+ *      month's drawdowns and repayment) ÷ 2, added to the overdraft;
+ *   4. closing cash = cash before interest + its interest; below the minimum, the gap is drawn on the overdraft at
+ *      the month end, so it earns no interest that month.
+ *   Example: opening 10,000,000, cash before interest 20,000,000, 18 % → 15,000,000 × 18 % ÷ 12 = 225,000.
+ *   It used to be the closing cash of the month before × the actual days ÷ 360 (and the overdraft at the month end
+ *   × days ÷ 360).
+ *
  * Usage:
  *   (new CashFlowBuilder())->build($m, $study, $studyMonths, $expenseLines, $ga);
  */
@@ -31,9 +45,9 @@ class CashFlowBuilder
         array  $ga           = []
     ): void {
         // ── Opening balances ──────────────────────────────────────────
-        $ob = DB::table('study_opening_balances')
+        $ob = OpeningSchedules::capped(DB::table('study_opening_balances')
             ->where('financial_study_id', $study->id)
-            ->first();
+            ->first());   // every schedule stopped at its balance (OpeningSchedules)
 
         $obCash       = $ob ? (float) ($ob->cash_bank   ?? 0) : 0.0;
         $openingODA   = $ob ? (float) ($ob->oda_amount  ?? 0) : 0.0;
@@ -101,15 +115,8 @@ class CashFlowBuilder
             }
         }
 
-        // ROU Assets settlements (investing inflow)
-        $obRouSettleByMonth = [];
-        if ($ob) {
-            foreach (json_decode($ob->rou_assets ?? '[]', true) ?? [] as $item) {
-                foreach ($toMap($item['settlement_schedule'] ?? []) as $mo => $amt) {
-                    $obRouSettleByMonth[$mo] = ($obRouSettleByMonth[$mo] ?? 0) + $amt;
-                }
-            }
-        }
+        // ROU Assets: their schedule is amortisation (no cash) — see ob_rou_amortisation in FinancialResultsAggregator.
+        // They used to be read here as cash coming back (investing inflow), which nobody pays (fix R1).
 
         // Other Debtors settlements (operating inflow)
         $obOtherDebSettleByMonth = [];
@@ -226,37 +233,34 @@ class CashFlowBuilder
             }
         }
 
+        // ── Operation start: no minimum cash to hold before it (phase 6, as Vero) ──
+        $operationStartIdx = OperationStart::monthIndex($study, $studyMonths);
+
         // ── Running totals ────────────────────────────────────────────
         $cumCash    = $obCash;   // tracks ending cash balance month by month
         $cumODA     = $openingODA;
-
-        // ── Days-in-month helper ──────────────────────────────────────
-        $daysInMonth = function(string $ym): int {
-            return (int) Carbon::parse($ym . '-01')->daysInMonth;
-        };
 
         // ═════════════════════════════════════════════════════════════
         //  MAIN LOOP
         // ═════════════════════════════════════════════════════════════
         foreach ($studyMonths as $idx => $ym) {
             $r   = &$m[$ym];
-            $days = $daysInMonth($ym);
 
             // ── GA rates for this month ───────────────────────────────
-            $cbeCorridorPct = (float) ($cbeCorridorArr[$idx] ?? 22.0);
-            $cbeChangesPct  = (float) ($cbeChangesArr[$idx]  ?? 0.0);
+            $cbeCorridorPct = MonthlySeries::valueAt($cbeCorridorArr, $idx, 22.0);   // a month with nothing saved takes the month before
+            $cbeChangesPct  = MonthlySeries::valueAt($cbeChangesArr, $idx, 0.0);
             $netCbePct      = $cbeCorridorPct + $cbeChangesPct;           // e.g. 22.0
-            $odaMarginPct   = (float) ($odaMarginArr[$idx]   ?? 2.75);
-            $odaDailyRate   = ($netCbePct + $odaMarginPct) / 100 / 360;  // daily fraction
-            $creditIntPct   = (float) ($creditIntArr[$idx]   ?? 16.0);
-            $creditDailyRate = $creditIntPct / 100 / 360;
+            $odaMarginPct   = MonthlySeries::valueAt($odaMarginArr, $idx, 2.75);
+            $odaMonthlyRate = ($netCbePct + $odaMarginPct) / 100 / 12;   // the bank account runs on months: rate ÷ 12
+            $creditIntPct   = MonthlySeries::valueAt($creditIntArr, $idx, 16.0);
+            $creditMonthlyRate = $creditIntPct / 100 / 12;
 
             // ── Minimum Cash Balance — three-component formula ────────────────
             // Component 1: Fixed floor amount
-            $minCashFixed = (float) ($minCashFixedArr[$idx] ?? 0.0);
+            $minCashFixed = MonthlySeries::valueAt($minCashFixedArr, $idx, 0.0);
 
             // Component 2: % of next N months' total disbursements
-            $cashDisbPct = (float) ($cashDisbPctArr[$idx] ?? 0.0) / 100;
+            $cashDisbPct = MonthlySeries::valueAt($cashDisbPctArr, $idx, 0.0) / 100;
             $futureDisbursements = 0.0;
             for ($fwd = 1; $fwd <= $cashDisbLookAhead; $fwd++) {
                 $fwdIdx = $idx + $fwd;
@@ -271,8 +275,9 @@ class CashFlowBuilder
             $minCashFromDisb = $futureDisbursements * $cashDisbPct;
 
             // Component 3: % of next N months' total costs & expenses
-            // Costs = manpower (gross) + all expense CF items + bank funding payment
-            $cashCostsPct = (float) ($cashCostsPctArr[$idx] ?? 0.0) / 100;
+            // Costs = manpower (gross) + all expense CF items. The bank installments are not costs to cover: they are
+            // paid from the client collections that run with them (decided in phase 4, as Vero's Study::getTotalExpenses).
+            $cashCostsPct = MonthlySeries::valueAt($cashCostsPctArr, $idx, 0.0) / 100;
             $futureCosts = 0.0;
             for ($fwd = 1; $fwd <= $cashCostsLookAhead; $fwd++) {
                 $fwdIdx = $idx + $fwd;
@@ -285,11 +290,16 @@ class CashFlowBuilder
                     foreach ($expenseLines as $line) {
                         $futureCosts += abs((float) ($fwdR[$line['cf_key']] ?? 0));
                     }
-                    // Bank funding payment (stored as negative cash outflow — take abs)
-                    $futureCosts += abs((float) ($fwdR['cf_bank_funding_payment'] ?? 0));
+                    // (the bank funding payment used to be added here, but it is set later in this loop, so it was always 0)
                 }
             }
             $minCashFromCosts = $futureCosts * $cashCostsPct;
+
+            // Before the business starts operating there is no minimum to hold, so no overdraft is drawn for it (only to
+            // keep the cash from going below zero), as Vero, whose minimum cash only covers the operation months
+            if ($idx < $operationStartIdx) {
+                $minCashFixed = $minCashFromDisb = $minCashFromCosts = 0.0;
+            }
 
             // Final minimum cash = sum of all three components
             $minCash = $minCashFixed + $minCashFromDisb + $minCashFromCosts;
@@ -310,7 +320,8 @@ class CashFlowBuilder
             //     added back at the end of this month's loop)
             $streamOdaDrawdowns = ($r['direct_factoring_oda_received'] ?? 0)
                                 + ($r['consumer_finance_oda_received'] ?? 0)
-                                + ($r['micro_finance_oda_received']    ?? 0);
+                                + ($r['micro_finance_oda_received']    ?? 0)
+                                + ($r['sukuk_oda_received']            ?? 0);   // the ODA's share of a sukuk bought (round 3)
             // Extra ODA withdrawal will be computed after we know the cash shortfall
             // We will add it to oda_withdrawals at the end of the loop (A7 below)
 
@@ -332,12 +343,7 @@ class CashFlowBuilder
                 $totalExpCF        += $raw;
             }
 
-            // B2. Surplus cash interest income
-            // Interest is earned on any positive cash balance (above zero), not above min cash.
-            $surplusForInterest = max(0, $cumCash);   // previous month ending balance
-            $surplusInterest    = round($surplusForInterest * $creditDailyRate * $days, 2);
-            $r['surplus_cash_interest_income'] = $surplusInterest;
-            $r['cf_surplus_cash_interest']     = $surplusInterest;  // cash inflow
+            // B2. Surplus cash interest income: on the month's average balance, after the overdraft is repaid (C2)
 
             // B3. Cash & Bank Beginning Balance (display row)
             $r['cf_cash_beginning_balance'] = $cumCash;
@@ -376,6 +382,10 @@ class CashFlowBuilder
                     $streamColl = (float) ($r['direct_factoring_principal_collected'] ?? 0);
                 } elseif ($sk === 'portfolio_mortgage') {
                     $streamColl = (float) ($r['portfolio_mortgage_principal_collected'] ?? 0);
+                } elseif ($sk === 'sukuk') {
+                    // sukuk bought (round 3): the distributions received on their payment dates; the face value repaid
+                    // at maturity is an investing cash flow (the user's decision), below
+                    $streamColl = (float) ($r['sukuk_cash_received'] ?? 0);
                 } else {
                     $streamColl = (float) ($r["{$sk}_principal_collected"] ?? 0)
                                 + (float) ($r["{$sk}_interest_income"]     ?? 0);
@@ -392,29 +402,32 @@ class CashFlowBuilder
             // B5. Disbursements per stream
             $totalDisb = 0;
             foreach ($loanStreams as $sk) {
+                if ($sk === 'sukuk') {
+                    // the price of the sukuk bought is an investing cash flow (round 3, the user's decision), below
+                    $r['cf_disbursement_sukuk'] = 0.0;
+                    continue;
+                }
                 $r["cf_disbursement_{$sk}"] = -($r["{$sk}_new_disbursements"] ?? 0);
                 $totalDisb                 +=  ($r["{$sk}_new_disbursements"] ?? 0);
             }
             $r['cf_total_disbursements'] = -$totalDisb;
 
-            // B6. Bank funding received (MTL drawdowns) + equity capital injection per stream
-            // Equity injection = disbursement × equity_pct  (the shareholder capital that funds
-            // the equity-funded share of new disbursements — shows as Financing inflow).
-            $totalBankFunding    = 0;
-            $totalEquityInjected = 0;
+            // B6. Bank funding received (MTL drawdowns) per stream.
+            // The share of a disbursement the bank does not fund is paid from the company's own cash; when the cash
+            // runs short, the minimum-cash policy below draws on the overdraft (C3). It used to be booked as new
+            // shareholder capital every month (disbursement − bank loan), which nobody had decided, made idle cash
+            // earn interest, and funded ODA-funded loans twice (found comparing with Vero, fix A). Only the equity the
+            // user enters on the results page is capital (cf_extra_equity_injection). The per-stream keys stay at 0
+            // for the statements' rows and the actuals.
+            $totalBankFunding = 0;
             foreach ($loanStreams as $sk) {
                 $recv = ($r["{$sk}_bank_loan_received"] ?? 0);
                 $r["cf_bank_received_{$sk}"] = $recv;
                 $totalBankFunding           += $recv;
-
-                // Equity injection = full disbursement − bank loan received
-                $disbThisStream = ($r["{$sk}_new_disbursements"] ?? 0);
-                $equityInjected = max(0, $disbThisStream - $recv);
-                $r["cf_equity_injection_{$sk}"] = $equityInjected;
-                $totalEquityInjected           += $equityInjected;
+                $r["cf_equity_injection_{$sk}"] = 0.0;
             }
             $r['cf_total_bank_funding_received']  = $totalBankFunding;
-            $r['cf_total_portfolio_equity_injection'] = $totalEquityInjected;
+            $r['cf_total_portfolio_equity_injection'] = 0.0;
 
             // B7. ODA drawdowns received (stream-level — NOT extra ODA yet)
             $totalODAReceived = 0;
@@ -444,6 +457,8 @@ class CashFlowBuilder
             $r['cf_securitization_settlement']    = -($r['cf_securitization_settlement']    ?? 0);
             $r['cf_securitization_mtl_principal'] = -($r['cf_securitization_mtl_principal'] ?? 0);
             $r['cf_securitization_expense']       = -($r['cf_securitization_expense']       ?? 0);
+            // the custody fee of the sukuk bought, paid in its month (round 3)
+            $r['cf_sukuk_custody_fee_paid']       = -(float) ($r['sukuk_custody_fee'] ?? 0);
 
             // B10. Other operating
             $r['cf_manpower_paid'] = -($r['manpower_net_salary'] ?? 0);
@@ -460,6 +475,8 @@ class CashFlowBuilder
                 : 0.0;
 
             $r['cf_expenses_paid'] = -$totalExpCF;
+            // the withholding kept from the expense payments, paid to the tax authority quarterly (ExpensesAggregator)
+            $r['cf_withhold_tax_paid'] = -(float) ($r['withhold_tax_paid'] ?? 0);
             $r['cf_tax_paid']      = -($r['tax_paid'] ?? 0);
 
             // B11. ODA settlements placeholder (computed in section C)
@@ -487,8 +504,7 @@ class CashFlowBuilder
             // B13. Net Operating (before settlements & extra ODA — updated in C)
             // cf_admin_fee_collection is added separately here (not inside cf_total_collections)
             // to prevent double-counting.
-            $operatingBase = $r['cf_surplus_cash_interest']
-                + $r['cf_total_collections']
+            $operatingBase = $r['cf_total_collections']
                 + ($r['cf_admin_fee_collection'] ?? 0)
                 + $r['cf_total_disbursements']
                 + $r['cf_total_bank_funding_received']
@@ -498,10 +514,12 @@ class CashFlowBuilder
                 + ($r['cf_securitization_settlement']    ?? 0)
                 + ($r['cf_securitization_mtl_principal'] ?? 0)
                 + ($r['cf_securitization_expense']       ?? 0)
+                + $r['cf_sukuk_custody_fee_paid']
                 + $r['cf_manpower_paid']
                 + $r['cf_salary_tax_paid']
                 + $r['cf_social_ins_paid']
                 + $r['cf_expenses_paid']
+                + $r['cf_withhold_tax_paid']
                 + $r['cf_tax_paid']
                 + $obPortfolioCash       // OB portfolio principal + interest collected
                 + $obOtherDebSettle      // OB other debtors collected
@@ -513,13 +531,18 @@ class CashFlowBuilder
             // OB asset settlements = cash inflows in investing
             $obLtInvestSettle  = (float) ($obLtInvestSettleByMonth[$ym]  ?? 0);
             $obOtherLtSettle   = (float) ($obOtherLtSettleByMonth[$ym]   ?? 0);
-            $obRouSettle       = (float) ($obRouSettleByMonth[$ym]       ?? 0);
+            $obRouSettle       = 0.0;   // no cash: the right-of-use asset is amortised (fix R1)
             $r['cf_ob_lt_invest_settled'] = $obLtInvestSettle;
             $r['cf_ob_other_lt_settled']  = $obOtherLtSettle;
             $r['cf_ob_rou_settled']       = $obRouSettle;
 
             $r['cf_capex']         = -($r['cf_fa_supplier_payment'] ?? 0);
+            // sukuk bought (round 3, the user's decision): the price paid and the face value repaid at maturity
+            $r['cf_sukuk_purchase'] = -(float) ($r['sukuk_new_disbursements']   ?? 0);
+            $r['cf_sukuk_matured']  =  (float) ($r['sukuk_principal_collected'] ?? 0);
             $r['cf_net_investing'] =   $r['cf_capex']
+                                     + $r['cf_sukuk_purchase']
+                                     + $r['cf_sukuk_matured']
                                      + $obLtInvestSettle
                                      + $obLtInvestDiv      // OB LT investment dividends received
                                      + $obOtherLtSettle
@@ -573,7 +596,7 @@ class CashFlowBuilder
             //  PASS C — MINIMUM CASH BALANCE POLICY
             // ═══════════════════════════════════════════════════════════
 
-            // Net cash before policy = cumCash + Operating + Investing + Financing.
+            // Net cash before policy = cumCash + Operating + Investing + Financing, before the interest of the month.
             // extraEquity is already inside cf_net_financing — do NOT add again here.
             $netBeforePolicy = $cumCash
                 + $operatingBase
@@ -587,21 +610,30 @@ class CashFlowBuilder
             $r['cf_extra_equity_injection'] = $extraEquity;   // always record what user entered
 
             // C1. Surplus → ODA Settlement
-            // After adding equity, if we're above min cash and have ODA outstanding,
-            // direct the surplus to settle ODA.
+            // The cash above the minimum repays the overdraft, up to what is owed on it: the opening balance and this
+            // month's drawdowns (as Vero). A month that draws the overdraft for a disbursement while it has cash to
+            // spare repays it at once; it used to keep the drawdown, paying overdraft interest on it while the cash
+            // earned the credit rate.
             $odaSettlement      = 0.0;
             $extraODAWithdrawal = 0.0;
 
-            if ($netBeforePolicy > $minCash && $cumODA > 0) {
-                $surplus       = $netBeforePolicy - $minCash;
-                $odaSettlement = min($surplus, $cumODA);
+            $odaOwed = $cumODA + $streamOdaDrawdowns;
+            if ($netBeforePolicy > $minCash && $odaOwed > 0) {
+                $odaSettlement = min($netBeforePolicy - $minCash, $odaOwed);
             }
 
-            // C2. Shortfall → Extra ODA Withdrawal only
+            // C2. Surplus cash interest: credit rate ÷ 12 × the month's average balance, (opening + cash before
+            // interest) ÷ 2, nothing when the average is negative
+            $cashBeforeInterest = $netBeforePolicy - $odaSettlement;
+            $surplusInterest    = round(max(0.0, ($cumCash + $cashBeforeInterest) / 2) * $creditMonthlyRate, 2);
+            $r['surplus_cash_interest_income'] = $surplusInterest;
+            $r['cf_surplus_cash_interest']     = $surplusInterest;  // cash inflow
+
+            // C2b. Shortfall → Extra ODA Withdrawal at the month end
             // (equity was already fully applied above — ODA covers what's still missing)
-            if ($netBeforePolicy < $minCash) {
-                $shortfall          = $minCash - $netBeforePolicy;
-                $extraODAWithdrawal = $shortfall;   // ODA covers the full remaining gap
+            $cashAfterInterest = $cashBeforeInterest + $surplusInterest;
+            if ($cashAfterInterest < $minCash) {
+                $extraODAWithdrawal = $minCash - $cashAfterInterest;   // ODA covers the full remaining gap
             }
 
             // C3. Write policy rows
@@ -613,6 +645,7 @@ class CashFlowBuilder
 
             // C5. Net operating (final, including settlements and extra ODA)
             $r['cf_net_operating'] = $operatingBase
+                + $surplusInterest
                 + $r['cf_oda_settlements']
                 + $extraODAWithdrawal;
 
@@ -642,8 +675,10 @@ class CashFlowBuilder
                                  + $r['oda_withdrawals']
                                  - $r['oda_settlements'];
 
-            // A5. ODA Interest = Total Dues × daily ODA rate × days in month
-            $odaInterest = round($r['oda_total_dues'] * $odaDailyRate * $days, 2);
+            // A5. ODA Interest = ODA rate ÷ 12 × the month's average balance: (opening + the balance after this month's
+            //     drawdowns and repayment) ÷ 2. The extra withdrawal comes at the month end: no interest this month.
+            $odaBeforeInterest = $r['oda_beginning_balance'] + $streamOdaDrawdowns - $odaSettlement;
+            $odaInterest = round(($r['oda_beginning_balance'] + $odaBeforeInterest) / 2 * $odaMonthlyRate, 2);
             $r['oda_interest_expense'] = $odaInterest;
 
             // A6. Extra ODA Withdrawal (already computed above)

@@ -2,9 +2,9 @@
 
 namespace Tests\Feature\Studies;
 
-use App\Http\Controllers\MicrofinanceProjectionController;
 use App\Services\LoanEngine;
 use Illuminate\Support\Facades\DB;
+use Tests\Concerns\BuildsMicrofinanceLoans;
 use Tests\Concerns\ActsOnStudies;
 use Tests\Concerns\BuildsCompany;
 use Tests\Concerns\BuildsStreamPages;
@@ -20,15 +20,19 @@ use Tests\TestCase;
 //
 //  Business rules proven here:
 //   • Disbursement = loan officers × cases × product mix % × average loan amount
-//   • The client pays a FLAT rate converted to the equivalent decreasing rate, fixed at origination
+//   • The client pays a FLAT rate that includes the setup fee (Vero's rule, phase 4): the first "setup fee duration"
+//     installments (12 by default) at the decreasing equivalent of (flat − fee), the rest at the full flat on the balance
+//     left, interest = balance × rate ÷ 12; fixed at origination (no corridor). 1,000,000 at 24 % flat, fee 1 %:
+//     60,833.33 × 12 (the 23 % flat installment, 1,460,000 ÷ 24), balance 595,588.27, then 61,297.27 × 12
 //   • The bank loan follows CBE + the microfinance margin and DOES follow corridor changes
 //   • The ODA loan is CBE + the ODA margin of the General Assumptions
-//   • Admin fee once at disbursement; setup fee at disbursement and again after the setup-fee duration
+//   • Admin fee and setup fee once, at disbursement; a microfinance loan has no grace period (phase 4)
 //   • ECL reserve = ECL rate × outstanding portfolio; the provision is the monthly change
 //   • The results table numbers its months 0, 1, 2 … (0 = January 2026)
 // ══════════════════════════════════════════════════════════════════
 class MicrofinancePageTest extends TestCase
 {
+    use BuildsMicrofinanceLoans;
     use ActsOnStudies;
     use BuildsCompany;
     use BuildsStreamPages;
@@ -139,14 +143,10 @@ class MicrofinancePageTest extends TestCase
         return array_values(array_filter($schedule, fn ($r) => ($r['row_type'] ?? '') !== 'disbursement'));
     }
 
-    private function client(float $principal = 1000000, float $flat = 24, int $tenor = 24, int $grace = 0): array
+    /** The client loan with Vero's rule (BuildsMicrofinanceLoans): setup fee 1 % for 12 months by default, as the page. */
+    private function client(float $principal = 1000000, float $flat = 24, int $tenor = 24, float $fee = 1, int $feeMonths = 12): array
     {
-        return LoanEngine::generate([
-            'principal' => $principal, 'annual_rate' => MicrofinanceProjectionController::flatToDecreasing($flat, max(1, $tenor - $grace)),
-            'term_months' => $tenor, 'grace_months' => $grace, 'disbursement_date' => '2026-01-01',
-            'schedule_type' => 'normal', 'payment_timing' => 'end', 'installment_interval' => 'monthly',
-            'step_pct' => 0, 'step_interval' => 'annual', 'corridor_changes' => [],
-        ])['schedule'];
+        return $this->microfinanceClient($principal, $flat, $tenor, '2026-01-01', $fee, $feeMonths);
     }
 
     private function bank(float $principal = 800000, ?array $changes = null, int $tenor = 24, int $grace = 0): array
@@ -240,6 +240,18 @@ class MicrofinancePageTest extends TestCase
         $this->assertSame(40, (int) $this->res($study->id, 0)->new_contracts);
     }
 
+    public function test_a_share_of_the_cases_is_not_rounded_to_whole_loans(): void
+    {
+        // Round 2 (the user's decision, as Vero): 1 officer × 3 cases × 50 % = 1.5 loans × 25,000 = 37,500 lent. It was
+        // rounded to 2 loans: 50,000.
+        [, , $study] = $this->calculated([$this->mfRow(['product_mix_monthly' => $this->filled(50)])],
+            ['loan_officers' => [$this->officer(['cases' => $this->at([0 => 3])])]]);
+
+        $this->assertEqualsWithDelta(37500, (float) $this->res($study->id, 0)->new_disbursements, 0.01);
+        $this->assertEqualsWithDelta(1.5, (float) json_decode($this->res($study->id, 0)->new_contracts_by_product, true)['Micro Loan'], 0.0001,
+            'the contracts of the product keep the fraction (cost per contract)');
+    }
+
     public function test_no_loan_officers_means_no_disbursement(): void
     {
         [, , $study] = $this->calculated([], ['loan_officers' => []]);
@@ -265,21 +277,47 @@ class MicrofinancePageTest extends TestCase
         $this->assertEqualsWithDelta(10000, $this->total('admin_fee_income', $study->id), 0.01);
     }
 
-    public function test_the_setup_fee_is_charged_at_disbursement_and_again_after_the_setup_fee_duration(): void
+    // Rule changed (fix H2, decided with the client, as in Vero): the setup fee is revenue of the disbursement month
+    // only. It used to be charged again after the setup fee duration (12 months), on the balance still owed then
+    // (1 % × 639,884.90 still owed = 6,398.85 in January 2027 for this loan).
+    // Example: 1 % of the 1,000,000 disbursed in January 2026 = 10,000, and nothing in any other month.
+    public function test_the_setup_fee_is_charged_once_at_disbursement(): void
     {
         [, , $study] = $this->calculated();
 
         $this->assertEqualsWithDelta(10000, (float) $this->res($study->id, 0)->setup_fee_income, 0.01);   // 1 % of 1,000,000
+        $this->assertEqualsWithDelta(0, (float) $this->res($study->id, 12)->setup_fee_income, 0.01);      // no second charge
+        $this->assertEqualsWithDelta(10000, $this->total('setup_fee_income', $study->id), 0.01);
+    }
 
-        $opening = 0.0;
-        foreach ($this->payments($this->client()) as $row) {
-            if ($this->idx($row) === 12) {
-                $opening = (float) $row['opening_balance'];
-            }
-        }
-        $this->assertGreaterThan(0, $opening);
-        $this->assertEqualsWithDelta($opening * 0.01, (float) $this->res($study->id, 12)->setup_fee_income, 0.05);   // 1 % of what is still owed
-        $this->assertEqualsWithDelta(0, (float) $this->res($study->id, 6)->setup_fee_income, 0.01);
+    // Fix H3 (as Vero): with 2 installments paid in advance, both are collected at disbursement (one "Early" row) and
+    // every later installment moves 2 months earlier, so they stay one a month — the 3rd, due in April, is collected in
+    // February. The loan report used to keep the later installments on their original dates, and Calculate moved them
+    // one month only, which left February empty (no portfolio, unbalanced balance sheet).
+    public function test_the_installments_after_two_paid_in_advance_are_collected_one_a_month_from_the_next_month(): void
+    {
+        [, $user, $study, $url] = $this->calculated([$this->mfRow(['early_payment_installments_count' => 2])]);
+
+        $loan = $this->actingAs($user)->getJson($url . '/report')->assertOk()->json('loans.0');
+        $rows = array_values(array_filter($loan['client_schedule'], fn ($r) => ($r['row_type'] ?? '') !== 'disbursement'));
+        $natural = $this->payments($this->client());
+
+        $this->assertTrue($rows[0]['is_early_bundle']);
+        $this->assertEqualsWithDelta($natural[0]['principal'] + $natural[1]['principal'], (float) $this->res($study->id, 0)->principal_collected, 0.05);
+        $this->assertSame('2026-02-01', substr($rows[1]['date'], 0, 10));
+        $this->assertEqualsWithDelta($natural[2]['principal'], (float) $rows[1]['principal'], 0.01);
+        $this->assertEqualsWithDelta($natural[2]['principal'], (float) $this->res($study->id, 1)->principal_collected, 0.05);
+        $this->assertEqualsWithDelta($natural[2]['closing_balance'], (float) $this->res($study->id, 1)->outstanding_portfolio, 0.05);
+    }
+
+    // Fix M1: the new loans of the month are saved by product too, for "cost per contract" expenses applied to a product
+    public function test_the_new_contracts_are_saved_by_product(): void
+    {
+        [, , $study] = $this->calculated();
+
+        $this->assertSame(40, (int) $this->res($study->id, 0)->new_contracts);
+        $this->assertSame(['Micro Loan' => 40], json_decode($this->res($study->id, 0)->new_contracts_by_product, true));
+        $this->assertSame([], json_decode($this->res($study->id, 1)->new_contracts_by_product, true));
     }
 
     public function test_the_client_interest_and_principal_follow_an_independent_decreasing_rate_schedule(): void
@@ -294,6 +332,24 @@ class MicrofinancePageTest extends TestCase
                 $this->assertEqualsWithDelta($row['principal'], (float) $res->principal_collected, 0.05, "principal month {$mi}");
             }
         }
+    }
+
+    // Phase 4 (Vero's rule): the example with its numbers. 12 installments of 60,833.33 = 1,000,000 × (1 + 23 % × 2) ÷ 24
+    // (the flat rate less the 1 % setup fee), February's interest 32,785.66; after the 12th the balance is 595,588.27
+    // and the last 12 installments are 61,297.27 at the 24 % flat equivalent. The setup fee, 10,000, is income of January.
+    public function test_the_first_twelve_installments_are_at_the_flat_rate_less_the_setup_fee_and_the_rest_at_the_full_flat(): void
+    {
+        [, $user, $study, $url] = $this->calculated();
+
+        $this->assertEqualsWithDelta(32785.66, (float) $this->res($study->id, 1)->interest_income, 0.01);
+        $this->assertEqualsWithDelta(10000, (float) $this->res($study->id, 0)->setup_fee_income, 0.01);
+        $this->assertEqualsWithDelta(595588.27, (float) $this->res($study->id, 12)->outstanding_portfolio, 0.01);
+
+        $payments = $this->payments($this->actingAs($user)->getJson($url . '/report')->assertOk()->json('loans.0.client_schedule'));
+        $this->assertEqualsWithDelta(60833.33, $payments[0]['installment'], 0.01);
+        $this->assertEqualsWithDelta(60833.33, $payments[11]['installment'], 0.01);
+        $this->assertEqualsWithDelta(61297.27, $payments[12]['installment'], 0.01);
+        $this->assertEqualsWithDelta(0, $payments[23]['closing_balance'], 0.01);
     }
 
     public function test_the_outstanding_portfolio_is_the_balance_of_the_client_loan(): void
@@ -327,11 +383,15 @@ class MicrofinancePageTest extends TestCase
         }
     }
 
-    public function test_a_loan_with_a_grace_period_follows_the_same_schedule_as_the_loan_engine(): void
+    // Rule changed (phase 4): a microfinance loan is a normal loan, and a normal loan has no grace period. The page no
+    // longer has the field; a grace saved before (6 months here) is not used, so the loan follows the schedule above
+    // from February 2026. It used to start after the grace with a balloon last installment.
+    public function test_a_grace_saved_before_is_not_used_the_loan_follows_its_normal_schedule(): void
     {
-        [, , $study] = $this->calculated([$this->mfRow(['grace_months' => 6])], [], [], 3);
+        [, , $study] = $this->calculated([$this->mfRow()], [], [], 3,
+            fn ($study) => DB::table('microfinance_projection_rows')->where('study_id', $study->id)->update(['grace_months' => 6]));
 
-        foreach ($this->payments($this->client(1000000, 24, 24, 6)) as $row) {
+        foreach ($this->payments($this->client()) as $row) {
             $mi = $this->idx($row);
             if ($mi < 36) {
                 $res = $this->res($study->id, $mi);
@@ -379,6 +439,23 @@ class MicrofinancePageTest extends TestCase
                 $this->assertEqualsWithDelta($row['interest'], (float) $this->res($study->id, 3)->bank_funding_cost, 0.05);
             }
         }
+    }
+
+    // Fix H1: the General Assumptions page saves this margin as margin_micro. The engine used to read
+    // margin_micro_finance, which the page never writes, so the bank loan was priced at the 3 % default.
+    // Example: 800,000 at CBE 22 % + 5 % = 27 % (margin_micro_finance stays at 3 % here and is not used).
+    public function test_the_margin_saved_by_the_general_assumptions_page_prices_the_bank_loan(): void
+    {
+        [, $user, $study, $url] = $this->calculated([], [], ['margin_micro' => $this->filled(5)]);
+
+        $bank = $this->bank(800000, [['date' => '2026-01-01', 'corridor_rate' => 0.22, 'margin' => 0.05]]);
+        foreach ($this->payments($bank) as $row) {
+            $mi = $this->idx($row);
+            if ($mi < 24) {
+                $this->assertEqualsWithDelta($row['interest'], (float) $this->res($study->id, $mi)->bank_funding_cost, 0.05, "month {$mi}");
+            }
+        }
+        $this->assertEquals(5, $this->props($this->actingAs($user)->get($url)->assertOk())['gaMarginMf'][0]);
     }
 
     public function test_a_corridor_change_moves_the_bank_loan_but_not_the_client_loan(): void
@@ -464,15 +541,17 @@ class MicrofinancePageTest extends TestCase
 
     // ── Staff and branch expenses ────────────────────────────────────────────
 
-    public function test_branch_staff_cost_is_headcount_times_net_salary_times_taxes_and_insurance(): void
+    public function test_branch_staff_cost_is_headcount_times_net_salary_grossed_up_for_taxes_and_insurance(): void
     {
         [, , $study] = $this->calculated([], [
             'manpower' => [['title' => 'Branch Manager', 'net_salary' => 10000, 'initial_count' => 2, 'hiring' => $this->at([3 => 1])]],
         ], ['salary_tax_rate' => 10, 'social_insurance_rate' => 11]);
 
-        $this->assertEqualsWithDelta(2 * 10000 * 1.21, (float) $this->res($study->id, 0)->manpower_cost, 0.01);
-        $this->assertEqualsWithDelta(2 * 10000 * 1.21, (float) $this->res($study->id, 2)->manpower_cost, 0.01);
-        $this->assertEqualsWithDelta(3 * 10000 * 1.21, (float) $this->res($study->id, 3)->manpower_cost, 0.01);   // the hire joins in April
+        // The same gross-up as the Manpower page: net ÷ (1 − 10 % − 11 %). 2 × 10,000 ÷ 0.79 = 25,316.46
+        // (the old rule, net × 1.21 = 24,200, left each manager 9,559.70 after the deductions instead of 10,000).
+        $this->assertEqualsWithDelta(25316.46, (float) $this->res($study->id, 0)->manpower_cost, 0.01);
+        $this->assertEqualsWithDelta(25316.46, (float) $this->res($study->id, 2)->manpower_cost, 0.01);
+        $this->assertEqualsWithDelta(37974.68, (float) $this->res($study->id, 3)->manpower_cost, 0.01);   // the hire joins in April: 3 × 10,000 ÷ 0.79
     }
 
     public function test_a_branch_expense_is_charged_between_its_start_and_end_dates(): void

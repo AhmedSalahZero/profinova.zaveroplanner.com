@@ -2,7 +2,6 @@
 
 namespace Tests\Feature\Studies;
 
-use App\Services\LoanEngine;
 use Illuminate\Support\Facades\DB;
 use Tests\Concerns\ActsOnStudies;
 use Tests\Concerns\BuildsCompany;
@@ -16,12 +15,17 @@ use Tests\TestCase;
 //  Example used everywhere: invoices of 1,000,000 face value bought in January 2026, 90 days,
 //  CBE 22 % + client spread 2 % = 24 %, bank funds 80 % of what is paid out.
 //
-//  Business rules proven here (from the project reference):
-//   • Net disbursement = face value ÷ (1 + client rate × tenor days ÷ 360)
-//   • The discount fee is a DEFERRED REVENUE LIABILITY that counts down to zero at maturity
-//   • The portfolio is carried at FACE value (not at what was paid out)
-//   • Bridge funding: bank interest accrues monthly and is paid with the principal at maturity
-//   • Overdraft funding: bank interest is paid every month, nothing accrues
+//  Business rules proven here (Vero's rules since phase 4):
+//   • Discount = face value × client rate × tenor days ÷ 360, on the FACE value: 1,000,000 × 24 % × 90 ÷ 360 = 60,000;
+//     net disbursement = face value − discount = 940,000. The admin fee is 1 % of the face value = 10,000.
+//     (It used to be a true discount, 1,000,000 ÷ (1 + 24 % × 90 ÷ 360) = 943,396.23, and the fee 1 % of that.)
+//   • The discount fee is a DEFERRED REVENUE LIABILITY earned 30 days a month from the purchase month: 20,000 a month
+//     in January, February and March; a 45-day invoice earns 30/45 then 15/45
+//   • The portfolio is carried at FACE value (not at what was paid out) and collected ceil(tenor ÷ 30) months after the
+//     purchase month: bought in January for 90 days → collected in April (it used to be collected in March)
+//   • Bridge funding: bank interest on the whole principal is paid every month, the principal in the collection month
+//   • ODA funding: the debt share is drawn on the ODA (the Financial Results' ODA statement charges the interest),
+//     no bank loan (tests/Feature/FinancialResults/OdaFundedRowsTest.php)
 // ══════════════════════════════════════════════════════════════════
 class DirectFactoringPageTest extends TestCase
 {
@@ -59,12 +63,12 @@ class DirectFactoringPageTest extends TestCase
 
     private function net(): float
     {
-        return self::FACE / (1 + 0.24 * 90 / 360);          // 943,396.23
+        return self::FACE - $this->fee();                    // 940,000
     }
 
     private function fee(): float
     {
-        return self::FACE - $this->net();                    // 56,603.77
+        return self::FACE * 0.24 * 90 / 360;                 // 60,000
     }
 
     private function res(int $studyId, string $month): object
@@ -141,21 +145,21 @@ class DirectFactoringPageTest extends TestCase
         $this->assertSame('2027-12', $months[23]);
     }
 
-    public function test_the_net_disbursement_is_the_face_value_discounted_at_the_client_rate(): void
+    public function test_the_net_disbursement_is_the_face_value_less_the_discount_on_the_face_value(): void
     {
         [, , $study] = $this->calculated();
 
         $january = $this->res($study->id, '2026-01');
 
         $this->assertEqualsWithDelta(self::FACE, (float) $january->new_face_value, 0.01);
-        $this->assertEqualsWithDelta(943396.23, (float) $january->new_disbursements, 0.01);      // 1,000,000 ÷ (1 + 24 % × 90 ÷ 360)
+        $this->assertEqualsWithDelta(940000, (float) $january->new_disbursements, 0.01);         // 1,000,000 − 1,000,000 × 24 % × 90 ÷ 360
     }
 
-    public function test_the_admin_fee_is_charged_once_on_what_is_paid_out(): void
+    public function test_the_admin_fee_is_charged_once_on_the_face_value(): void
     {
         [, , $study] = $this->calculated();
 
-        $this->assertEqualsWithDelta($this->net() * 0.01, (float) $this->res($study->id, '2026-01')->admin_fee_income, 0.01);
+        $this->assertEqualsWithDelta(10000, (float) $this->res($study->id, '2026-01')->admin_fee_income, 0.01);   // 1 % × 1,000,000
         $this->assertEquals(0, $this->res($study->id, '2026-02')->admin_fee_income);
         $this->assertEquals(0, $this->res($study->id, '2026-03')->admin_fee_income);
     }
@@ -170,6 +174,40 @@ class DirectFactoringPageTest extends TestCase
         $this->assertEquals(0, $this->res($study->id, '2026-04')->discount_fee_recognised);
         $total = DB::table('direct_factoring_projection_results')->where('study_id', $study->id)->sum('discount_fee_recognised');
         $this->assertEqualsWithDelta($this->fee(), (float) $total, 0.05);                       // the whole fee is earned, no more, no less
+    }
+
+    // Phase 4 (Vero's 30-day slices): the last month of a tenor that is not a whole number of 30 days earns only its days.
+    // 45 days: discount 1,000,000 × 24 % × 45 ÷ 360 = 30,000 → January 30/45 = 20,000, February 15/45 = 10,000.
+    // (It used to be two equal halves of a true discount: 14,563.11 each.)
+    public function test_a_45_day_invoice_earns_30_days_then_15_days_of_its_discount(): void
+    {
+        [, , $study] = $this->calculated(['invoice_tenor_days' => 45]);
+
+        $this->assertEqualsWithDelta(970000, (float) $this->res($study->id, '2026-01')->new_disbursements, 0.01);
+        $this->assertEqualsWithDelta(20000, (float) $this->res($study->id, '2026-01')->discount_fee_recognised, 0.01);
+        $this->assertEqualsWithDelta(10000, (float) $this->res($study->id, '2026-02')->discount_fee_recognised, 0.01);
+        $this->assertEquals(0, $this->res($study->id, '2026-03')->discount_fee_recognised);
+        $this->assertEqualsWithDelta(self::FACE, (float) $this->res($study->id, '2026-03')->face_value_collected, 0.01);   // January + ceil(45 ÷ 30) = March
+    }
+
+    // The example of the plan: 21,000,000 face value for 270 days at 22 % + 4 % = 26 %, bought in January 2026.
+    // Discount 21,000,000 × 26 % × 270 ÷ 360 = 4,095,000 (455,000 a month for 9 months), paid out 16,905,000,
+    // admin fee 210,000, collected in October (31 January + 270 days = 28 October).
+    public function test_the_plan_example_270_days_at_26_percent(): void
+    {
+        [, , $study] = $this->calculated(['invoice_tenor_days' => 270, 'spread_rate' => 4, 'face_value_monthly' => [21000000]]);
+
+        $january = $this->res($study->id, '2026-01');
+        $this->assertEqualsWithDelta(16905000, (float) $january->new_disbursements, 0.01);
+        $this->assertEqualsWithDelta(210000, (float) $january->admin_fee_income, 0.01);
+        foreach (['2026-01', '2026-05', '2026-09'] as $month) {
+            $this->assertEqualsWithDelta(455000, (float) $this->res($study->id, $month)->discount_fee_recognised, 0.01, $month);
+        }
+        $this->assertEquals(0, $this->res($study->id, '2026-10')->discount_fee_recognised);
+        $this->assertEquals(0, $this->res($study->id, '2026-09')->face_value_collected);
+        $this->assertEqualsWithDelta(21000000, (float) $this->res($study->id, '2026-10')->face_value_collected, 0.01);
+        $total = DB::table('direct_factoring_projection_results')->where('study_id', $study->id)->sum('discount_fee_recognised');
+        $this->assertEqualsWithDelta(4095000, (float) $total, 0.05);
     }
 
     public function test_the_discount_fee_is_a_deferred_revenue_liability_that_counts_down_to_zero(): void
@@ -188,11 +226,12 @@ class DirectFactoringPageTest extends TestCase
         [, , $study] = $this->calculated();
 
         foreach (['2026-01', '2026-02', '2026-03'] as $month) {
-            $this->assertEqualsWithDelta(self::FACE, (float) $this->res($study->id, $month)->outstanding_portfolio, 0.01, $month);   // face value, not 943,396
+            $this->assertEqualsWithDelta(self::FACE, (float) $this->res($study->id, $month)->outstanding_portfolio, 0.01, $month);   // face value, not 940,000
         }
         $this->assertEquals(0, $this->res($study->id, '2026-04')->outstanding_portfolio);
-        $this->assertEqualsWithDelta(self::FACE, (float) $this->res($study->id, '2026-03')->face_value_collected, 0.01);              // the client pays the face value at maturity
-        $this->assertEquals(0, $this->res($study->id, '2026-02')->face_value_collected);
+        // bought at the end of January for 90 days: the client pays the face value in April (January + ceil(90 ÷ 30))
+        $this->assertEqualsWithDelta(self::FACE, (float) $this->res($study->id, '2026-04')->face_value_collected, 0.01);
+        $this->assertEquals(0, $this->res($study->id, '2026-03')->face_value_collected);
     }
 
     public function test_the_credit_loss_reserve_is_one_percent_of_the_face_value_and_is_released_at_the_end(): void
@@ -229,7 +268,7 @@ class DirectFactoringPageTest extends TestCase
     {
         [, , $study] = $this->calculated([], ['general_assumptions' => ['cbe_corridor' => array_fill(0, 24, 25)]]);   // CBE 25 %
 
-        $this->assertEqualsWithDelta(self::FACE / (1 + 0.27 * 90 / 360), (float) $this->res($study->id, '2026-01')->new_disbursements, 0.01);
+        $this->assertEqualsWithDelta(932500, (float) $this->res($study->id, '2026-01')->new_disbursements, 0.01);   // 1,000,000 − 1,000,000 × 27 % × 90 ÷ 360
     }
 
     public function test_a_rate_change_while_the_invoice_is_open_goes_straight_to_profit_in_that_month(): void
@@ -242,71 +281,88 @@ class DirectFactoringPageTest extends TestCase
         $this->assertEqualsWithDelta(0.02 * 60 / 360 * self::FACE, (float) $february->corridor_adjustment, 0.01);   // 2 % × 60 remaining days ÷ 360 × face value
         $this->assertEquals(0, $this->res($study->id, '2026-01')->corridor_adjustment);
         $this->assertEquals(0, $this->res($study->id, '2026-03')->corridor_adjustment);
-        $this->assertEqualsWithDelta(943396.23, (float) $this->res($study->id, '2026-01')->new_disbursements, 0.01);   // what was paid out is locked at the rate of the day
+        $this->assertEqualsWithDelta(940000, (float) $this->res($study->id, '2026-01')->new_disbursements, 0.01);   // what was paid out is locked at the rate of the day
     }
 
     // ── Calculate: the bank funding ──────────────────────────────────────────
 
-    public function test_bridge_funding_accrues_bank_interest_and_pays_everything_at_maturity(): void
+    // Rule changed (fix C1, compared with Vero): nothing of the bridge loan is repaid before the invoice is collected,
+    // so the interest runs on the whole principal every month. It used to run on a balance falling by a third a month
+    // (the LoanEngine "variable" schedule), although the principal was only repaid at maturity.
+    // Phase 4 (Vero's rules): the principal is 940,000 × 80 % = 752,000 and it is repaid in April, the collection month.
+    public function test_bridge_funding_charges_bank_interest_on_the_whole_principal_and_repays_it_in_the_collection_month(): void
+    {
+        [, , $study] = $this->calculated();
+        $bank = round($this->net() * 0.8, 2);
+        $this->assertEqualsWithDelta(752000, $bank, 0.001);
+
+        $january  = (float) $this->res($study->id, '2026-01')->bank_interest_expense;
+        $february = (float) $this->res($study->id, '2026-02')->bank_interest_expense;
+        $march    = (float) $this->res($study->id, '2026-03')->bank_interest_expense;
+        $this->assertEqualsWithDelta($bank * 0.24 * $this->daysIn(0) / 360, $january, 0.05);    // whole principal, January's days
+        $this->assertEqualsWithDelta($bank * 0.24 * $this->daysIn(1) / 360, $february, 0.05);   // still the whole principal in February
+        $this->assertEqualsWithDelta($bank * 0.24 * $this->daysIn(2) / 360, $march, 0.05);
+        $this->assertEqualsWithDelta(15541.33, $january, 0.01);                                 // 752,000 × 24 % × 31 ÷ 360
+        $this->assertEqualsWithDelta($bank * 0.24 * ($this->daysIn(0) + $this->daysIn(1) + $this->daysIn(2)) / 360, $january + $february + $march, 0.1);
+        $this->assertEquals(0, $this->res($study->id, '2026-04')->bank_interest_expense, 'repaid at the start of the collection month');
+        $this->assertEqualsWithDelta($bank, (float) $this->res($study->id, '2026-04')->bank_principal_repaid, 0.01);
+        $this->assertEquals(0, $this->res($study->id, '2026-03')->bank_principal_repaid);
+    }
+
+    // Rule changed (phase 4, Vero's rule): the bridge interest is paid every month, so no unpaid interest builds up.
+    // It used to accrue (15,541.33 in January, 29,578.66 in February) and be paid with the principal at maturity.
+    public function test_bridge_funding_pays_its_interest_every_month_so_nothing_is_left_unpaid(): void
+    {
+        [, , $study] = $this->calculated();
+
+        foreach (['2026-01', '2026-02', '2026-03', '2026-04'] as $month) {
+            $this->assertEqualsWithDelta(0, (float) $this->res($study->id, $month)->bs_accrued_expense, 0.01, $month);
+        }
+    }
+
+    // Rule changed (phase 4, Vero's rule): the cash goes to the bank every month (the interest) and in the collection
+    // month (the principal). It used to be one payment of principal + all the interest in the last month of the invoice.
+    public function test_the_cash_paid_to_the_bank_is_the_interest_every_month_and_the_principal_in_the_collection_month(): void
     {
         [, , $study] = $this->calculated();
         $bank = round($this->net() * 0.8, 2);
 
-        $schedule = LoanEngine::generate([
-            'principal' => $bank, 'annual_rate' => 0.24, 'term_months' => 3, 'disbursement_date' => '2026-01-01',
-            'payment_timing' => 'end', 'installment_interval' => 'monthly', 'schedule_type' => 'variable',
-        ]);
-        $interest = [0, 1, 2];
-        $expected = array_sum(array_map(fn ($i) => $this->res($study->id, ['2026-01', '2026-02', '2026-03'][$i])->bank_interest_expense, $interest));
-
-        $this->assertEqualsWithDelta($schedule['summary']['total_interest'], (float) $expected, 0.1);   // same total as the bank loan schedule
-
-        $january  = (float) $this->res($study->id, '2026-01')->bank_interest_expense;
-        $february = (float) $this->res($study->id, '2026-02')->bank_interest_expense;
-        $this->assertEqualsWithDelta($bank * 0.24 * $this->daysIn(0) / 360, $january, 0.05);             // full balance, actual days of January
-        $this->assertEqualsWithDelta($bank * (2 / 3) * 0.24 * $this->daysIn(1) / 360, $february, 0.05);   // two thirds of it left in February
-        $this->assertEqualsWithDelta($bank, (float) $this->res($study->id, '2026-03')->bank_principal_repaid, 0.01);
-        $this->assertEquals(0, $this->res($study->id, '2026-02')->bank_principal_repaid);
-    }
-
-    public function test_bridge_funding_builds_an_unpaid_interest_balance_that_clears_at_maturity(): void
-    {
-        [, , $study] = $this->calculated();
-
-        $january  = (float) $this->res($study->id, '2026-01')->bank_interest_expense;
-        $february = (float) $this->res($study->id, '2026-02')->bank_interest_expense;
-
-        $this->assertEqualsWithDelta($january, (float) $this->res($study->id, '2026-01')->bs_accrued_expense, 0.01);
-        $this->assertEqualsWithDelta($january + $february, (float) $this->res($study->id, '2026-02')->bs_accrued_expense, 0.01);
-        $this->assertEqualsWithDelta(0, (float) $this->res($study->id, '2026-03')->bs_accrued_expense, 0.01);        // paid with the principal
-    }
-
-    public function test_the_cash_paid_to_the_bank_at_maturity_is_the_principal_plus_all_the_interest(): void
-    {
-        [, , $study] = $this->calculated();
-        $bank     = round($this->net() * 0.8, 2);
-        $interest = 0.0;
-        foreach (['2026-01', '2026-02', '2026-03'] as $month) {
-            $interest += (float) $this->res($study->id, $month)->bank_interest_expense;
-        }
-
         // the "deferred_revenue" column of the results table holds the bank cash payment
-        $this->assertEqualsWithDelta($bank + $interest, (float) $this->res($study->id, '2026-03')->deferred_revenue, 0.05);
-        $this->assertEquals(0, $this->res($study->id, '2026-01')->deferred_revenue);
+        foreach (['2026-01', '2026-02', '2026-03'] as $month) {
+            $row = $this->res($study->id, $month);
+            $this->assertEqualsWithDelta((float) $row->bank_interest_expense, (float) $row->deferred_revenue, 0.01, $month);
+        }
+        $this->assertEqualsWithDelta($bank, (float) $this->res($study->id, '2026-04')->deferred_revenue, 0.01);       // 752,000
+        $this->assertEquals(0, $this->res($study->id, '2026-05')->deferred_revenue);
     }
 
-    public function test_overdraft_funding_pays_the_bank_interest_every_month_and_accrues_nothing(): void
+    // Rule changed (fix A2, compared with Vero): 'overdraft' is the name the table was created with for the page's
+    // "ODA Facility" option (the page now sends 'oda'). The debt share, 940,000 × 80 % = 752,000 (phase 4: discount on
+    // the face value), is drawn on the ODA in January and the ODA statement of the Financial Results charges its
+    // interest, so the row has no bank loan. It used to be a bank loan whose interest was paid every month and whose
+    // principal was never repaid.
+    public function test_a_row_saved_with_the_old_overdraft_name_draws_on_the_oda_and_has_no_bank_loan(): void
     {
         [, , $study] = $this->calculated(['funding_mode' => 'overdraft']);
-        $bank = $this->net() * 0.8;
 
-        foreach (['2026-01' => 0, '2026-02' => 1, '2026-03' => 2] as $month => $index) {
+        $this->assertEqualsWithDelta($this->net() * 0.8, (float) $this->res($study->id, '2026-01')->new_disbursements_oda, 0.01);
+        $this->assertEquals(0, $this->res($study->id, '2026-01')->new_disbursements_bank);
+        foreach (['2026-01', '2026-02', '2026-03', '2026-04'] as $month) {
             $row = $this->res($study->id, $month);
-            $this->assertEqualsWithDelta($bank * 0.24 * $this->daysIn($index) / 360, (float) $row->bank_interest_expense, 0.05, $month);   // the whole balance every month
-            $this->assertEqualsWithDelta($row->bank_interest_expense, (float) $row->deferred_revenue, 0.01, $month);                          // paid in cash the same month
-            $this->assertEquals(0, $row->bs_accrued_expense, $month);                                                                         // nothing builds up
-            $this->assertEquals(0, $row->bank_principal_repaid, $month);                                                                      // overdraft principal is not scheduled
+            $this->assertEquals(0, $row->bank_interest_expense, $month);
+            $this->assertEquals(0, $row->deferred_revenue, $month);                // no cash paid to a bank
+            $this->assertEquals(0, $row->bs_accrued_expense, $month);
+            $this->assertEquals(0, $row->bank_principal_repaid, $month);
         }
+    }
+
+    public function test_a_bridge_row_records_the_bank_share_of_the_disbursement(): void
+    {
+        [, , $study] = $this->calculated();
+
+        $this->assertEqualsWithDelta($this->net() * 0.8, (float) $this->res($study->id, '2026-01')->new_disbursements_bank, 0.01);   // 752,000
+        $this->assertEquals(0, $this->res($study->id, '2026-01')->new_disbursements_oda);
+        $this->assertEquals(0, $this->res($study->id, '2026-02')->new_disbursements_bank);
     }
 
     public function test_with_no_bank_share_there_is_no_bank_interest(): void
@@ -382,7 +438,20 @@ class DirectFactoringPageTest extends TestCase
         $this->assertEqualsWithDelta(80.0, $loan['bank_loans_pct'], 0.0001);
         $this->assertEqualsWithDelta(round($this->net() * 0.8, 2), $loan['bank_principal'], 0.01);
         $this->assertEqualsWithDelta(24.0, $loan['bank_rate_pct'], 0.0001);                              // CBE 22 % + bank margin 2 %
-        $this->assertNotEmpty($loan['bank_schedule']);
+
+        // the discount earned month by month, as Calculate books it: 20,000 in January, February and March
+        $this->assertSame(['Jan 2026', 'Feb 2026', 'Mar 2026'], array_column($loan['client_schedule'], 'month_label'));
+        $this->assertEquals([20000, 20000, 20000], array_column($loan['client_schedule'], 'recognised'));
+        $this->assertEquals([40000, 20000, 0], array_column($loan['client_schedule'], 'deferred_balance'));
+
+        // the bank bridge: interest paid January–March, the 752,000 repaid in April
+        $payments = array_values(array_filter($loan['bank_schedule'], fn ($r) => $r['row_type'] === 'payment'));
+        $this->assertCount(4, $payments);
+        $this->assertEqualsWithDelta(15541.33, $payments[0]['installment'], 0.01);                       // 752,000 × 24 % × 31 ÷ 360
+        $this->assertEquals(0, $payments[0]['principal']);
+        $this->assertSame('2026-04-30', $payments[3]['date']);
+        $this->assertEquals([752000, 752000, 0], [$payments[3]['installment'], $payments[3]['principal'], $payments[3]['interest']]);
+        $this->assertEquals(0, $payments[3]['closing_balance']);
     }
 
     public function test_an_overdraft_report_has_no_bank_schedule(): void
@@ -393,6 +462,17 @@ class DirectFactoringPageTest extends TestCase
 
         $this->assertSame('overdraft', $loan['funding_mode']);
         $this->assertEmpty($loan['bank_schedule']);
+        $this->assertEquals(0, $loan['bank_principal']);          // drawn on the ODA, nothing lent by a bank
+    }
+
+    public function test_the_oda_panel_shows_the_oda_margin_of_the_general_assumptions(): void
+    {
+        // the ODA statement charges CBE + this margin; the panel used to show CBE + 5 % whatever was entered
+        [, $user, , $url] = $this->setupDf(['general_assumptions' => ['odas_margin' => array_fill(0, 24, 2.5)]]);
+        $this->assertEquals(2.5, $this->props($this->actingAs($user)->get($url)->assertOk())['gaOdaRate'][0]);
+
+        [, $user, , $url] = $this->setupDf();
+        $this->assertEquals(2.75, $this->props($this->actingAs($user)->get($url)->assertOk())['gaOdaRate'][0]);   // the engine's default
     }
 
     public function test_the_report_can_be_downloaded_as_excel(): void

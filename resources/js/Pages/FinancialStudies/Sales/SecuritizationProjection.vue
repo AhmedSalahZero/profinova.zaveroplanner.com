@@ -183,7 +183,7 @@
                       class="w-full rounded-md text-xs px-2 py-1.5 focus:outline-none"
                       style="background:#0C1829; border:1px solid #1490A8; color:#e2e8f0;">
                       <option value="">— Select month —</option>
-                      <option v-for="m in studyMonths" :key="m.value" :value="m.value" style="background:#0C1829; color:#e2e8f0;">{{ m.label }}</option>
+                      <option v-for="m in studyMonths" :key="m.value" :value="m.value" :disabled="m.beforeOperation" :title="m.beforeOperation ? beforeOperationTitle(study) : undefined" style="background:#0C1829; color:#e2e8f0;">{{ m.label }}</option>
                     </select>
                   </td>
 
@@ -193,7 +193,7 @@
                       class="w-full rounded-md text-xs px-2 py-1.5 focus:outline-none"
                       style="background:#0C1829; border:1px solid #1490A8; color:#e2e8f0;">
                       <option value="">— Select month —</option>
-                      <option v-for="m in studyMonths" :key="m.value" :value="m.value + '-01'" style="background:#0C1829; color:#e2e8f0;">{{ m.label }}</option>
+                      <option v-for="m in studyMonths" :key="m.value" :value="m.value + '-01'" :disabled="m.beforeOperation" :title="m.beforeOperation ? beforeOperationTitle(study) : undefined" style="background:#0C1829; color:#e2e8f0;">{{ m.label }}</option>
                     </select>
                   </td>
 
@@ -448,6 +448,7 @@ import { Head, Link, router, usePage } from '@inertiajs/vue3'
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue'
 import StudyNav from '@/Components/Study/StudyNav.vue'
 import { nextStepAfter } from '@/Utils/streamOrder.js'
+import { operationStartIndex, beforeOperationTitle, studyTotalMonths } from '@/Utils/studyCalendar.js'
 
 // ── Props ─────────────────────────────────────────────────────────────────────
 const props = defineProps({
@@ -484,13 +485,14 @@ const eligibleStreamOptions = computed(() =>
 // ── Study months list ─────────────────────────────────────────────────────────
 const studyMonths = computed(() => {
   const start       = new Date(props.study.study_start_date)
-  const totalMonths = (props.study.duration_years ?? 1) * 12
+  const totalMonths = studyTotalMonths(props.study)   // to December of the last year (round 3, as Vero)
   const months      = []
   const monthNames  = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec']
   for (let i = 0; i < totalMonths; i++) {
     const d = new Date(start.getFullYear(), start.getMonth() + i, 1)
     const value = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`
-    months.push({ value, label: `${monthNames[d.getMonth()]} ${d.getFullYear()}` })
+    // nothing is lent or securitized before the operation start (round 2, as Vero): those months cannot be picked
+    months.push({ value, label: `${monthNames[d.getMonth()]} ${d.getFullYear()}`, beforeOperation: i < operationStartIndex(props.study) })
   }
   return months
 })

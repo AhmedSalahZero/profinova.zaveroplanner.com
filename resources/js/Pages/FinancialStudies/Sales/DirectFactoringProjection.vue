@@ -238,9 +238,9 @@
                 <tr style="background:#0c1525;">
                   <th class="text-left px-3 py-2 text-cyan-300 font-normal" style="min-width:160px; position:sticky; left:0; background:#0c1525; z-index:2;">Client</th>
                   <template v-for="yr in studyYears" :key="yr">
-                    <th v-for="mn in monthNames" :key="`fv-${yr}-${mn}`"
+                    <th v-for="{ mn } in monthsOf(yr)" :key="`fv-${yr}-${mn}`"
                       class="text-center px-1 py-2 text-cyan-300 font-normal min-w-[120px] text-xs">
-                      {{ mn }}<br><span class="text-slate-500">{{ yr }}</span>
+                      {{ calMonth(yr, mn).name }}<br><span class="text-slate-500">{{ calMonth(yr, mn).year }}</span>
                     </th>
                     <th class="text-center px-2 py-2 font-normal min-w-[90px] text-xs"
                       style="color:#4ade80; background:#081a08; border-left:1px solid #1a3020;">
@@ -268,10 +268,10 @@
                     </span>
                   </td>
                   <template v-for="yr in studyYears" :key="`fv-${yr}`">
-                    <td v-for="(mn, mni) in monthNames" :key="`fv-${yr}-${mni}`" class="px-1 py-1 text-center">
+                    <td v-for="{ mn, mni } in monthsOf(yr)" :key="`fv-${yr}-${mni}`" class="px-1 py-1 text-center">
                       <div class="flex flex-col items-center gap-0.5">
                         <input
-                          :value="getAmtDisplay(ri, yr, mni)"
+                          :value="getAmtDisplay(ri, yr, mni)" :disabled="beforeOperation(yr, mni)" :title="beforeOperation(yr, mni) ? beforeOperationTitle(study) : undefined" :class="{ 'opacity-30 cursor-not-allowed': beforeOperation(yr, mni) }"
                           @focus="e => onAmtFocus(e, ri, yr, mni)"
                           @blur="e => onAmtBlur(e, ri, yr, mni)"
                           class="fv-cell text-center text-xs rounded px-1 py-1 transition-all duration-150"
@@ -319,9 +319,9 @@
                 <tr style="background:#0c1525;">
                   <th class="text-left px-3 py-2 text-cyan-300 font-normal w-56">Item</th>
                   <template v-for="yr in studyYears" :key="yr">
-                    <th v-for="mn in monthNames" :key="`ra-${yr}-${mn}`"
+                    <th v-for="{ mn } in monthsOf(yr)" :key="`ra-${yr}-${mn}`"
                       class="text-center px-1 py-2 text-cyan-300 font-normal min-w-[64px] text-xs">
-                      {{ mn }}<br><span class="text-slate-500">{{ yr }}</span>
+                      {{ calMonth(yr, mn).name }}<br><span class="text-slate-500">{{ calMonth(yr, mn).year }}</span>
                     </th>
                   </template>
                 </tr>
@@ -382,9 +382,9 @@
                 <tr style="background:#0c1525;">
                   <th class="text-left px-3 py-2 font-normal w-72" style="color:#fcd34d;">Funding Item</th>
                   <template v-for="yr in studyYears" :key="yr">
-                    <th v-for="mn in monthNames" :key="`oa-${yr}-${mn}`"
+                    <th v-for="{ mn } in monthsOf(yr)" :key="`oa-${yr}-${mn}`"
                       class="text-center px-1 py-2 font-normal min-w-[80px] text-xs" style="color:#fcd34d;">
-                      {{ mn }}<br><span class="text-slate-500">{{ yr }}</span>
+                      {{ calMonth(yr, mn).name }}<br><span class="text-slate-500">{{ calMonth(yr, mn).year }}</span>
                     </th>
                   </template>
                 </tr>
@@ -490,9 +490,9 @@
                 <tr style="background:#0c1525;">
                   <th class="text-left px-3 py-2 text-cyan-300 font-normal w-72">Funding Item</th>
                   <template v-for="yr in studyYears" :key="yr">
-                    <th v-for="mn in monthNames" :key="`bf-${yr}-${mn}`"
+                    <th v-for="{ mn } in monthsOf(yr)" :key="`bf-${yr}-${mn}`"
                       class="text-center px-1 py-2 text-cyan-300 font-normal min-w-[80px] text-xs">
-                      {{ mn }}<br><span class="text-slate-500">{{ yr }}</span>
+                      {{ calMonth(yr, mn).name }}<br><span class="text-slate-500">{{ calMonth(yr, mn).year }}</span>
                     </th>
                   </template>
                 </tr>
@@ -595,9 +595,9 @@
                 <tr style="background:#0c1525;">
                   <th class="text-left px-3 py-2 text-cyan-300 font-normal w-56">Item</th>
                   <template v-for="yr in studyYears" :key="yr">
-                    <th v-for="mn in monthNames" :key="`rr-${yr}-${mn}`"
+                    <th v-for="{ mn } in monthsOf(yr)" :key="`rr-${yr}-${mn}`"
                       class="text-center px-1 py-2 text-cyan-300 font-normal min-w-[68px] text-xs">
-                      {{ mn }}<br><span class="text-white">{{ yr }}</span>
+                      {{ calMonth(yr, mn).name }}<br><span class="text-white">{{ calMonth(yr, mn).year }}</span>
                     </th>
                   </template>
                   <th class="text-center px-3 py-2 text-cyan-300 font-normal min-w-[90px]">Total</th>
@@ -805,21 +805,16 @@
                                         </tr>
                                       </thead>
                                       <tbody>
-                                        <tr v-for="(cr, cri) in buildClientSchedule(loan)" :key="cri"
-                                          :style="cri === 0
-                                            ? 'background:#0a1a0a; border-bottom:1px solid #0f2030;'
-                                            : (cri % 2 === 0 ? 'background:#07111e; border-bottom:1px solid #0a1525;' : 'background:#050e18; border-bottom:1px solid #0a1525;')">
-                                          <td class="px-2 py-1.5 text-center"
-                                            :style="cri === 0 ? 'color:#4ade80;' : 'color:#64748b;'">
-                                            {{ cri === 0 ? 'Disb' : cri }}
-                                          </td>
+                                        <!-- Earned from the purchase month, 30 days a month (the server's schedule, what Calculate books) -->
+                                        <tr v-for="(cr, cri) in (loan.client_schedule || [])" :key="cri"
+                                          :style="cri % 2 === 0 ? 'background:#07111e; border-bottom:1px solid #0a1525;' : 'background:#050e18; border-bottom:1px solid #0a1525;'">
+                                          <td class="px-2 py-1.5 text-center" style="color:#64748b;">{{ cri + 1 }}</td>
                                           <td class="px-2 py-1.5 text-center text-slate-400">{{ cr.month_label }}</td>
-                                          <td class="px-2 py-1.5 text-right font-normal"
-                                            :style="cri === 0 ? 'color:#475569;' : 'color:#34d399;'">
-                                            {{ cri === 0 ? '—' : fmtNum(cr.recognised) }}
+                                          <td class="px-2 py-1.5 text-right font-normal" style="color:#34d399;">
+                                            {{ fmtNum(cr.recognised) }}
                                           </td>
                                           <td class="px-2 py-1.5 text-right text-slate-300 font-normal">
-                                            {{ cri === 0 ? '—' : fmtNum(cr.cumulative) }}
+                                            {{ fmtNum(cr.cumulative) }}
                                           </td>
                                           <td class="px-2 py-1.5 text-right font-normal"
                                             :style="cr.deferred_balance <= 0 ? 'color:#4ade80;' : 'color:#e879f9;'">
@@ -1042,6 +1037,8 @@ import { Head, Link, router } from '@inertiajs/vue3'
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue'
 import StudyNav from '@/Components/Study/StudyNav.vue'
 import { nextStepAfter } from '@/Utils/streamOrder.js'
+import { restoreSeries } from '@/Utils/restoreSeries.js'
+import { studyMonthAt, operationStartIndex, beforeOperationTitle, studyTotalMonths, studyCalendarYears, studyMonthIndex, studyMonthsOfYear } from '@/Utils/studyCalendar.js'
 
 // ── Props ─────────────────────────────────────────────────────────────────────
 const props = defineProps({
@@ -1087,12 +1084,14 @@ const monthNames = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct',
 const tenorOptions = [30, 45, 60, 90, 120, 150, 180, 270, 360]
 
 // ── Study calendar ────────────────────────────────────────────────────────────
-const totalMonths  = computed(() => (parseInt(props.study?.duration_years) || 1) * 12)
-const studyYears   = computed(() => {
-  const y = new Date(props.study?.study_start_date ?? Date.now()).getFullYear()
-  return Array.from({ length: parseInt(props.study?.duration_years) || 1 }, (_, i) => y + i)
-})
-const startYear    = computed(() => new Date(props.study?.study_start_date ?? Date.now()).getFullYear())
+const totalMonths = computed(() => studyTotalMonths(props.study))
+// Study months (round 3, as Vero): the study ends in December of its last year and the grids run in calendar years
+// (resources/js/Utils/studyCalendar.js); a January study is as before.
+const studyYears = computed(() => studyCalendarYears(props.study))
+// a month header cell: month `mn` of calendar year `yr` (the grids run in calendar years, round 3)
+function calMonth(yr, mn) {
+  return { name: mn, year: yr }   // the grids run in calendar years (round 3)
+}
 const monthIndexes = computed(() => Array.from({ length: totalMonths.value }, (_, i) => i))
 
 // ── Section toggles ───────────────────────────────────────────────────────────
@@ -1196,11 +1195,9 @@ function blankRow() {
 
 function restoreRow(sr) {
   const n   = totalMonths.value
-  const pad = (arr, def) => {
-    const a = [...(arr ?? [])]
-    while (a.length < n) a.push(def)
-    return a.slice(0, n)
-  }
+  // Saved values are kept even when the study's length changed; new months take the last saved rate
+  // (resources/js/Utils/restoreSeries.js)
+  const pad = (arr, def) => restoreSeries(arr, n, def)
 
   // Restore global rates and funding from first row
   if (sr === props.savedRows?.[0]) {
@@ -1237,7 +1234,9 @@ function restoreRow(sr) {
     funding_mode:       sr.funding_mode        ?? 'bridge',
     invoice_tenor_days: sr.invoice_tenor_days  ?? 90,
     spread_rate:        sr.spread_rate         ?? 0,
-    face_value_monthly: pad(sr.face_value_monthly, 0),
+    // an amount, not a rate: the months after the last saved one are 0 (round 3: they took the last face value, so a
+    // study made longer bought that invoice again every new month)
+    face_value_monthly: restoreSeries(sr.face_value_monthly, n, 0, { extend: 'default' }),
   }
 }
 
@@ -1296,9 +1295,16 @@ function fmtNum(v) {
 }
 
 // ── Amount helpers ────────────────────────────────────────────────────────────
+// Round 2 (as Vero, whose pages show the operation months only): nothing is lent before the operation start, so those
+// months are locked here, sent as 0, and refused by the server (App\Support\OperationStart)
+const operationStart = computed(() => operationStartIndex(props.study))
+function beforeOperation(yr, mni) { return flatIdx(yr, mni) < operationStart.value }
+function withoutMonthsBeforeOperation(list) { return (list ?? []).map((v, k) => (k < operationStart.value ? 0 : v)) }
 function flatIdx(yr, mni) {
-  return (yr - startYear.value) * 12 + mni
+  return studyMonthIndex(props.study, yr, mni)
 }
+// the months of calendar year `yr` inside the study, [{ mn, mni, index }]
+function monthsOf(yr) { return studyMonthsOfYear(props.study, yr) }
 function getAmt(ri, yr, mni) {
   return rows.value[ri].face_value_monthly[flatIdx(yr, mni)] || 0
 }
@@ -1323,15 +1329,11 @@ function onAmtBlur(event, ri, yr, mni) {
 }
 function repeatFromMonth(ri, yr, mni) {
   const val  = getAmt(ri, yr, mni)
-  const base = (yr - startYear.value) * 12
-  for (let m = mni + 1; m < 12; m++) {
-    rows.value[ri].face_value_monthly[base + m] = val
-  }
+  for (const { mni: m, index } of monthsOf(yr)) if (m > mni) rows.value[ri].face_value_monthly[index] = val
 }
 function yearTotal(ri, yr) {
-  const base = (yr - startYear.value) * 12
   let sum = 0
-  for (let m = 0; m < 12; m++) sum += rows.value[ri].face_value_monthly[base + m] || 0
+  for (const { index } of monthsOf(yr)) sum += rows.value[ri].face_value_monthly[index] || 0
   return sum
 }
 
@@ -1357,7 +1359,7 @@ function buildPayload() {
       funding_mode:        r.funding_mode,
       invoice_tenor_days:  r.invoice_tenor_days,
       spread_rate:         r.spread_rate,
-      face_value_monthly:  r.face_value_monthly,
+      face_value_monthly: withoutMonthsBeforeOperation(r.face_value_monthly),   // the months before the operation start are 0
       admin_fee_monthly:   [...globalRates.admin_fee],
       ecl_rate_monthly:    [...globalRates.ecl_rate],
       // Bridge fields
@@ -1484,42 +1486,6 @@ function toggleLoanDetail(li) {
   const s = new Set(expandedLoans.value)
   s.has(li) ? s.delete(li) : s.add(li)
   expandedLoans.value = s
-}
-
-// ── Build client invoice deferred revenue amortisation schedule ───────────────
-// Computes month-by-month P&L recognition of the discount fee entirely in Vue.
-// Row 0 = disbursement month (balance = full discount fee, nothing recognised yet)
-// Rows 1..termMonths = equal monthly amortisation slices
-function buildClientSchedule(loan) {
-  const termMonths = loan.term_months  || 1
-  const discFee    = loan.client_discount_fee || 0
-  const monthlyAmt = discFee / termMonths
-
-  // Parse disbursement month label e.g. "Jan 2026"
-  const disbDate = new Date(loan.disb_month_label)
-
-  const schedule = []
-  let cumulative = 0
-
-  for (let i = 0; i <= termMonths; i++) {
-    const d = new Date(disbDate)
-    d.setMonth(d.getMonth() + i)
-    const monthLabel = d.toLocaleDateString('en-US', { month: 'short', year: 'numeric' })
-
-    if (i === 0) {
-      // Disbursement row — full discount fee deferred, nothing recognised yet
-      schedule.push({ month_label: monthLabel, recognised: 0, cumulative: 0, deferred_balance: discFee })
-    } else {
-      // Last period: clear any rounding remainder
-      const recognised = (i === termMonths)
-        ? parseFloat((discFee - cumulative).toFixed(2))
-        : parseFloat(monthlyAmt.toFixed(2))
-      cumulative = parseFloat((cumulative + recognised).toFixed(2))
-      const deferred = parseFloat((discFee - cumulative).toFixed(2))
-      schedule.push({ month_label: monthLabel, recognised, cumulative, deferred_balance: Math.max(0, deferred) })
-    }
-  }
-  return schedule
 }
 </script>
 

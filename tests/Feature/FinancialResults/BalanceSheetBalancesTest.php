@@ -150,10 +150,12 @@ class BalanceSheetBalancesTest extends TestCase
             'results'  => ['leasing_projection_results' => $this->interestRows(3, 100000)],
             'opening'  => ['cash' => 1000000, 'equity' => ['paid_up_capital' => 1000000]],
             'expenses' => $this->rent(40000),
-            'ga'       => ['legal_reserve_pct' => 5, 'profit_distribution' => [
-                'max_legal_reserve_pct' => 50, 'employee_profit_share_rate' => 10, 'shareholders_first_div_rate' => 5,
-                'board_profit_share_rate' => 3, 'shareholders_div_rate' => 20, 'shareholders_div_type' => 'cash',
-            ]],
+            // as the General Assumptions page saves them (fix K)
+            'ga'       => [
+                'reserve' => ['legal_reserve_rate' => 5, 'max_legal_reserve' => 50],
+                'profit_employee_share' => [10], 'profit_first_dividend' => [5], 'profit_bod_share' => [3],
+                'profit_dividend_payout' => [20], 'profit_dividend_type' => ['cash'],
+            ],
         ]);
 
         $this->assertBalanced($m);

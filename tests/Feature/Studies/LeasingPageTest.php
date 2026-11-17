@@ -62,6 +62,37 @@ class LeasingPageTest extends TestCase
         $this->assertEquals(80, json_decode($row->funding_loans_pct, true)[0]);
     }
 
+    // Round 2 (scenario "leasing-loan-types"): a loan paid at the beginning has its first installment in the disbursement
+    // month; that month's portfolio held both the amount lent and the balance after the installment (and the ECL on
+    // both), so FinVero's balance sheet was out by every such loan of the month. One loan: 1,000,000 → 2 × in January.
+    public function test_a_loan_paid_at_the_beginning_is_in_the_portfolio_once_in_its_first_month(): void
+    {
+        [, $user, $study, $url] = $this->setup2();
+        $this->actingAs($user)->post($url, ['rows' => [$this->leasingRow(['loan_nature' => 'fixed_at_beginning'])]])->assertRedirect();
+        $this->actingAs($user)->post($url.'/calculate')->assertRedirect();
+
+        $january = DB::table('leasing_projection_results')->where('study_id', $study->id)->where('month', '2026-01-01')->first();
+        $this->assertGreaterThan(0, (float) $january->principal_collected, 'the first installment is paid in January');
+        $this->assertEqualsWithDelta(1000000 - (float) $january->principal_collected, (float) $january->outstanding_portfolio, 0.01);
+    }
+
+    // Phase 4 (the user's decision): only the Grace loan types have a grace period. A normal or step row sent with one is
+    // refused and the saved rows stay as they were; a Grace type keeps its grace.
+    public function test_a_normal_or_step_row_with_a_grace_is_refused(): void
+    {
+        [, $user, $study, $url] = $this->setup2();
+        $this->actingAs($user)->post($url, ['rows' => [$this->leasingRow(['tenor_months' => 12])]])->assertRedirect();
+
+        foreach (['normal', 'step_up', 'step_down'] as $type) {
+            $this->actingAs($user)->post($url, ['rows' => [$this->leasingRow(['loan_type' => $type, 'grace_months' => 3])]])
+                ->assertSessionHasErrors('rows.0.grace_months');
+        }
+        $this->assertSame([12], DB::table('leasing_projection_rows')->where('study_id', $study->id)->pluck('tenor_months')->map(fn ($v) => (int) $v)->all());
+
+        $this->actingAs($user)->post($url, ['rows' => [$this->leasingRow(['loan_type' => 'grace_cap', 'grace_months' => 3])]])->assertSessionHasNoErrors();
+        $this->assertSame(3, (int) DB::table('leasing_projection_rows')->where('study_id', $study->id)->value('grace_months'));
+    }
+
     public function test_saving_again_replaces_the_old_rows(): void
     {
         [, $user, $study, $url] = $this->setup2();

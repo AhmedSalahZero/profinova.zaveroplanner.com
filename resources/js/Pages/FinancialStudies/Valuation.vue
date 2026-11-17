@@ -93,7 +93,7 @@
             <div style="padding:14px 20px;border-bottom:1px solid #1490A8;">
               <p style="font-size:13px;font-weight:700;color:#fff;margin:0;">DCF Schedule</p>
               <p style="font-size:11px;color:#64748b;margin-top:2px;">
-                Free Cash Flow = Net Profit + Depreciation − CAPEX · Discount rate {{ assumptions.cost_of_equity_pct.toFixed(1) }}%
+                Free Cash Flow = Net Profit + Depreciation &amp; Amortisation − CAPEX · Discount rate {{ assumptions.cost_of_equity_pct.toFixed(1) }}%
               </p>
             </div>
             <table style="width:100%;border-collapse:collapse;">
@@ -299,7 +299,7 @@
             <li style="font-size:12px;color:#475569;">
               <span style="color:#3b82f6;margin-right:6px;">◆</span>
               <strong style="color:#64748b;">DCF:</strong>
-              Free Cash Flow = Net Profit + Depreciation − CAPEX. Terminal value uses Gordon Growth Model:
+              Free Cash Flow = Net Profit + Depreciation &amp; Amortisation − CAPEX. Terminal value uses Gordon Growth Model:
               FCF × (1 + g) / (r − g). All future cash flows discounted at the cost of equity ({{ assumptions.cost_of_equity_pct.toFixed(1) }}%).
             </li>
             <li style="font-size:12px;color:#475569;">
@@ -310,7 +310,7 @@
             <li style="font-size:12px;color:#475569;">
               <span style="color:#f59e0b;margin-right:6px;">◆</span>
               <strong style="color:#64748b;">EBITDA Multiple:</strong>
-              Last study year EBITDA × {{ assumptions.ebitda_multiplier }}x. Industry standard for mature NBFIs.
+              Last study year EBITDA after the ECL provision × {{ assumptions.ebitda_multiplier }}x. Industry standard for mature NBFIs.
             </li>
             <li style="font-size:12px;color:#475569;">
               <span style="color:#a78bfa;margin-right:6px;">◆</span>
@@ -387,7 +387,9 @@ const methodBreakdownRows = computed(() => {
   return [
     { key: 'dcf',    label: 'DCF',             color: '#3b82f6', base: props.dcfData.total_dcf,  multiple: '—',                                              value: dcf?.value    ?? 0, weight: dcf?.weight    ?? 0 },
     { key: 'rev',    label: 'Revenue',          color: '#22c55e', base: lb.total_revenue ?? 0,    multiple: props.assumptions.rev_multiplier + 'x',           value: rev?.value    ?? 0, weight: rev?.weight    ?? 0 },
-    { key: 'ebitda', label: 'EBITDA',           color: '#f59e0b', base: lb.ebitda        ?? 0,    multiple: props.assumptions.ebitda_multiplier + 'x',        value: ebitda?.value ?? 0, weight: ebitda?.weight ?? 0 },
+    // the multiple is on the EBITDA after the ECL (ValuationController::buildYearBuckets): the income statement shows
+    // the ECL below EBITDA, the valuation stays as it was before that change
+    { key: 'ebitda', label: 'EBITDA after ECL', color: '#f59e0b', base: lb.ebitda_after_ecl ?? 0, multiple: props.assumptions.ebitda_multiplier + 'x',      value: ebitda?.value ?? 0, weight: ebitda?.weight ?? 0 },
     { key: 'pbv',    label: 'P/BV (Equity)',    color: '#a78bfa', base: lb.last_equity   ?? 0,    multiple: props.assumptions.pbv_multiplier + 'x',           value: pbv?.value    ?? 0, weight: pbv?.weight    ?? 0 },
   ]
 })

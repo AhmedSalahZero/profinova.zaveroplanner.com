@@ -2,11 +2,13 @@
 
 namespace App\Http\Controllers;
 
+use App\Support\StudyPeriod;
+use App\Support\OperationStart;
+use App\Support\MonthlySeries;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 use Carbon\Carbon;
-use App\Services\LoanEngine;
 use App\Services\StudySectionStatus;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
 use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
@@ -43,7 +45,8 @@ class DirectFactoringController extends Controller
         $changes  = $ga['cbe_changes']  ?? array_fill(0, $totalMonths, 0);
         $rates    = [];
         for ($i = 0; $i < $totalMonths; $i++) {
-            $rates[] = ((float)($corridor[$i] ?? 22) + (float)($changes[$i] ?? 0)) / 100;
+            // a month with nothing saved takes the month before it (App\Support\MonthlySeries), like the GA page
+            $rates[] = (MonthlySeries::valueAt($corridor, $i, 22) + MonthlySeries::valueAt($changes, $i, 0)) / 100;
         }
         return $rates;
     }
@@ -58,7 +61,7 @@ class DirectFactoringController extends Controller
 
         $revenueStreams   = json_decode($study->products   ?? '[]', true) ?? [];
         $sectionStatuses  = StudySectionStatus::forStudy((int) $studyId);
-        $totalMonths      = (int)($study->duration_years ?? 1) * 12;
+        $totalMonths      = StudyPeriod::months($study);   // to December of the last year (round 3, as Vero)
         $ga               = $this->getGA($study);
 
         // ── Saved rows ────────────────────────────────────────────────────────
@@ -108,11 +111,15 @@ class DirectFactoringController extends Controller
         $cbeCorridor = $ga['cbe_corridor']            ?? array_fill(0, $totalMonths, 22);
         $cbeChanges  = $ga['cbe_changes']             ?? array_fill(0, $totalMonths, 0);
         $gaMarginDF  = $ga['margin_direct_factoring'] ?? array_fill(0, $totalMonths, 2);
+        // The ODA panel shows CBE + this margin: the rate the ODA statement of the Financial Results charges.
+        $gaOdaRate   = $ga['odas_margin']             ?? array_fill(0, $totalMonths, 2.75);
 
         return Inertia::render('FinancialStudies/Sales/DirectFactoringProjection', [
             'company'         => ['id' => $company->id, 'name' => $company->name],
             'study'           => [
                 'id'               => $study->id,
+                'operation_start_index' => OperationStart::index($study),   // the page locks the months before it (round 2)
+                'total_months' => StudyPeriod::months($study),   // to December of the last year (round 3, as Vero)
                 'name'             => $study->name,
                 'duration_years'   => (int)($study->duration_years ?? 1),
                 'study_start_date' => $study->study_start_date,
@@ -125,6 +132,7 @@ class DirectFactoringController extends Controller
             'cbeCorridor'      => array_values((array) $cbeCorridor),
             'cbeChanges'       => array_values((array) $cbeChanges),
             'gaMarginDF'       => array_values((array) $gaMarginDF),
+            'gaOdaRate'        => array_values((array) $gaOdaRate),
         ]);
     }
 
@@ -137,8 +145,12 @@ class DirectFactoringController extends Controller
         [$company, $study] = $this->resolveStudy($companyId, $studyId);
 
         $inRows      = $request->input('rows', []);
+
+        // Nothing is lent before the operation start (round 2, as Vero's pages, which show the operation months only):
+        // the page locks those months; this is the server's check.
+        OperationStart::rejectBefore($study, $inRows, 'face_value_monthly', 'invoice purchase');
         $durationYrs = (int)($study->duration_years ?? 1);
-        $totalMonths = $durationYrs * 12;
+        $totalMonths = StudyPeriod::months($study);   // to December of the last year (round 3, as Vero)
 
         DB::table('direct_factoring_projection_rows')
             ->where('study_id', $studyId)
@@ -192,17 +204,22 @@ class DirectFactoringController extends Controller
     //
     //  Engine logic per invoice batch (one row × one disburse month):
     //
-    //  1. net_disbursement  = face_value / (1 + client_rate × tenor_days/360)
-    //  2. discount_fee      = face_value − net_disbursement  → Deferred Revenue (liability)
-    //  3. Deferred Revenue amortised evenly over term_months into P&L
+    //  1. discount_fee      = face_value × client_rate × tenor_days/360 (discount on the face value, Vero's rule)
+    //     net_disbursement  = face_value − discount_fee; the admin fee is a % of the face value
+    //  2. discount_fee → Deferred Revenue (liability), earned 30 days a month from the purchase month and the days
+    //     left in the last month (Vero's 30-day slices): 45 days → 30/45 in month 1, 15/45 in month 2
+    //  3. The face value is collected ceil(tenor_days/30) months after the purchase month (bought at the end of the
+    //     month: 31 January + 270 days = 28 October → collected in October)
     //
     //  4. Corridor change month:
     //     adjustment = (new_cbe − old_cbe) × remaining_days/360 × face_value
     //     → straight to P&L same month, no balance sheet entry
     //
-    //  5. Bank funding:
-    //     bridge   → variable schedule via LoanEngine, term = ceil(tenor_days/30) months
-    //     overdraft → interest = opening_balance × bank_rate × days_in_month/360
+    //  5. Funding of the debt share:
+    //     bridge → a bank loan of the whole bank principal, interest paid every month on the month's days/360 while
+    //              the invoice is open, principal repaid in the collection month (new_disbursements_bank), as Vero
+    //     ODA    → drawn on the ODA facility in the disbursement month (new_disbursements_oda); the ODA statement
+    //              of the Financial Results charges the interest and settles it from surplus cash. No bank loan.
     // ══════════════════════════════════════════════════════════════════════════
 
     public function calculate(Request $request, $companyId, $studyId)
@@ -211,7 +228,7 @@ class DirectFactoringController extends Controller
 
         $ga          = $this->getGA($study);
         $durationYrs = (int)($study->duration_years ?? 1);
-        $totalMonths = $durationYrs * 12;
+        $totalMonths = StudyPeriod::months($study);   // to December of the last year (round 3, as Vero)
         $startDate   = Carbon::parse($study->study_start_date)->startOfMonth();
 
         $cbeRates  = $this->buildCbeRates($ga, $totalMonths);
@@ -233,6 +250,9 @@ class DirectFactoringController extends Controller
                 'date'                    => $startDate->copy()->addMonths($m)->format('Y-m-01'),
                 'new_face_value'          => 0.0,
                 'new_disbursements'       => 0.0,
+                // the debt share of the month's disbursements, by lender (bridge rows → bank, ODA rows → ODA)
+                'new_disbursements_bank'  => 0.0,
+                'new_disbursements_oda'   => 0.0,
                 'outstanding_portfolio'   => 0.0,
                 'face_value_collected'    => 0.0,
                 'discount_fee_recognised' => 0.0,
@@ -241,12 +261,12 @@ class DirectFactoringController extends Controller
                 'ecl_balance'             => 0.0,
                 'ecl_provision'           => 0.0,
                 'deferred_revenue_added'  => 0.0,
-                // bank_interest_expense  = monthly P&L accrual (every month, BS accrued expense)
+                // bank_interest_expense  = the month's bank interest (P&L), paid the same month
                 'bank_interest_expense'   => 0.0,
-                // bank_cash_payment      = cash paid to bank at maturity (bridge: principal + all interest)
-                //                          overdraft: same as bank_interest_expense (paid monthly)
+                // bank_cash_payment      = cash paid to the bank (bridge: the month's interest, and the principal in
+                //                          the collection month)
                 'bank_cash_payment'       => 0.0,
-                // bank_principal_repaid  = bank principal repaid (bridge: at maturity | overdraft: 0)
+                // bank_principal_repaid  = bank principal repaid (bridge: in the collection month | ODA rows: no bank loan)
                 //                          used by BalanceSheetBuilder to reduce bs_portfolio_loans
                 'bank_principal_repaid'   => 0.0,
                 'active_contracts'        => 0,
@@ -255,28 +275,27 @@ class DirectFactoringController extends Controller
                 // bs_deferred_revenue_delta:
                 //   Deferred/Unearned Revenue — a LIABILITY (not an asset).
                 //   At disbursement month:    += discountFee  (full unearned fee booked as liability)
-                //   Every life month:         -= monthlyAmort (slice recognised into P&L, liability shrinks)
-                //   At maturity: balance naturally reaches 0 — no extra clearance needed.
+                //   Every life month:         -= the month's 30-day slice (recognised into P&L, liability shrinks)
+                //   Last life month: balance naturally reaches 0 — no extra clearance needed.
                 //   Running balance = discount fee received in advance but not yet earned.
                 //
                 // bs_accrued_expense_delta:
-                //   Bridge only — every month: += monthlyBankInt
-                //   At maturity:               -= totalBankInterest
-                //   ODA / overdraft = 0 (no bridge accrual).
+                //   Always 0: the bridge interest is paid every month (nothing accrued since phase 4).
                 'bs_deferred_revenue_delta' => 0.0,
                 'bs_accrued_expense_delta'  => 0.0,
             ];
         }
 
         foreach ($rows as $row) {
-            $faceValueMonthly = json_decode($row->face_value_monthly ?? '[]', true) ?? [];
+            $faceValueMonthly = OperationStart::ignoreBefore(json_decode($row->face_value_monthly ?? '[]', true) ?? [], OperationStart::index($study)); // an amount stored before the operation start (it was moved later) lends nothing
             $adminFeeMonthly  = json_decode($row->admin_fee_monthly  ?? '[]', true) ?? [];
             $eclRateMonthly   = json_decode($row->ecl_rate_monthly   ?? '[]', true) ?? [];
             $fundingLoansPct  = json_decode($row->funding_loans_pct  ?? '[]', true) ?? [];
+            $fundingEquityPct = json_decode($row->funding_equity_pct ?? '[]', true) ?? [];
 
             $tenorDays   = (int)($row->invoice_tenor_days ?? 90);
             $spreadRate  = (float) $row->spread_rate / 100;
-            $fundingMode = $row->funding_mode ?? 'bridge';
+            $odaFunded   = self::isOdaFunded($row->funding_mode ?? 'bridge');
             $termMonths  = max(1, (int) ceil($tenorDays / 30));
 
             for ($disbMonth = 0; $disbMonth < $totalMonths; $disbMonth++) {
@@ -287,10 +306,12 @@ class DirectFactoringController extends Controller
                 $cbeAtDisb  = $cbeRates[$disbMonth] ?? 0.22;
                 $clientRate = $cbeAtDisb + $spreadRate;
 
-                // ── Net disbursement & deferred revenue ───────────────────────
-                $netDisb      = $faceValue / (1 + $clientRate * $tenorDays / 360);
-                $discountFee  = $faceValue - $netDisb;
-                $monthlyAmort = $termMonths > 0 ? $discountFee / $termMonths : $discountFee;
+                // ── Discount on the face value & deferred revenue (Vero's rule, phase 4) ─────────────
+                // Face 21,000,000 for 270 days at 26 %: discount 21,000,000 × 26 % × 270/360 = 4,095,000, paid out
+                // 16,905,000. (It used to be a true discount: 21,000,000 ÷ (1 + 26 % × 270/360) = 17,573,222.)
+                $discountFee   = $faceValue * $clientRate * $tenorDays / 360;
+                $netDisb       = $faceValue - $discountFee;
+                $discountSlices = self::discountByMonth($discountFee, $tenorDays);
 
                 // ── Book disbursement month ───────────────────────────────────
                 $agg[$disbMonth]['new_face_value']         += $faceValue;
@@ -301,21 +322,35 @@ class DirectFactoringController extends Controller
                 // This liability counts down each month as the fee is recognised into P&L.
                 $agg[$disbMonth]['bs_deferred_revenue_delta'] += $discountFee;
 
-                // FIX: Admin fee one-time at origination = netDisb × rate%
+                // Admin fee one-time at origination = face value × rate % (on the face value, as Vero and as this
+                // system's Portfolio Mortgage; it used to be on the net disbursement)
                 $adminFeePct = (float)($adminFeeMonthly[$disbMonth] ?? 1) / 100;
-                $agg[$disbMonth]['admin_fee_income'] += $netDisb * $adminFeePct;
+                $agg[$disbMonth]['admin_fee_income'] += $faceValue * $adminFeePct;
 
-                // ── Face value collected at maturity ──────────────────────────
-                // The full face value is received from the client when the invoice
-                // matures (last period of its life = disbMonth + termMonths - 1).
-                $maturityMonth = $disbMonth + $termMonths - 1;
-                if ($maturityMonth < $totalMonths) {
-                    $agg[$maturityMonth]['face_value_collected'] += $faceValue;
+                // ── Face value collected ceil(tenor/30) months after the purchase month ─────────────
+                // The invoice is open at the end of its termMonths life months and the full face value comes in the
+                // month after them (it used to come in the last life month, one month early).
+                $collectionMonth = $disbMonth + $termMonths;
+                if ($collectionMonth < $totalMonths) {
+                    $agg[$collectionMonth]['face_value_collected'] += $faceValue;
+                }
+
+                // ── Debt share: a bank bridge loan (Bridge rows) or an ODA drawdown (ODA rows) ────────────
+                // An ODA row borrows nothing from the bank: its debt share (100 − equity %) is drawn on the ODA, and the
+                // ODA statement of the Financial Results charges the interest. It used to be booked by the Financial
+                // Results as a bank loan of that share that cost nothing and was never repaid (fix A2, found comparing
+                // with Vero).
+                $bankPrincipal = 0.0;
+                if ($odaFunded) {
+                    $odaPct = max(0.0, 100 - (float)($fundingEquityPct[$disbMonth] ?? 20)) / 100;
+                    $agg[$disbMonth]['new_disbursements_oda'] += $netDisb * $odaPct;
+                } else {
+                    $bankPrincipal = $netDisb * (float)($fundingLoansPct[$disbMonth] ?? 80) / 100;
+                    $agg[$disbMonth]['new_disbursements_bank'] += $bankPrincipal;
                 }
 
                 // ── Walk the invoice life ─────────────────────────────────────
                 $prevCbe              = $cbeAtDisb;
-                $totalBankInterest    = 0.0;
 
                 for ($lifeIdx = 0; $lifeIdx < $termMonths; $lifeIdx++) {
                     $studyMonth = $disbMonth + $lifeIdx;
@@ -331,13 +366,13 @@ class DirectFactoringController extends Controller
                     }
                     $prevCbe = $currentCbe;
 
-                    // Deferred revenue amortisation into P&L each month.
-                    $agg[$studyMonth]['discount_fee_recognised'] += $monthlyAmort;
+                    // Deferred revenue earned this month: the month's 30-day slice of the discount.
+                    $agg[$studyMonth]['discount_fee_recognised'] += $discountSlices[$lifeIdx];
 
                     // Deferred revenue LIABILITY decreases each month as fee is earned.
-                    // +discountFee was booked at disbursement; -monthlyAmort each life month
-                    // naturally zeros the balance at maturity. No separate clearance needed.
-                    $agg[$studyMonth]['bs_deferred_revenue_delta'] -= $monthlyAmort;
+                    // +discountFee was booked at disbursement; the slices add up to it, so the balance
+                    // reaches 0 in the last life month. No separate clearance needed.
+                    $agg[$studyMonth]['bs_deferred_revenue_delta'] -= $discountSlices[$lifeIdx];
 
                     // Outstanding portfolio (face value still open)
                     $agg[$studyMonth]['outstanding_portfolio'] += $faceValue;
@@ -348,42 +383,24 @@ class DirectFactoringController extends Controller
                     // Active contract count
                     $agg[$studyMonth]['active_contracts'] += 1;
 
-                    // ── Bank funding interest ─────────────────────────────────
-                    $bankLoansPct  = (float)($fundingLoansPct[$disbMonth] ?? 80) / 100;
-                    $bankPrincipal = $netDisb * $bankLoansPct;
-
+                    // ── Bank bridge loan interest ─────────────────────────────
                     if ($bankPrincipal > 0) {
                         $bankRate    = $currentCbe + (float)($marginArr[$studyMonth] ?? 2) / 100;
                         $daysInMonth = (int) $startDate->copy()->addMonths($studyMonth)->daysInMonth;
 
-                        if ($fundingMode === 'overdraft') {
-                            // Overdraft: paid monthly — no accrual builds up
-                            $monthlyBankInt = round($bankPrincipal * $bankRate * $daysInMonth / 360, 2);
-                            $agg[$studyMonth]['bank_interest_expense'] += $monthlyBankInt;
-                            $agg[$studyMonth]['bank_cash_payment']     += $monthlyBankInt;
-
-                        } else {
-                            // Bridge: accrues monthly, paid at maturity
-                            $openingBalance = $bankPrincipal * ($termMonths - $lifeIdx) / $termMonths;
-                            $monthlyBankInt = round($openingBalance * $bankRate * $daysInMonth / 360, 2);
-                            $agg[$studyMonth]['bank_interest_expense']    += $monthlyBankInt;
-                            $totalBankInterest                             += $monthlyBankInt;
-                            // BS expense delta: +slice every month
-                            $agg[$studyMonth]['bs_accrued_expense_delta'] += $monthlyBankInt;
-                        }
+                        // The whole principal is outstanding until the invoice is collected and the bank is repaid in
+                        // one go, so the interest runs on all of it (fix C1, compared with Vero). The interest is paid
+                        // every month, as Vero (it used to be accrued and paid with the principal at maturity).
+                        $monthlyBankInt = round($bankPrincipal * $bankRate * $daysInMonth / 360, 2);
+                        $agg[$studyMonth]['bank_interest_expense'] += $monthlyBankInt;
+                        $agg[$studyMonth]['bank_cash_payment']     += $monthlyBankInt;
                     }
                 }
 
-                // ── Bridge: write lump cash payment at maturity ───────────────
-                if ($fundingMode !== 'overdraft') {
-                    $bankLoansPct  = (float)($fundingLoansPct[$disbMonth] ?? 80) / 100;
-                    $bankPrincipal = $netDisb * $bankLoansPct;
-                    if ($bankPrincipal > 0 && $maturityMonth < $totalMonths) {
-                        $agg[$maturityMonth]['bank_cash_payment']          += round($bankPrincipal + $totalBankInterest, 2);
-                        $agg[$maturityMonth]['bank_principal_repaid']      += round($bankPrincipal, 2);
-                        // BS expense delta: subtract full accumulated interest → resets to 0
-                        $agg[$maturityMonth]['bs_accrued_expense_delta']   -= round($totalBankInterest, 4);
-                    }
+                // ── Bridge: the principal is repaid in the collection month ───────────
+                if ($bankPrincipal > 0 && $collectionMonth < $totalMonths) {
+                    $agg[$collectionMonth]['bank_cash_payment']     += round($bankPrincipal, 2);
+                    $agg[$collectionMonth]['bank_principal_repaid'] += round($bankPrincipal, 2);
                 }
             }
         }
@@ -397,7 +414,7 @@ class DirectFactoringController extends Controller
 
         // ── BS deferred revenue second pass ──────────────────────────────────
         // Converts discount fee deltas into a running liability balance.
-        // +discountFee at disbursement, -monthlyAmort each life month → reaches 0 at maturity.
+        // +discountFee at disbursement, −the month's slice each life month → reaches 0 in the last life month.
         $prevBsDef = 0.0;
         for ($m = 0; $m < $totalMonths; $m++) {
             $prevBsDef = round($prevBsDef + $agg[$m]['bs_deferred_revenue_delta'], 4);
@@ -405,9 +422,8 @@ class DirectFactoringController extends Controller
         }
 
         // ── BS accrued expense second pass ────────────────────────────────────
-        // Converts bridge bank interest deltas into a running payable balance.
-        // +monthlyBankInt every life month, −totalBankInterest at maturity → resets to 0.
-        // ODA and overdraft rows contribute 0.
+        // Running payable balance of the deltas. The bridge interest is paid every month, so it stays 0; the column
+        // is still written for the results table and the Financial Results that read it.
         $prevBsExp = 0.0;
         for ($m = 0; $m < $totalMonths; $m++) {
             $prevBsExp = round($prevBsExp + $agg[$m]['bs_accrued_expense_delta'], 4);
@@ -425,6 +441,8 @@ class DirectFactoringController extends Controller
                 'month'                    => $bucket['date'],
                 'new_face_value'           => round($bucket['new_face_value'],          2),
                 'new_disbursements'        => round($bucket['new_disbursements'],       2),
+                'new_disbursements_bank'   => round($bucket['new_disbursements_bank'],  2),
+                'new_disbursements_oda'    => round($bucket['new_disbursements_oda'],   2),
                 'outstanding_portfolio'    => round($bucket['outstanding_portfolio'],   2),
                 'face_value_collected'     => round($bucket['face_value_collected'],    2),
                 'discount_fee_recognised'  => round($bucket['discount_fee_recognised'], 2),
@@ -454,9 +472,9 @@ class DirectFactoringController extends Controller
     // ══════════════════════════════════════════════════════════════════════════
     //  LOAN REPORT API  (GET — bypasses Inertia middleware)
     //
-    //  Bridge rows  → re-runs LoanEngine for the bank funding loan, returns
-    //                 full amortisation schedule per disbursement batch.
-    //  Overdraft rows → summary only, no schedule (no LoanEngine needed).
+    //  Bridge rows → the bank bridge loan per disbursement batch, month by month, exactly as calculate()
+    //                books it (bridgeLoanSchedule).
+    //  ODA rows    → summary only: no bank loan, the debt share is drawn on the ODA.
     // ══════════════════════════════════════════════════════════════════════════
 
     public function loanReport($companyId, $studyId)
@@ -465,7 +483,7 @@ class DirectFactoringController extends Controller
 
         $ga          = $this->getGA($study);
         $durationYrs = (int)($study->duration_years ?? 1);
-        $totalMonths = $durationYrs * 12;
+        $totalMonths = StudyPeriod::months($study);   // to December of the last year (round 3, as Vero)
         $startDate   = Carbon::parse($study->study_start_date)->startOfMonth();
         $cbeRates    = $this->buildCbeRates($ga, $totalMonths);
         $marginArr   = $ga['margin_direct_factoring'] ?? array_fill(0, $totalMonths, 2);
@@ -478,7 +496,7 @@ class DirectFactoringController extends Controller
         $loans = [];
 
         foreach ($rows as $row) {
-            $faceValueMonthly = json_decode($row->face_value_monthly ?? '[]', true) ?? [];
+            $faceValueMonthly = OperationStart::ignoreBefore(json_decode($row->face_value_monthly ?? '[]', true) ?? [], OperationStart::index($study)); // an amount stored before the operation start (it was moved later) lends nothing
             $fundingLoansPct  = json_decode($row->funding_loans_pct  ?? '[]', true) ?? [];
 
             $tenorDays   = (int)($row->invoice_tenor_days ?? 90);
@@ -492,10 +510,11 @@ class DirectFactoringController extends Controller
 
                 $cbeAtDisb   = $cbeRates[$disbMonth] ?? 0.22;
                 $clientRate  = $cbeAtDisb + $spreadRate;
-                $netDisb     = $faceValue / (1 + $clientRate * $tenorDays / 360);
-                $discountFee = $faceValue - $netDisb;
+                // The same discount on the face value as calculate()
+                $discountFee = $faceValue * $clientRate * $tenorDays / 360;
+                $netDisb     = $faceValue - $discountFee;
 
-                $bankLoansPct  = (float)($fundingLoansPct[$disbMonth] ?? 80) / 100;
+                $bankLoansPct  = self::isOdaFunded($fundingMode) ? 0.0 : (float)($fundingLoansPct[$disbMonth] ?? 80) / 100;
                 $bankPrincipal = round($netDisb * $bankLoansPct, 2);
                 $bankMargin    = (float)($marginArr[$disbMonth] ?? 2) / 100;
                 $bankRate      = $cbeAtDisb + $bankMargin;
@@ -504,45 +523,12 @@ class DirectFactoringController extends Controller
                 $bankSchedule = [];
                 $bankSummary  = [];
 
-                if ($fundingMode === 'bridge' && $bankPrincipal > 0) {
-                    // Build corridor changes for the bank bridge loan
-                    $bankCorridorChanges = [];
-                    $prev = null;
-                    for ($m = $disbMonth; $m < min($disbMonth + $termMonths, $totalMonths); $m++) {
-                        $r = $cbeRates[$m];
-                        if ($r !== $prev) {
-                            $bankCorridorChanges[] = [
-                                'date'          => $startDate->copy()->addMonths($m)->format('Y-m-d'),
-                                'corridor_rate' => $r,
-                                'margin'        => $bankMargin,
-                            ];
-                            $prev = $r;
-                        }
-                    }
-
-                    $bankParams = [
-                        'principal'            => $bankPrincipal,
-                        'annual_rate'          => $bankRate,
-                        'term_months'          => $termMonths,
-                        'disbursement_date'    => $disbDate->format('Y-m-d'),
-                        'payment_timing'       => 'end',
-                        'installment_interval' => 'monthly',
-                        'schedule_type'        => 'variable',
-                        'grace_months'         => 0,
-                        'step_pct'             => 0,
-                        'step_interval'        => 'annual',
-                        'corridor_changes'     => $bankCorridorChanges,
-                        'margin'               => $bankMargin,
-                    ];
-
-                    try {
-                        $bankResult   = LoanEngine::generate($bankParams);
-                        $bankSchedule = $bankResult['schedule'] ?? [];
-                        $bankSummary  = $bankResult['summary']  ?? [];
-                    } catch (\Throwable $e) {
-                        \Log::error("DFLoanReport EXCEPTION row#{$row->id} disbMonth#{$disbMonth}: " . $e->getMessage());
-                        continue;
-                    }
+                if ($bankPrincipal > 0) {
+                    // The same bridge loan as calculate(): the whole principal for the invoice's life, interest paid
+                    // each month at that month's corridor + the bank margin, the principal repaid in the collection month.
+                    [$bankSchedule, $bankSummary] = $this->bridgeLoanSchedule(
+                        $bankPrincipal, $cbeRates, $marginArr, $disbMonth, $termMonths, $totalMonths, $startDate
+                    );
                 }
 
                 $loans[] = [
@@ -563,11 +549,114 @@ class DirectFactoringController extends Controller
                     'bank_margin_pct'    => $bankMargin * 100,
                     'bank_summary'       => $bankSummary,
                     'bank_schedule'      => $bankSchedule,
+                    'client_schedule'    => self::clientSchedule($discountFee, $tenorDays, $disbMonth, $startDate),
                 ];
             }
         }
 
         return response()->json(['loans' => $loans]);
+    }
+
+    /**
+     * The discount of one invoice batch earned month by month, as Vero: 30 days in each month from the purchase month
+     * and the days left in the last one. 45 days → 30/45 then 15/45 of the discount; 270 days → 9 × 30/270.
+     *
+     * @return list<float> one amount per life month (ceil(tenor / 30) months), adding up to the discount
+     */
+    private static function discountByMonth(float $discount, int $tenorDays): array
+    {
+        if ($tenorDays <= 0) {
+            return [$discount];
+        }
+        $slices = [];
+        for ($days = $tenorDays; $days > 0; $days -= 30) {
+            $slices[] = $discount * min(30, $days) / $tenorDays;
+        }
+
+        return $slices;
+    }
+
+    /**
+     * The discount earned month by month for the loan report, from discountByMonth(): what calculate() books.
+     *
+     * @return list<array{month_label: string, recognised: float, cumulative: float, deferred_balance: float}>
+     */
+    private static function clientSchedule(float $discount, int $tenorDays, int $disbMonth, Carbon $startDate): array
+    {
+        $rows = [];
+        $cumulative = 0.0;
+        foreach (self::discountByMonth($discount, $tenorDays) as $lifeIdx => $earned) {
+            $cumulative += $earned;
+            $rows[] = [
+                'month_label'      => $startDate->copy()->addMonths($disbMonth + $lifeIdx)->format('M Y'),
+                'recognised'       => round($earned, 2),
+                'cumulative'       => round($cumulative, 2),
+                'deferred_balance' => round(max(0.0, $discount - $cumulative), 2),
+            ];
+        }
+
+        return $rows;
+    }
+
+    /**
+     * The bridge loan behind one month's invoices, as calculate() books it: the whole principal is outstanding while
+     * the invoices are open, the interest of each month (that month's corridor + the bank margin on the month's
+     * days / 360) is paid that month, and the principal is repaid in the collection month, ceil(tenor / 30) months after
+     * the purchase month. Rows use LoanEngine's field names (the report and the export read them).
+     *
+     * @return array{0: list<array<string,mixed>>, 1: array<string,float|int>}
+     */
+    private function bridgeLoanSchedule(float $principal, array $cbeRates, array $marginArr, int $disbMonth, int $termMonths, int $totalMonths, Carbon $startDate): array
+    {
+        $disbDate = $startDate->copy()->addMonths($disbMonth)->startOfMonth();
+        $rows = [[
+            'row_type' => 'disbursement', 'period' => 0, 'date' => $disbDate->format('Y-m-d'), 'days' => 0,
+            'opening_balance' => 0.0, 'interest' => 0.0, 'installment' => 0.0, 'principal' => 0.0,
+            'closing_balance' => round($principal, 2), 'is_adjusted' => false,
+        ]];
+        $totalInterest = 0.0;
+        for ($lifeIdx = 0; $lifeIdx < $termMonths; $lifeIdx++) {
+            $studyMonth = $disbMonth + $lifeIdx;
+            if ($studyMonth >= $totalMonths) {
+                break;
+            }
+            $month = $startDate->copy()->addMonths($studyMonth);
+            $rate = ($cbeRates[$studyMonth] ?? 0.22) + (float) ($marginArr[$studyMonth] ?? 2) / 100;
+            $interest = round($principal * $rate * $month->daysInMonth / 360, 2);
+            $totalInterest += $interest;
+            $rows[] = [
+                'row_type' => 'payment', 'period' => $lifeIdx + 1, 'date' => $month->copy()->endOfMonth()->format('Y-m-d'),
+                'days' => $month->daysInMonth, 'opening_balance' => round($principal, 2), 'interest' => $interest,
+                'installment' => $interest, 'principal' => 0.0, 'closing_balance' => round($principal, 2), 'is_adjusted' => false,
+            ];
+        }
+        $collectionMonth = $disbMonth + $termMonths;
+        if ($collectionMonth < $totalMonths) {
+            $month = $startDate->copy()->addMonths($collectionMonth);
+            $rows[] = [
+                'row_type' => 'payment', 'period' => $termMonths + 1, 'date' => $month->copy()->endOfMonth()->format('Y-m-d'),
+                'days' => 0, 'opening_balance' => round($principal, 2), 'interest' => 0.0,
+                'installment' => round($principal, 2), 'principal' => round($principal, 2), 'closing_balance' => 0.0, 'is_adjusted' => false,
+            ];
+        }
+        $summary = [
+            'original_principal' => round($principal, 2),
+            'total_interest' => round($totalInterest, 2),
+            'total_principal_paid' => round(array_sum(array_column($rows, 'principal')), 2),
+            'total_installments' => round(array_sum(array_column($rows, 'installment')), 2),
+            'periods' => count($rows),
+        ];
+
+        return [$rows, $summary];
+    }
+
+    /**
+     * Whether a row's debt share is drawn on the ODA facility rather than lent by a bank bridge loan. The page sends
+     * 'oda' for its "ODA Facility" option; 'overdraft' is the name the table was created with ('bridge' | 'overdraft').
+     */
+    private static function isOdaFunded(string $fundingMode): bool
+    {
+        return in_array($fundingMode, ['oda', 'overdraft'], true);
     }
 
     // ══════════════════════════════════════════════════════════════════════════

@@ -116,6 +116,38 @@ class ExpensesTest extends TestCase
         }
     }
 
+    // Phase 6 (as Vero): the base is the interest revenue of the streams only. Leasing earns 10,000 of interest and
+    // 2,000 of admin fees, the opening portfolio 5,000 of interest: 10 % of 10,000 = 1,000 a month, with the leasing
+    // stream selected or none (= all the study's streams). It used to be 1,200 with the stream selected (the admin fee
+    // was in the base) and 1,700 with none (the total revenue).
+    public function test_a_percentage_of_revenue_is_on_the_streams_interest_only(): void
+    {
+        $rows = [];
+        for ($i = 0; $i < 12; $i++) {
+            $rows[] = ['month' => sprintf('2026-%02d-01', $i + 1), 'interest_income' => 10000, 'admin_fee_income' => 2000];
+        }
+        $m = $this->scenario([
+            'tax'      => 0,
+            'streams'  => ['leasing'],
+            'results'  => ['leasing_projection_results' => $rows],
+            'opening'  => [
+                'cash' => 1000000,
+                'portfolio' => ['performing' => ['amount' => 60000, 'principal_schedule' => [], 'interest_schedule' => array_map(
+                    fn ($i) => ['month' => sprintf('2026-%02d', $i + 1), 'amount' => 5000], range(0, 11))]],
+                'equity' => ['paid_up_capital' => 1060000],
+            ],
+            'expenses' => [
+                ['tab_type' => 'percentage', 'rate' => 10, 'pct_basis' => 'pct_revenue', 'applied_streams' => ['leasing']],
+                ['tab_type' => 'percentage', 'rate' => 10, 'pct_basis' => 'pct_revenue', 'applied_streams' => []],
+            ],
+        ]);
+
+        $this->assertMoney(17000, $this->at($m, '2026-03', 'total_revenue'));
+        $this->assertMoney(1000, $this->at($m, '2026-03', 'expense_0'));
+        $this->assertMoney(1000, $this->at($m, '2026-03', 'expense_1'));
+        $this->assertBalanced($m);
+    }
+
     public function test_the_total_expenses_line_is_the_sum_of_all_expense_lines(): void
     {
         $m = $this->run2([

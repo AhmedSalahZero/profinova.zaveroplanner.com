@@ -6,6 +6,7 @@ use App\Http\Controllers\MicrofinanceProjectionController;
 use App\Services\FinancialResults\FinancialResultsAggregator;
 use App\Services\LoanEngine;
 use Illuminate\Support\Facades\DB;
+use Tests\Concerns\BuildsMicrofinanceLoans;
 use Tests\Concerns\BuildsFinancialResults;
 use Tests\Concerns\BuildsSecuritization;
 use Tests\TestCase;
@@ -23,6 +24,7 @@ use Tests\TestCase;
 // ══════════════════════════════════════════════════════════════════
 class SecuritizationMicrofinanceTest extends TestCase
 {
+    use BuildsMicrofinanceLoans;
     use BuildsFinancialResults;
     use BuildsSecuritization;
 
@@ -35,7 +37,7 @@ class SecuritizationMicrofinanceTest extends TestCase
             'cbe_changes'          => array_fill(0, $totalMonths, 0),
             'margin_micro_finance' => array_fill(0, $totalMonths, $o['margin'] ?? 3),
             'credit_interest'      => array_fill(0, $totalMonths, 0),
-            'legal_reserve_pct'    => 0,
+            'reserve'              => ['legal_reserve_rate' => 0],
         ];
         $products  = ['micro_finance', 'securitization'];
         $companyId = DB::table('companies')->insertGetId(['name' => 'MF Sec Co ' . uniqid()]);
@@ -141,13 +143,11 @@ class SecuritizationMicrofinanceTest extends TestCase
         ];
     }
 
+    // Phase 4: the client loan follows Vero's rule, as the Microfinance pages build it (BuildsMicrofinanceLoans): 24 % flat
+    // with no setup fee over 24 months, interest = balance × rate ÷ 12 (it used to be LoanEngine's actual days ÷ 360)
     private function mfClient(float $principal, string $disbursement): array
     {
-        return LoanEngine::generate([
-            'principal' => $principal, 'annual_rate' => MicrofinanceProjectionController::flatToDecreasing(24, 24), 'term_months' => 24,
-            'grace_months' => 0, 'disbursement_date' => $disbursement, 'schedule_type' => 'normal', 'payment_timing' => 'end',
-            'installment_interval' => 'monthly', 'step_pct' => 0, 'step_interval' => 'annual', 'corridor_changes' => [],
-        ])['schedule'];
+        return $this->microfinanceClient($principal, 24, 24, $disbursement);
     }
 
     private function mfBank(float $principal, string $disbursement, float $margin = 0.03): array

@@ -1,0 +1,187 @@
+{
+  "_meta": {"source_dump": "veroanalysisb_non_banking_services_2026-11-16.sql", "source_dump_sha256": "cde2bf1f7066967a79fd96bbc50d4cb7ea2658e4ce527ba7f732b6eae9ca4550", "source_database": "veroanalysisb_non_banking_services (production export of system.veroanalysisb.com)", "vero_git_sha": "97228d4a5f31c5da358fab06e93858705e7bd7af", "extracted_at": "2026-11-17T09:54:35+00:00", "extracted_from": "vero_nb_scratch (local scratch import, after a full Vero recompute)", "schema_version": 1},
+  "companies": {
+    "140": {
+      "vero_company_name": "Misr Finance For Financial Service",
+      "vero_company_note": null,
+      "positions": [
+        {
+          "id": 61,
+          "name": "HR Director",
+          "department_id": 39,
+          "expense_type": "general-expense"
+        }
+      ],
+      "departments": [
+        {
+          "id": 39,
+          "name": "HR",
+          "type": "general"
+        }
+      ],
+      "expense_names": [
+        {
+          "id": 70,
+          "name": "Basic Salary",
+          "expense_type": "general-expense",
+          "is_employee_expense": 0,
+          "is_branch_expense": 0
+        },
+        {
+          "id": 101,
+          "name": "IT Maintenance +Technical Support Licenses",
+          "expense_type": "general-expense",
+          "is_employee_expense": 0,
+          "is_branch_expense": 0
+        },
+        {
+          "id": 114,
+          "name": "Air Conditions Maintenance",
+          "expense_type": "general-expense",
+          "is_employee_expense": 0,
+          "is_branch_expense": 0
+        },
+        {
+          "id": 128,
+          "name": "Auditing Fees",
+          "expense_type": "general-expense",
+          "is_employee_expense": 0,
+          "is_branch_expense": 0
+        },
+        {
+          "id": 136,
+          "name": "Other Consultancy Fees",
+          "expense_type": "general-expense",
+          "is_employee_expense": 0,
+          "is_branch_expense": 0
+        },
+        {
+          "id": 143,
+          "name": "Infidelity Insurance",
+          "expense_type": "general-expense",
+          "is_employee_expense": 0,
+          "is_branch_expense": 0
+        },
+        {
+          "id": 146,
+          "name": "Office Rent",
+          "expense_type": "general-expense",
+          "is_employee_expense": 0,
+          "is_branch_expense": 0
+        },
+        {
+          "id": 151,
+          "name": "TAKAFUL Contribution",
+          "expense_type": "other-operation-expense",
+          "is_employee_expense": 1,
+          "is_branch_expense": 1
+        },
+        {
+          "id": 154,
+          "name": "I.SCORE",
+          "expense_type": "general-expense",
+          "is_employee_expense": 0,
+          "is_branch_expense": 0
+        },
+        {
+          "id": 157,
+          "name": "TAKAFUL Contribution",
+          "expense_type": "general-expense",
+          "is_employee_expense": 0,
+          "is_branch_expense": 0
+        },
+        {
+          "id": 162,
+          "name": "Incentive Cost from Collections",
+          "expense_type": "other-operation-expense",
+          "is_employee_expense": 1,
+          "is_branch_expense": 1
+        },
+        {
+          "id": 168,
+          "name": "Commission",
+          "expense_type": "cost-of-service",
+          "is_employee_expense": 0,
+          "is_branch_expense": 0
+        }
+      ],
+      "fixed_asset_names": [
+        {
+          "id": 8,
+          "name": "Vehicle",
+          "is_employee_asset": 0,
+          "is_branch_asset": 0
+        },
+        {
+          "id": 9,
+          "name": "Furniture",
+          "is_employee_asset": 0,
+          "is_branch_asset": 0
+        },
+        {
+          "id": 10,
+          "name": "IT Hardware (Laptops + Mobiles +Server + Storage)",
+          "is_employee_asset": 0,
+          "is_branch_asset": 0
+        },
+        {
+          "id": 11,
+          "name": "IT Software (License Microsoft)",
+          "is_employee_asset": 0,
+          "is_branch_asset": 0
+        },
+        {
+          "id": 12,
+          "name": "Equipment and Machinary",
+          "is_employee_asset": 0,
+          "is_branch_asset": 0
+        },
+        {
+          "id": 14,
+          "name": "Leasehold Improvement",
+          "is_employee_asset": 0,
+          "is_branch_asset": 0
+        }
+      ],
+      "leasing_categories": [],
+      "microfinance_products": [
+        {
+          "id": 17,
+          "title": "تمويل للانشطة المدارة من المنزل"
+        },
+        {
+          "id": 18,
+          "title": "تمويل متناهي الصغر – شريحة أولى (٥-٥٠ ألف جنيه)"
+        },
+        {
+          "id": 19,
+          "title": "تمويل متناهي الصغر – شريحة ثانية (٥٠-١٠٠ ألف جنيه)"
+        },
+        {
+          "id": 20,
+          "title": "تمويل متناهي الصغر – شريحة ثالثة (١٠٠-٢٢٠ ألف جنيه)"
+        },
+        {
+          "id": 21,
+          "title": "تمويل صيانة وسائل النقل"
+        },
+        {
+          "id": 22,
+          "title": "تمويل تجارة المواشي"
+        },
+        {
+          "id": 23,
+          "title": "أصحاب الحرف الخدمية والباعة المتجولين وما في حكمهم"
+        },
+        {
+          "id": 24,
+          "title": "تمويل الصيدليات"
+        },
+        {
+          "id": 25,
+          "title": "Sec"
+        }
+      ]
+    }
+  }
+}

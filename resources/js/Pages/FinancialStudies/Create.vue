@@ -122,6 +122,15 @@
                 <p v-if="errors.duration_years" class="mt-1 text-xs text-red-400">{{ errors.duration_years }}</p>
               </div>
 
+              <!-- Operation Start (phase 6, as Vero): optional, inside the study -->
+              <div>
+                <label class="field-label">Operation Start <span class="text-xs font-normal normal-case" style="color:#94a3b8;">(optional — empty = study start)</span></label>
+                <input type="month" v-model="form.operation_start_date" data-test="operation-start"
+                  :min="form.start_date || undefined" :class="inputClass(errors.operation_start_date)" />
+                <p class="mt-1 text-xs" style="color:#64748b;">Before it there is no minimum cash to hold, and assets bought before it depreciate from it.</p>
+                <p v-if="errors.operation_start_date" class="mt-1 text-xs text-red-400">{{ errors.operation_start_date }}</p>
+              </div>
+
               <!-- End Date (auto-calculated) -->
               <div>
                 <label class="field-label">Study End Date <span class="text-xs font-normal normal-case" style="color:#94a3b8;">(auto-calculated)</span></label>
@@ -576,6 +585,7 @@
 
 <script setup>
 import cleanHtml from '@/Utils/safeHtml.js'
+import { studyEndLabel } from '@/Utils/studyCalendar.js'
 import { ref, computed, watch } from 'vue'
 import { Head, Link, useForm } from '@inertiajs/vue3'
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue'
@@ -728,6 +738,9 @@ const form = useForm({
                        ? props.study.study_start_date.slice(0, 7)
                        : '',
   duration_years:    props.study?.duration_years     ?? '',
+  operation_start_date: props.study?.operation_start_date
+                       ? props.study.operation_start_date.slice(0, 7)
+                       : '',
 
   // Tax & payroll
   corporate_tax_rate:    props.study?.corporate_tax_rate    ?? 22.5,
@@ -803,14 +816,11 @@ function formatBranchDate(dateStr) {
 }
 
 // ── End date calculator ────────────────────────────────
+// Round 3 (the user's decision, as Vero): a study ends in December of its last year, e.g. "December 2027" for July 2026
+// and 1 year (it showed "June 2027"); App\Support\StudyPeriod saves the same end.
 function recalcEndDate() {
   if (!form.start_date || !form.duration_years) { computedEndDate.value = ''; return }
-  const [year, month] = form.start_date.split('-').map(Number)
-  const totalMonths   = (year * 12 + (month - 1)) + (parseInt(form.duration_years) * 12) - 1
-  const endYear       = Math.floor(totalMonths / 12)
-  const endMonth      = (totalMonths % 12) + 1
-  const endDate       = new Date(endYear, endMonth - 1, 1)
-  computedEndDate.value = endDate.toLocaleDateString('en-US', { year: 'numeric', month: 'long' })
+  computedEndDate.value = studyEndLabel(form.start_date, parseInt(form.duration_years))
 }
 watch(() => [form.start_date, form.duration_years], recalcEndDate, { immediate: true })
 

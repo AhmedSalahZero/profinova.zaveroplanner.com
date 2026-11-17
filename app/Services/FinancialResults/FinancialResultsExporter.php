@@ -165,11 +165,13 @@ class FinancialResultsExporter
             $rows[] = ['label' => '    ↳ ' . (self::STREAM_LABELS[$sk] ?? $sk), 'key' => "{$sk}_bank_funding_cost", 'type' => 'sub'];
         }
         $rows[] = ['label' => '  Opening Balance — Portfolio Loan Interest', 'key' => 'ob_portfolio_loan_interest'];
+        $rows[] = ['label' => '  Opening Balance — Portfolio Loans Corridor Change (Gain) / Loss', 'key' => 'ob_portfolio_loan_corridor_change'];
 
         // ODA Funding Cost — group + per-stream sub-rows
-        if (count($odaStreams) > 0) {
+        if (count($odaStreams) > 0 || $hasSukuk) {   // a sukuk bought can draw on the ODA (round 3)
             $rows[] = ['label' => '  ODA Funding Cost', 'key' => 'oda_funding_cost', 'type' => 'group'];
-            foreach ($odaStreams as $sk) {
+            // not consumer finance, as the page (round 3): its ODA share is drawn on the study's ODA, whose interest is the total
+            foreach (array_diff($odaStreams, ['consumer_finance']) as $sk) {
                 $rows[] = ['label' => '    ↳ ' . (self::STREAM_LABELS[$sk] ?? $sk), 'key' => "{$sk}_oda_funding_cost", 'type' => 'sub'];
             }
         }
@@ -178,15 +180,18 @@ class FinancialResultsExporter
             $rows[] = ['label' => '  Securitization Expense',    'key' => 'securitization_expense'];
             $rows[] = ['label' => '  MTL Early Settlement Exp.', 'key' => 'settlement_expense'];
         }
-
-        // ECL Provision — group + per-stream sub-rows
-        $rows[] = ['label' => '  ECL Provision', 'key' => 'ecl_provision', 'type' => 'group'];
-        foreach ($loanStreams as $sk) {
-            $rows[] = ['label' => '    ↳ ' . (self::STREAM_LABELS[$sk] ?? $sk), 'key' => "{$sk}_ecl_provision", 'type' => 'sub'];
+        if ($hasSukuk) {
+            $rows[] = ['label' => '  Sukuk Custody Fee',         'key' => 'sukuk_custody_fee'];   // round 3, as the page
         }
 
         foreach ($cosMpLines as $ml) {
             $rows[] = ['label' => '  Salaries — ' . ($ml['dept_name'] ?? ''), 'key' => $ml['key']];
+        }
+        // the expenses of a cost-of-service category (phase 8)
+        foreach ($expenseLines as $el) {
+            if (($el['cost_center'] ?? '') === 'cost_of_service') {
+                $rows[] = ['label' => '  ' . ($el['label'] ?? ''), 'key' => $el['key']];
+            }
         }
 
         $rows[] = ['label' => 'Gross Profit', 'key' => 'gross_profit', 'type' => 'total'];
@@ -198,16 +203,24 @@ class FinancialResultsExporter
             $rows[] = ['label' => '  Salaries — ' . ($ml['dept_name'] ?? ''), 'key' => $ml['key']];
         }
         foreach ($expenseLines as $el) {
-            $rows[] = ['label' => '  ' . ($el['label'] ?? ''), 'key' => $el['key']];
+            if (($el['cost_center'] ?? '') !== 'cost_of_service') {
+                $rows[] = ['label' => '  ' . ($el['label'] ?? ''), 'key' => $el['key']];
+            }
         }
         $rows[] = ['label' => 'EBITDA', 'key' => 'ebitda', 'type' => 'total'];
         $rows[] = ['spacer' => true];
 
-        // ── DEPRECIATION ──────────────────────────────────────────────────
-        $rows[] = ['label' => 'DEPRECIATION', 'type' => 'section'];
+        // ── ECL, DEPRECIATION & AMORTISATION (the ECL after EBITDA: phase 8, as Vero) ──
+        $rows[] = ['label' => 'ECL, DEPRECIATION & AMORTISATION', 'type' => 'section'];
+        $rows[] = ['label' => '  ECL Provision', 'key' => 'ecl_provision', 'type' => 'group'];
+        foreach ($loanStreams as $sk) {
+            $rows[] = ['label' => '    ↳ ' . (self::STREAM_LABELS[$sk] ?? $sk), 'key' => "{$sk}_ecl_provision", 'type' => 'sub'];
+        }
+        $rows[] = ['label' => '  ECL Release — Securitization', 'key' => 'ecl_release_securitization'];
         $rows[] = ['label' => '  Opening Balance FA Dep.', 'key' => 'dep_existing_fa'];
         $rows[] = ['label' => '  New Assets Dep.',         'key' => 'dep_new_fa'];
         $rows[] = ['label' => '  Total Depreciation',      'key' => 'total_depreciation'];
+        $rows[] = ['label' => '  Opening Balance — ROU Amortisation', 'key' => 'ob_rou_amortisation'];
         $rows[] = ['label' => 'EBIT',                      'key' => 'ebit', 'type' => 'total'];
         $rows[] = ['spacer' => true];
 
@@ -301,6 +314,7 @@ class FinancialResultsExporter
         foreach ($debtorSubRows as $r) {
             $rows[] = $r;
         }
+        $rows[] = ['label' => '  Recoverable VAT (Expenses)',  'key'  => 'bs_vat_recoverable'];
         $rows[] = ['spacer' => true];
         $rows[] = ['label' => 'TOTAL ASSETS',                'key'  => 'bs_total_assets', 'type' => 'total'];
         $rows[] = ['spacer' => true];
@@ -322,6 +336,7 @@ class FinancialResultsExporter
         $rows[] = ['label' => '  Corporate Tax Payable',                  'key'  => 'bs_tax_payable'];
         $rows[] = ['label' => '  Salary Tax Payable',                     'key'  => 'bs_salary_tax_payable'];
         $rows[] = ['label' => '  Social Ins. Payable',                    'key'  => 'bs_social_ins_payable'];
+        $rows[] = ['label' => '  Withholding Tax Payable (Expenses)',     'key'  => 'bs_withhold_tax_payable'];
         $rows[] = ['label' => '  Employee Profit Share Payable',          'key'  => 'bs_employee_profit_share_payable'];
         $rows[] = ['label' => '  Shareholders First Dividend Payable',    'key'  => 'bs_shareholders_first_div_payable'];
         $rows[] = ['label' => '  Board of Directors Profit Share Payable','key'  => 'bs_board_profit_share_payable'];
@@ -382,9 +397,11 @@ class FinancialResultsExporter
 
         // Per-stream collections
         foreach ($loanStreams as $sk) {
-            $label = $sk === 'direct_factoring'
-                ? '  Direct Factoring Face Value Collected'
-                : '  ' . (self::STREAM_LABELS[$sk] ?? $sk) . ' Collection';
+            $label = match ($sk) {
+                'direct_factoring' => '  Direct Factoring Face Value Collected',
+                'sukuk'            => '  Sukuk Distributions Received',   // round 3: the face value repaid is investing
+                default            => '  ' . (self::STREAM_LABELS[$sk] ?? $sk) . ' Collection',
+            };
             $rows[] = ['label' => $label, 'key' => "cf_collection_{$sk}"];
         }
         if ($hasSec) {
@@ -394,7 +411,7 @@ class FinancialResultsExporter
         $rows[] = ['spacer' => true];
 
         // Per-stream disbursements
-        foreach ($loanStreams as $sk) {
+        foreach (array_diff($loanStreams, ['sukuk']) as $sk) {   // the sukuk bought is investing (round 3)
             $label = $sk === 'direct_factoring'
                 ? '  Direct Factoring Face Value Disbursed'
                 : '  ' . (self::STREAM_LABELS[$sk] ?? $sk) . ' Disbursements';
@@ -406,8 +423,8 @@ class FinancialResultsExporter
         foreach ($loanStreams as $sk) {
             $rows[] = ['label' => '  ' . (self::STREAM_LABELS[$sk] ?? $sk) . ' Bank Loan Received', 'key' => "cf_bank_received_{$sk}"];
         }
-        // Per-stream ODA received
-        foreach ($odaStreams as $sk) {
+        // Per-stream ODA received (and the ODA's share of a sukuk bought, round 3)
+        foreach ($hasSukuk ? array_merge($odaStreams, ['sukuk']) : $odaStreams as $sk) {
             $rows[] = ['label' => '  ' . (self::STREAM_LABELS[$sk] ?? $sk) . ' ODA Received', 'key' => "cf_oda_received_{$sk}"];
         }
         $rows[] = ['spacer' => true];
@@ -418,6 +435,9 @@ class FinancialResultsExporter
             $rows[] = ['label' => '  MTL Early Settlement Payment',         'key' => 'cf_securitization_mtl_principal'];
             $rows[] = ['label' => '  MTL Early Settlement Expense Payment', 'key' => 'cf_securitization_settlement'];
             $rows[] = ['label' => '  Securitization Expense Paid',          'key' => 'cf_securitization_expense'];
+        }
+        if ($hasSukuk) {
+            $rows[] = ['label' => '  Sukuk Custody Fee Paid',               'key' => 'cf_sukuk_custody_fee_paid'];
         }
 
         $rows[] = ['label' => '  Bank Funding Payment (Principal + Interest)',              'key' => 'cf_bank_funding_payment'];
@@ -433,6 +453,7 @@ class FinancialResultsExporter
             }
         }
 
+        $rows[] = ['label' => '  Withholding Tax Paid (Expenses)',                           'key' => 'cf_withhold_tax_paid'];
         $rows[] = ['label' => '  Tax Paid',                                                  'key' => 'cf_tax_paid'];
         $rows[] = ['label' => '  OB Other Debtors Collected',                                'key' => 'cf_ob_other_deb_settled'];
         $rows[] = ['label' => '  OB Other Creditors Paid',                                   'key' => 'cf_ob_other_cred_paid'];
@@ -448,6 +469,10 @@ class FinancialResultsExporter
         // ── INVESTING ACTIVITIES ──────────────────────────────────────────
         $rows[] = ['label' => 'INVESTING ACTIVITIES',                             'type' => 'section'];
         $rows[] = ['label' => '  CAPEX — FA Supplier Pmts',                       'key'  => 'cf_capex'];
+        if ($hasSukuk) {
+            $rows[] = ['label' => '  Sukuk Purchased',                            'key'  => 'cf_sukuk_purchase'];
+            $rows[] = ['label' => '  Sukuk Matured (Face Value)',                 'key'  => 'cf_sukuk_matured'];
+        }
         $rows[] = ['label' => '  OB LT Investments Settled',                      'key'  => 'cf_ob_lt_invest_settled'];
         $rows[] = ['label' => '  Opening Balance — LT Investment Dividends',      'key'  => 'cf_ob_lt_invest_dividends'];
         $rows[] = ['label' => '  OB Other LT Assets Settled',                     'key'  => 'cf_ob_other_lt_settled'];

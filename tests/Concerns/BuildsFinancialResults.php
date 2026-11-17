@@ -20,11 +20,12 @@ use Illuminate\Support\Facades\DB;
 //    streams     active streams, e.g. ['leasing']              (default none)
 //    expenses    list of expense definitions                   (default none)
 //    assets      new fixed assets (General tab)                (default none)
-//    opening     opening balance: cash, equity, fixed_assets, portfolio, liabilities
+//    opening     opening balance: cash, equity, fixed_assets, portfolio, liabilities, rou_assets
 //    results     rows for stream result tables: ['leasing_projection_results' => [ … ]]
 //
 //  Defaults: no interest on surplus cash (so a test sees only what it
-//  sets up), legal reserve 5 %, no profit distribution.
+//  sets up), legal reserve 5 % (no cap), no profit distribution — under the keys the General Assumptions
+//  page saves ("reserve", "profit_*"; fix K).
 // ══════════════════════════════════════════════════════════════════
 trait BuildsFinancialResults
 {
@@ -53,11 +54,11 @@ trait BuildsFinancialResults
         $count  = $years * 12;
         $months = $this->months($count);
 
-        $companyId = DB::table('companies')->insertGetId(['name' => 'FR Test Co ' . uniqid()]);
+        $companyId = $o['company_id'] ?? DB::table('companies')->insertGetId(['name' => 'FR Test Co ' . uniqid()]);
 
         $ga = array_merge([
             'credit_interest'   => $this->each(0, $count),   // no interest on surplus cash
-            'legal_reserve_pct' => 5,
+            'reserve'           => ['legal_reserve_rate' => 5],
             'cbe_changes'       => $this->each(0, $count),
         ], $o['ga'] ?? []);
 
@@ -71,7 +72,8 @@ trait BuildsFinancialResults
             'products'            => json_encode($o['streams'] ?? []),
             'expenses_data'       => json_encode($o['expenses'] ?? []),
             'fixed_assets_data'   => json_encode($o['assets'] ?? []),
-        ]);
+        ] + (isset($o['per_employee_assets']) ? ['per_employee_assets_data' => json_encode($o['per_employee_assets'])] : [])
+          + (isset($o['operation_start']) ? ['operation_start_date' => $o['operation_start'] . '-01'] : []));
 
         $opening = $o['opening'] ?? [];
         if ($opening) {
@@ -82,7 +84,7 @@ trait BuildsFinancialResults
                 'fixed_assets'       => json_encode($opening['fixed_assets'] ?? []),
                 'portfolio'          => json_encode($opening['portfolio'] ?? []),
                 'liabilities_data'   => json_encode($opening['liabilities'] ?? []),
-            ]);
+            ] + (isset($opening['rou_assets']) ? ['rou_assets' => json_encode($opening['rou_assets'])] : []));
         }
 
         foreach ($o['results'] ?? [] as $table => $rows) {

@@ -15,7 +15,9 @@ use Tests\TestCase;
 //
 //  Example: the company buys a portfolio of 12 monthly cheques worth 1,200,000 in total
 //  in January 2026 (100,000 falls due each month from February 2026 to January 2027).
-//  CBE 22 % + spread 2 % = 24 %, discounted day by day with the actual days to each due date.
+//  CBE 22 % + spread 2 % = 24 %, each cheque discounted by whole months at 24 % ÷ 12 = 2 % a month (Vero's rule since
+//  phase 4; it used to compound 24 % ÷ 360 over the actual days): paid 1,057,534.12, discount 142,465.88.
+//  The discount of each cheque is earned in equal parts from the month after the purchase to its due month.
 //  The bank lends 80 % of what was paid out as ONE amortising loan over the 12 months.
 //
 //  Business rules proven here (from the project reference):
@@ -59,15 +61,11 @@ class PortfolioMortgagePageTest extends TestCase
         return $this->resultRow('portfolio_mortgage_projection_results', $studyId, $month);
     }
 
-    /** Net amount paid for cheque number $due (falls due $due months after the purchase), calculated independently. */
+    /** Net amount paid for cheque number $due (falls due $due months after the purchase), calculated independently:
+     *  discounted by whole months at the rate ÷ 12 (100,000 due in 6 months at 24 % → 100,000 ÷ 1.02^6 = 88,797.14). */
     private function netOfCheque(int $due, float $face = 100000, float $rate = 0.24): float
     {
-        $days = 0;
-        for ($m = 0; $m < $due; $m++) {
-            $days += $this->daysIn($m);
-        }
-
-        return $face / pow(1 + $rate / 360, $days);
+        return $face / pow(1 + $rate / 12, $due);
     }
 
     private function totalNet(int $cheques = 12, float $face = 100000): float
@@ -156,7 +154,8 @@ class PortfolioMortgagePageTest extends TestCase
         $january = $this->res($study->id, '2026-01');
 
         $this->assertEqualsWithDelta(1200000, (float) $january->new_face_value, 0.05);
-        $this->assertEqualsWithDelta($this->totalNet(), (float) $january->new_disbursements, 0.1);          // each cheque discounted over its actual days
+        $this->assertEqualsWithDelta(1057534.12, (float) $january->new_disbursements, 0.1);                 // Σ 100,000 ÷ 1.02^n, n = 1…12
+        $this->assertEqualsWithDelta($this->totalNet(), (float) $january->new_disbursements, 0.1);
         $this->assertLessThan(1200000, (float) $january->new_disbursements);
         $this->assertSame(0.0, (float) $this->res($study->id, '2026-02')->new_face_value);
     }
@@ -197,6 +196,20 @@ class PortfolioMortgagePageTest extends TestCase
         $this->assertEqualsWithDelta(0, (float) $this->res($study->id, '2027-01')->deferred_revenue, 0.1);                  // all earned at the last due date
         $earned = DB::table('portfolio_mortgage_projection_results')->where('study_id', $study->id)->sum('discount_fee_recognised');
         $this->assertEqualsWithDelta($totalFee, (float) $earned, 0.15);
+    }
+
+    // Phase 4 (Vero's rule): the discount is earned from the month after the purchase, like the interest of the bank
+    // loan that funds it, up to and including each cheque's due month. It used to start in the purchase month.
+    // February 2026 earns 1/n of every cheque's discount: Σ (100,000 − 100,000 ÷ 1.02^n) ÷ n = 22,314.17;
+    // January 2027 earns only the last part of the 12th cheque: (100,000 − 100,000 ÷ 1.02^12) ÷ 12 = 1,762.56.
+    public function test_the_discount_is_earned_from_the_month_after_the_purchase_to_each_due_month(): void
+    {
+        [, , $study] = $this->calculated();
+
+        $this->assertEquals(0, $this->res($study->id, '2026-01')->discount_fee_recognised, 'nothing in the purchase month');
+        $this->assertEqualsWithDelta(22314.17, (float) $this->res($study->id, '2026-02')->discount_fee_recognised, 0.02);
+        $this->assertEqualsWithDelta(1762.56, (float) $this->res($study->id, '2027-01')->discount_fee_recognised, 0.02);
+        $this->assertEqualsWithDelta(142465.88, (float) DB::table('portfolio_mortgage_projection_results')->where('study_id', $study->id)->sum('discount_fee_recognised'), 0.15);
     }
 
     public function test_the_admin_fee_is_charged_once_in_the_purchase_month(): void
@@ -299,24 +312,29 @@ class PortfolioMortgagePageTest extends TestCase
 
     // ── A rate change, status dots, safety ───────────────────────────────────
 
-    public function test_a_rate_rise_while_cheques_are_open_is_recognised_as_a_loss_in_that_month_only(): void
+    // Rule changed (fix D1, compared with Vero): the cheques were bought at a discount fixed on the purchase day, so a
+    // corridor change while they are open does not revalue them — no gain, no loss, the discount income is unchanged
+    // (only the bank loan follows the new rate). These two tests used to expect the change in the cheques' present
+    // value booked as a loss (rate rise) or a gain (rate fall) in April. The statements:
+    // tests/Feature/FinancialResults/PortfolioMortgageStatementsTest.php
+    public function test_a_rate_rise_while_cheques_are_open_is_not_booked_as_a_loss(): void
     {
         $changes = array_merge([0, 0, 0], array_fill(0, 21, 2));                // CBE +2 % from April
         [, , $study] = $this->calculated([], ['general_assumptions' => ['cbe_changes' => $changes]]);
+        [, , $same]  = $this->calculated();
 
-        $this->assertGreaterThan(0, (float) $this->res($study->id, '2026-04')->accrued_expense);   // the open cheques are worth less
-        $this->assertSame(0.0, (float) $this->res($study->id, '2026-04')->accrued_revenue);
-        $this->assertSame(0.0, (float) $this->res($study->id, '2026-03')->accrued_expense);
-        $this->assertSame(0.0, (float) $this->res($study->id, '2026-05')->accrued_expense);
+        $this->assertSame(0.0, (float) DB::table('portfolio_mortgage_projection_results')->where('study_id', $study->id)->sum('accrued_expense'));
+        $this->assertSame(0.0, (float) DB::table('portfolio_mortgage_projection_results')->where('study_id', $study->id)->sum('accrued_revenue'));
+        $this->assertEqualsWithDelta((float) $this->res($same->id, '2026-04')->discount_fee_recognised, (float) $this->res($study->id, '2026-04')->discount_fee_recognised, 0.001);
     }
 
-    public function test_a_rate_fall_while_cheques_are_open_is_recognised_as_a_gain(): void
+    public function test_a_rate_fall_while_cheques_are_open_is_not_booked_as_a_gain(): void
     {
         $changes = array_merge([0, 0, 0], array_fill(0, 21, -2));
         [, , $study] = $this->calculated([], ['general_assumptions' => ['cbe_changes' => $changes]]);
 
-        $this->assertGreaterThan(0, (float) $this->res($study->id, '2026-04')->accrued_revenue);
-        $this->assertSame(0.0, (float) $this->res($study->id, '2026-04')->accrued_expense);
+        $this->assertSame(0.0, (float) DB::table('portfolio_mortgage_projection_results')->where('study_id', $study->id)->sum('accrued_revenue'));
+        $this->assertSame(0.0, (float) DB::table('portfolio_mortgage_projection_results')->where('study_id', $study->id)->sum('accrued_expense'));
     }
 
     public function test_no_rate_change_means_no_gain_or_loss(): void

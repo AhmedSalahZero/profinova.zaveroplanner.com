@@ -132,9 +132,9 @@
                   <th class="text-left px-3 py-2 text-amber-300 font-semibold sticky left-0 z-10"
                     style="background:#0c1525; min-width:240px;">Funding Item</th>
                   <template v-for="yr in studyYears" :key="yr">
-                    <th v-for="mn in monthNames" :key="`oah-${yr}-${mn}`"
+                    <th v-for="{ mn } in monthsOf(yr)" :key="`oah-${yr}-${mn}`"
                       class="text-center px-1 py-2 text-amber-300 font-semibold" style="min-width:90px;">
-                      {{ mn }}<br><span class="text-white font-normal">{{ yr }}</span>
+                      {{ calMonth(yr, mn).name }}<br><span class="text-white font-normal">{{ calMonth(yr, mn).year }}</span>
                     </th>
                   </template>
                 </tr>
@@ -154,7 +154,7 @@
                     </template>
                   </td>
                   <template v-for="yr in studyYears" :key="yr">
-                    <td v-for="(mn, mni) in monthNames" :key="`oac-${yr}-${mni}`" class="px-1 py-1 text-center">
+                    <td v-for="{ mn, mni } in monthsOf(yr)" :key="`oac-${yr}-${mni}`" class="px-1 py-1 text-center">
                       <!-- EGP read-only computed values -->
                       <template v-if="fRow.readOnly">
                         <span class="text-white font-normal text-xs">
@@ -220,9 +220,9 @@
                   <th class="text-left px-3 py-2 text-blue-300 font-semibold sticky left-0 z-10"
                     style="background:#0c1525; min-width:240px;">Funding Item</th>
                   <template v-for="yr in studyYears" :key="yr">
-                    <th v-for="mn in monthNames" :key="`mbh-${yr}-${mn}`"
+                    <th v-for="{ mn } in monthsOf(yr)" :key="`mbh-${yr}-${mn}`"
                       class="text-center px-1 py-2 text-blue-300 font-semibold" style="min-width:90px;">
-                      {{ mn }}<br><span class="text-white font-normal">{{ yr }}</span>
+                      {{ calMonth(yr, mn).name }}<br><span class="text-white font-normal">{{ calMonth(yr, mn).year }}</span>
                     </th>
                   </template>
                 </tr>
@@ -242,7 +242,7 @@
                     </template>
                   </td>
                   <template v-for="yr in studyYears" :key="yr">
-                    <td v-for="(mn, mni) in monthNames" :key="`mbc-${yr}-${mni}`" class="px-1 py-1 text-center">
+                    <td v-for="{ mn, mni } in monthsOf(yr)" :key="`mbc-${yr}-${mni}`" class="px-1 py-1 text-center">
                       <!-- EGP read-only computed values -->
                       <template v-if="fRow.readOnly">
                         <span class="text-white font-normal text-xs">
@@ -301,9 +301,9 @@
                 <tr style="background:#0c1525;">
                   <th class="text-left px-3 py-2 text-cyan-300 font-semibold w-52">Item</th>
                   <template v-for="yr in studyYears" :key="yr">
-                    <th v-for="mn in monthNames" :key="`rh-${yr}-${mn}`"
+                    <th v-for="{ mn } in monthsOf(yr)" :key="`rh-${yr}-${mn}`"
                       class="text-center px-1 py-2 text-cyan-300 font-semibold min-w-[68px]">
-                      {{ mn }}<br><span class="text-white">{{ yr }}</span>
+                      {{ calMonth(yr, mn).name }}<br><span class="text-white">{{ calMonth(yr, mn).year }}</span>
                     </th>
                   </template>
                   <th class="text-center px-3 py-2 text-cyan-300 font-semibold min-w-[90px]">Total</th>
@@ -672,6 +672,8 @@ import { Head, Link, router } from '@inertiajs/vue3'
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue'
 import StudyNav from '@/Components/Study/StudyNav.vue'
 import { nextStepAfter } from '@/Utils/streamOrder.js'
+import { studyMonthAt, studyTotalMonths, studyCalendarYears, studyMonthIndex, studyMonthsOfYear } from '@/Utils/studyCalendar.js'
+import { restoreSeries } from '@/Utils/restoreSeries.js'
 
 const props = defineProps({
   company:          Object,
@@ -717,13 +719,16 @@ const statusLabel = computed(() => {
 
 // Calendar
 const monthNames = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec']
-const totalMonthsComp = computed(() => (parseInt(props.study?.duration_years) || 1) * 12)
-const studyYears = computed(() => {
-  const y = new Date(props.study?.study_start_date ?? Date.now()).getFullYear()
-  return Array.from({ length: parseInt(props.study?.duration_years) || 1 }, (_, i) => y + i)
-})
-const startYear = computed(() => new Date(props.study?.study_start_date ?? Date.now()).getFullYear())
-function flatIdx(yr, mni) { return (yr - startYear.value) * 12 + mni }
+const totalMonthsComp = computed(() => parseInt(props.totalMonths) || studyTotalMonths(props.study))   // the server's count (round 3)
+// Study months (round 3, as Vero): the study ends in December of its last year and the grids run in calendar years
+// (resources/js/Utils/studyCalendar.js); a January study is as before.
+const studyYears = computed(() => studyCalendarYears(props.study))
+// a month header cell: month `mn` of calendar year `yr` (the grids run in calendar years, round 3)
+function calMonth(yr, mn) {
+  return { name: mn, year: yr }   // the grids run in calendar years (round 3)
+}
+function flatIdx(yr, mni) { return studyMonthIndex(props.study, yr, mni) }
+function monthsOf(yr)          { return studyMonthsOfYear(props.study, yr) }   // the months of calendar year `yr` in the study
 
 // Aggregated disbursements (for EGP value computation)
 const totalDisbursements = computed(() =>
@@ -756,10 +761,10 @@ const odaFundingRows = [
 ]
 
 const fundingOda = reactive({
-  equity_pct: Array.from({ length: totalMonthsComp.value }, (_, i) =>
-    parseFloat(props.savedFunding?.oda_equity_pct?.[i] ?? 20) || 20),
-  oda_pct: Array.from({ length: totalMonthsComp.value }, (_, i) =>
-    parseFloat(props.savedFunding?.oda_oda_pct?.[i] ?? 80) || 0),
+  // saved shares fitted to the study's months: a month it gained takes the last saved share, and a saved 0 % stays 0 %
+  // (round 3; a gained month took 20 % and a saved 0 % became 20 %)
+  equity_pct: restoreSeries(props.savedFunding?.oda_equity_pct, totalMonthsComp.value, 20),
+  oda_pct: restoreSeries(props.savedFunding?.oda_oda_pct, totalMonthsComp.value, 80),
   oda_rate: Array.from({ length: totalMonthsComp.value }, (_, i) =>
     parseFloat(props.gaOdaRate?.[i] ?? props.savedFunding?.oda_rate?.[i] ?? 5) || 5),
 })
@@ -798,10 +803,8 @@ const mtlFundingRows = [
 ]
 
 const fundingMtl = reactive({
-  equity_pct: Array.from({ length: totalMonthsComp.value }, (_, i) =>
-    parseFloat(props.savedFunding?.mtl_equity_pct?.[i] ?? 20) || 20),
-  loans_pct: Array.from({ length: totalMonthsComp.value }, (_, i) =>
-    parseFloat(props.savedFunding?.mtl_loans_pct?.[i] ?? 80) || 80),
+  equity_pct: restoreSeries(props.savedFunding?.mtl_equity_pct, totalMonthsComp.value, 20),   // as the ODA table (round 3)
+  loans_pct: restoreSeries(props.savedFunding?.mtl_loans_pct, totalMonthsComp.value, 80),
   loans_rate: Array.from({ length: totalMonthsComp.value }, (_, i) =>
     parseFloat(props.gaMarginMf?.[i] ?? props.savedFunding?.mtl_loans_rate?.[i] ?? 22) || 22),
 })

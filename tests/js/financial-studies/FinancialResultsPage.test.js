@@ -371,7 +371,7 @@ describe('the equity injections', () => {
 })
 
 describe('the cash chain (minimum cash and ODA)', () => {
-  const m = (extra) => ({ cf_cash_beginning_balance: 1000, cf_net_change: 0, cf_min_cash_balance: 800, bs_oda: 0, ...extra })
+  const m = (extra) => ({ cf_cash_beginning_balance: 1000, cf_net_change: 0, cf_min_cash_balance: 800, oda_beginning_balance: 0, bs_oda: 0, ...extra })
   const chain = async (monthly, equity = {}, months = Object.keys(monthly)) => {
     const w = await open({ studyMonths: months, monthly, extraEquityInjections: equity })
     return w.vm.liveChain
@@ -401,15 +401,39 @@ describe('the cash chain (minimum cash and ODA)', () => {
     expect(c.cumulative['2026-11']).toBe(900)
   })
 
+  // The ODA outstanding is the one at the start of the month, as the server settles it (fix X2; these used bs_oda)
   it('a surplus above the minimum settles the ODA that is outstanding', async () => {
-    const c = await chain({ '2026-11': m({ cf_net_change: 500, bs_oda: 1000 }) })
+    const c = await chain({ '2026-11': m({ cf_net_change: 500, oda_beginning_balance: 1000, bs_oda: 1000 }) })
     expect(c.cumulative['2026-11']).toBe(800)
     expect(c.extraODA['2026-11']).toBe(0)
   })
 
   it('a surplus never settles more than the ODA outstanding', async () => {
-    const c = await chain({ '2026-11': m({ cf_net_change: 500, bs_oda: 100 }) })
+    const c = await chain({ '2026-11': m({ cf_net_change: 500, oda_beginning_balance: 100, bs_oda: 100 }) })
     expect(c.cumulative['2026-11']).toBe(1400)
+  })
+
+  // Phase 5 (as Vero): the surplus also repays what the month drew on the ODA for its disbursements. It used to keep
+  // that drawdown (paying ODA interest on it while the cash sat in the bank).
+  it('the ODA drawn this month for a disbursement is settled from the surplus of the same month, as on the server', async () => {
+    // nothing owed at the start of November; 1,000 drawn for a consumer-finance disbursement in November:
+    // 1,500 − the minimum 800 = 700 repaid, the cash ends at the minimum
+    const c = await chain({ '2026-11': m({ cf_net_change: 500, oda_beginning_balance: 0, consumer_finance_oda_received: 1000, bs_oda: 1000 }) })
+    expect(c.cumulative['2026-11']).toBe(800)
+    expect(c.extraODA['2026-11']).toBe(0)
+  })
+
+  it('an ODA balance that is not a drawdown of the month stays when nothing is owed at the start of it', async () => {
+    // the end balance alone (bs_oda) is not owed at the start: the 500 surplus stays in cash
+    const c = await chain({ '2026-11': m({ cf_net_change: 500, oda_beginning_balance: 0, bs_oda: 1000 }) })
+    expect(c.cumulative['2026-11']).toBe(1500)
+  })
+
+  it('the settlement is worked out before the month\'s surplus interest, which the cash then keeps', async () => {
+    // flows of 500 and the server's interest of 30 (a net change of 530 with no settlement in it): before the
+    // interest the cash is 1,500, so 700 repays part of the ODA of 1,000 and the cash is 800; then the 30 → 830
+    const c = await chain({ '2026-11': m({ cf_net_change: 530, cf_surplus_cash_interest: 30, oda_beginning_balance: 1000, bs_oda: 1000 }) })
+    expect(c.cumulative['2026-11']).toBe(830)
   })
 
   it('a surplus with no ODA outstanding stays in cash', async () => {
@@ -479,6 +503,30 @@ describe('which rows appear', () => {
   it('income statement: shows one detail row per stream under each group', async () => {
     const w = await open({ revenueStreams: ['leasing', 'sukuk'] })
     expect(keys(w.vm.incomeStatementRows)).toEqual(expect.arrayContaining(['leasing_accrued_revenue', 'sukuk_accrued_revenue', 'leasing_admin_fee_income', 'sukuk_bank_funding_cost']))
+  })
+
+  // round 3: consumer finance draws its ODA share on the study's ODA, whose interest is the group total; its own line
+  // showed a schedule at the page's rate, so the lines did not add up to the total
+  it('income statement: the ODA funding cost has no consumer finance line', async () => {
+    const w = await open({ revenueStreams: ['micro_finance', 'consumer_finance'] })
+    expect(w.vm.incomeStatementRows.find((r) => r.totalKey === 'oda_funding_cost')).toBeTruthy()
+    expect(keys(w.vm.incomeStatementRows)).toContain('micro_finance_oda_funding_cost')
+    expect(keys(w.vm.incomeStatementRows)).not.toContain('consumer_finance_oda_funding_cost')
+    // the group itself stays when consumer finance or sukuk is the only stream drawing on the ODA (its total is in Gross Profit)
+    for (const only of [['consumer_finance'], ['sukuk']]) {
+      const page = await open({ revenueStreams: only })
+      expect(page.vm.incomeStatementRows.find((r) => r.totalKey === 'oda_funding_cost')).toBeTruthy()
+    }
+  })
+
+  // round 3 (the user's decision): a sukuk bought and repaid is an investing cash flow; its custody fee is a cost
+  it('sukuk bought: purchase and maturity are investing, the custody fee a cost of service', async () => {
+    const w = await open({ revenueStreams: ['sukuk'] })
+    expect(keys(w.vm.cashFlowRows)).toEqual(expect.arrayContaining(['cf_sukuk_purchase', 'cf_sukuk_matured', 'cf_sukuk_custody_fee_paid', 'cf_oda_received_sukuk']))
+    expect(keys(w.vm.cashFlowRows)).not.toContain('cf_disbursement_sukuk')
+    expect(w.vm.cashFlowRows.find((r) => r.key === 'cf_sukuk_purchase')).toMatchObject({ cfSection: 'investing' })
+    expect(keys(w.vm.incomeStatementRows)).toContain('sukuk_custody_fee')
+    expect(keys((await open()).vm.cashFlowRows)).not.toContain('cf_sukuk_purchase')
   })
 
   it('income statement: has Total Revenue as a total line', async () => {

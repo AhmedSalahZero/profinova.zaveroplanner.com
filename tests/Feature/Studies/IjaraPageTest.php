@@ -100,6 +100,23 @@ class IjaraPageTest extends TestCase
         $this->assertEquals(80, json_decode($row->funding_loans_pct, true)[0]);
     }
 
+    // Phase 4 (the user's decision): only the Grace loan types have a grace period. A normal or step row sent with one is
+    // refused and the saved rows stay as they were; a Grace type keeps its grace.
+    public function test_a_normal_or_step_row_with_a_grace_is_refused(): void
+    {
+        [, $user, $study, $url] = $this->setupIjara();
+        $this->actingAs($user)->post($url, ['rows' => [$this->ijaraRow(['tenor_months' => 12])]])->assertRedirect();
+
+        foreach (['normal', 'step_up', 'step_down'] as $type) {
+            $this->actingAs($user)->post($url, ['rows' => [$this->ijaraRow(['loan_type' => $type, 'grace_months' => 3])]])
+                ->assertSessionHasErrors('rows.0.grace_months');
+        }
+        $this->assertSame([12], DB::table('ijara_projection_rows')->where('study_id', $study->id)->pluck('tenor_months')->map(fn ($v) => (int) $v)->all());
+
+        $this->actingAs($user)->post($url, ['rows' => [$this->ijaraRow(['loan_type' => 'grace_cap', 'grace_months' => 3])]])->assertSessionHasNoErrors();
+        $this->assertSame(3, (int) DB::table('ijara_projection_rows')->where('study_id', $study->id)->value('grace_months'));
+    }
+
     public function test_saving_again_replaces_the_old_rows(): void
     {
         [, $user, $study, $url] = $this->setupIjara();
@@ -183,6 +200,23 @@ class IjaraPageTest extends TestCase
         [, , $study] = $this->calculated(['loan_nature' => 'fixed_at_beginning']);
 
         $this->assertGreaterThan(0, (float) $this->res($study->id, '2026-01')->principal_collected);
+    }
+
+    public function test_a_loan_paid_at_the_beginning_is_in_the_portfolio_once_in_its_first_month(): void
+    {
+        // Round 2 (scenario "leasing-loan-types"): the first installment of a loan paid at the beginning falls in its
+        // disbursement month, and January held both the 1,000,000 lent and the balance after that installment, so the
+        // balance sheet was out by the amount lent. Example (LoanEngine): 1,000,000 at 24 % over 24 months, paid at the
+        // beginning → January's installment 51,956.51 = 19,592.90 interest + 32,363.61 principal, so January's balance is
+        // 1,000,000 − 32,363.61 = 967,636.39 (it was 1,967,636.39).
+        [, , $study] = $this->calculated(['loan_nature' => 'fixed_at_beginning']);
+        $january = $this->res($study->id, '2026-01');
+
+        $this->assertEqualsWithDelta(32363.61, (float) $january->principal_collected, 0.01);
+        $this->assertEqualsWithDelta(967636.39, (float) $january->outstanding_portfolio, 0.01, 'it was 1,967,636.39');
+        // paid at the end, the first installment is in February: January holds the 1,000,000 lent, as before
+        [, , $atEnd] = $this->calculated();
+        $this->assertEqualsWithDelta(1000000, (float) $this->res($atEnd->id, '2026-01')->outstanding_portfolio, 0.01);
     }
 
     public function test_the_general_assumptions_change_the_client_rate(): void

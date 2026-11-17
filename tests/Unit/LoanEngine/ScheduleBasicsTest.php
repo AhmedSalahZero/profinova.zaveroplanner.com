@@ -148,6 +148,25 @@ class ScheduleBasicsTest extends TestCase
         $this->assertSame(0.0, (float) $last['closing_balance']);
     }
 
+    // Round 2 (the user's decision, as Vero): a quarterly loan paid at the beginning pays in the FIRST month of each quarter
+    // (January, April, July, October for a January loan) and earns that quarter's interest over its months; the schedule
+    // ends with the last installment. It paid in March, June… (one month before the loan paid at the end). Example:
+    // 1,000,000 at 24 % over 12 months → 272,414.93 in January with 43,655.10 interest for January–March, earned
+    // 14,551.70 a month (a third each month, as Vero).
+    public function test_a_quarterly_loan_paid_at_the_beginning_pays_in_the_first_month_of_each_quarter(): void
+    {
+        $result   = $this->loan(['payment_timing' => 'begin', 'installment_interval' => 'quarterly', 'annual_rate' => 0.24, 'term_months' => 12]);
+        $rows     = array_slice($result['schedule'], 1);
+        $payments = array_values(array_filter($rows, fn ($r) => $r['row_type'] === 'payment'));
+
+        $this->assertSame(['2026-01', '2026-04', '2026-07', '2026-10'], array_map(fn ($r) => substr($r['date'], 0, 7), $payments));
+        $this->assertMoney(272414.93, $payments[0]['installment']);
+        $this->assertMoney(43655.10, $payments[0]['interest_payment']);
+        $this->assertSame([14551.7, 14551.7, 14551.7], array_map(fn ($r) => $r['monthly_interest'], array_slice($rows, 0, 3)));
+        $this->assertSame('2026-10', substr(end($rows)['date'], 0, 7), 'nothing after the last installment');
+        $this->assertSame(0.0, (float) end($rows)['closing_balance']);
+    }
+
     public function test_paying_at_the_beginning_costs_less_interest_than_paying_at_the_end(): void
     {
         $end   = $this->loan(['payment_timing' => 'end'])['summary']['total_interest'];

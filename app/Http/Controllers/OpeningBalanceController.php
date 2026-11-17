@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers;
 
+use App\Support\StudyPeriod;
+use App\Services\FinancialResults\OpeningSchedules;
 use App\Models\StudyOpeningBalance;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
@@ -135,6 +137,9 @@ class OpeningBalanceController extends Controller
             'totals'                => 'nullable|array',
             'is_balanced'           => 'nullable|boolean',
         ]);
+        // a schedule cannot pay out more than its balance, as Vero refuses it (round 3): the balance sheet went out by
+        // the difference (OpeningSchedules)
+        OpeningSchedules::rejectOverdrawn($request->all());
 
         // ── Upsert ────────────────────────────────────────────────────────
         $ob = StudyOpeningBalance::firstOrNew(['financial_study_id' => $studyId]);
@@ -216,19 +221,8 @@ class OpeningBalanceController extends Controller
 
     private function buildStudyMonths(object $study): array
     {
-        $months = [];
-        if (!$study->study_start_date) return $months;
-
-        $durationYears = (int) ($study->duration_years ?? 3);
-        $totalMonths   = $durationYears * 12;
-        $current       = Carbon::parse($study->study_start_date)->startOfMonth();
-
-        for ($i = 0; $i < $totalMonths; $i++) {
-            $months[] = $current->format('Y-m');
-            $current->addMonth();
-        }
-
-        return $months;
+        // 'YYYY-MM' from the start to December of the last year (round 3, as Vero; it was years × 12 months)
+        return StudyPeriod::monthKeys($study);
     }
 
     /**

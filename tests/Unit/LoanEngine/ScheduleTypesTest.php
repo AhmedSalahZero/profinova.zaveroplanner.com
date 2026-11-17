@@ -2,6 +2,7 @@
 
 namespace Tests\Unit\LoanEngine;
 
+use App\Services\LoanEngine;
 use Carbon\Carbon;
 use PHPUnit\Framework\TestCase;
 use Tests\Concerns\BuildsLoans;
@@ -235,6 +236,48 @@ class ScheduleTypesTest extends TestCase
         }
         $first = $payments[6]['installment'];
         $this->assertMoney($first * 0.90, $payments[12]['installment'], 'after the first step', 0.02);
+        $this->assertSame(0.0, (float) end($payments)['closing_balance']);
+    }
+
+    // Round 2 (the user's decision): Vero's "grace + step-up / step-down without capitalization" — the grace interest is
+    // paid in cash (as grace_no_cap) and the principal is then repaid with stepped installments (as step_up_grace on the
+    // amount lent, not on a capitalised balance). Example: 1,000,000 at 18 %, January's grace interest
+    // 1,000,000 × 18 % × 31 ÷ 360 = 15,500 paid, the balance stays 1,000,000 until July.
+
+    public function test_step_up_grace_without_capitalising_pays_the_grace_interest_then_steps_the_installment_up(): void
+    {
+        $result   = $this->loan([
+            'schedule_type' => 'step_up_grace_no_cap', 'grace_months' => 6, 'step_pct' => 0.10, 'step_interval' => 'semi_annual', 'term_months' => 24,
+        ]);
+        $payments = $this->payments($result);
+
+        foreach (array_slice($payments, 0, 6) as $row) {
+            $this->assertTrue($row['is_grace'], $row['date']);
+            $this->assertMoney($row['interest'], $row['installment'], $row['date']);          // interest only, paid
+            $this->assertMoney(1000000, $row['closing_balance'], $row['date']);                // nothing added to the balance
+        }
+        $this->assertMoney(15500, $payments[0]['installment']);
+        $first = $payments[6]['installment'];
+        foreach (range(6, 11) as $i) {
+            $this->assertMoney($first, $payments[$i]['installment'], 'payment ' . ($i + 1));
+        }
+        $this->assertMoney($first * 1.10, $payments[12]['installment'], 'after the first step', 0.02);
+        $this->assertMoney(1000000, $this->sum($payments, 'principal'), 'the amount lent, no capitalised interest', 0.05);
+        $this->assertSame(0.0, (float) end($payments)['closing_balance']);
+        $this->assertTrue(LoanEngine::takesGrace('step_up_grace_no_cap'));
+    }
+
+    public function test_step_down_grace_without_capitalising_pays_the_grace_interest_then_steps_the_installment_down(): void
+    {
+        $payments = $this->payments($this->loan([
+            'schedule_type' => 'step_down_grace_no_cap', 'grace_months' => 6, 'step_pct' => 0.10, 'step_interval' => 'semi_annual', 'term_months' => 24,
+        ]));
+
+        $this->assertMoney(15500, $payments[0]['installment'], 'January\'s interest, paid');
+        $this->assertMoney(1000000, $payments[5]['closing_balance']);
+        $first = $payments[6]['installment'];
+        $this->assertMoney($first * 0.90, $payments[12]['installment'], 'after the first step', 0.02);
+        $this->assertMoney(1000000, $this->sum($payments, 'principal'), '', 0.05);
         $this->assertSame(0.0, (float) end($payments)['closing_balance']);
     }
 

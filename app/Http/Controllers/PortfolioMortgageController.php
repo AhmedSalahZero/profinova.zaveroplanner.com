@@ -2,6 +2,9 @@
 
 namespace App\Http\Controllers;
 
+use App\Support\StudyPeriod;
+use App\Support\OperationStart;
+use App\Support\MonthlySeries;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
@@ -44,7 +47,8 @@ class PortfolioMortgageController extends Controller
         $changes  = $ga['cbe_changes']  ?? array_fill(0, $totalMonths, 0);
         $rates    = [];
         for ($i = 0; $i < $totalMonths; $i++) {
-            $rates[] = ((float)($corridor[$i] ?? 22) + (float)($changes[$i] ?? 0)) / 100;
+            // a month with nothing saved takes the month before it (App\Support\MonthlySeries), like the GA page
+            $rates[] = (MonthlySeries::valueAt($corridor, $i, 22) + MonthlySeries::valueAt($changes, $i, 0)) / 100;
         }
         return $rates;
     }
@@ -57,19 +61,6 @@ class PortfolioMortgageController extends Controller
         return (int) $startDate->copy()->addMonths($monthOffset)->daysInMonth;
     }
 
-    /**
-     * Sum actual calendar days across months [$fromMonth .. $toMonth) (exclusive end).
-     * Used to compute actual days remaining until a check matures.
-     */
-    private function actualDaysBetween(Carbon $startDate, int $fromMonth, int $toMonth): int
-    {
-        $days = 0;
-        for ($m = $fromMonth; $m < $toMonth; $m++) {
-            $days += (int) $startDate->copy()->addMonths($m)->daysInMonth;
-        }
-        return $days;
-    }
-
     // ══════════════════════════════════════════════════════════════════════════
     //  INDEX (GET)
     // ══════════════════════════════════════════════════════════════════════════
@@ -80,7 +71,7 @@ class PortfolioMortgageController extends Controller
 
         $revenueStreams  = json_decode($study->products   ?? '[]', true) ?? [];
         $sectionStatuses = StudySectionStatus::forStudy((int) $studyId);
-        $totalMonths     = (int)($study->duration_years ?? 1) * 12;
+        $totalMonths     = StudyPeriod::months($study);   // to December of the last year (round 3, as Vero)
         $ga              = $this->getGA($study);
 
         // ── Saved rows ────────────────────────────────────────────────────────
@@ -136,6 +127,8 @@ class PortfolioMortgageController extends Controller
             'company'         => ['id' => $company->id, 'name' => $company->name],
             'study'           => [
                 'id'               => $study->id,
+                'operation_start_index' => OperationStart::index($study),   // the page locks the months before it (round 2)
+                'total_months' => StudyPeriod::months($study),   // to December of the last year (round 3, as Vero)
                 'name'             => $study->name,
                 'duration_years'   => (int)($study->duration_years ?? 1),
                 'study_start_date' => $study->study_start_date,
@@ -160,8 +153,12 @@ class PortfolioMortgageController extends Controller
         [$company, $study] = $this->resolveStudy($companyId, $studyId);
 
         $inRows      = $request->input('rows', []);
+
+        // Nothing is bought before the operation start (round 2, as Vero's pages, which show the operation months only):
+        // the page offers the operation months only; this is the server's check.
+        OperationStart::rejectMonthBefore($study, $inRows, 'purchase_month', 'total_face_value', 'portfolio purchase');
         $durationYrs = (int)($study->duration_years ?? 1);
-        $totalMonths = $durationYrs * 12;
+        $totalMonths = StudyPeriod::months($study);   // to December of the last year (round 3, as Vero)
 
         DB::table('portfolio_mortgage_projection_rows')
             ->where('study_id', $studyId)
@@ -226,15 +223,10 @@ class PortfolioMortgageController extends Controller
     //    monthly_amort= discount_fee / tenor_months                  ← P&L each month
     //
     //  CBE corridor change:
-    //    When CBE changes on check's life (month > purchase_month and rate ≠ prev):
-    //      remaining_days = sum actual calendar days from change_month to maturity
-    //      new_pv  = face / (1 + new_daily)^remaining_days
-    //      old_pv  = face / (1 + old_daily)^remaining_days
-    //      delta   = new_pv - old_pv
-    //      if delta > 0 → accrued_revenue (B/S asset, settled at due date)
-    //      if delta < 0 → accrued_expense (B/S liability, settled at due date)
-    //      Both are recognised in the month of the corridor change.
-    //      At maturity (due_month), a reversal entry settles them to 0.
+    //    The cheques are bought at a discount fixed on the purchase day, so a later corridor change does not
+    //    revalue them: the discount income stays as above, only the bank loan follows the new rate.
+    //    (It used to book the change in the open cheques' present value as a gain or a loss in the month of the
+    //    change — fix D1, compared with Vero; accrued_revenue, accrued_expense and bs_accrued_expense stay 0.)
     //
     //  Bank funding: overdraft-style on the net disbursed balance outstanding.
     //    interest = opening_balance × bank_rate × days_in_month / 360
@@ -247,7 +239,7 @@ class PortfolioMortgageController extends Controller
 
         $ga          = $this->getGA($study);
         $durationYrs = (int)($study->duration_years ?? 1);
-        $totalMonths = $durationYrs * 12;
+        $totalMonths = StudyPeriod::months($study);   // to December of the last year (round 3, as Vero)
         $startDate   = Carbon::parse($study->study_start_date)->startOfMonth();
 
         $cbeRates  = $this->buildCbeRates($ga, $totalMonths);
@@ -299,6 +291,8 @@ class PortfolioMortgageController extends Controller
             $purchaseMonth  = (int)   $row->purchase_month;  // 0-based study month index
 
             if ($totalFaceValue <= 0 || $tenorMonths <= 0) continue;
+            // a portfolio stored as bought before the operation start (it was moved later) is ignored
+            if ($purchaseMonth < OperationStart::index($study)) continue;
 
             // Each check = equal slice of the total portfolio
             $checkFaceValue = $totalFaceValue / $tenorMonths;
@@ -306,7 +300,10 @@ class PortfolioMortgageController extends Controller
             // Rate at purchase (locked in — this is the original discount rate)
             $cbeAtPurchase  = $cbeRates[$purchaseMonth] ?? 0.22;
             $clientRateYear = $cbeAtPurchase + $spreadRate;
-            $dailyRateOrig  = $clientRateYear / 360;
+            // The cheques are monthly, so they are discounted by whole months at the rate ÷ 12, as Vero
+            // (PortfolioPresentValue): 100,000 due in 6 months at 24 % → 100,000 ÷ 1.02^6 = 88,797.14.
+            // (It used to compound the rate ÷ 360 over the actual days: 100,000 ÷ (1 + 24 %/360)^181 = 88,636.50.)
+            $monthlyRate    = $clientRateYear / 12;
 
             // ── Walk each check in the portfolio (client side) ────────────────
             for ($checkIdx = 0; $checkIdx < $tenorMonths; $checkIdx++) {
@@ -315,11 +312,10 @@ class PortfolioMortgageController extends Controller
                 // the collection are limited to the study), so those cheques simply stay open at the end.
                 $dueMonth = $purchaseMonth + $checkIdx + 1;
 
-                $totalDays   = $this->actualDaysBetween($startDate, $purchaseMonth, $dueMonth);
-                $netDisb     = $checkFaceValue / pow(1 + $dailyRateOrig, $totalDays);
-                $discountFee = $checkFaceValue - $netDisb;
-                $lifeMonths  = $checkIdx + 1;
-                $monthlyAmort = $lifeMonths > 0 ? $discountFee / $lifeMonths : $discountFee;
+                $lifeMonths   = $checkIdx + 1;
+                $netDisb      = $checkFaceValue / pow(1 + $monthlyRate, $lifeMonths);
+                $discountFee  = $checkFaceValue - $netDisb;
+                $monthlyAmort = $discountFee / $lifeMonths;
 
                 $agg[$purchaseMonth]['new_face_value']         += $checkFaceValue;
                 $agg[$purchaseMonth]['new_disbursements']      += $netDisb;
@@ -328,30 +324,14 @@ class PortfolioMortgageController extends Controller
                 $adminFeePct = (float)($adminFeeMonthly[$purchaseMonth] ?? 1) / 100;
                 $agg[$purchaseMonth]['admin_fee_income'] += $checkFaceValue * $adminFeePct;
 
-                $prevCbeYear   = $clientRateYear;
-                $prevDailyRate = $dailyRateOrig;
+                // The discount is earned in equal parts from the month after the purchase to the due month, as Vero
+                // and as the interest of every loan here (bought at the end of the month). It used to start in the
+                // purchase month while the bank loan's interest started the month after.
+                for ($studyMonth = $purchaseMonth + 1; $studyMonth <= $dueMonth && $studyMonth < $totalMonths; $studyMonth++) {
+                    $agg[$studyMonth]['discount_fee_recognised'] += $monthlyAmort;
+                }
 
                 for ($studyMonth = $purchaseMonth; $studyMonth < $dueMonth && $studyMonth < $totalMonths; $studyMonth++) {
-                    $currentCbe     = $cbeRates[$studyMonth] ?? 0.22;
-                    $currentCbeYear = $currentCbe + $spreadRate;
-                    $currentDaily   = $currentCbeYear / 360;
-
-                    // Corridor change gain/loss on client side
-                    if ($studyMonth > $purchaseMonth && abs($currentCbe - ($prevCbeYear - $spreadRate)) > 0.0001) {
-                        $remainingDays = $this->actualDaysBetween($startDate, $studyMonth, $dueMonth);
-                        $pvOld = $checkFaceValue / pow(1 + $prevDailyRate, $remainingDays);
-                        $pvNew = $checkFaceValue / pow(1 + $currentDaily,  $remainingDays);
-                        $delta = $pvNew - $pvOld;
-                        if ($delta > 0) {
-                            $agg[$studyMonth]['accrued_revenue'] += $delta;
-                        } elseif ($delta < 0) {
-                            $agg[$studyMonth]['accrued_expense'] += abs($delta);
-                        }
-                    }
-                    $prevCbeYear   = $currentCbeYear;
-                    $prevDailyRate = $currentDaily;
-
-                    $agg[$studyMonth]['discount_fee_recognised'] += $monthlyAmort;
                     $agg[$studyMonth]['outstanding_portfolio']   += $checkFaceValue;
 
                     $eclPct = (float)($eclRateMonthly[$studyMonth] ?? 1) / 100;
@@ -388,9 +368,7 @@ class PortfolioMortgageController extends Controller
             // Simpler: total_net_disb = sum over checks that fit within study window.
             $totalNetDisb = 0.0;
             for ($checkIdx = 0; $checkIdx < $tenorMonths; $checkIdx++) {
-                $dueMonth = $purchaseMonth + $checkIdx + 1;
-                $totalDays    = $this->actualDaysBetween($startDate, $purchaseMonth, $dueMonth);
-                $totalNetDisb += $checkFaceValue / pow(1 + $dailyRateOrig, $totalDays);
+                $totalNetDisb += $checkFaceValue / pow(1 + $monthlyRate, $checkIdx + 1);
             }
 
             $bankPrincipal = round($totalNetDisb * $bankLoansPct, 2);
@@ -442,10 +420,7 @@ class PortfolioMortgageController extends Controller
                 continue;
             }
 
-            // Running BS accrual balance for this loan's bank expense.
-            // Monthly normal schedule: interest paid every month → no unpaid-interest
-            // BS accrual builds up. Balance stays 0 unless corridor change creates a
-            // recognised but unsettled delta (accrued_expense from the client side above).
+            // Monthly normal schedule: interest paid every month → no unpaid-interest BS accrual builds up.
             // We track the bank loan BS closing as the pre-computed running balance.
             foreach ($bankSchedule as $schedRow) {
                 $rowType = $schedRow['row_type'] ?? '';
@@ -495,21 +470,9 @@ class PortfolioMortgageController extends Controller
             $eclBalancePrev           = $agg[$m]['ecl_balance'];
         }
 
-        // ── BS Accrued Bank Expense running balance pass ─────────────────────
-        // PM bank loan is monthly normal — interest paid every month in cash.
-        // No unpaid-interest accrual builds between payments.
-        // The only source of bs_accrued_expense for PM is the corridor-change
-        // gain/loss on the client side (accrued_expense from the check loop above).
-        // These settle at check maturity month (when principal_collected > 0).
-        $runningBsAccrExp = 0.0;
-        for ($m = 0; $m < $totalMonths; $m++) {
-            $runningBsAccrExp += $agg[$m]['accrued_expense'];
-            if ($agg[$m]['principal_collected'] > 0) {
-                $runningBsAccrExp = 0.0;
-            }
-            $runningBsAccrExp = max(0.0, $runningBsAccrExp);
-            $agg[$m]['bs_accrued_expense'] = round($runningBsAccrExp, 2);
-        }
+        // PM bank loan is monthly normal — interest paid every month in cash, so no unpaid-interest accrual builds
+        // between payments: bs_accrued_expense stays 0. (It used to carry the corridor-change loss of the cheques,
+        // not booked any more — fix D1.)
 
         // ── Persist ───────────────────────────────────────────────────────────
         DB::table('portfolio_mortgage_projection_results')

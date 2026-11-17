@@ -2,11 +2,15 @@
 
 namespace App\Http\Controllers;
 
+use App\Support\StudyPeriod;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 use Carbon\Carbon;
 use App\Services\StudySectionStatus;
+use App\Support\SalaryGrossUp;
+use App\Support\OperationStart;
+use App\Services\FinancialResults\ManpowerHeadcount;
 
 class ManpowerProjectionController extends Controller
 {
@@ -82,6 +86,7 @@ class ManpowerProjectionController extends Controller
                     'y1_count'            => json_decode($r->y1_count ?? '[]', true) ?? [],
                     'y2_count'            => json_decode($r->y2_count ?? '[]', true) ?? [],
                     'annual_count'        => json_decode($r->annual_count ?? '[]', true) ?? [],
+                    'existing_count'      => $r->existing_count === null ? null : (int) $r->existing_count,
                 ];
             })->toArray();
 
@@ -111,6 +116,8 @@ class ManpowerProjectionController extends Controller
             'company'           => ['id' => $company->id, 'name' => $company->name],
             'study'             => [
                 'id'             => $study->id,
+                'operation_start_index' => OperationStart::index($study),   // the page locks the months before it (round 2)
+                'total_months' => StudyPeriod::months($study),   // to December of the last year (round 3, as Vero)
                 'name'           => $study->name,
                 'duration_years' => (int) $study->duration_years,
                 'study_currency' => $study->study_currency,
@@ -140,6 +147,32 @@ class ManpowerProjectionController extends Controller
 
         $rows = $request->input('rows', []);
 
+        // The gross salary is net ÷ (1 − tax − social insurance), so the two rates must leave something to divide by.
+        foreach ($rows as $row) {
+            if ($message = SalaryGrossUp::invalidRatesMessage($row['salary_taxes_pct'] ?? 0, $row['social_insurance_pct'] ?? 0, $row['title_name'] ?? '')) {
+                return response()->json(['success' => false, 'message' => $message], 422);
+            }
+        }
+
+        // The staff already employed at the start are part of the first month's headcount (phase 6)
+        foreach ($rows as $row) {
+            $existing = $row['existing_count'] ?? null;
+            if ($existing === null || $existing === '') {
+                continue;
+            }
+            if (! is_numeric($existing) || (int) $existing < 0 || (int) $existing != $existing || (int) $existing > (int) (($row['y1_count'] ?? [])[0] ?? 0)) {
+                return response()->json(['success' => false, 'message' => sprintf(
+                    '%s: the staff already employed at the start must be a whole number from 0 to the first month\'s headcount.', $row['title_name'] ?? 'A title')], 422);
+            }
+        }
+
+        // Nobody is hired and nobody leaves before the operation start (round 2, as Vero's manpower page, which shows the
+        // operation months only): those months keep the first month's headcount, and they all count as employed at the
+        // start. The page locks those months; this is the server's check.
+        if ($message = $this->headcountBeforeOperationMessage($study, $rows)) {
+            return response()->json(['success' => false, 'message' => $message], 422);
+        }
+
         // Delete existing rows and re-insert (clean replace)
         DB::table('manpower_projection_rows')
             ->where('study_id', $studyId)
@@ -160,6 +193,7 @@ class ManpowerProjectionController extends Controller
                 'y1_count'               => json_encode($row['y1_count'] ?? []),
                 'y2_count'               => json_encode($row['y2_count'] ?? []),
                 'annual_count'           => json_encode($row['annual_count'] ?? []),
+                'existing_count'         => ($row['existing_count'] ?? null) === null || $row['existing_count'] === '' ? null : (int) $row['existing_count'],
                 'row_order'              => $i,
                 'created_at'             => now(),
                 'updated_at'             => now(),
@@ -170,6 +204,45 @@ class ManpowerProjectionController extends Controller
         StudySectionStatus::markSaved($studyId, 'manpower');
 
         return response()->json(['success' => true]);
+    }
+
+    /**
+     * Before the operation start every month must keep the first month's headcount, and the staff employed at the start
+     * (when entered) must be that whole headcount. Example: operation from September 2026 and 5 managers in January →
+     * February to August must be 5 and "employed at start" 5; a sixth manager is hired from September at the earliest.
+     */
+    private function headcountBeforeOperationMessage(object $study, array $rows): ?string
+    {
+        $operationStart = OperationStart::index($study);
+        if ($operationStart === 0) {
+            return null;
+        }
+        $start = OperationStart::label($study, $operationStart);
+        foreach ($rows as $row) {
+            $title = $row['title_name'] ?? 'A title';
+            $y1 = (array) ($row['y1_count'] ?? []);
+            $y2 = (array) ($row['y2_count'] ?? []);
+            $annual = (array) ($row['annual_count'] ?? []);
+            $first = (int) ($y1[0] ?? 0);
+            for ($mi = 1; $mi < $operationStart; $mi++) {
+                $yearIndex = intdiv($mi, 12);
+                // a year-3+ headcount covers its whole year: it is only checked when that year ends before the operation start
+                if ($yearIndex >= 2 && ($yearIndex + 1) * 12 > $operationStart) {
+                    break;
+                }
+                if (ManpowerHeadcount::countAt($y1, $y2, $annual, $mi) !== $first) {
+                    return sprintf('%s: the operation starts in %s, so nobody is hired or leaves before it; the headcount of %s must be %d, as in the first month.',
+                        $title, $start, OperationStart::label($study, $mi), $first);
+                }
+            }
+            $existing = $row['existing_count'] ?? null;
+            if ($existing !== null && $existing !== '' && (int) $existing !== $first) {
+                return sprintf('%s: the operation starts in %s, so nobody is hired before it; the staff employed at the start must be the whole first month (%d).',
+                    $title, $start, $first);
+            }
+        }
+
+        return null;
     }
 
     // ─────────────────────────────────────────────────────────────────────
@@ -191,11 +264,17 @@ class ManpowerProjectionController extends Controller
         if ($rows->isEmpty()) {
             return response()->json(['success' => false, 'message' => 'No rows to calculate.'], 422);
         }
+        foreach ($rows as $row) {
+            if ($message = SalaryGrossUp::invalidRatesMessage($row->salary_taxes_pct, $row->social_insurance_pct, $row->title_name ?? '')) {
+                return response()->json(['success' => false, 'message' => $message], 422);
+            }
+        }
 
         // ── Study timeline ────────────────────────────────────────────────
         $durationYears = (int) $study->duration_years;
-        $totalMonths   = $durationYears * 12;
+        $totalMonths   = StudyPeriod::months($study);   // to December of the last year (round 3, as Vero)
         $startDate     = Carbon::parse($study->study_start_date)->startOfMonth();
+        $operationStart = OperationStart::index($study);
 
         // ── Build flat monthly schedule per row ───────────────────────────
         // For each row, expand headcount to a flat $totalMonths array
@@ -212,6 +291,7 @@ class ManpowerProjectionController extends Controller
             $taxPct         = (float) $row->salary_taxes_pct / 100;
             $socInsPct      = (float) $row->social_insurance_pct / 100;
             $annualIncrPct  = (float) $row->annual_increase_pct / 100;
+            $grossMultiplier = SalaryGrossUp::multiplier((float) $row->salary_taxes_pct, (float) $row->social_insurance_pct);
             $y1Count        = json_decode($row->y1_count  ?? '[]', true) ?? [];
             $y2Count        = json_decode($row->y2_count  ?? '[]', true) ?? [];
             $annualCount    = json_decode($row->annual_count ?? '[]', true) ?? [];
@@ -230,15 +310,8 @@ class ManpowerProjectionController extends Controller
             for ($m = 0; $m < $totalMonths; $m++) {
                 $yearIndex = (int) floor($m / 12); // 0-based year
 
-                // Headcount for this month
-                if ($yearIndex === 0) {
-                    $count = (int) ($y1Count[$m] ?? 0);
-                } elseif ($yearIndex === 1) {
-                    $count = (int) ($y2Count[$m - 12] ?? 0);
-                } else {
-                    // Y3+ annual
-                    $count = (int) ($annualCount[$yearIndex - 2] ?? 0);
-                }
+                // Headcount for this month (before the operation start, the staff at the start: ManpowerHeadcount::countAt)
+                $count = ManpowerHeadcount::countAt($y1Count, $y2Count, $annualCount, $m, $operationStart);
 
                 if ($count <= 0) continue;
 
@@ -246,10 +319,11 @@ class ManpowerProjectionController extends Controller
                 // Year 0: base salary, Year 1: × (1 + increase), Year 2: × (1 + increase)^2, etc.
                 $salaryThisYear = $netSalary * pow(1 + $annualIncrPct, $yearIndex);
 
-                $netCost   = $salaryThisYear * $count;
-                $taxCost   = $netCost * $taxPct;
-                $socInsCost= $netCost * $socInsPct;
-                $grossCost = $netCost + $taxCost + $socInsCost;
+                // Gross-up (SalaryGrossUp): tax and social insurance are deducted from the gross, the employee gets the net.
+                $netCost    = $salaryThisYear * $count;
+                $grossCost  = $netCost * $grossMultiplier;
+                $taxCost    = $grossCost * $taxPct;
+                $socInsCost = $grossCost * $socInsPct;
 
                 $monthlyGross[$m]  += $grossCost;
                 $monthlyNet[$m]    += $netCost;

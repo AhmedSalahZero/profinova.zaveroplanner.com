@@ -21,6 +21,13 @@ use Carbon\Carbon;
  *   grace_cap       — grace periods: interest capitalised into balance
  *   step_up_grace   — grace (capitalised) then step-up installments
  *   step_down_grace — grace (capitalised) then step-down installments
+ *   step_up_grace_no_cap   — grace (interest paid) then step-up installments   (round 2: Vero's
+ *   step_down_grace_no_cap — grace (interest paid) then step-down installments   "grace + step without capitalization")
+ *
+ * Grace period: only the six grace types and the variable schedule have one. A normal, step_up or step_down loan
+ * cannot have a grace period (decided in phase 4): a grace given with them is not used. It used to leave the
+ * installments solved on the amount lent while the grace interest was added to the balance, so the last installment
+ * paid it all at once (1,000,000 at 22 % over 24 months with 3 months grace: 57,967.32 × 20, then 140,492.26).
  *
  * Variable Schedule mechanic:
  *   Principal per period = total_principal / amort_periods
@@ -61,9 +68,31 @@ class LoanEngine
     ];
 
     const STEP_INTERVAL_MONTHS = [
+        'quarterly'   => 3,    // round 3: as Vero's step interval "quarterly"
         'semi_annual' => 6,
         'annual'      => 12,
     ];
+
+    /** Grace types whose grace interest is added to the balance (capitalised). */
+    const GRACE_CAP_TYPES = ['grace_cap', 'step_up_grace', 'step_down_grace'];
+
+    /** Grace types whose grace interest is paid in cash (the principal waits). */
+    const GRACE_NO_CAP_TYPES = ['grace_no_cap', 'step_up_grace_no_cap', 'step_down_grace_no_cap'];
+
+    /** The step types: the installment grows or shrinks every step interval. */
+    const STEP_UP_TYPES   = ['step_up', 'step_up_grace', 'step_up_grace_no_cap'];
+    const STEP_DOWN_TYPES = ['step_down', 'step_down_grace', 'step_down_grace_no_cap'];
+
+    /** The schedule types that have a grace period (with the variable schedule, see takesGrace()). */
+    const GRACE_TYPES = ['grace_no_cap', 'grace_cap', 'step_up_grace', 'step_down_grace', 'step_up_grace_no_cap', 'step_down_grace_no_cap'];
+
+    /** Whether a loan of this schedule type has a grace period: a normal or step loan does not. */
+    public static function takesGrace(string $scheduleType): bool
+    {
+        $scheduleType = strtolower($scheduleType);
+
+        return in_array($scheduleType, self::GRACE_TYPES, true) || $scheduleType === 'variable';
+    }
 
     // ─────────────────────────────────────────────────────────────────
     // Public entry point
@@ -79,14 +108,15 @@ class LoanEngine
         $timing          = strtolower($params['payment_timing']        ?? 'end');
         $interval        = strtolower($params['installment_interval']  ?? 'monthly');
         $scheduleType    = strtolower($params['schedule_type']         ?? 'normal');
-        $graceMonths     = (int)   ($params['grace_months']            ?? 0);
+        // a normal or step loan has no grace period: a grace given with it is not used (phase 4)
+        $graceMonths     = self::takesGrace($scheduleType) ? (int) ($params['grace_months'] ?? 0) : 0;
         $stepPct         = (float) ($params['step_pct']                ?? 0.0);
         $stepInterval    = strtolower($params['step_interval']         ?? 'annual');
         $corridorChanges = (array) ($params['corridor_changes']        ?? []);
 
         $isVariable = ($scheduleType === 'variable');
-        $isStepType = in_array($scheduleType, ['step_up','step_down','step_up_grace','step_down_grace']);
-        $stepDir    = in_array($scheduleType, ['step_up','step_up_grace']) ? 1 : -1;
+        $isStepType = in_array($scheduleType, array_merge(self::STEP_UP_TYPES, self::STEP_DOWN_TYPES), true);
+        $stepDir    = in_array($scheduleType, self::STEP_UP_TYPES, true) ? 1 : -1;
 
         // ── Period structure ──────────────────────────────────────────
         $monthsPerPeriod    = self::INTERVAL_MONTHS[$interval] ?? 1;
@@ -120,9 +150,24 @@ class LoanEngine
         if ($isVariable) {
             $principalPerPeriod = $amortPeriods > 0 ? round($principal / $amortPeriods, 2) : 0.0;
 
+            // Interest set more often than the installments (reverse factoring "monthly interest, quarterly
+            // installment"): the rate is set at the start of each interest window inside the period — every month
+            // for monthly interest — instead of once for the whole period. Not given: once per period, as before.
+            $rateResetMonths = (int) ($params['rate_reset_months'] ?? $monthsPerPeriod);
+            $rateAtMonth = null;
+            if ($rateResetMonths >= 1 && $rateResetMonths < $monthsPerPeriod) {
+                // the corridor changes as [first month, rate], read once for the whole loan
+                $datedRates = array_map(fn (array $change): array => [
+                    Carbon::parse($change['date'])->startOfMonth(),
+                    (float) $change['corridor_rate'] + (float) $change['margin'],
+                ], $corridorChanges);
+                $rateAtMonth = fn (Carbon $month): float => self::rateInForce($annualRate, $datedRates, $month);
+            }
+
             $schedule = self::buildVariableSchedule(
                 $principal, $principalPerPeriod, $accrualRateMap, $periodDates,
-                $totalPeriods, $gracePeriods, $monthsPerPeriod, $timing, $disbDate
+                $totalPeriods, $gracePeriods, $monthsPerPeriod, $timing, $disbDate,
+                $rateAtMonth, max(1, $rateResetMonths)
             );
 
             $summary = self::buildSummary($principal, $schedule);
@@ -147,12 +192,18 @@ class LoanEngine
         }
 
         // ── Annuity / Step / Grace schedules (original logic) ─────────
-        $graceCap = in_array($scheduleType, ['grace_cap','step_up_grace','step_down_grace']);
+        $graceCap = in_array($scheduleType, self::GRACE_CAP_TYPES, true);
+
+        // The installments are set with the rate known at disbursement, for every period (fix E, decided with the
+        // client, as in Vero): a later corridor change sets them again from the first period that accrues at the new
+        // rate (buildMonthlyRows / buildExpandedRows → reamortise). They used to be solved once with every future
+        // rate already known. Without corridor changes the rates are the same and nothing changes.
+        $knownRates = self::buildPeriodRates(self::buildRateMap($accrualRateMap[1] ?? $annualRate, $totalPeriods), $periodDates, $totalPeriods);
 
         $balanceAtAmort = $principal;
         if ($gracePeriods > 0 && $graceCap) {
             for ($p = 1; $p <= $gracePeriods; $p++) {
-                $balanceAtAmort += $balanceAtAmort * $periodRates[$p];
+                $balanceAtAmort += $balanceAtAmort * $knownRates[$p];
             }
         }
 
@@ -161,7 +212,7 @@ class LoanEngine
         );
 
         $pmt1 = self::solvePmt1(
-            $balanceAtAmort, $periodRates, $pmtMultipliers,
+            $balanceAtAmort, $knownRates, $pmtMultipliers,
             $gracePeriods, $totalPeriods, $timing
         );
 
@@ -170,7 +221,7 @@ class LoanEngine
         $schedule = self::buildSchedule(
             $principal, $pmt1, $pmtMap, $rateMap, $accrualRateMap, $periodRates, $periodDates,
             $totalPeriods, $gracePeriods, $timing, $scheduleType,
-            $monthsPerPeriod, $disbDate
+            $monthsPerPeriod, $disbDate, $pmtMultipliers
         );
 
         $summary = self::buildSummary($principal, $schedule);
@@ -205,7 +256,8 @@ class LoanEngine
         float $principal, float $principalPerPeriod,
         array $accrualRateMap, array $periodDates,
         int $totalPeriods, int $gracePeriods,
-        int $monthsPerPeriod, string $timing, Carbon $disbDate
+        int $monthsPerPeriod, string $timing, Carbon $disbDate,
+        ?\Closure $rateAtMonth = null, int $rateResetMonths = 1
     ): array {
         $rows        = [];
         $rows[]      = self::disbursementRow($principal, $disbDate);
@@ -286,6 +338,30 @@ class LoanEngine
                 $periodRate      = $annualRate * $pd['days'] / self::DAY_COUNT_BASIS;
                 $periodInterest  = round($openBalance * $periodRate, 2);
 
+                // Rate set at the start of each interest window inside the period (see generate): every month
+                // accrues at its window's rate and the period's interest is the sum of its months.
+                // Example: monthly interest, quarterly principal, 1,000,000 from December; the corridor falls from
+                // 24 % to 22 % in January: December's 31 days at 24 % (20,666.67), January's 31 and February's
+                // 28 days at 22 % (18,944.44 + 17,111.11) — the quarter collects 56,722.22, not 60,000.00.
+                $sliceRates = [];
+                if ($rateAtMonth !== null) {
+                    foreach ($pd['months'] as $mIdx => $monthCarbon) {
+                        $windowStart       = $pd['accrual_months'][intdiv($mIdx, $rateResetMonths) * $rateResetMonths] ?? $monthCarbon;
+                        $sliceRates[$mIdx] = $rateAtMonth($windowStart);
+                    }
+                    $moves = array_filter($sliceRates, fn (float $rate) => abs($rate - $annualRate) > 1e-12);
+                    if ($moves === []) {
+                        $sliceRates = [];   // one rate for the whole period: the same rows as without the option
+                    } else {
+                        $periodInterest = 0.0;
+                        foreach ($pd['months'] as $mIdx => $monthCarbon) {
+                            $accrualMonthDays = (int) ($pd['accrual_months'][$mIdx] ?? $monthCarbon)->daysInMonth;
+                            $periodInterest  += round($openBalance * $sliceRates[$mIdx] * $accrualMonthDays / self::DAY_COUNT_BASIS, 2);
+                        }
+                        $periodInterest = round($periodInterest, 2);
+                    }
+                }
+
                 $periodPrincipal = $isGrace ? 0.0 : ($isLast ? $openBalance : $principalPerPeriod);
                 $periodInstallment = $isGrace
                     ? $periodInterest
@@ -304,7 +380,8 @@ class LoanEngine
                     // Days come from the ACCRUAL month so slices add up to the period total.
                     $accrualCarbon   = $pd['accrual_months'][$mIdx] ?? $monthCarbon;
                     $daysInMonth     = (int) $accrualCarbon->daysInMonth;
-                    $monthRate       = $annualRate * $daysInMonth / self::DAY_COUNT_BASIS;
+                    $sliceRate       = $sliceRates[$mIdx] ?? $annualRate;
+                    $monthRate       = $sliceRate * $daysInMonth / self::DAY_COUNT_BASIS;
 
                     // Payment month slice = periodInterest - priorSlicesSum (exact, no rounding gap)
                     if ($isPaymentMonth) {
@@ -333,8 +410,8 @@ class LoanEngine
                         'date'             => $monthCarbon->format('Y-m-d'),
                         'period_label'     => $monthCarbon->format('M Y'),
                         'days_in_period'   => $daysInMonth,
-                        'annual_rate'      => round($annualRate * 100, 4) . '%',
-                        'annual_rate_raw'  => $annualRate,
+                        'annual_rate'      => round($sliceRate * 100, 4) . '%',
+                        'annual_rate_raw'  => $sliceRate,
                         'period_rate'      => round($monthRate * 100, 6) . '%',
                         'opening_balance'  => round($monthBalance, 2),
                         'disbursement'     => 0.0,
@@ -444,6 +521,21 @@ class LoanEngine
     // ─────────────────────────────────────────────────────────────────
     // CBE Corridor Changes
     // ─────────────────────────────────────────────────────────────────
+
+    /**
+     * The rate in force in $month: the base rate, or the last corridor change dated in or before that month.
+     * $datedRates: [[first month of the change (Carbon), annual rate], ...] in the order of the changes.
+     */
+    private static function rateInForce(float $baseRate, array $datedRates, Carbon $month): float
+    {
+        $rate = $baseRate;
+        foreach ($datedRates as [$changeMonth, $changeRate]) {
+            if ($changeMonth->lessThanOrEqualTo($month)) {
+                $rate = $changeRate;
+            }
+        }
+        return $rate;
+    }
 
     private static function applyCorridorChanges(
         array $rateMap, array $corridorChanges, array $periodDates
@@ -564,6 +656,30 @@ class LoanEngine
     }
 
     // ─────────────────────────────────────────────────────────────────
+    // Re-amortisation at a corridor change (fix E)
+    // The installments from period $from on are set again on the balance at that time, at $annualRate for every
+    // period left (the rate known then — no foresight), keeping the step multipliers of those periods.
+    // ─────────────────────────────────────────────────────────────────
+
+    private static function reamortise(
+        array $pmtMap, float $balance, int $from, float $annualRate,
+        array $pmtMultipliers, array $periodDates, int $gracePeriods, int $totalPeriods, string $timing
+    ): array {
+        $rates = [];
+        for ($p = $from; $p <= $totalPeriods; $p++) {
+            $rates[$p] = $annualRate * $periodDates[$p]['days'] / self::DAY_COUNT_BASIS;
+        }
+        $remaining = array_values(array_slice($pmtMultipliers, $from - $gracePeriods - 1));
+        // solvePmt1 numbers its periods from $gracePeriods + 1: passing $from - 1 starts it at period $from
+        $base = self::solvePmt1($balance, $rates, $remaining, $from - 1, $totalPeriods, $timing);
+        foreach ($remaining as $i => $multiplier) {
+            $pmtMap[$from + $i] = round($base * $multiplier, 2);
+        }
+
+        return $pmtMap;
+    }
+
+    // ─────────────────────────────────────────────────────────────────
     // Schedule Builder — dispatcher
     // ─────────────────────────────────────────────────────────────────
 
@@ -572,7 +688,7 @@ class LoanEngine
         array $rateMap, array $accrualRateMap, array $periodRates, array $periodDates,
         int $totalPeriods, int $gracePeriods,
         string $timing, string $scheduleType,
-        int $monthsPerPeriod, Carbon $disbDate
+        int $monthsPerPeriod, Carbon $disbDate, array $pmtMultipliers
     ): array {
         $rows   = [];
         $rows[] = self::disbursementRow($principal, $disbDate);
@@ -580,13 +696,13 @@ class LoanEngine
         if ($monthsPerPeriod === 1) {
             $rows = array_merge($rows, self::buildMonthlyRows(
                 $principal, $pmtMap, $accrualRateMap, $periodRates, $periodDates,
-                $totalPeriods, $gracePeriods, $scheduleType, $timing
+                $totalPeriods, $gracePeriods, $scheduleType, $timing, $pmtMultipliers
             ));
         } else {
             $rows = array_merge($rows, self::buildExpandedRows(
                 $principal, $pmtMap, $accrualRateMap, $periodDates,
                 $totalPeriods, $gracePeriods, $scheduleType,
-                $monthsPerPeriod, $timing
+                $monthsPerPeriod, $timing, $pmtMultipliers
             ));
         }
 
@@ -633,13 +749,15 @@ class LoanEngine
         float $principal, array $pmtMap,
         array $accrualRateMap, array $periodRates, array $periodDates,
         int $totalPeriods, int $gracePeriods, string $scheduleType,
-        string $timing
+        string $timing, array $pmtMultipliers
     ): array {
         $rows        = [];
         $openBalance = $principal;
-        $graceCap    = in_array($scheduleType, ['grace_cap','step_up_grace','step_down_grace']);
-        $graceNoCap  = ($scheduleType === 'grace_no_cap');
+        $graceCap    = in_array($scheduleType, self::GRACE_CAP_TYPES, true);
+        $graceNoCap  = in_array($scheduleType, self::GRACE_NO_CAP_TYPES, true);
         $isBegin     = ($timing === 'begin');
+        $installmentsRate = $accrualRateMap[1] ?? 0.0;   // the rate the installments were set with
+        $movedInGrace     = false;                       // a grace period accrued at another rate
 
         for ($p = 1; $p <= $totalPeriods; $p++) {
             $pd           = $periodDates[$p];
@@ -650,6 +768,15 @@ class LoanEngine
             $periodRate   = $annualRate * $pd['days'] / self::DAY_COUNT_BASIS;
             $isGrace      = ($p <= $gracePeriods);
             $isLast       = ($p === $totalPeriods);
+            // Fix E: the first installment period at a new rate — or the first one after a grace that accrued at
+            // another rate, even if it came back — sets the installments again on the balance left
+            if ($isGrace) {
+                $movedInGrace = $movedInGrace || abs($annualRate - $installmentsRate) > 1e-12;
+            } elseif ($movedInGrace || abs($annualRate - $installmentsRate) > 1e-12) {
+                $pmtMap = self::reamortise($pmtMap, $openBalance, $p, $annualRate, $pmtMultipliers, $periodDates, $gracePeriods, $totalPeriods, $timing);
+                $installmentsRate = $annualRate;
+                $movedInGrace     = false;
+            }
             $scheduledPmt = $pmtMap[$p] ?? 0.0;
             $isAdjusted   = false;
 
@@ -742,14 +869,16 @@ class LoanEngine
         float $principal, array $pmtMap,
         array $accrualRateMap, array $periodDates,
         int $totalPeriods, int $gracePeriods, string $scheduleType,
-        int $monthsPerPeriod, string $timing
+        int $monthsPerPeriod, string $timing, array $pmtMultipliers
     ): array {
         $rows        = [];
         $openBalance = $principal;
         $rowNum      = 0;
-        $graceCap    = in_array($scheduleType, ['grace_cap','step_up_grace','step_down_grace']);
-        $graceNoCap  = ($scheduleType === 'grace_no_cap');
+        $graceCap    = in_array($scheduleType, self::GRACE_CAP_TYPES, true);
+        $graceNoCap  = in_array($scheduleType, self::GRACE_NO_CAP_TYPES, true);
         $isBegin     = ($timing === 'begin');
+        $installmentsRate = $accrualRateMap[1] ?? 0.0;   // the rate the installments were set with
+        $movedInGrace     = false;                       // a grace period accrued at another rate
 
         for ($p = 1; $p <= $totalPeriods; $p++) {
             $pd           = $periodDates[$p];
@@ -759,6 +888,15 @@ class LoanEngine
             $annualRate   = $accrualRateMap[$p];
             $isGrace      = ($p <= $gracePeriods);
             $isLast       = ($p === $totalPeriods);
+            // Fix E: the first installment period at a new rate — or the first one after a grace that accrued at
+            // another rate, even if it came back — sets the installments again on the balance left
+            if ($isGrace) {
+                $movedInGrace = $movedInGrace || abs($annualRate - $installmentsRate) > 1e-12;
+            } elseif ($movedInGrace || abs($annualRate - $installmentsRate) > 1e-12) {
+                $pmtMap = self::reamortise($pmtMap, $openBalance, $p, $annualRate, $pmtMultipliers, $periodDates, $gracePeriods, $totalPeriods, $timing);
+                $installmentsRate = $annualRate;
+                $movedInGrace     = false;
+            }
             $scheduledPmt = $pmtMap[$p] ?? 0.0;
 
             $periodRate = $annualRate * $pd['days'] / self::DAY_COUNT_BASIS;
@@ -813,22 +951,35 @@ class LoanEngine
             $diff           = $isAdjusted ? round($periodInstallment - $scheduledPmt, 2) : 0;
             $monthBalance   = $openBalance;
             $priorSlicesSum = 0.0;  // tracks sum of monthly_interest for accrual months
+            $lastMonthIdx   = count($pd['months']) - 1;
 
             foreach ($pd['months'] as $mIdx => $monthCarbon) {
+                // paid at the beginning, the last installment repays the loan at the start of the last period: nothing is
+                // owed or earned after it, so the schedule ends there (as Vero's)
+                if ($isBegin && $isLast && $mIdx > 0) {
+                    break;
+                }
                 $rowNum++;
-                $isPaymentMonth  = ($mIdx === count($pd['months']) - 1);
+                // Paid at the beginning, the installment is due in the FIRST month of its period and holds the period's
+                // interest in advance, earned over the period's months (round 2, as Vero: a quarterly loan of January
+                // pays in January, April, July…; it paid in March, June…, a month before the loan paid at the end).
+                $isPaymentMonth  = $isBegin ? ($mIdx === 0) : ($mIdx === $lastMonthIdx);
                 // Days come from the ACCRUAL month (the month whose interest is
                 // being earned), so the slices add up exactly to the period total.
                 $accrualCarbon   = $pd['accrual_months'][$mIdx] ?? $monthCarbon;
                 $daysInMonth     = (int) $accrualCarbon->daysInMonth;
                 $monthRate       = $annualRate * $daysInMonth / self::DAY_COUNT_BASIS;
 
-                // On payment month: slice = periodInterest - sum_of_prior_slices
-                // This guarantees: slice1 + slice2 + slice3 = periodInterest exactly.
-                // No rounding residual → bs_accrued_revenue zeroes cleanly on payment.
-                // On accrual months: compute normally and accumulate.
-                if ($isPaymentMonth) {
+                // The period's last month takes periodInterest - sum_of_prior_slices, so the slices add up to it
+                // exactly and the accrued (or, paid at the beginning, the collected-in-advance) interest clears to 0.
+                // Paid at the end, a slice is the month's balance × the month's rate; paid at the beginning, the
+                // period's interest (computed on the balance after the payment) is shared equally by its months, as
+                // Vero (CalculateFixedLoanAtBeginningService::extendPerMonth; the user's rule for conventions).
+                if ($mIdx === $lastMonthIdx) {
                     $accruedInterest = round($periodInterest - $priorSlicesSum, 2);
+                } elseif ($isBegin) {
+                    $accruedInterest = round($periodInterest / count($pd['months']), 2);
+                    $priorSlicesSum += $accruedInterest;
                 } else {
                     $accruedInterest = round($monthBalance * $monthRate, 2);
                     $priorSlicesSum += $accruedInterest;

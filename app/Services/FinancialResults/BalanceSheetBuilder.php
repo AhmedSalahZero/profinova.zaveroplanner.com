@@ -16,7 +16,7 @@ use Illuminate\Support\Facades\DB;
  *   - oda_funding_cost is already correct (set by CashFlowBuilder ODA pass)
  *
  * Usage:
- *   (new BalanceSheetBuilder())->build($m, $study, $studyMonths, $ga, $taxRate, $legalReservePct, $fraReservePct);
+ *   (new BalanceSheetBuilder())->build($m, $study, $studyMonths, $ga, $taxRate);
  */
 class BalanceSheetBuilder
 {
@@ -25,13 +25,11 @@ class BalanceSheetBuilder
         object $study,
         array  $studyMonths,
         array  $ga,
-        float  $taxRate,
-        float  $legalReservePct,
-        float  $fraReservePct
+        float  $taxRate
     ): void {
-        $ob = DB::table('study_opening_balances')
+        $ob = OpeningSchedules::capped(DB::table('study_opening_balances')
             ->where('financial_study_id', $study->id)
-            ->first();
+            ->first());   // every schedule stopped at its balance (OpeningSchedules)
 
         $streams = json_decode($study->products ?? '[]', true) ?? [];
 
@@ -210,8 +208,6 @@ class BalanceSheetBuilder
             $mo = $slot['month'] ?? null;
             if ($mo) $obRetainedDivByMonth[$mo] = ($obRetainedDivByMonth[$mo] ?? 0) + (float) ($slot['amount'] ?? 0);
         }
-
-        $profitDistribution = $ga['profit_distribution'] ?? [];
 
         // ── Running cumulative values ─────────────────────────────────
         $cumNetProfit      = 0;
@@ -450,21 +446,17 @@ class BalanceSheetBuilder
             $r['bs_cash'] = $r['cf_cumulative_cash'];
 
             // ── Extra Equity Injections ───────────────────────────────
+            // Only the capital the user enters (results page): disbursements and assets are paid from cash (fix A).
             $cumExtraEquity += (float) ($r['cf_extra_equity_injection']            ?? 0);
-            $cumExtraEquity += (float) ($r['cf_fa_equity_injection']               ?? 0);
-            $cumExtraEquity += (float) ($r['cf_total_portfolio_equity_injection']  ?? 0);
             $r['bs_extra_equity_injections'] = $cumExtraEquity;
 
             // ── Equity ────────────────────────────────────────────────
             $cumNetProfit += $r['net_profit'];
-            $legalResMonthly = 0;
-            $fraResMonthly   = 0;
-            if ($ymMonth === 12) {
-                // Legal Reserve: transfer amount computed by FinancialResultsAggregator
-                $legalResMonthly = (float) ($r['legal_reserve_transfer'] ?? 0);
-                $fraResMonthly   = max(0, $r['net_profit']) * $fraReservePct;
-                $cumNetProfit   -= ($legalResMonthly + $fraResMonthly);
-            }
+            // Legal and FRA Reserves: the December transfers computed by FinancialResultsAggregator from the year's
+            // profit (the FRA reserve used to be computed here from December's profit only — fix K2)
+            $legalResMonthly = (float) ($r['legal_reserve_transfer'] ?? 0);
+            $fraResMonthly   = (float) ($r['fra_reserve_transfer']   ?? 0);
+            $cumNetProfit   -= ($legalResMonthly + $fraResMonthly);
             $cumLegalReserve += $legalResMonthly;
             $cumFRAReserve   += $fraResMonthly;
 
@@ -541,7 +533,8 @@ class BalanceSheetBuilder
                 + $r['bs_lt_investments']
                 + $r['bs_other_lt_assets']
                 + $r['bs_rou_assets']
-                + $r['bs_other_debtors'];
+                + $r['bs_other_debtors']
+                + (float) ($r['bs_vat_recoverable'] ?? 0);   // deductible VAT on expenses (ExpensesAggregator)
 
             $r['bs_total_liabilities'] = $r['bs_portfolio_loans']
                 + $r['bs_oda']
@@ -553,6 +546,7 @@ class BalanceSheetBuilder
                 + $r['bs_accrued_expense']
                 + $r['bs_deferred_revenue']
                 + $r['bs_other_creditors']
+                + (float) ($r['bs_withhold_tax_payable'] ?? 0)   // withholding kept from expense payments (ExpensesAggregator)
                 + $r['bs_lt_bank_loans']
                 + $r['bs_other_lt_liabilities']
                 + $r['bs_lease_rent_liabilities']

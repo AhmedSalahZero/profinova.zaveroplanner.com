@@ -106,6 +106,8 @@
                     <option value="grace_cap">Grace — Interest Capitalised</option>
                     <option value="step_up_grace">Step-Up + Grace (Capitalised)</option>
                     <option value="step_down_grace">Step-Down + Grace (Capitalised)</option>
+                    <option value="step_up_grace_no_cap">Step-Up + Grace (Interest Paid)</option>
+                    <option value="step_down_grace_no_cap">Step-Down + Grace (Interest Paid)</option>
                   </select>
                 </div>
 
@@ -185,6 +187,7 @@
                 <div>
                   <label class="field-label">Step Interval</label>
                   <select v-model="form.step_interval" class="calc-input w-full">
+                    <option value="quarterly" :disabled="form.installment_interval === 'semi_annual'">Every 3 months (Quarterly)</option>
                     <option value="semi_annual">Every 6 months (Semi-Annual)</option>
                     <option value="annual">Every 12 months (Annual)</option>
                   </select>
@@ -494,6 +497,9 @@ const typeReference = [
   { value: 'grace_cap',    label: 'Grace (Capitalised)', color: '#fb923c', desc: 'Interest added to balance' },
   { value: 'step_up_grace',   label: 'Step-Up + Grace', color: '#86efac', desc: 'Grace then stepped-up PMT' },
   { value: 'step_down_grace', label: 'Step-Down + Grace',color: '#f9a8d4', desc: 'Grace then stepped-down PMT' },
+  // round 3: Vero's "grace + step without capitalization": the grace interest is paid, then stepped installments
+  { value: 'step_up_grace_no_cap',   label: 'Step-Up + Grace (No Cap)',   color: '#a7f3d0', desc: 'Interest paid in grace, then stepped-up PMT' },
+  { value: 'step_down_grace_no_cap', label: 'Step-Down + Grace (No Cap)', color: '#fbcfe8', desc: 'Interest paid in grace, then stepped-down PMT' },
 ]
 
 // ── Form State ───────────────────────────────────────────────────────
@@ -528,22 +534,22 @@ const gracePeriods   = computed(() =>
 )
 
 const hasGrace = computed(() =>
-  ['grace_no_cap','grace_cap','step_up_grace','step_down_grace'].includes(form.value.schedule_type)
+  ['grace_no_cap','grace_cap','step_up_grace','step_down_grace','step_up_grace_no_cap','step_down_grace_no_cap'].includes(form.value.schedule_type)
 )
 const hasSteps = computed(() =>
-  ['step_up','step_down','step_up_grace','step_down_grace'].includes(form.value.schedule_type)
+  ['step_up','step_down','step_up_grace','step_down_grace','step_up_grace_no_cap','step_down_grace_no_cap'].includes(form.value.schedule_type)
 )
 
 // Step group preview
 const stepGroupPreview = computed(() => {
   if (!hasSteps.value || !form.value.step_pct || !form.value.term_months) return []
-  const STEP_INTERVAL_MONTHS = { semi_annual: 6, annual: 12 }
+  const STEP_INTERVAL_MONTHS = { quarterly: 3, semi_annual: 6, annual: 12 }
   const stepIntervalMonths   = STEP_INTERVAL_MONTHS[form.value.step_interval] || 12
   const mpp                  = intervalMonths.value
   const stepIntervalPeriods  = Math.max(1, Math.round(stepIntervalMonths / mpp))
   const grace                = gracePeriods.value
   const amort                = derivedPeriods.value - grace
-  const isUp                 = ['step_up','step_up_grace'].includes(form.value.schedule_type)
+  const isUp                 = ['step_up','step_up_grace','step_up_grace_no_cap'].includes(form.value.schedule_type)
   const pct                  = form.value.step_pct / 100
 
   const groups = []

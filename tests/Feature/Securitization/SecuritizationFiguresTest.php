@@ -92,12 +92,15 @@ class SecuritizationFiguresTest extends TestCase
         $this->assertMoney(119332.02, $r->profit_or_loss, '', 0.05);
     }
 
-    public function test_collection_fee_starts_the_month_after_the_sale(): void
+    // Round 2 (Vero's method; the user's rule for conventions): the sale month's installment is sold (in the NPV) and the
+    // company collects it for the buyer, so it earns the fee on it too. This test said the fee started the month after
+    // the sale (April: 0). Example: the 1,000,000 loan pays 52,505.36 a month → 1 % = 525.05 in April as in May.
+    public function test_collection_fee_starts_in_the_sale_month(): void
     {
         $r        = $this->run1();
         $expected = $this->expectedSale($this->clientLoan(1000000, '2026-01-01'), '2026-04-01', 10, 1);
 
-        $this->assertMoney(0, $this->at($r['m'], '2026-04', 'collection_revenue'));            // the sale month itself: no fee
+        $this->assertMoney(525.05, $this->at($r['m'], '2026-04', 'collection_revenue'));       // the sale month: 1 % of April's installment (it was 0)
         $this->assertMoney(525.05, $this->at($r['m'], '2026-05', 'collection_revenue'));       // 1 % of the May installment
         foreach ($expected['collection'] as $month => $fee) {
             if (in_array($month, $r['months'], true)) {                                       // the last installment (Jan 2028) falls after the study

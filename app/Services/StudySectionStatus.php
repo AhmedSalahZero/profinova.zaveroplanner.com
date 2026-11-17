@@ -202,7 +202,15 @@ class StudySectionStatus
         // Mark GA itself as saved
         self::markSaved($studyId, 'general_assumptions');
 
-        // Flag all dependents stale
+        self::flagDependentsOfGA($studyId);
+    }
+
+    /**
+     * Flags every section that depends on GA values as needing a recalculation, without touching the GA status
+     * itself (e.g. the study's dates changed, so the saved results no longer match).
+     */
+    public static function flagDependentsOfGA(int $studyId): void
+    {
         DB::table('study_section_statuses')
             ->where('study_id', $studyId)
             ->whereIn('section', self::GA_DEPENDENTS)

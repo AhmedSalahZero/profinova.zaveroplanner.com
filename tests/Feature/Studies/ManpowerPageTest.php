@@ -14,11 +14,14 @@ use Tests\TestCase;
 //  FinVero NBFS — The Manpower page (open, Save, Calculate) and its place in the statements
 //  Location: tests/Feature/Studies/ManpowerPageTest.php
 //
-//  Example: 2 managers at a net salary of 10,000 each; salary taxes 10 % and social insurance 20 % on top of the net;
-//  an annual increase of 10 % from the second year. 2-year study starting January 2026.
+//  Example: 2 managers at a net salary of 10,000 each; salary taxes 10 % and social insurance 20 % deducted from
+//  the gross; an annual increase of 10 % from the second year. 2-year study starting January 2026.
 //
 //  Business rules proven here:
-//   • Cost of a month = headcount × net salary; gross = net + salary taxes + social insurance
+//   • Net cost of a month = headcount × net salary; gross = net ÷ (1 − salary taxes − social insurance), and the
+//     taxes and the social insurance are percentages of the gross (the same rule as Vero, decided in phase 4):
+//     2 × 10,000 = 20,000 net → gross 20,000 ÷ 0.7 = 28,571.43, taxes 2,857.14, social insurance 5,714.29.
+//     (The old rule added the rates to the net: 26,000 gross, leaving the employee 9,100 after deductions.)
 //   • The salary rises by the annual increase at the start of each new year
 //   • Headcount may change during the year (hiring); a month with nobody costs nothing
 //   • Costs are split by department and the section status follows Save / Calculate
@@ -100,6 +103,22 @@ class ManpowerPageTest extends TestCase
         $this->assertSame(['is_saved' => true, 'is_calculated' => false, 'needs_recalculation' => false], $this->sectionFlags($study->id, 'manpower'));
     }
 
+    // Phase 6: the staff already employed at the start (Vero's existing staff) — no per-employee asset for them.
+    // Empty stays empty (the company's own rule applies); it can be 0 up to the first month's headcount (2 here).
+    public function test_the_staff_employed_at_the_start_are_saved_and_shown(): void
+    {
+        [, $user, $study, $url] = $this->setup2();
+
+        $this->actingAs($user)->postJson($url, ['rows' => [$this->row(['existing_count' => 1]), $this->row(['title_name' => 'Clerk', 'existing_count' => ''])]])->assertOk();
+
+        $this->assertSame([1, null], DB::table('manpower_projection_rows')->where('study_id', $study->id)->orderBy('row_order')
+            ->pluck('existing_count')->map(fn ($v) => $v === null ? null : (int) $v)->all());
+        foreach ([3, -1, 1.5] as $wrong) {
+            $this->actingAs($user)->postJson($url, ['rows' => [$this->row(['existing_count' => $wrong])]])->assertStatus(422)->assertJson(['success' => false]);
+        }
+        $this->assertSame(2, DB::table('manpower_projection_rows')->where('study_id', $study->id)->count(), 'a refused save keeps the rows');
+    }
+
     public function test_saving_again_replaces_the_old_rows(): void
     {
         [, $user, $study, $url] = $this->setup2();
@@ -108,6 +127,31 @@ class ManpowerPageTest extends TestCase
         $this->actingAs($user)->postJson($url, ['rows' => [$this->row(['title_name' => 'CEO'])]]);
 
         $this->assertSame(['CEO'], DB::table('manpower_projection_rows')->where('study_id', $study->id)->pluck('title_name')->all());
+    }
+
+    public function test_salary_rates_that_take_the_whole_gross_are_refused_and_nothing_is_saved(): void
+    {
+        [, $user, $study, $url] = $this->setup2();
+        $this->actingAs($user)->postJson($url, ['rows' => [$this->row(['title_name' => 'Old'])]])->assertOk();
+
+        // 60 % + 40 % = 100 %: net ÷ (1 − 1) has no gross. 99.99 % is still allowed.
+        $this->actingAs($user)->postJson($url, ['rows' => [$this->row(['salary_taxes_pct' => 60, 'social_insurance_pct' => 40])]])
+            ->assertStatus(422)->assertJson(['success' => false]);
+        $this->actingAs($user)->postJson($url, ['rows' => [$this->row(['salary_taxes_pct' => -5])]])
+            ->assertStatus(422)->assertJson(['success' => false]);
+
+        $this->assertSame(['Old'], DB::table('manpower_projection_rows')->where('study_id', $study->id)->pluck('title_name')->all(), 'the saved rows stay');
+        $this->actingAs($user)->postJson($url, ['rows' => [$this->row(['salary_taxes_pct' => 59.99, 'social_insurance_pct' => 40])]])->assertOk();
+    }
+
+    public function test_calculate_refuses_a_stored_row_whose_rates_take_the_whole_gross(): void
+    {
+        [, $user, $study, $url] = $this->setup2();
+        $this->actingAs($user)->postJson($url, ['rows' => [$this->row()]])->assertOk();
+        DB::table('manpower_projection_rows')->where('study_id', $study->id)->update(['salary_taxes_pct' => 70, 'social_insurance_pct' => 30]);
+
+        $this->actingAs($user)->postJson($url . '/calculate')->assertStatus(422)->assertJson(['success' => false]);
+        $this->assertSame(0, DB::table('manpower_projection_results')->where('study_id', $study->id)->count());
     }
 
     public function test_calculate_without_rows_is_refused(): void
@@ -127,23 +171,29 @@ class ManpowerPageTest extends TestCase
         $this->assertSame(['is_saved' => true, 'is_calculated' => true, 'needs_recalculation' => false], $this->sectionFlags($study->id, 'manpower'));
     }
 
-    public function test_the_gross_cost_is_net_plus_salary_taxes_plus_social_insurance(): void
+    public function test_the_gross_cost_is_the_net_grossed_up_for_salary_taxes_and_social_insurance(): void
     {
         [, , $study] = $this->calculated();
 
         $r = $this->res($study->id, '2026-01');
         $this->assertEqualsWithDelta(20000, (float) $r->net_salary_cost, 0.01, '2 × 10,000');
-        $this->assertEqualsWithDelta(2000, (float) $r->salary_taxes_expense, 0.01, '10 % of the net');
-        $this->assertEqualsWithDelta(4000, (float) $r->social_ins_expense, 0.01, '20 % of the net');
-        $this->assertEqualsWithDelta(26000, (float) $r->gross_salary_cost, 0.01);
+        $this->assertEqualsWithDelta(28571.43, (float) $r->gross_salary_cost, 0.01, '20,000 ÷ (1 − 10 % − 20 %)');
+        $this->assertEqualsWithDelta(2857.14, (float) $r->salary_taxes_expense, 0.01, '10 % of the gross');
+        $this->assertEqualsWithDelta(5714.29, (float) $r->social_ins_expense, 0.01, '20 % of the gross');
+        $this->assertEqualsWithDelta(
+            (float) $r->net_salary_cost,
+            (float) $r->gross_salary_cost - (float) $r->salary_taxes_expense - (float) $r->social_ins_expense,
+            0.01,
+            'the gross less the deductions is exactly what the employees receive'
+        );
     }
 
     public function test_the_salary_rises_by_the_annual_increase_in_the_second_year(): void
     {
         [, , $study] = $this->calculated();
 
-        $this->assertEqualsWithDelta(26000, (float) $this->res($study->id, '2026-12')->gross_salary_cost, 0.01, 'still year 1');
-        $this->assertEqualsWithDelta(28600, (float) $this->res($study->id, '2027-01')->gross_salary_cost, 0.01, '26,000 × 1.10');
+        $this->assertEqualsWithDelta(28571.43, (float) $this->res($study->id, '2026-12')->gross_salary_cost, 0.01, 'still year 1');
+        $this->assertEqualsWithDelta(31428.57, (float) $this->res($study->id, '2027-01')->gross_salary_cost, 0.01, '22,000 net ÷ 0.7 = 28,571.43 × 1.10');
     }
 
     public function test_hiring_during_the_year_changes_the_cost_from_that_month(): void
@@ -182,8 +232,8 @@ class ManpowerPageTest extends TestCase
         $r = $this->res($study->id, '2026-01');
         $this->assertEqualsWithDelta(25000, (float) $r->net_salary_cost, 0.01);
         $breakdown = json_decode($r->department_breakdown, true);
-        $this->assertEqualsWithDelta(26000, $breakdown['Operations']['gross'], 0.01);
-        $this->assertEqualsWithDelta(6500, $breakdown['Finance']['gross'], 0.01, '5,000 + 10 % + 20 %');
+        $this->assertEqualsWithDelta(28571.43, $breakdown['Operations']['gross'], 0.01, '20,000 ÷ 0.7');
+        $this->assertEqualsWithDelta(7142.86, $breakdown['Finance']['gross'], 0.01, '5,000 ÷ (1 − 10 % − 20 %)');
     }
 
     public function test_the_taxes_and_social_insurance_payable_follow_the_monthly_charge(): void
@@ -203,13 +253,13 @@ class ManpowerPageTest extends TestCase
 
         $this->assertCount(1, $props['savedRows']);
         $this->assertCount(24, $props['savedResults']);
-        $this->assertEqualsWithDelta(26000, $props['savedResults'][0]['gross_salary_cost'], 0.01);
+        $this->assertEqualsWithDelta(28571.43, $props['savedResults'][0]['gross_salary_cost'], 0.01, '20,000 ÷ 0.7');
     }
 
     public function test_the_manpower_cost_reaches_the_income_statement_and_the_balance_sheet_balances(): void
     {
         [, , $study] = $this->calculated();
-        $ga = ['credit_interest' => array_fill(0, 24, 0), 'legal_reserve_pct' => 0];
+        $ga = ['credit_interest' => array_fill(0, 24, 0), 'reserve' => ['legal_reserve_rate' => 0]];
         DB::table('financial_studies')->where('id', $study->id)->update(['corporate_tax_rate' => 0, 'general_assumptions' => json_encode($ga), 'products' => json_encode([])]);
         DB::table('study_opening_balances')->insert([
             'financial_study_id' => $study->id, 'cash_bank' => 1000000,
@@ -219,8 +269,8 @@ class ManpowerPageTest extends TestCase
 
         $m = FinancialResultsAggregator::build($study->id, $this->months(24), DB::table('financial_studies')->find($study->id), $ga, []);
 
-        $this->assertMoney(26000, $this->at($m, '2026-01', 'manpower_gross_cost'), 'gross cost in January');
-        $this->assertMoney(-26000, $this->at($m, '2026-01', 'net_profit'), 'a cost with no revenue is a loss');
+        $this->assertMoney(28571.43, $this->at($m, '2026-01', 'manpower_gross_cost'), 'gross cost in January: 20,000 ÷ 0.7');
+        $this->assertMoney(-28571.43, $this->at($m, '2026-01', 'net_profit'), 'a cost with no revenue is a loss');
         $this->assertBalanced($m, 'manpower only');
     }
 

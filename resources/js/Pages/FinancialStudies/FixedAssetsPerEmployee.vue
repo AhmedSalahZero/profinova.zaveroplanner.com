@@ -228,6 +228,31 @@
                 </select>
               </div>
 
+              <!-- Replacement Cost % (phase 6: the % of the asset's gross bought again every interval, as Vero) -->
+              <div>
+                <label class="block text-xs font-semibold uppercase tracking-widest mb-1" style="color:#a78bfa;">Replacement Cost %</label>
+                <div class="flex items-center gap-1">
+                  <input type="number" min="0" max="100" step="0.1" v-model.number="asset.replacement_cost_pct" data-test="replacement-cost"
+                    class="w-full rounded-lg px-3 py-2 text-white text-sm focus:outline-none focus:ring-1"
+                    style="background:#0C1829; border:1px solid #1490A8;"/>
+                  <span style="color:#64748b;" class="text-sm">%</span>
+                </div>
+              </div>
+
+              <!-- Replacement Interval -->
+              <div>
+                <label class="block text-xs font-semibold uppercase tracking-widest mb-1" style="color:#a78bfa;">Replacement Interval</label>
+                <select v-model="asset.replacement_interval" data-test="replacement-interval"
+                  class="w-full rounded-lg px-3 py-2 text-white text-sm focus:outline-none focus:ring-1"
+                  style="background:#0C1829; border:1px solid #1490A8;">
+                  <option value="1y">1 Year</option>
+                  <option value="2y">2 Years</option>
+                  <option value="3y">3 Years</option>
+                  <option value="4y">4 Years</option>
+                  <option value="5y">5 Years</option>
+                </select>
+              </div>
+
               <!-- Admin Dep % -->
               <div>
                 <label class="block text-xs font-semibold uppercase tracking-widest mb-1" style="color:#a78bfa;">Admin Dep. %</label>
@@ -670,11 +695,13 @@ function newAsset() {
     alloc_mode: 'revenue',
     applied_departments: [],
     applied_titles: [],
+    replacement_cost_pct: 0,
+    replacement_interval: '5y',
   }
 }
 
 const assets = reactive(
-  (props.savedAssets || []).map(a => ({ _uid: ++_uid, ...a, applied_departments: a.applied_departments || [], applied_titles: a.applied_titles || [] }))
+  (props.savedAssets || []).map(a => ({ _uid: ++_uid, replacement_cost_pct: 0, replacement_interval: '5y', ...a, applied_departments: a.applied_departments || [], applied_titles: a.applied_titles || [] }))
 )
 
 function addAsset() { assets.push(newAsset()) }

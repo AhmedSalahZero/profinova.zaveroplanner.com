@@ -2,7 +2,6 @@
 
 namespace Tests\Feature\FinancialResults;
 
-use Carbon\Carbon;
 use Tests\Concerns\BuildsFinancialResults;
 use Tests\TestCase;
 
@@ -30,11 +29,13 @@ class SettlementPaymentsTest extends TestCase
         return $rows;
     }
 
+    /** Legal reserve 5 % (cap 50 %), employees 10 %, first dividend 5 %, board 3 %, dividend 20 % — as the General Assumptions page saves them (fix K). */
     private function distribution(string $type = 'cash'): array
     {
         return [
-            'max_legal_reserve_pct' => 50, 'employee_profit_share_rate' => 10, 'shareholders_first_div_rate' => 5,
-            'board_profit_share_rate' => 3, 'shareholders_div_rate' => 20, 'shareholders_div_type' => $type,
+            'reserve' => ['legal_reserve_rate' => 5, 'max_legal_reserve' => 50],
+            'profit_employee_share' => [10], 'profit_first_dividend' => [5], 'profit_bod_share' => [3],
+            'profit_dividend_payout' => [20], 'profit_dividend_type' => [$type],
         ];
     }
 
@@ -62,7 +63,7 @@ class SettlementPaymentsTest extends TestCase
             'results'  => ['leasing_projection_results' => $this->rows($years, 100000)],
             'opening'  => ['cash' => 1000000, 'equity' => ['paid_up_capital' => 1000000]],
             'expenses' => [['tab_type' => 'fixed_recurring', 'amount' => 40000, 'frequency' => 'monthly']],
-            'ga'       => ['legal_reserve_pct' => 5, 'profit_distribution' => $this->distribution($type)],
+            'ga'       => $this->distribution($type),
         ]);
     }
 
@@ -144,7 +145,7 @@ class SettlementPaymentsTest extends TestCase
             'results'  => ['leasing_projection_results' => $this->rows(5, 100000)],
             'opening'  => ['cash' => 1000000, 'equity' => ['paid_up_capital' => 1000000]],
             'expenses' => [['tab_type' => 'fixed_recurring', 'amount' => 40000, 'frequency' => 'monthly']],
-            'ga'       => ['credit_interest' => $this->each(12, 60), 'legal_reserve_pct' => 5, 'profit_distribution' => $this->distribution()],
+            'ga'       => ['credit_interest' => $this->each(12, 60)] + $this->distribution(),
         ]);
 
         $this->assertBalanced($m);
@@ -163,9 +164,12 @@ class SettlementPaymentsTest extends TestCase
     {
         $m = $this->taxStudy(2, ['credit_interest' => $this->each(12, 24)]);
 
+        // Rule changed (phase 5): the interest is on the month's average balance, (opening + cash before the interest)
+        // ÷ 2 × 12 % ÷ 12, so the cash paid out in a month earns half a month and nothing after (it was the opening
+        // cash × 12 % × days ÷ 360). Example: opening 1,000,000 and 900,000 before the interest → 9,500.
         foreach ($this->series($m, 'surplus_cash_interest_income') as $month => $interest) {
-            $days = Carbon::parse($month . '-01')->daysInMonth;
-            $this->assertMoney(round($this->at($m, $month, 'cf_cash_beginning_balance') * 0.12 * $days / 360, 2), $interest, $month);
+            $beforeInterest = $this->at($m, $month, 'cf_cumulative_cash') - $interest;
+            $this->assertMoney(round(($this->at($m, $month, 'cf_cash_beginning_balance') + $beforeInterest) / 2 * 0.12 / 12, 2), $interest, $month);
         }
         // May 2027 starts from the cash AFTER the April payment, and April's cash movement is much smaller than March's
         $this->assertMoney(
@@ -184,7 +188,7 @@ class SettlementPaymentsTest extends TestCase
             'results'  => ['leasing_projection_results' => $this->rows(3, 10000)],
             'opening'  => ['cash' => 1000000, 'equity' => ['paid_up_capital' => 1000000]],
             'expenses' => [['tab_type' => 'fixed_recurring', 'amount' => 20000, 'frequency' => 'monthly']],
-            'ga'       => ['legal_reserve_pct' => 5, 'profit_distribution' => $this->distribution()],
+            'ga'       => $this->distribution(),
         ]);
 
         foreach (['2026-04', '2027-04', '2028-04'] as $month) {

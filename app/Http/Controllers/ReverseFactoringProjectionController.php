@@ -2,6 +2,9 @@
 
 namespace App\Http\Controllers;
 
+use App\Support\StudyPeriod;
+use App\Support\OperationStart;
+use App\Support\MonthlySeries;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
@@ -42,7 +45,8 @@ class ReverseFactoringProjectionController extends Controller
         $changes  = $ga['cbe_changes']  ?? array_fill(0, $totalMonths, 0);
         $rates    = [];
         for ($i = 0; $i < $totalMonths; $i++) {
-            $rates[] = ((float)($corridor[$i] ?? 22) + (float)($changes[$i] ?? 0)) / 100;
+            // a month with nothing saved takes the month before it (App\Support\MonthlySeries), like the GA page
+            $rates[] = (MonthlySeries::valueAt($corridor, $i, 22) + MonthlySeries::valueAt($changes, $i, 0)) / 100;
         }
         return $rates;
     }
@@ -60,6 +64,74 @@ class ReverseFactoringProjectionController extends Controller
         };
     }
 
+    /** Months in one period of each payment interval. */
+    private const INTERVAL_MONTHS = ['monthly' => 1, 'quarterly' => 3, 'semi_annual' => 6];
+
+    /**
+     * A LoanEngine schedule with its interest collected on the structure's interest interval (fix G, as Vero's
+     * CalculateVariableLoanAtEndService). LoanEngine collects interest only with the installments, so a "monthly
+     * interest, quarterly installment" loan used to collect its interest every 3 months. Every row except the
+     * disbursement gets:
+     *   _slice  — the interest earned in the month (income statement)
+     *   _cash   — the interest collected in the month: what was earned since the last collection, every
+     *             $interestMonths months and with each installment (cash flow)
+     *   _unpaid — earned and not yet collected at the month end (balance sheet)
+     * When the interest is collected more often than the installments, interest_payment and installment follow
+     * _cash, so the loan report shows the same collections. $round rounds the amounts to the cent (the bank side).
+     */
+    private static function collectInterestOnItsInterval(array $schedule, int $interestMonths, int $installMonths, bool $round = false): array
+    {
+        $expanded     = $installMonths > 1;
+        $moreOften    = $interestMonths < $installMonths;
+        $out          = [];
+        $periodSlices = 0.0;   // interest earned in the current installment period, before this row
+        $periodCash   = 0.0;   // interest collected in the current installment period, before this row
+        $unpaid       = 0.0;
+        foreach ($schedule as $row) {
+            $type = $row['row_type'] ?? 'payment';
+            if ($type === 'disbursement') {
+                $out[] = $row;
+                continue;
+            }
+            $isAccrual = $type === 'accrual';
+            $monthly   = (float) ($row['monthly_interest'] ?? 0);
+            $period    = (float) ($row['interest_payment'] ?? 0);
+            if ($round) {
+                $monthly = round($monthly, 2);
+                $period  = round($period, 2);
+            }
+
+            if ($isAccrual) {
+                $slice   = $monthly;
+                $collect = $moreOften && ((int) ($row['month_num'] ?? 0)) % $interestMonths === 0;
+                $cash    = $collect ? $unpaid + $slice : 0.0;
+            } elseif ($expanded) {
+                $slice = round($period - $periodSlices, 2);    // the period's interest less what its earlier months earned
+                $cash  = $period - $periodCash;                // the rest of the period's interest
+            } else {
+                $slice = $monthly;                             // monthly installments: earned and collected together
+                $cash  = $monthly;
+            }
+            $unpaid = max(0.0, $unpaid + $slice - $cash);
+
+            if ($moreOften) {
+                $row['interest_payment'] = $round ? round($cash, 2) : $cash;
+                $row['installment']      = (float) ($row['principal'] ?? 0) + $row['interest_payment'];
+            }
+            $out[] = $row + ['_slice' => $slice, '_cash' => $cash, '_unpaid' => $unpaid];
+
+            if ($isAccrual) {
+                $periodSlices += $slice;
+                $periodCash   += $cash;
+            } else {
+                $periodSlices = 0.0;
+                $periodCash   = 0.0;
+            }
+        }
+
+        return $out;
+    }
+
     // ══════════════════════════════════════════════════════════════════════════
     //  INDEX (GET)
     // ══════════════════════════════════════════════════════════════════════════
@@ -70,7 +142,7 @@ class ReverseFactoringProjectionController extends Controller
 
         $revenueStreams   = json_decode($study->products  ?? '[]', true) ?? [];
         $sectionStatuses  = StudySectionStatus::forStudy((int) $studyId);
-        $totalMonths      = (int)($study->duration_years ?? 1) * 12;
+        $totalMonths      = StudyPeriod::months($study);   // to December of the last year (round 3, as Vero)
         $ga               = $this->getGA($study);
 
         $rows = DB::table('reverse_factoring_projection_rows')
@@ -121,6 +193,8 @@ class ReverseFactoringProjectionController extends Controller
             'company'         => ['id' => $company->id, 'name' => $company->name],
             'study'           => [
                 'id'               => $study->id,
+                'operation_start_index' => OperationStart::index($study),   // the page locks the months before it (round 2)
+                'total_months' => StudyPeriod::months($study),   // to December of the last year (round 3, as Vero)
                 'name'             => $study->name,
                 'duration_years'   => (int)($study->duration_years ?? 1),
                 'study_start_date' => $study->study_start_date,
@@ -144,8 +218,12 @@ class ReverseFactoringProjectionController extends Controller
         [$company, $study] = $this->resolveStudy($companyId, $studyId);
 
         $inRows      = $request->input('rows', []);
+
+        // Nothing is lent before the operation start (round 2, as Vero's pages, which show the operation months only):
+        // the page locks those months; this is the server's check.
+        OperationStart::rejectBefore($study, $inRows, 'portfolio_by_year', 'disbursement');
         $durationYrs = (int)($study->duration_years ?? 1);
-        $totalMonths = $durationYrs * 12;
+        $totalMonths = StudyPeriod::months($study);   // to December of the last year (round 3, as Vero)
 
         DB::table('reverse_factoring_projection_rows')
             ->where('study_id', $studyId)
@@ -212,7 +290,7 @@ class ReverseFactoringProjectionController extends Controller
 
         $ga          = $this->getGA($study);
         $durationYrs = (int)($study->duration_years ?? 1);
-        $totalMonths = $durationYrs * 12;
+        $totalMonths = StudyPeriod::months($study);   // to December of the last year (round 3, as Vero)
         $startDate   = Carbon::parse($study->study_start_date)->startOfMonth();
         $cbeRates    = $this->buildCbeRates($ga, $totalMonths);
         $marginArr   = $ga['margin_reverse_factoring'] ?? array_fill(0, $totalMonths, 2);
@@ -240,6 +318,7 @@ class ReverseFactoringProjectionController extends Controller
                 'ecl_balance'           => 0.0,
                 'ecl_provision'         => 0.0,
                 'bank_funding_cost'     => 0.0,
+                'bank_principal_repaid' => 0.0,  // principal repaid to the bank, from the bank loan's own schedule
                 'active_contracts'      => 0,
                 'bs_accrued_revenue'    => 0.0,  // running BS balance: unearned client interest
                 'bs_accrued_expense'    => 0.0,  // running BS balance: unpaid bank interest
@@ -247,7 +326,7 @@ class ReverseFactoringProjectionController extends Controller
         }
 
         foreach ($rows as $row) {
-            $portfolioByYear = json_decode($row->portfolio_by_year ?? '[]', true) ?? [];
+            $portfolioByYear = OperationStart::ignoreBefore(json_decode($row->portfolio_by_year ?? '[]', true) ?? [], OperationStart::index($study)); // an amount stored before the operation start (it was moved later) lends nothing
             $fundingLoansPct = json_decode($row->funding_loans_pct ?? '[]', true) ?? [];
             $adminFeeMonthly = json_decode($row->admin_fee_monthly  ?? '[]', true) ?? [];
             $eclRateMonthly  = json_decode($row->ecl_rate_monthly   ?? '[]', true) ?? [];
@@ -257,7 +336,8 @@ class ReverseFactoringProjectionController extends Controller
             $paymentStructure = $row->loan_nature ?? 'm_interest_m_installment';
             $structParams     = $this->rfStructureParams($paymentStructure);
             $installInterval  = $structParams['installment_interval'];
-            $isAccrued        = $structParams['accrued'];
+            $installMonths    = self::INTERVAL_MONTHS[$installInterval] ?? 1;
+            $interestMonths   = self::INTERVAL_MONTHS[$structParams['interest_interval']] ?? $installMonths;
 
             for ($disbMonth = 0; $disbMonth < $totalMonths; $disbMonth++) {
                 $principal = (float)($portfolioByYear[$disbMonth] ?? 0);
@@ -313,6 +393,9 @@ class ReverseFactoringProjectionController extends Controller
                     'step_interval'        => 'annual',
                     'corridor_changes'     => $corridorChanges,
                     'margin'               => $spreadRate,
+                    // the rate is set at the start of each interest period: monthly interest re-prices every month,
+                    // also inside a quarterly installment (it used to keep the quarter's first rate for 3 months)
+                    'rate_reset_months'    => $interestMonths,
                 ];
 
                 $bankParams = array_merge($clientParams, [
@@ -335,9 +418,9 @@ class ReverseFactoringProjectionController extends Controller
                 }
 
                 // ── Process CLIENT schedule ───────────────────────────────────
-                $priorClientSlicesSum = 0.0;
-                $loanBsRev            = 0.0;  // per-loan BS running balance (resets on payment month)
-                foreach ($clientSched as $schedRow) {
+                // Interest: earned month by month (P&L), collected on the structure's interest interval (cash), the
+                // part earned and not yet collected is a balance-sheet asset (fix G).
+                foreach (self::collectInterestOnItsInterval($clientSched, $interestMonths, $installMonths) as $schedRow) {
                     if (($schedRow['row_type'] ?? '') === 'disbursement') {
                         $agg[$disbMonth]['new_disbursements']     += $principal;
                         $agg[$disbMonth]['outstanding_portfolio'] += (float)($schedRow['closing_balance'] ?? $principal);
@@ -356,45 +439,13 @@ class ReverseFactoringProjectionController extends Controller
                     );
                     if ($studyMonth < 0 || $studyMonth >= $totalMonths) continue;
 
-                    $monthlyInt    = (float)($schedRow['monthly_interest'] ?? 0);
-                    $interestPaymt = (float)($schedRow['interest_payment'] ?? 0);
                     $principalPaid = (float)($schedRow['principal']        ?? 0);
                     $closing       = (float)($schedRow['closing_balance']  ?? 0);
                     $eclPct        = (float)($eclRateMonthly[$studyMonth]  ?? 1) / 100;
-                    $isExpanded    = in_array($installInterval, ['quarterly', 'semi_annual']);
-                    $rowType       = $schedRow['row_type'] ?? 'payment';
 
-                    if ($rowType === 'accrual') {
-                        // Non-payment month of expanded schedule
-                        // P&L: recognize monthly slice → accrued_revenue
-                        $agg[$studyMonth]['accrued_revenue'] += $monthlyInt;
-                        $priorClientSlicesSum += $monthlyInt;
-
-                        // BS: accumulate running balance
-                        $loanBsRev += $monthlyInt;
-                        $agg[$studyMonth]['bs_accrued_revenue'] += $loanBsRev;
-                    } elseif ($isExpanded) {
-                        // Payment month of expanded schedule
-                        // P&L: payment month slice = periodInterest - priorSlicesSum (exact)
-                        $periodInterest = $interestPaymt; // full period cash
-                        $paymentSlice   = round($periodInterest - $priorClientSlicesSum, 2);
-                        $agg[$studyMonth]['accrued_revenue'] += $paymentSlice;
-                        $agg[$studyMonth]['interest_income'] += $interestPaymt;
-                        $priorClientSlicesSum = 0.0; // reset for next period
-
-                        // BS: add payment month slice, subtract full cash → resets to 0
-                        $loanBsRev = max(0.0, $loanBsRev + $paymentSlice - $periodInterest);
-                        $agg[$studyMonth]['bs_accrued_revenue'] += $loanBsRev;
-                    } else {
-                        // Monthly schedule — recognized = collected same month.
-                        // Both columns updated:
-                        //   interest_income  → cash collected, used by CF
-                        //   accrued_revenue  → P&L recognition, used by Income Statement
-                        $agg[$studyMonth]['interest_income']    += $monthlyInt;
-                        $agg[$studyMonth]['accrued_revenue']    += $monthlyInt;
-                        // BS stays 0 — no accrual on monthly schedules
-                        $agg[$studyMonth]['bs_accrued_revenue'] += 0.0;
-                    }
+                    $agg[$studyMonth]['accrued_revenue']    += $schedRow['_slice'];    // P&L: earned this month
+                    $agg[$studyMonth]['interest_income']    += $schedRow['_cash'];     // cash: collected this month
+                    $agg[$studyMonth]['bs_accrued_revenue'] += $schedRow['_unpaid'];   // BS: earned, not yet collected
 
                     $agg[$studyMonth]['principal_collected']   += $principalPaid;
                     $agg[$studyMonth]['outstanding_portfolio'] += $closing;
@@ -403,9 +454,10 @@ class ReverseFactoringProjectionController extends Controller
                 }
 
                 // ── Process BANK schedule ─────────────────────────────────────
-                $priorBankSlicesSum = 0.0;
-                $loanBsExp          = 0.0;  // per-loan BS running balance (resets on payment month)
-                foreach ($bankSched as $schedRow) {
+                // The bank loan follows the client's structure: interest accrued month by month (P&L), paid on the
+                // interest interval (cash), the unpaid part a balance-sheet liability (fix G). The principal repaid to
+                // the bank comes from this schedule (fix RF2 — it used to be the client's principal × the bank share).
+                foreach (self::collectInterestOnItsInterval($bankSched, $interestMonths, $installMonths, true) as $schedRow) {
                     if (($schedRow['row_type'] ?? '') === 'disbursement') continue;
 
                     $rowDateStr = $schedRow['date'] ?? null;
@@ -416,42 +468,10 @@ class ReverseFactoringProjectionController extends Controller
                     );
                     if ($studyMonth < 0 || $studyMonth >= $totalMonths) continue;
 
-                    $monthlyInt    = (float)($schedRow['monthly_interest'] ?? 0);
-                    $interestPaymt = (float)($schedRow['interest_payment'] ?? 0);
-                    $isExpanded    = in_array($installInterval, ['quarterly', 'semi_annual']);
-                    $rowType       = $schedRow['row_type'] ?? 'payment';
-
-                    if ($rowType === 'accrual') {
-                        // Accrual month: bank interest slice → accrued_expense (BS liability)
-                        $bankSlice = round($monthlyInt, 2);   // the bank schedule is already built on the bank share
-                        $agg[$studyMonth]['accrued_expense'] += $bankSlice;
-                        $priorBankSlicesSum += $bankSlice;
-
-                        // BS: accumulate running balance
-                        $loanBsExp += $bankSlice;
-                        $agg[$studyMonth]['bs_accrued_expense'] += $loanBsExp;
-                    } elseif ($isExpanded) {
-                        // Payment month: bank slice = fullBankPayment - priorBankSlices (exact)
-                        $fullBankPayment = round($interestPaymt, 2);
-                        $bankSlice       = round($fullBankPayment - $priorBankSlicesSum, 2);
-                        $agg[$studyMonth]['accrued_expense']   += $bankSlice;
-                        $agg[$studyMonth]['bank_funding_cost'] += $fullBankPayment;
-                        $priorBankSlicesSum = 0.0; // reset for next period
-
-                        // BS: add payment month slice, subtract full cash → resets to 0
-                        $loanBsExp = max(0.0, $loanBsExp + $bankSlice - $fullBankPayment);
-                        $agg[$studyMonth]['bs_accrued_expense'] += $loanBsExp;
-                    } else {
-                        // Monthly: bank interest paid and recognized same month.
-                        // Both columns updated:
-                        //   bank_funding_cost → cash paid, used by CF
-                        //   accrued_expense   → P&L recognition, used by Income Statement
-                        $monthlyBankInt = round($monthlyInt, 2);
-                        $agg[$studyMonth]['bank_funding_cost'] += $monthlyBankInt;
-                        $agg[$studyMonth]['accrued_expense']   += $monthlyBankInt;
-                        // BS stays 0 — no accrual on monthly schedules
-                        $agg[$studyMonth]['bs_accrued_expense'] += 0.0;
-                    }
+                    $agg[$studyMonth]['accrued_expense']       += $schedRow['_slice'];   // P&L: accrued this month
+                    $agg[$studyMonth]['bank_funding_cost']     += $schedRow['_cash'];    // cash: paid this month
+                    $agg[$studyMonth]['bs_accrued_expense']    += $schedRow['_unpaid'];  // BS: accrued, not yet paid
+                    $agg[$studyMonth]['bank_principal_repaid'] += (float)($schedRow['principal'] ?? 0);
                 }
             }
         }
@@ -481,6 +501,7 @@ class ReverseFactoringProjectionController extends Controller
                 'new_disbursements'     => round($bucket['new_disbursements'],      2),
                 'ecl_provision'         => round($bucket['ecl_provision'],          2),
                 'bank_funding_cost'     => round($bucket['bank_funding_cost'],      2),
+                'bank_principal_repaid' => round($bucket['bank_principal_repaid'],  2),
                 'active_contracts'      => $bucket['active_contracts'],
                 'bs_accrued_revenue'    => round($bucket['bs_accrued_revenue'],     4),
                 'bs_accrued_expense'    => round($bucket['bs_accrued_expense'],     4),
@@ -506,7 +527,7 @@ class ReverseFactoringProjectionController extends Controller
     {
         [$company, $study] = $this->resolveStudy($companyId, $studyId);
 
-        $totalMonths = (int)($study->duration_years ?? 1) * 12;
+        $totalMonths = StudyPeriod::months($study);   // to December of the last year (round 3, as Vero)
         $startDate   = Carbon::parse($study->study_start_date)->startOfMonth();
 
         $rows = DB::table('reverse_factoring_projection_results')
@@ -547,7 +568,7 @@ class ReverseFactoringProjectionController extends Controller
 
         $ga          = $this->getGA($study);
         $durationYrs = (int)($study->duration_years ?? 1);
-        $totalMonths = $durationYrs * 12;
+        $totalMonths = StudyPeriod::months($study);   // to December of the last year (round 3, as Vero)
         $startDate   = Carbon::parse($study->study_start_date)->startOfMonth();
         $cbeRates    = $this->buildCbeRates($ga, $totalMonths);
         $marginArr   = $ga['margin_reverse_factoring'] ?? array_fill(0, $totalMonths, 2);
@@ -560,7 +581,7 @@ class ReverseFactoringProjectionController extends Controller
         $loans = [];
 
         foreach ($rows as $row) {
-            $portfolioByYear = json_decode($row->portfolio_by_year ?? '[]', true) ?? [];
+            $portfolioByYear = OperationStart::ignoreBefore(json_decode($row->portfolio_by_year ?? '[]', true) ?? [], OperationStart::index($study)); // an amount stored before the operation start (it was moved later) lends nothing
             $fundingLoansPct = json_decode($row->funding_loans_pct ?? '[]', true) ?? [];
 
             $termMonths       = max(1, (int)($row->tenor_months ?? 12));
@@ -568,6 +589,8 @@ class ReverseFactoringProjectionController extends Controller
             $paymentStructure = $row->loan_nature ?? 'm_interest_m_installment';
             $structParams     = $this->rfStructureParams($paymentStructure);
             $installInterval  = $structParams['installment_interval'];
+            $installMonths    = self::INTERVAL_MONTHS[$installInterval] ?? 1;
+            $interestMonths   = self::INTERVAL_MONTHS[$structParams['interest_interval']] ?? $installMonths;
 
             for ($disbMonth = 0; $disbMonth < $totalMonths; $disbMonth++) {
                 $principal = (float)($portfolioByYear[$disbMonth] ?? 0);
@@ -615,6 +638,9 @@ class ReverseFactoringProjectionController extends Controller
                     'step_interval'        => 'annual',
                     'corridor_changes'     => $corridorChanges,
                     'margin'               => $spreadRate,
+                    // the rate is set at the start of each interest period: monthly interest re-prices every month,
+                    // also inside a quarterly installment (it used to keep the quarter's first rate for 3 months)
+                    'rate_reset_months'    => $interestMonths,
                 ];
 
                 $bankParams = array_merge($clientParams, [
@@ -643,13 +669,14 @@ class ReverseFactoringProjectionController extends Controller
                     'client_rate_pct'   => $annualRate * 100,
                     'client_spread_pct' => $spreadRate * 100,
                     'client_summary'    => $clientResult['summary']  ?? [],
-                    'client_schedule'   => $clientResult['schedule'] ?? [],
+                    // the interest collected on the structure's interest interval, as calculate() books it (fix G)
+                    'client_schedule'   => self::collectInterestOnItsInterval($clientResult['schedule'] ?? [], $interestMonths, $installMonths),
                     'bank_loans_pct'    => $bankLoansPct * 100,
                     'bank_principal'    => $bankPrincipal,
                     'bank_rate_pct'     => $bankRate * 100,
                     'bank_margin_pct'   => $bankMargin * 100,
                     'bank_summary'      => $bankResult['summary']    ?? [],
-                    'bank_schedule'     => $bankResult['schedule']   ?? [],
+                    'bank_schedule'     => self::collectInterestOnItsInterval($bankResult['schedule'] ?? [], $interestMonths, $installMonths, true),
                 ];
             }
         }

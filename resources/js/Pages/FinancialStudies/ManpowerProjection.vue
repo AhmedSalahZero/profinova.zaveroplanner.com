@@ -182,6 +182,8 @@
                   <th class="text-center py-3 px-3 text-xs font-semibold uppercase tracking-widest" style="color:#60a5fa; min-width:100px;">Salary Tax %</th>
                   <th class="text-center py-3 px-3 text-xs font-semibold uppercase tracking-widest" style="color:#60a5fa; min-width:100px;">Social Ins. %</th>
                   <th class="text-center py-3 px-3 text-xs font-semibold uppercase tracking-widest" style="color:#60a5fa; min-width:100px;">Annual Incr. %</th>
+                  <th class="text-center py-3 px-3 text-xs font-semibold uppercase tracking-widest" style="color:#60a5fa; min-width:110px;"
+                    title="Of the first month's headcount, how many were already employed when the study starts (they already have their per-employee assets). Empty: everyone for an existing company, nobody for a new one.">Employed at Start</th>
                   <th class="text-center py-3 px-3 text-xs font-semibold uppercase tracking-widest" style="color:#34d399; min-width:120px;">Gross/month (auto)</th>
                 </tr>
               </thead>
@@ -243,6 +245,13 @@
                       </div>
                     </td>
 
+                    <!-- Employed at the start (phase 6: per-employee assets are bought for new hires only) -->
+                    <td class="py-3 px-3">
+                      <input type="number" min="0" step="1" :max="row.y1_count[0] || 0" v-model.number="row.existing_count"
+                        :disabled="operationStart > 0" :title="operationStart > 0 ? beforeOperationTitle(study) + ': the staff at the start are the first month' : undefined"
+                        data-test="existing-count" class="cell-input text-center w-full" placeholder="—"/>
+                    </td>
+
                     <!-- Gross/month auto -->
                     <td class="py-3 px-3 text-center">
                       <span class="font-semibold text-sm" style="color:#34d399;">{{ fmt(grossPerMonth(row)) }}</span>
@@ -252,7 +261,7 @@
 
                 <!-- Empty state -->
                 <tr v-if="visibleRows.length === 0">
-                  <td colspan="8" class="py-10 text-center text-sm" style="color:#64748b;">
+                  <td colspan="9" class="py-10 text-center text-sm" style="color:#64748b;">
                     No titles in this department. Add them in Company Settings → Manpower.
                   </td>
                 </tr>
@@ -326,7 +335,7 @@
 
                     <!-- Y1 monthly headcount -->
                     <td v-for="(lbl, mi) in allMonthLabels.y1" :key="'r-y1-'+mi" class="py-2 px-1">
-                      <input type="number" min="0" step="1" v-model.number="row.y1_count[mi]"
+                      <input type="number" min="0" step="1" v-model.number="row.y1_count[mi]" :data-test="`y1-${mi}`" :disabled="beforeOperation('y1', mi)" :title="beforeOperation('y1', mi) ? beforeOperationTitle(study) : undefined" :class="{ 'opacity-30 cursor-not-allowed': beforeOperation('y1', mi) }" @change="mi === 0 && syncBeforeOperation(row)"
                         class="cell-input text-center w-full" style="min-width:56px;"/>
                       <button v-if="mi < allMonthLabels.y1.length - 1"
                         type="button" @click="copyRight(row.y1_count, mi)"
@@ -344,7 +353,7 @@
 
                     <!-- Y2 monthly headcount -->
                     <td v-for="(lbl, mi) in allMonthLabels.y2" :key="'r-y2-'+mi" class="py-2 px-1">
-                      <input type="number" min="0" step="1" v-model.number="row.y2_count[mi]"
+                      <input type="number" min="0" step="1" v-model.number="row.y2_count[mi]" :disabled="beforeOperation('y2', mi)" :title="beforeOperation('y2', mi) ? beforeOperationTitle(study) : undefined" :class="{ 'opacity-30 cursor-not-allowed': beforeOperation('y2', mi) }"
                         class="cell-input text-center w-full" style="min-width:56px;"/>
                       <button v-if="mi < allMonthLabels.y2.length - 1"
                         type="button" @click="copyRight(row.y2_count, mi)"
@@ -362,7 +371,7 @@
 
                     <!-- Y3+ annual headcount -->
                     <td v-for="(yr, yi) in allMonthLabels.annual" :key="'r-ya-'+yi" class="py-2 px-1">
-                      <input type="number" min="0" step="1" v-model.number="row.annual_count[yi]"
+                      <input type="number" min="0" step="1" v-model.number="row.annual_count[yi]" :disabled="beforeOperation('annual', yi)" :title="beforeOperation('annual', yi) ? beforeOperationTitle(study) : undefined" :class="{ 'opacity-30 cursor-not-allowed': beforeOperation('annual', yi) }"
                         class="cell-input text-center w-full" style="min-width:72px;"/>
                       <button v-if="yi < allMonthLabels.annual.length - 1"
                         type="button" @click="copyRight(row.annual_count, yi)"
@@ -731,9 +740,12 @@
 
 <script setup>
 import { ref, reactive, computed } from 'vue'
+import { operationStartIndex, beforeOperationTitle, studyTotalMonths } from '@/Utils/studyCalendar.js'
+import { restoreSeries } from '@/Utils/restoreSeries.js'
 import { Head, Link, router } from '@inertiajs/vue3'
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue'
 import StudyNav from '@/Components/Study/StudyNav.vue'
+import { grossSalary } from '@/Utils/salaryGrossUp.js'
 
 // ── Props ──────────────────────────────────────────────────────────────────
 const props = defineProps({
@@ -780,6 +792,11 @@ const allTitles = computed(() => {
 
 // ── Rows state ─────────────────────────────────────────────────────────────
 let _nextId = 1
+// the study's months and the yearly headcounts after year 2 (round 3, see the month labels below)
+const studyMonths = computed(() => studyTotalMonths({ ...props.study, start_date: props.study.start_date || '2026-01' }))
+const annualSlots = computed(() => Math.max(0, Math.ceil(studyMonths.value / 12) - 2))
+// months of the k-th yearly headcount (the last may be short)
+function annualMonths(k) { return Math.max(0, Math.min(12, studyMonths.value - 24 - 12 * k)) }
 function makeRow(t, dept, saved = null) {
   return {
     _id:                  _nextId++,
@@ -792,8 +809,10 @@ function makeRow(t, dept, saved = null) {
     social_insurance_pct: saved?.social_insurance_pct ?? props.defaultSocInsRate,
     annual_increase_pct:  saved?.annual_increase_pct  ?? 0,
     y1_count:             saved?.y1_count             ?? Array(12).fill(0),
-    y2_count:             saved?.y2_count             ?? Array(12).fill(0),
-    annual_count:         saved?.annual_count         ?? Array(Math.max(0, (props.study.duration_years || 3) - 2)).fill(0),
+    // a headcount stays until it changes: the slots a longer study gained take the last one (round 3)
+    y2_count:             saved?.y2_count ? restoreSeries(saved.y2_count, 12, 0) : Array(12).fill(0),
+    annual_count:         restoreSeries(saved?.annual_count, annualSlots.value, 0),
+    existing_count:       saved?.existing_count       ?? null,
   }
 }
 
@@ -807,6 +826,28 @@ const rows = reactive((() => {
   )
 })())
 
+// ── Before the operation start (round 2, as Vero's manpower page, which shows the operation months only) ──
+// Nobody is hired and nobody leaves before it: those months keep the first month's headcount (locked here), and the
+// staff employed at the start are that whole headcount. The server refuses anything else (ManpowerProjectionController)
+// and the calculation reads those months as the first one (ManpowerHeadcount::countAt).
+// Example: operation from September (8) → months 1-7 show January's 5, and "employed at start" is 5.
+const operationStart = computed(() => operationStartIndex(props.study))
+// study month of a cell: y1 → mi, y2 → 12 + mi, annual → the whole year 24 + 12 × yi (locked only when it all comes before)
+function beforeOperation(part, i) {
+  if (part === 'y1') return i > 0 && i < operationStart.value
+  if (part === 'y2') return 12 + i < operationStart.value
+  return 24 + 12 * (i + 1) <= operationStart.value
+}
+function syncBeforeOperation(row) {
+  if (!operationStart.value) return
+  const first = row.y1_count[0] || 0
+  for (let i = 1; i < 12; i++) if (beforeOperation('y1', i)) row.y1_count[i] = first
+  for (let i = 0; i < 12; i++) if (beforeOperation('y2', i)) row.y2_count[i] = first
+  for (let i = 0; i < row.annual_count.length; i++) if (beforeOperation('annual', i)) row.annual_count[i] = first
+  row.existing_count = first
+}
+rows.forEach(syncBeforeOperation)
+
 // ── Department tab ─────────────────────────────────────────────────────────
 const activeDept = ref(props.departmentData[0]?.id ?? null)
 
@@ -819,20 +860,24 @@ const visibleRows = computed(() => {
 })
 
 // ── Month labels ───────────────────────────────────────────────────────────
+// The page keeps its 12-month blocks from the study start (year 1 month by month, year 2 month by month, one headcount
+// for each year after). Round 3 (as Vero, the study ends in December of its last year): the blocks cover all the
+// study's months, the last one may be short. A July 2026 study of 1 year has 18 months: year 1 (Jul'26–Jun'27) and
+// 6 months of year 2 (it had year 1 only, so its last 6 months had no staff); a March 2026 study of 3 years has 46: years
+// 1 and 2, and 2 yearly headcounts (12 + 10 months; it had 1). A January study is as before.
 const allMonthLabels = computed(() => {
-  const dur = props.study.duration_years || 3
   const startStr = props.study.start_date || '2026-01'
   const [y, m] = startStr.split('-').map(Number)
 
-  const y1 = Array.from({ length: 12 }, (_, i) => {
+  const y1 = Array.from({ length: Math.min(12, studyMonths.value) }, (_, i) => {
     const d = new Date(y, m - 1 + i)
     return d.toLocaleDateString('en-US', { month: 'short', year: '2-digit' })
   })
-  const y2 = dur >= 2 ? Array.from({ length: 12 }, (_, i) => {
+  const y2 = Array.from({ length: Math.max(0, Math.min(12, studyMonths.value - 12)) }, (_, i) => {
     const d = new Date(y, m - 1 + 12 + i)
     return d.toLocaleDateString('en-US', { month: 'short', year: '2-digit' })
-  }) : []
-  const annual = dur > 2 ? Array.from({ length: dur - 2 }, (_, i) => y + 2 + i) : []
+  })
+  const annual = Array.from({ length: annualSlots.value }, (_, i) => y + 2 + i)
 
   return { y1, y2, annual }
 })
@@ -845,17 +890,15 @@ function copyRight(arr, fromIdx) {
 
 // ── Gross per month per person (single row) ────────────────────────────────
 function grossPerMonth(row) {
-  const net = Number(row.net_salary) || 0
-  const tax = Number(row.salary_taxes_pct) / 100 || 0
-  const si  = Number(row.social_insurance_pct) / 100 || 0
-  return net * (1 + tax + si)
+  return grossSalary(row.net_salary, row.salary_taxes_pct, row.social_insurance_pct)
 }
 
 // ── Row headcount totals ───────────────────────────────────────────────────
 function rowY1Total(row) { return row.y1_count.reduce((a, b) => a + (b || 0), 0) }
-function rowY2Total(row) { return row.y2_count.reduce((a, b) => a + (b || 0), 0) }
+function rowY2Total(row) { return row.y2_count.slice(0, allMonthLabels.value.y2.length).reduce((a, b) => a + (b || 0), 0) }
 function rowGrandTotal(row) {
-  const annualSum = row.annual_count.reduce((a, b) => a + (b || 0), 0) * 12
+  // person-months: a yearly headcount counts for the months of its year in the study (the last may be short)
+  const annualSum = row.annual_count.reduce((a, b, k) => a + (b || 0) * annualMonths(k), 0)
   return rowY1Total(row) + rowY2Total(row) + annualSum
 }
 
@@ -866,7 +909,7 @@ function colTotalAnnual(yi) { return rows.reduce((s, r) => s + (r.annual_count[y
 const grandColTotalY1 = computed(() => allMonthLabels.value.y1.reduce((s, _, mi) => s + colTotalY1(mi), 0))
 const grandColTotalY2 = computed(() => allMonthLabels.value.y2.reduce((s, _, mi) => s + colTotalY2(mi), 0))
 const grandTotal = computed(() => {
-  const annual = allMonthLabels.value.annual.reduce((s, _, yi) => s + colTotalAnnual(yi) * 12, 0)
+  const annual = allMonthLabels.value.annual.reduce((s, _, yi) => s + colTotalAnnual(yi) * annualMonths(yi), 0)
   return grandColTotalY1.value + grandColTotalY2.value + annual
 })
 
@@ -923,6 +966,7 @@ function apiFetch(url, body) {
 
 // ── Build payload ──────────────────────────────────────────────────────────
 function buildPayload() {
+  rows.forEach(syncBeforeOperation)
   return rows.map(({ _id, ...rest }) => rest)
 }
 

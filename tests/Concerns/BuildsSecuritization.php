@@ -49,7 +49,7 @@ trait BuildsSecuritization
             'cbe_changes'       => array_fill(0, $totalMonths, 0),
             'margin_leasing'    => array_fill(0, $totalMonths, $o['bank_margin'] ?? 2),
             'credit_interest'   => array_fill(0, $totalMonths, 0),
-            'legal_reserve_pct' => 0,
+            'reserve' => ['legal_reserve_rate' => 0],
         ];
 
         $products  = ($secEntries || ($o['with_product'] ?? false)) ? ['leasing', 'securitization'] : ['leasing'];
@@ -158,7 +158,8 @@ trait BuildsSecuritization
     /**
      * What the sale of a cohort should give, from the client schedule alone:
      * installments from the securitization date, their NPV (monthly compounding, one month per installment
-     * on a monthly loan), the interest inside them, and the collection fee from the month AFTER the sale.
+     * on a monthly loan), the interest inside them, and the collection fee from the sale month (round 2, as Vero: the
+     * sale month's installment is sold and collected for the buyer; the fee used to start the month after).
      *
      * @return array{amounts: float, interest: float, npv: float, principal: float, collection: array<string,float>}
      */
@@ -181,9 +182,7 @@ trait BuildsSecuritization
             $out['amounts']  += $row['installment'];
             $out['interest'] += $cashInterest;
             $out['npv']      += $row['installment'] / pow(1 + $annualDiscountPct / 100 / 12, $n);
-            if ($date->gt($sec)) {
-                $out['collection'][$date->format('Y-m')] = round($row['installment'] * $collectionPct / 100, 2);
-            }
+            $out['collection'][$date->format('Y-m')] = round($row['installment'] * $collectionPct / 100, 2);
         }
         $out['principal'] = $out['amounts'] - $out['interest'];
 

@@ -183,7 +183,7 @@
                   </td>
 
                   <td class="px-2 py-2">
-                    <select v-model="row.loan_type" class="cell-select w-full">
+                    <select v-model="row.loan_type" class="cell-select w-full" @change="onLoanTypeChange(row)">
                       <option value="normal">Normal</option>
                       <option value="step_up">Step Up</option>
                       <option value="step_down">Step Down</option>
@@ -191,6 +191,8 @@
                       <option value="grace_cap">Grace (Capitalised)</option>
                       <option value="step_up_grace">Grace + Step Up</option>
                       <option value="step_down_grace">Grace + Step Down</option>
+                      <option value="step_up_grace_no_cap">Grace (No Cap) + Step Up</option>
+                      <option value="step_down_grace_no_cap">Grace (No Cap) + Step Down</option>
                     </select>
                   </td>
 
@@ -200,8 +202,11 @@
                   </td>
 
                   <td class="px-2 py-2 text-center">
+                    <!-- only the Grace loan types have a grace period (a normal or step loan cannot, phase 4) -->
                     <input type="number" min="0" max="60" v-model.number="row.grace_months"
-                      class="cell-input w-12 text-center" @focus="$event.target.select()" />
+                      class="cell-input w-12 text-center" @focus="$event.target.select()"
+                      :disabled="!hasGrace(row)" :class="!hasGrace(row) ? 'opacity-30' : ''"
+                      :title="hasGrace(row) ? '' : 'Choose a Grace loan type to set a grace period'" />
                   </td>
 
                   <td class="px-2 py-2 text-center">
@@ -232,6 +237,8 @@
                   <td class="px-2 py-2 text-center">
                     <select v-model="row.installment_interval_step" class="cell-select"
                       :disabled="!hasStep(row)" :class="!hasStep(row) ? 'opacity-30' : ''">
+                      <!-- round 3: as Vero, a step every quarter (not shorter than the installment period) -->
+                      <option value="quarterly" :disabled="row.installment_interval === 'semi_annual'">Quarterly</option>
                       <option value="semi_annual">Semi-Annual</option>
                       <option value="annual">Annual</option>
                     </select>
@@ -289,10 +296,10 @@
                   <th class="text-left px-3 py-2 text-cyan-300 font-semibold sticky left-0 z-10"
                     style="background:#0c1525; min-width:180px;">Mortgage Product</th>
                   <template v-for="yr in studyYears" :key="yr">
-                    <th v-for="mn in monthNames" :key="`h-${yr}-${mn}`"
+                    <th v-for="{ mn } in monthsOf(yr)" :key="`h-${yr}-${mn}`"
                       class="text-center px-1 py-2 text-cyan-300 font-semibold"
                       style="min-width:110px;">
-                      {{ mn }}<br><span class="text-slate-500 font-normal">{{ yr }}</span>
+                      {{ calMonth(yr, mn).name }}<br><span class="text-slate-500 font-normal">{{ calMonth(yr, mn).year }}</span>
                     </th>
                     <th class="text-center px-2 py-2 font-semibold"
                       style="min-width:100px; color:#34d399; background:#0a1f12; border-left:1px solid #1e4060;">
@@ -324,12 +331,12 @@
                   </td>
 
                   <template v-for="yr in studyYears" :key="yr">
-                    <td v-for="(mn, mni) in monthNames" :key="`c-${ri}-${yr}-${mn}`"
+                    <td v-for="{ mn, mni } in monthsOf(yr)" :key="`c-${ri}-${yr}-${mn}`"
                       class="px-1 py-2 text-center align-top">
                       <div class="flex flex-col items-center gap-1">
                         <input
                           type="text"
-                          :value="getAmtDisplay(ri, yr, mni)"
+                          :value="getAmtDisplay(ri, yr, mni)" :disabled="beforeOperation(yr, mni)" :title="beforeOperation(yr, mni) ? beforeOperationTitle(study) : undefined" :class="{ 'opacity-30 cursor-not-allowed': beforeOperation(yr, mni) }"
                           @focus="onAmtFocus($event, ri, yr, mni)"
                           @blur="onAmtBlur($event, ri, yr, mni)"
                           @keydown.enter="$event.target.blur()"
@@ -337,7 +344,7 @@
                           placeholder="0"
                         />
                         <button
-                          @click="repeatInYear(ri, yr, mni)"
+                          v-if="!beforeOperation(yr, mni)" @click="repeatInYear(ri, yr, mni)"
                           class="text-cyan-500 hover:text-cyan-300 font-bold"
                           style="font-size:1rem; line-height:1.2;"
                           title="Repeat this value for the rest of the year">
@@ -383,9 +390,9 @@
                 <tr style="background:#0c1525;">
                   <th class="text-left px-3 py-2 text-cyan-300 font-semibold w-56">Item</th>
                   <template v-for="yr in studyYears" :key="yr">
-                    <th v-for="mn in monthNames" :key="`ra-${yr}-${mn}`"
+                    <th v-for="{ mn } in monthsOf(yr)" :key="`ra-${yr}-${mn}`"
                       class="text-center px-1 py-2 text-cyan-300 font-semibold min-w-[64px] text-xs">
-                      {{ mn }}<br><span class="text-slate-500">{{ yr }}</span>
+                      {{ calMonth(yr, mn).name }}<br><span class="text-slate-500">{{ calMonth(yr, mn).year }}</span>
                     </th>
                   </template>
                 </tr>
@@ -442,9 +449,9 @@
                 <tr style="background:#0c1525;">
                   <th class="text-left px-3 py-2 text-cyan-300 font-semibold w-56">Item</th>
                   <template v-for="yr in studyYears" :key="yr">
-                    <th v-for="mn in monthNames" :key="`rf-${yr}-${mn}`"
+                    <th v-for="{ mn } in monthsOf(yr)" :key="`rf-${yr}-${mn}`"
                       class="text-center px-1 py-2 text-cyan-300 font-semibold min-w-[72px] text-xs">
-                      {{ mn }}<br><span class="text-slate-500">{{ yr }}</span>
+                      {{ calMonth(yr, mn).name }}<br><span class="text-slate-500">{{ calMonth(yr, mn).year }}</span>
                     </th>
                   </template>
                 </tr>
@@ -559,9 +566,9 @@
                 <tr style="background:#0c1525;">
                   <th class="text-left px-3 py-2 text-cyan-300 font-semibold w-52">Item</th>
                   <template v-for="yr in studyYears" :key="yr">
-                    <th v-for="mn in monthNames" :key="`rr-${yr}-${mn}`"
+                    <th v-for="{ mn } in monthsOf(yr)" :key="`rr-${yr}-${mn}`"
                       class="text-center px-1 py-2 text-cyan-300 font-semibold min-w-[68px] text-xs">
-                      {{ mn }}<br><span class="text-slate-500">{{ yr }}</span>
+                      {{ calMonth(yr, mn).name }}<br><span class="text-slate-500">{{ calMonth(yr, mn).year }}</span>
                     </th>
                   </template>
                   <th class="text-center px-3 py-2 text-cyan-300 font-semibold min-w-[90px]">Total</th>
@@ -961,6 +968,8 @@ import { Head, Link, router } from '@inertiajs/vue3'
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue'
 import StudyNav from '@/Components/Study/StudyNav.vue'
 import { nextStepAfter } from '@/Utils/streamOrder.js'
+import { restoreSeries, restoreMonthlyAmounts } from '@/Utils/restoreSeries.js'
+import { studyMonthAt, operationStartIndex, beforeOperationTitle, studyTotalMonths, studyCalendarYears, studyMonthIndex, studyMonthsOfYear } from '@/Utils/studyCalendar.js'
 
 // ── Props ─────────────────────────────────────────────────────────────────────
 const props = defineProps({
@@ -1014,12 +1023,14 @@ function loanNatureLabel(v) {
 }
 
 // ── Study calendar ────────────────────────────────────────────────────────────
-const totalMonths = computed(() => (parseInt(props.study?.duration_years) || 1) * 12)
-const studyYears  = computed(() => {
-  const y = new Date(props.study?.study_start_date ?? Date.now()).getFullYear()
-  return Array.from({ length: parseInt(props.study?.duration_years) || 1 }, (_, i) => y + i)
-})
-const startYear = computed(() => new Date(props.study?.study_start_date ?? Date.now()).getFullYear())
+const totalMonths = computed(() => studyTotalMonths(props.study))
+// Study months (round 3, as Vero): the study ends in December of its last year and the grids run in calendar years
+// (resources/js/Utils/studyCalendar.js); a January study is as before.
+const studyYears = computed(() => studyCalendarYears(props.study))
+// a month header cell: month `mn` of calendar year `yr` (the grids run in calendar years, round 3)
+function calMonth(yr, mn) {
+  return { name: mn, year: yr }   // the grids run in calendar years (round 3)
+}
 const monthIndexes = computed(() =>
   Array.from({ length: totalMonths.value }, (_, i) => i)
 )
@@ -1117,31 +1128,14 @@ function blankRow() {
 }
 
 function restoreRow(r) {
-  const pby = r.portfolio_by_year
-  let monthly
-  if (Array.isArray(pby) && pby.length === totalMonths.value) {
-    monthly = pby.map(v => parseFloat(v) || 0)
-  } else if (Array.isArray(pby) && pby.length > 0 && pby.length < totalMonths.value) {
-    monthly = []
-    for (let yi = 0; yi < pby.length; yi++) {
-      const mo = Math.round((parseFloat(pby[yi]) || 0) / 12)
-      for (let m = 0; m < 12; m++) monthly.push(mo)
-    }
-    while (monthly.length < totalMonths.value) monthly.push(0)
-  } else {
-    monthly = Array.from({ length: totalMonths.value }, () => 0)
-  }
+  // Saved values are kept even when the study's length changed (resources/js/Utils/restoreSeries.js);
+  // old studies saved one total per year, spread evenly over its months.
+  const monthly = restoreMonthlyAmounts(r.portfolio_by_year, totalMonths.value)
 
   // Restore funding arrays — 4 arrays now
-  const equityPct = Array.isArray(r.funding_equity_pct) && r.funding_equity_pct.length === totalMonths.value
-    ? r.funding_equity_pct.map(v => parseFloat(v) || 20)
-    : [...funding.equity_pct]
-  const loansPct = Array.isArray(r.funding_loans_pct) && r.funding_loans_pct.length === totalMonths.value
-    ? r.funding_loans_pct.map(v => parseFloat(v) || 80)
-    : [...funding.loans_pct]
-  const loansRate = Array.isArray(r.funding_loans_rate) && r.funding_loans_rate.length === totalMonths.value
-    ? r.funding_loans_rate.map(v => parseFloat(v) || 22)
-    : [...funding.loans_rate]
+  const equityPct = Array.isArray(r.funding_equity_pct) ? restoreSeries(r.funding_equity_pct, totalMonths.value, 20) : [...funding.equity_pct]
+  const loansPct = Array.isArray(r.funding_loans_pct) ? restoreSeries(r.funding_loans_pct, totalMonths.value, 80) : [...funding.loans_pct]
+  const loansRate = Array.isArray(r.funding_loans_rate) ? restoreSeries(r.funding_loans_rate, totalMonths.value, 22) : [...funding.loans_rate]
 
   // Restore funding reactive from the first saved row
   if (r === props.savedRows?.[0]) {
@@ -1166,14 +1160,23 @@ const rows = ref(
 )
 
 if (props.savedRows?.length && props.savedRows[0].admin_fee_monthly?.length) {
-  globalRates.admin_fee = [...props.savedRows[0].admin_fee_monthly]
-  globalRates.ecl_rate  = [...(props.savedRows[0].ecl_rate_monthly ?? globalRates.ecl_rate)]
+  // fitted to the study's months, the months it gained keeping the last saved rate (round 3: a study that ends in
+  // December now can be longer than the saved rates; they were taken as saved, the missing months 1 % on the server)
+  globalRates.admin_fee = restoreSeries(props.savedRows[0].admin_fee_monthly, totalMonths.value, 1)
+  globalRates.ecl_rate  = props.savedRows[0].ecl_rate_monthly ? restoreSeries(props.savedRows[0].ecl_rate_monthly, totalMonths.value, 1) : globalRates.ecl_rate
 }
 
 function addRow()     { rows.value.push(blankRow()) }
 function removeRow(i) { rows.value.splice(i, 1) }
 function hasStep(row) {
-  return ['step_up','step_down','step_up_grace','step_down_grace'].includes(row.loan_type)
+  return ['step_up','step_down','step_up_grace','step_down_grace','step_up_grace_no_cap','step_down_grace_no_cap'].includes(row.loan_type)
+}
+// Only the Grace loan types have a grace period (LoanEngine::takesGrace on the server, which refuses the others).
+function hasGrace(row) {
+  return ['grace_no_cap','grace_cap','step_up_grace','step_down_grace','step_up_grace_no_cap','step_down_grace_no_cap'].includes(row.loan_type)
+}
+function onLoanTypeChange(row) {
+  if (!hasGrace(row)) row.grace_months = 0
 }
 
 const expandedRow = ref(0)
@@ -1183,9 +1186,16 @@ function togglePortfolio(ri) {
 }
 
 // ── Monthly amount helpers ────────────────────────────────────────────────────
+// Round 2 (as Vero, whose pages show the operation months only): nothing is lent before the operation start, so those
+// months are locked here, sent as 0, and refused by the server (App\Support\OperationStart)
+const operationStart = computed(() => operationStartIndex(props.study))
+function beforeOperation(yr, mni) { return flatIdx(yr, mni) < operationStart.value }
+function withoutMonthsBeforeOperation(list) { return (list ?? []).map((v, k) => (k < operationStart.value ? 0 : v)) }
 function flatIdx(yr, mni) {
-  return (yr - startYear.value) * 12 + mni
+  return studyMonthIndex(props.study, yr, mni)
 }
+// the months of calendar year `yr` inside the study, [{ mn, mni, index }]
+function monthsOf(yr) { return studyMonthsOfYear(props.study, yr) }
 function getAmt(ri, yr, mni) {
   return rows.value[ri].monthly_amounts[flatIdx(yr, mni)] || 0
 }
@@ -1195,13 +1205,11 @@ function setAmt(ri, yr, mni, rawVal) {
 }
 function repeatInYear(ri, yr, mni) {
   const val = getAmt(ri, yr, mni)
-  const base = (yr - startYear.value) * 12
-  for (let m = mni; m < 12; m++) rows.value[ri].monthly_amounts[base + m] = val
+  for (const { mni: m, index } of monthsOf(yr)) if (m >= mni) rows.value[ri].monthly_amounts[index] = val
 }
 function yearTotal(ri, yr) {
-  const base = (yr - startYear.value) * 12
   let sum = 0
-  for (let m = 0; m < 12; m++) sum += rows.value[ri].monthly_amounts[base + m] || 0
+  for (const { index } of monthsOf(yr)) sum += rows.value[ri].monthly_amounts[index] || 0
   return sum
 }
 function getAmtDisplay(ri, yr, mni) {
@@ -1337,11 +1345,11 @@ function saveRows() {
         loan_type:                 r.loan_type,
         installment_interval:      r.installment_interval,
         tenor_months:              r.tenor_months,
-        grace_months:              r.grace_months,
+        grace_months:              hasGrace(r) ? r.grace_months : 0,   // a grace saved on a normal or step row is dropped
         spread_rate:               r.spread_rate,
         installment_interval_step: r.installment_interval_step,
         step_pct:                  r.step_pct,
-        portfolio_by_year:         r.monthly_amounts,
+        portfolio_by_year: withoutMonthsBeforeOperation(r.monthly_amounts),   // the months before the operation start are 0
         admin_fee_monthly:         r.admin_fee_monthly,
         ecl_rate_monthly:          r.ecl_rate_monthly,
         funding_equity_pct:        [...funding.equity_pct],
@@ -1382,11 +1390,11 @@ function saveAndNext() {
         loan_type:                 r.loan_type,
         installment_interval:      r.installment_interval,
         tenor_months:              r.tenor_months,
-        grace_months:              r.grace_months,
+        grace_months:              hasGrace(r) ? r.grace_months : 0,   // a grace saved on a normal or step row is dropped
         spread_rate:               r.spread_rate,
         installment_interval_step: r.installment_interval_step,
         step_pct:                  r.step_pct,
-        portfolio_by_year:         r.monthly_amounts,
+        portfolio_by_year: withoutMonthsBeforeOperation(r.monthly_amounts),   // the months before the operation start are 0
         admin_fee_monthly:         r.admin_fee_monthly,
         ecl_rate_monthly:          r.ecl_rate_monthly,
         funding_equity_pct:        [...funding.equity_pct],

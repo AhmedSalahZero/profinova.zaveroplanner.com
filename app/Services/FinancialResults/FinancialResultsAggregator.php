@@ -2,6 +2,7 @@
 
 namespace App\Services\FinancialResults;
 
+use App\Support\TaxLossCarryForward;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
 
@@ -46,8 +47,6 @@ class FinancialResultsAggregator
     ): array {
         $totalMonths     = count($studyMonths);
         $taxRate         = (float) ($study->corporate_tax_rate ?? 22.5) / 100;
-        $legalReservePct = (float) ($ga['legal_reserve_pct']  ?? 5)  / 100;
-        $fraReservePct   = (float) ($ga['fra_reserve_pct']    ?? 0)  / 100;
 
         // ── Initialize zero array for every month ─────────────────────
         $m = [];
@@ -69,9 +68,9 @@ class FinancialResultsAggregator
         ];
 
         // ── 1b. OPENING BALANCE — revenue and cost schedules ─────────────
-        $ob = DB::table('study_opening_balances')
+        $ob = OpeningSchedules::capped(DB::table('study_opening_balances')
             ->where('financial_study_id', $studyId)
-            ->first();
+            ->first());   // every schedule stopped at its balance (OpeningSchedules)
 
         if ($ob) {
             $obLiabsRaw  = json_decode($ob->liabilities_data ?? '{}', true) ?? [];
@@ -92,7 +91,9 @@ class FinancialResultsAggregator
             $obIntMap = $toMap($obLiabsRaw['portfolio_loans_interest_schedule'] ?? []);
             foreach ($studyMonths as $ym) {
                 $intExp = (float) ($obIntMap[$ym] ?? 0);
-                if ($intExp > 0) {
+                // a negative month (a correction the user typed, study 107: −3,009,932 in December) is booked too, as
+                // Vero (round 2: it was dropped from both the cost and the cash)
+                if ($intExp != 0) {
                     $m[$ym]['bank_funding_cost']             += $intExp;  // P&L
                     $m[$ym]['ob_portfolio_loan_interest']    += $intExp;  // named sub-line
                     $m[$ym]['bank_funding_cash']             += $intExp;  // CF cash outflow
@@ -113,7 +114,10 @@ class FinancialResultsAggregator
                 $intMap = $toMap($obPortfolio[$bucket]['interest_schedule'] ?? []);
                 foreach ($studyMonths as $ym) {
                     $intInc = (float) ($intMap[$ym] ?? 0);
-                    if ($intInc > 0) {
+                    // a negative month (a correction the user typed, study 107: −1,318,886 in December) is booked too, as
+                    // Vero and as the cash flow does (CashFlowBuilder): it used to reach the cash only, so the balance
+                    // sheet was out by it (round 2)
+                    if ($intInc != 0) {
                         $m[$ym]['interest_income']              += $intInc;  // P&L
                         $m[$ym]['accrued_revenue']              += $intInc;  // P&L accrual line
                         $m[$ym]['ob_portfolio_interest_income'] += $intInc;  // named sub-line
@@ -158,6 +162,20 @@ class FinancialResultsAggregator
                 }
             }
 
+            // OB right-of-use assets → ob_rou_amortisation: the asset is used up month by month along its schedule,
+            // a non-cash expense below EBITDA (with the depreciation), like Vero's right_of_user_amortization. It used
+            // to be booked as cash coming back in the investing section, with no expense (fix R1, found in study 149).
+            // The balance sheet reduces the asset along the same schedule (BalanceSheetBuilder).
+            foreach (json_decode($ob->rou_assets ?? '[]', true) ?? [] as $item) {
+                $amortMap = $toMap($item['settlement_schedule'] ?? []);
+                foreach ($studyMonths as $ym) {
+                    $amort = (float) ($amortMap[$ym] ?? 0);
+                    if ($amort != 0) {
+                        $m[$ym]['ob_rou_amortisation'] += $amort;
+                    }
+                }
+            }
+
             // ── OB Portfolio ECL — IFRS 9 second pass ────────────────────
             // Each bucket has a fixed ECL rate (%). Each month, the remaining
             // OB outstanding = opening amount − cumulative principal collected.
@@ -198,7 +216,9 @@ class FinancialResultsAggregator
             }
 
             // ── OB Portfolio Corridor Change Gain / (Loss) ───────────────────────
-            // Each month: remaining OB outstanding × CBE changes % for that month.
+            // Each month: OB outstanding at the start of the month × CBE changes % for that month ÷ 12 (yearly rate,
+            // one month). The month's interest runs on the balance before the month's principal is collected (as
+            // Vero, and as every loan schedule); it used to be the balance after it.
             // cbe_changes[mi] is the DELTA rate only (not full corridor), in percent.
             // Positive change → gain | Negative change → loss
             // Flows to: P&L Revenue (ob_corridor_change_gain_loss)
@@ -210,17 +230,23 @@ class FinancialResultsAggregator
                 if ($bucketAmount <= 0) continue;
 
                 $princMap = $toMap($obPortfolio[$bucket]['principal_schedule'] ?? []);
-                $cumPrinc = 0.0;
-
-                foreach ($studyMonths as $idx => $ym) {
-                    $cumPrinc     += (float) ($princMap[$ym] ?? 0);
-                    $remaining     = max(0.0, $bucketAmount - $cumPrinc);
-                    $changeRatePct = (float) ($cbeChangesArr[$idx] ?? 0);
-                    if ($remaining <= 0 || $changeRatePct == 0) continue;
-
-                    $gainLoss = $remaining * ($changeRatePct / 100);
+                foreach ($this->openingCorridorEffect($bucketAmount, $princMap, $cbeChangesArr, $studyMonths) as $ym => $gainLoss) {
                     $m[$ym]['ob_corridor_change_gain_loss'] = ($m[$ym]['ob_corridor_change_gain_loss'] ?? 0) + $gainLoss;
                     $m[$ym]['cf_ob_corridor_change']        = ($m[$ym]['cf_ob_corridor_change']        ?? 0) + $gainLoss;
+                }
+            }
+
+            // ── OB Portfolio Loans Corridor Change: the bank loans that fund the opening portfolio are re-priced the
+            // same way, loan outstanding at the start of the month × change ÷ 12 — more interest paid when the
+            // corridor goes up. Vero charges it (Existing Portfolio Corridor Changes); FinVero did not.
+            // Flows to: P&L funding cost and the bank payment of the month.
+            $obLoansAmount = (float) ($obLiabsRaw['portfolio_loans_amount'] ?? 0);
+            if ($obLoansAmount > 0) {
+                $obLoansPrincMap = $toMap($obLiabsRaw['portfolio_loans_principal_schedule'] ?? []);
+                foreach ($this->openingCorridorEffect($obLoansAmount, $obLoansPrincMap, $cbeChangesArr, $studyMonths) as $ym => $extraInterest) {
+                    $m[$ym]['ob_portfolio_loan_corridor_change'] += $extraInterest;
+                    $m[$ym]['bank_funding_cost']                 += $extraInterest;  // P&L
+                    $m[$ym]['bank_funding_cash']                 += $extraInterest;  // CF cash outflow
                 }
             }
 
@@ -290,7 +316,8 @@ class FinancialResultsAggregator
             'reverse_factoring'  => ['interest_col' => 'interest_income',         'bank_cost_col' => 'bank_funding_cost',    'oda_cost_col' => null],
             'portfolio_mortgage' => ['interest_col' => 'discount_fee_recognised', 'bank_cost_col' => 'bank_interest_expense','oda_cost_col' => null],
             'consumer_finance'   => ['interest_col' => 'interest_income',         'bank_cost_col' => 'bank_funding_cost',    'oda_cost_col' => 'oda_funding_cost'],
-            'sukuk'              => ['interest_col' => 'distribution_income',     'bank_cost_col' => null,                   'oda_cost_col' => null],
+            // sukuk bought: the interest of the bank loan funding the purchase (round 3; NULL loan = calculated before, see below)
+            'sukuk'              => ['interest_col' => 'distribution_income',     'bank_cost_col' => 'bank_funding_cost',    'oda_cost_col' => null],
         ];
 
         foreach ($loanStreamTables as $streamKey => $table) {
@@ -310,6 +337,7 @@ class FinancialResultsAggregator
                 ->where('study_id', $studyId)
                 ->orderBy($isCF ? 'month' : 'month')
                 ->get();
+            $sukukReceivable = 0.0;   // sukuk bought: distributions earned and not yet received (a running balance)
 
             foreach ($rows as $row) {
                 if ($isCF) {
@@ -328,9 +356,15 @@ class FinancialResultsAggregator
                 $ecl     = (float) ($row->ecl_provision         ?? 0);
                 $bkCost  = $bankCol ? (float) ($row->{$bankCol} ?? 0) : 0.0;
                 $odaCost = $odaCol  ? (float) ($row->{$odaCol}  ?? 0) : 0.0;
+                // Sukuk bought (round 3): its funding works in the statements. Results calculated before have no bank
+                // loan behind their bank cost (it was shown on the page only), so it is not booked until Calculate.
+                $sukukRound3 = $sk === 'sukuk' && ($row->carrying_value ?? null) !== null;
+                if ($sk === 'sukuk' && ($row->bank_loan_drawn ?? null) === null) {
+                    $bkCost = 0.0;
+                }
 
                 // For Direct Factoring: deferred_revenue column is repurposed as bank_cash_payment
-                // (bridge: principal + all interest at maturity | overdraft: monthly cash).
+                // (bridge: principal + all interest at maturity | ODA rows: nothing, the ODA statement pays the ODA).
                 // This is the actual cash paid to bank — used for CF only, NOT for P&L.
                 $dfBankCash = ($sk === 'direct_factoring')
                     ? (float) ($row->deferred_revenue ?? 0)
@@ -349,14 +383,26 @@ class FinancialResultsAggregator
 
                 // Accrued items
                 // For DF bridge: accrued_expense = bkCost (monthly bank interest accrual → BS liability)
+                // For PM: nothing — the discount earned is discount_fee_recognised and the bank cost its loan's interest.
+                //   PM's accrued_revenue / accrued_expense held a revaluation of the open cheques when the corridor
+                //   changed, which took the place of that month's discount income or bank interest (fix D1: not booked
+                //   any more, like Vero). Results saved by an older Calculate may still carry it, so they are not read.
                 // For other streams: accrued_expense comes from results table accrued_expense column
-                $accruedRevDelta = (float) ($row->accrued_revenue ?? 0);
-                $accruedExpDelta = ($sk === 'direct_factoring')
-                    ? $bkCost   // DF: bank_interest_expense = monthly accrual (P&L + BS liability)
-                    : (float) ($row->accrued_expense ?? 0);
+                $isPm            = ($sk === 'portfolio_mortgage');
+                $accruedRevDelta = $isPm ? 0.0 : (float) ($row->accrued_revenue ?? 0);
+                $accruedExpDelta = match (true) {
+                    $sk === 'direct_factoring' => $bkCost,   // DF: bank_interest_expense = monthly accrual (P&L + BS liability)
+                    $isPm                      => 0.0,
+                    default                    => (float) ($row->accrued_expense ?? 0),
+                };
 
                 // ── P&L Interest Income (accrual basis) ──────────────────────────
                 $plInterest = $accruedRevDelta > 0 ? $accruedRevDelta : $intInc;
+                // sukuk bought below or above face: the discount is earned (the premium charged) over the tenor, as the
+                // carrying value grows (falls) to the face value (round 3; it was not booked)
+                if ($sukukRound3) {
+                    $plInterest += (float) ($row->premium_amortisation ?? 0);
+                }
                 $m[$ym]['accrued_revenue']           += $plInterest;
                 $m[$ym]["{$sk}_accrued_revenue"]     += $plInterest;
 
@@ -386,17 +432,21 @@ class FinancialResultsAggregator
                 $m[$ym]['accrued_expense'] += $accruedExpDelta;
 
                 // ── BS Accrued Revenue & Expense (asset) ─────────────────────
-                // Leasing / Ijara / Reverse Factoring / Portfolio Mortgage:
+                // Leasing / Ijara / Reverse Factoring:
                 // pre-computed running BS balances stored by controllers.
-                // PM: bs_accrued_revenue is always 0 (discount fee → Deferred Revenue, not asset).
-                //     bs_accrued_expense = running corridor-change bank liability, resets at maturity.
+                // PM: none — the discount fee is a Deferred Revenue liability and the bank interest is paid every
+                //     month (its bs_accrued_expense carried the corridor revaluation, not read any more — fix D1).
                 if ($sk === 'leasing' || $sk === 'ijara_mortgage' || $sk === 'reverse_factoring') {
                     $m[$ym]['bs_accrued_revenue'] += (float) ($row->bs_accrued_revenue ?? 0);
                     $m[$ym]['bs_accrued_expense'] += (float) ($row->bs_accrued_expense ?? 0);
                 }
-                if ($sk === 'portfolio_mortgage') {
-                    // bs_accrued_revenue stays 0 for PM — discount fee is Deferred Revenue liability.
-                    $m[$ym]['bs_accrued_expense'] += (float) ($row->bs_accrued_expense ?? 0);
+                // Sukuk bought (round 3): the distribution is income every month and cash on its payment dates (it was
+                // cash every month); in between it is a receivable. The custody fee is a cost of the month, paid then.
+                if ($sk === 'sukuk') {
+                    $sukukReceivable += (float) ($row->accrued_distribution ?? 0);
+                    $m[$ym]['bs_accrued_revenue']  += $sukukReceivable;
+                    $m[$ym]['sukuk_cash_received'] += (float) ($row->cash_received ?? 0);
+                    $m[$ym]['sukuk_custody_fee']   += (float) ($row->custody_fee_cost ?? 0);
                 }
 
                 // ── BS Deferred Revenue (liability) — Direct Factoring + Portfolio Mortgage ──
@@ -416,14 +466,18 @@ class FinancialResultsAggregator
                 // Portfolio totals
                 // Sukuk bought keeps its own column names: new_investments (cash paid) and
                 // principal_matured (face value returned at maturity).
+                // Round 3: the cash paid is face × purchase price and the asset its amortised cost (calculated before: the
+                // face value for both).
                 $disbAmt     = ($sk === 'sukuk')
-                    ? (float) ($row->new_investments ?? 0)
+                    ? (float) ($row->cash_paid ?? $row->new_investments ?? 0)
                     : (float) ($row->new_disbursements ?? 0);
                 $outstandAmt = (float) ($row->outstanding_portfolio ?? 0);
                 // The sukuk page counts a tranche as outstanding during its last month too, but the face value
                 // comes back in cash that same month — so at month end it is no longer held (as for every loan stream).
                 if ($sk === 'sukuk') {
-                    $outstandAmt = max(0.0, $outstandAmt - (float) ($row->principal_matured ?? 0));
+                    $outstandAmt = ($row->carrying_value ?? null) !== null
+                        ? (float) $row->carrying_value
+                        : max(0.0, $outstandAmt - (float) ($row->principal_matured ?? 0));
                 }
 
                 // For Direct Factoring and Portfolio Mortgage:
@@ -466,10 +520,24 @@ class FinancialResultsAggregator
                 $m[$ym]["{$sk}_principal_collected"]   += $princCollected;
                 $m[$ym]["{$sk}_outstanding_portfolio"] += $outstandAmt;
 
-                // Bank loan received = new_disbursements × funding_loans_pct
+                // Bank loan received = new_disbursements × funding_loans_pct.
+                // Direct Factoring and Consumer Finance save what the bank lent (new_disbursements_bank): only their
+                // bank-funded rows borrow from the bank, the ODA-funded rows draw on the ODA (fix A2). Results calculated
+                // before that column (NULL) keep the old rule until Calculate is pressed again.
                 $loansPct = $streamLoansPct[$sk][$mi] ?? 0.0;
-                if ($disbAmt > 0 && $loansPct > 0) {
+                $bankLent = in_array($sk, ['direct_factoring', 'consumer_finance'], true) ? ($row->new_disbursements_bank ?? null) : null;
+                if ($bankLent !== null) {
+                    if ((float) $bankLent > 0) {
+                        $m[$ym]["{$sk}_bank_loan_received"] += round((float) $bankLent, 2);
+                    }
+                } elseif ($disbAmt > 0 && $loansPct > 0) {
                     $m[$ym]["{$sk}_bank_loan_received"] += round($disbAmt * $loansPct, 2);
+                }
+                // Sukuk bought (round 3, the user's decision): the bank lends its share of the price with the purchase
+                // (repaid at maturity, below) and the ODA its share, drawn on the study's ODA like the other products'.
+                if ($sk === 'sukuk') {
+                    $m[$ym]['sukuk_bank_loan_received'] += (float) ($row->bank_loan_drawn ?? 0);
+                    $m[$ym]['sukuk_oda_received']       += (float) ($row->oda_drawn ?? 0);
                 }
 
                 // ── ODA drawdown tracking (for ODA Statement) ─────────────────
@@ -528,9 +596,10 @@ class FinancialResultsAggregator
                     if ($pmPrincipalRepaid > 0) {
                         $m[$ym]['pm_bank_principal_repaid'] += $pmPrincipalRepaid;
                     }
-                } elseif (in_array($sk, ['leasing', 'ijara_mortgage', 'consumer_finance', 'micro_finance'], true) && ($row->bank_principal_repaid ?? null) !== null) {
+                } elseif (in_array($sk, ['leasing', 'ijara_mortgage', 'reverse_factoring', 'consumer_finance', 'micro_finance', 'sukuk'], true) && ($row->bank_principal_repaid ?? null) !== null) {
                     // Leasing: the principal repaid to the bank comes from the bank loan schedule itself
                     // (the schedule that also gives the bank interest), not from the client's principal.
+                    // Reverse factoring too since fix RF2 (NULL = calculated before: the old rule below).
                     $m[$ym]['bank_funding_repayment'] += (float) $row->bank_principal_repaid;
                     // Interest the bank did not collect during a capitalised grace is added to the bank loan.
                     $m[$ym]['bank_funding_capitalised'] += (float) ($row->bank_interest_capitalised ?? 0);
@@ -645,13 +714,13 @@ class FinancialResultsAggregator
                 $mfManpower  = (float) ($row->manpower_cost ?? 0);
                 $mfBreakdown = json_decode($row->manpower_cc_breakdown ?? '{}', true) ?? [];
                 if ($mfManpower > 0) {
-                    // Reverse the grossMultiplier to recover net / tax / social-ins components
+                    // Tax and social insurance are deducted from the gross (SalaryGrossUp), the rest is the net:
+                    // gross 14,285.71, tax 20%, social insurance 10% → 2,857.14 + 1,428.57, net 10,000.
                     $mfSalTaxPct = (float) ($ga['salary_tax_rate']      ?? 0) / 100;
                     $mfSocInsPct = (float) ($ga['social_insurance_rate'] ?? 0) / 100;
-                    $mfGrossMult = 1 + $mfSalTaxPct + $mfSocInsPct;
-                    $mfNet       = $mfGrossMult > 0 ? $mfManpower / $mfGrossMult : $mfManpower;
-                    $mfSalTax    = $mfNet * $mfSalTaxPct;
-                    $mfSocIns    = $mfNet * $mfSocInsPct;
+                    $mfSalTax    = $mfManpower * $mfSalTaxPct;
+                    $mfSocIns    = $mfManpower * $mfSocInsPct;
+                    $mfNet       = $mfManpower - $mfSalTax - $mfSocIns;
 
                     $m[$ym]['manpower_gross_cost']  += $mfManpower;
                     $m[$ym]['manpower_net_salary']  += $mfNet;
@@ -895,7 +964,8 @@ class FinancialResultsAggregator
                 $m[$ym]['sukuk_issuance_net_financing_cost'] += (float) ($row->net_financing_cost ?? 0);
 
                 // B/S — liabilities
-                $m[$ym]['bs_sukuk_liability']    = (float) ($row->outstanding_liability ?? 0);
+                // at amortised cost: the face value less the discount not yet amortised (round 3; calculated before: the face value)
+                $m[$ym]['bs_sukuk_liability']    = (float) ($row->carrying_liability ?? $row->outstanding_liability ?? 0);
                 $m[$ym]['bs_accrued_sukuk_dist'] = (float) ($row->accrued_distribution  ?? 0);
 
                 // CF — financing section (stored positive in DB; CashFlowBuilder will negate outflows)
@@ -1066,22 +1136,40 @@ class FinancialResultsAggregator
 
                 // Securitization Expense and MTL Early Settlement Exp. are Cost of Service —
                 // deducted at Gross Profit level (below Revenue, above EBITDA).
+                // The ECL is not (phase 8, the user's presentation decision, as Vero): it is deducted after EBITDA with the
+                // depreciation and the right-of-use amortisation. Net profit is the same; Gross Profit and EBITDA are
+                // higher by the ECL. Example: revenue 100, funding 60, service salaries 5, other costs 15, ECL 3,
+                // depreciation 1 → Gross Profit 35 (it was 32), EBITDA 20 (17), EBIT 16 (16).
+                // The expenses of a cost-of-service category are deducted here too, like the cost-of-service salaries
+                // (phase 8, as Vero; they were all below Gross Profit). EBITDA is the same.
+                $cosExpenses = (float) ($m[$ym]['cos_expenses'] ?? 0);
                 $m[$ym]['gross_profit'] = $m[$ym]['total_revenue']
                     - $m[$ym]['total_funding_cost']
-                    - $m[$ym]['ecl_provision']
                     - $cosManpower
+                    - $cosExpenses
                     - ($m[$ym]['securitization_expense'] ?? 0)
                     - ($m[$ym]['settlement_expense']     ?? 0)
-                    + ($m[$ym]['ecl_release_securitization'] ?? 0); // ECL reserve release — non-cash P&L credit (provision reversal)
+                    - ($m[$ym]['sukuk_custody_fee']      ?? 0);   // the custody of the sukuk bought (round 3; it was not booked)
 
                 $opexManpower = $m[$ym]['manpower_gross_cost'] - $cosManpower;
 
+                // everything between Gross Profit and EBIT (phase 8: the cost-of-service expenses are above Gross Profit,
+                // the ECL below EBITDA), so Gross Profit − total_opex = EBIT
                 $m[$ym]['total_opex'] = $opexManpower
-                    + $m[$ym]['total_expenses']
-                    + $m[$ym]['total_depreciation'];
+                    + ($m[$ym]['total_expenses'] - $cosExpenses)
+                    + $m[$ym]['ecl_provision']
+                    - ($m[$ym]['ecl_release_securitization'] ?? 0)
+                    + $m[$ym]['total_depreciation']
+                    + $m[$ym]['ob_rou_amortisation'];
 
-                $m[$ym]['ebitda'] = $m[$ym]['gross_profit'] - $opexManpower - $m[$ym]['total_expenses'];
-                $m[$ym]['ebit']   = $m[$ym]['ebitda'] - $m[$ym]['total_depreciation'];
+                $m[$ym]['ebitda'] = $m[$ym]['gross_profit'] - $opexManpower - ($m[$ym]['total_expenses'] - $cosExpenses);
+                // ECL (net of the securitized cohort's ECL reserve release — a non-cash provision reversal), depreciation
+                // and amortisation of the opening right-of-use assets (fix R1)
+                $m[$ym]['ebit']   = $m[$ym]['ebitda']
+                    - $m[$ym]['ecl_provision']
+                    + ($m[$ym]['ecl_release_securitization'] ?? 0)
+                    - $m[$ym]['total_depreciation']
+                    - $m[$ym]['ob_rou_amortisation'];
 
                 // EBT: securitization_profit_loss is now in total_revenue (above EBIT),
                 // securitization_expense and settlement_expense are in gross_profit (above EBIT).
@@ -1094,38 +1182,41 @@ class FinancialResultsAggregator
                     - ($m[$ym]['sukuk_issuance_net_financing_cost'] ?? 0);
             }
 
-            // Pass 2: apply corporate tax only if total EBT across ALL study months is positive.
-            $totalEbt = array_sum(array_column($m, 'ebt'));
-
+            // Pass 2: corporate tax year by year, a loss carried forward 5 years (TaxLossCarryForward). It used to be
+            // charged on every month only when the whole study made a profit, so a loss year was set against any
+            // later year, and a study with a loss overall paid no tax on its profitable years.
+            $monthlyEbt = [];
             foreach ($studyMonths as $ym) {
-                if ($totalEbt > 0) {
-                    $m[$ym]['income_tax'] = $m[$ym]['ebt'] * $taxRate;
-                } else {
-                    $m[$ym]['income_tax'] = 0;
-                }
+                $monthlyEbt[$ym] = (float) $m[$ym]['ebt'];
+            }
+            $monthlyTax = TaxLossCarryForward::monthlyTax($monthlyEbt, $taxRate);
+            foreach ($studyMonths as $ym) {
+                $m[$ym]['income_tax'] = $monthlyTax[$ym];
                 $m[$ym]['net_profit'] = $m[$ym]['ebt'] - $m[$ym]['income_tax'];
             }
 
             // ── Pass 3: PROFIT DISTRIBUTION ──────────────────────────────
-            // Computes Legal Reserve, Employee Profit Share, Shareholders First Dividend,
-            // Board Profit Share, Shareholders Dividend (cash or shares) per year-end.
-            // All items use the annual net_profit. Liabilities are recognised in January
-            // of the following year and paid in April of the following year.
+            // Computes Legal Reserve, FRA Reserve, Employee Profit Share, Shareholders First Dividend,
+            // Board Profit Share, Shareholders Dividend (cash, shares or both) per year-end.
+            // All items use the annual net_profit. The reserves are booked in December; the other items are
+            // recognised in January of the following year and paid in April of the following year.
             // Shares dividend is added to paid-up capital in January of the following year.
-            $profDist = $ga['profit_distribution'] ?? [];
-            $legalReserveMaxPct    = (float) ($profDist['max_legal_reserve_pct']         ?? 0) / 100; // % of paid-up capital
-            $legalReserveRate      = $legalReservePct;  // already /100 from line 49
-            $empProfitShareRate    = (float) ($profDist['employee_profit_share_rate']    ?? 0) / 100;
-            $sh1DivRate            = (float) ($profDist['shareholders_first_div_rate']   ?? 0) / 100;
-            $boardProfitShareRate  = (float) ($profDist['board_profit_share_rate']       ?? 0) / 100;
-            $shDivRate             = (float) ($profDist['shareholders_div_rate']         ?? 0) / 100;
-            $shDivType             = $profDist['shareholders_div_type'] ?? 'cash'; // 'cash' or 'shares'
+            // The inputs are the ones the General Assumptions page saves (ProfitDistributionInputs — fix K): the
+            // reserves' rates and caps, one row of rates per study year. The engine used to read keys the page never
+            // writes, so every study had a 5 % legal reserve and no distribution. The reserve caps are a % of the
+            // paid-up capital at the END of the year (opening capital + capital injected + shares dividends
+            // capitalised so far), as the law reads; it used to be the opening capital only.
+            $inputs = ProfitDistributionInputs::fromGeneralAssumptions($ga, (int) substr($studyMonths[0], 0, 4));
 
-            // Opening Balance paid-up capital (needed for legal reserve cap check)
+            // Opening Balance equity
             $obEquityForDist = $ob ? (json_decode($ob->equity_data ?? '{}', true) ?? []) : [];
             $openingPaidUpForDist = (float) ($obEquityForDist['paid_up_capital'] ?? 0);
             $openingRetainedForDist = (float) ($obEquityForDist['retained_earnings'] ?? 0);
             $openingLegalResForDist = (float) ($obEquityForDist['legal_reserve'] ?? 0);
+            $openingFraResForDist   = (float) ($obEquityForDist['fra_reserve'] ?? 0);
+
+            // Capital the user injects on the results page, by month (part of the paid-up capital of the caps)
+            $extraEquityByMonth = json_decode($study->extra_equity_injections ?? '{}', true) ?? [];
 
             // Group study months by year
             $monthsByYear = [];
@@ -1134,11 +1225,14 @@ class FinancialResultsAggregator
                 $monthsByYear[$yr][] = $ym;
             }
 
-            // Running retained earnings across years (starts at OB retained_earnings)
+            // Running retained earnings across years (starts at OB retained_earnings): the profits less the reserves
+            // and the distributions taken from them, as the balance sheet keeps them. It used to add up the profits
+            // only, so a year after a loss could distribute from profits already paid out.
             $runningRetained = $openingRetainedForDist;
-            // Running cumulative legal reserve (starts at OB legal_reserve)
+            // Running cumulative reserves (start at the OB reserves)
             $runningLegalReserve = $openingLegalResForDist;
-            // Running paid-up capital (for shares dividend addition in Jan)
+            $runningFraReserve   = $openingFraResForDist;
+            // Paid-up capital at the end of the year being distributed
             $runningPaidUp = $openingPaidUpForDist;
 
             // We need manpower gross salaries per year for the employee profit share cap.
@@ -1155,6 +1249,12 @@ class FinancialResultsAggregator
             $pendingDistribution = [];
 
             foreach ($monthsByYear as $yr => $yms) {
+                // The year's paid-up capital: last year's shares dividend joins it in January, injections as they come
+                $runningPaidUp += $pendingDistribution[$yr - 1]['shareholders_div_shares'] ?? 0.0;
+                foreach ($yms as $ym) {
+                    $runningPaidUp += (float) ($extraEquityByMonth[$ym] ?? 0);
+                }
+
                 // Compute annual net profit for this year
                 $annualNetProfit = 0.0;
                 foreach ($yms as $ym) {
@@ -1162,41 +1262,34 @@ class FinancialResultsAggregator
                 }
 
                 // ── General gate: if net profit ≤ 0, skip all distributions for this year ──
-                if ($annualNetProfit <= 0) {
+                // A year whose December falls after the study is not closed inside it: nothing is appropriated.
+                $decYm = $yr . '-12';
+                if ($annualNetProfit <= 0 || ! in_array($decYm, $yms, true)) {
                     $runningRetained += $annualNetProfit;
                     continue;
                 }
 
-                // ── Legal Reserve ─────────────────────────────────────────
-                // Recognised in December of this year (or last study month of this year).
-                $legalReserveAmount = 0.0;
-                $maxLegalReserve = $openingPaidUpForDist * $legalReserveMaxPct; // cap = % of paid-up capital
-                if ($maxLegalReserve > 0 && $runningLegalReserve < $maxLegalReserve) {
-                    $tentativeLR  = $annualNetProfit * $legalReserveRate;
-                    $roomLeft     = $maxLegalReserve - $runningLegalReserve;
-                    $legalReserveAmount = min($tentativeLR, $roomLeft);
-                } elseif ($maxLegalReserve <= 0) {
-                    // No cap defined — apply full rate (unlimited legal reserve)
-                    $legalReserveAmount = $annualNetProfit * $legalReserveRate;
-                }
-                // If cap already reached → $legalReserveAmount stays 0.
-
-                // Write to December month of this year (or last month of this year in study)
-                $decYm = $yr . '-12';
-                $targetYm = in_array($decYm, $yms) ? $decYm : end($yms);
-                $m[$targetYm]['legal_reserve_transfer'] = $legalReserveAmount;
+                // ── Legal Reserve and FRA Reserve — booked in December ─────
+                // rate × the year's net profit, as far as the cap leaves room (cap 0 = no cap). The FRA reserve used
+                // to be taken from December's profit only, with no cap (fix K2).
+                $legalReserveAmount = $this->reserveTransfer($annualNetProfit, $inputs->legalReserveRate(), $inputs->legalReserveCap() * $runningPaidUp, $runningLegalReserve);
+                $fraReserveAmount   = $this->reserveTransfer($annualNetProfit, $inputs->fraReserveRate(), $inputs->fraReserveCap() * $runningPaidUp, $runningFraReserve);
+                $m[$decYm]['legal_reserve_transfer'] = $legalReserveAmount;
+                $m[$decYm]['fra_reserve_transfer']   = $fraReserveAmount;
                 $runningLegalReserve += $legalReserveAmount;
+                $runningFraReserve   += $fraReserveAmount;
 
                 // ── Retained Earnings check for all other distributions ────
                 // Gate: retained_earnings_b/f + net_profit must be positive
                 $retainedPlusProfit = $runningRetained + $annualNetProfit;
                 if ($retainedPlusProfit <= 0) {
-                    $runningRetained += $annualNetProfit;
+                    $runningRetained += $annualNetProfit - $legalReserveAmount - $fraReserveAmount;
                     continue;
                 }
 
                 // ── Employee Profit Share ──────────────────────────────────
                 $empPSAmount = 0.0;
+                $empProfitShareRate = $inputs->employeeShare($yr);
                 if ($empProfitShareRate > 0) {
                     $tentativeEPS = $annualNetProfit * $empProfitShareRate;
                     $grossSalCap  = $annualGrossSalaries[$yr] ?? 0;
@@ -1204,38 +1297,31 @@ class FinancialResultsAggregator
                 }
 
                 // ── Shareholders First Dividend ────────────────────────────
-                $sh1DivAmount = 0.0;
-                if ($sh1DivRate > 0) {
-                    $sh1DivAmount = $annualNetProfit * $sh1DivRate;
-                }
+                $sh1DivAmount = $annualNetProfit * $inputs->firstDividend($yr);
 
                 // ── Base for Board & Shareholders Dividend ────────────────
                 // base = net_profit − legal_reserve − employee_profit_share − sh_first_dividend
                 $baseForBoard = $annualNetProfit - $legalReserveAmount - $empPSAmount - $sh1DivAmount;
 
                 // ── Board of Directors Profit Share ───────────────────────
-                $boardPSAmount = 0.0;
-                if ($boardProfitShareRate > 0 && $baseForBoard > 0) {
-                    $boardPSAmount = $baseForBoard * $boardProfitShareRate;
-                }
+                $boardPSAmount = $baseForBoard > 0 ? $baseForBoard * $inputs->boardShare($yr) : 0.0;
 
-                // ── Shareholders Dividend ─────────────────────────────────
-                $shDivAmount = 0.0;
-                if ($shDivRate > 0 && $baseForBoard > 0) {
-                    $shDivAmount = $baseForBoard * $shDivRate;
-                }
+                // ── Shareholders Dividend — in cash, in shares, or both ('mixed': its cash % / shares %) ──
+                $shDivAmount = $baseForBoard > 0 ? $baseForBoard * $inputs->dividendPayout($yr) : 0.0;
+                $cashPart    = $inputs->dividendCashPart($yr);
 
                 // Store pending items — recognised in Jan of year+1
                 $pendingDistribution[$yr] = [
                     'employee_profit_share'    => $empPSAmount,
                     'shareholders_first_div'   => $sh1DivAmount,
                     'board_profit_share'       => $boardPSAmount,
-                    'shareholders_div_cash'    => ($shDivType === 'cash')   ? $shDivAmount : 0.0,
-                    'shareholders_div_shares'  => ($shDivType === 'shares') ? $shDivAmount : 0.0,
+                    'shareholders_div_cash'    => $shDivAmount * $cashPart,
+                    'shareholders_div_shares'  => $shDivAmount * (1 - $cashPart),
                 ];
 
-                // Advance retained earnings (net profit absorbed; distributions reduce retained next Jan)
-                $runningRetained += $annualNetProfit;
+                // Advance retained earnings: the profit less what was taken from it (the distributions leave in January)
+                $runningRetained += $annualNetProfit - $legalReserveAmount - $fraReserveAmount
+                    - $empPSAmount - $sh1DivAmount - $boardPSAmount - $shDivAmount;
             }
 
             // ── Write distribution amounts into monthly array ───────────────
@@ -1272,7 +1358,7 @@ class FinancialResultsAggregator
         }
 
         // ── 7 (deferred). BALANCE SHEET ──────────────────────────────
-        (new BalanceSheetBuilder())->build($m, $study, $studyMonths, $ga, $taxRate, $legalReservePct, $fraReservePct);
+        (new BalanceSheetBuilder())->build($m, $study, $studyMonths, $ga, $taxRate);
 
         // ── 9. META: expense line definitions + manpower dept lines ───
         $manpowerDeptLines = $this->buildManpowerDeptLines($study->company_id);
@@ -1347,6 +1433,37 @@ class FinancialResultsAggregator
     // ─────────────────────────────────────────────────────────────────────
     //  Settlement loop helpers
     // ─────────────────────────────────────────────────────────────────────
+
+    /**
+     * The effect of the CBE corridor changes on an opening balance (a portfolio or its bank loans): each month, the
+     * balance at the start of the month × that month's change ÷ 12 (the change is a yearly rate).
+     * Example: 1,200,000 at the start of the month, change −1 % → −1,000.
+     *
+     * @param  array<string, float>  $principalByMonth  'YYYY-MM' => principal collected or repaid that month
+     * @return array<string, float>  'YYYY-MM' => effect (months with none are left out)
+     */
+    private function openingCorridorEffect(float $amount, array $principalByMonth, array $changes, array $studyMonths): array
+    {
+        $effect = [];
+        $balance = $amount;
+        foreach ($studyMonths as $idx => $ym) {
+            $changeRatePct = \App\Support\MonthlySeries::valueAt($changes, $idx, 0.0);
+            if ($balance > 0 && $changeRatePct != 0) {
+                $effect[$ym] = $balance * ($changeRatePct / 100 / 12);
+            }
+            $balance = max(0.0, $balance - (float) ($principalByMonth[$ym] ?? 0));
+        }
+
+        return $effect;
+    }
+
+    /** A reserve's transfer from a year's profit: rate × profit, limited to what the cap leaves (cap 0 = no cap). */
+    private function reserveTransfer(float $annualProfit, float $rate, float $cap, float $reserveSoFar): float
+    {
+        $transfer = $annualProfit * $rate;
+
+        return $cap > 0 ? max(0.0, min($transfer, $cap - $reserveSoFar)) : $transfer;
+    }
 
     /**
      * The cash that leaves in April for last year's tax and profit distributions.
@@ -1520,6 +1637,8 @@ class FinancialResultsAggregator
             // Depreciation
             'dep_existing_fa'                   => 0,
             'dep_new_fa'                        => 0,
+            'fa_replacement_cost'               => 0,
+            'cos_expenses'                      => 0,  // the expenses of cost-of-service categories (above Gross Profit; in total_expenses)  // replacement cost of new / per-employee assets (in new_fa_additions)
             'total_depreciation'                => 0,
             'accum_depreciation'                => 0,
             'new_fa_additions'                  => 0,
@@ -1604,6 +1723,10 @@ class FinancialResultsAggregator
             'cf_salary_tax_paid'                => 0,   // salary tax paid (prior month's recognised amount)
             'cf_social_ins_paid'                => 0,   // social insurance paid (prior month's recognised amount)
             'cf_expenses_paid'                  => 0,
+            'cf_withhold_tax_paid'              => 0,   // withholding on expenses paid to the tax authority (3.3, round 2)
+            'withhold_tax_paid'                 => 0,
+            'bs_vat_recoverable'                => 0,   // deductible VAT on expenses
+            'bs_withhold_tax_payable'           => 0,   // withholding kept from expense payments, not yet paid
             'cf_tax_paid'                       => 0,
             'cf_net_operating'                  => 0,
             'cf_capex'                          => 0,
@@ -1641,8 +1764,10 @@ class FinancialResultsAggregator
             // Opening Balance dedicated P&L sub-lines (named rows in statements)
             'ob_portfolio_interest_income'      => 0,  // OB portfolio client interest → Revenue
             'ob_portfolio_loan_interest'        => 0,  // OB portfolio bank loan interest → Funding Cost
+            'ob_portfolio_loan_corridor_change' => 0,  // OB portfolio bank loans × corridor change ÷ 12 → Funding Cost
             'ob_lt_bank_loan_interest'          => 0,  // OB LT bank loan interest → Other Items
             'ob_lease_rent_interest'            => 0,  // OB lease/ROU interest → Other Items
+            'ob_rou_amortisation'               => 0,  // OB right-of-use asset used up this month → below EBITDA, no cash
             'ob_lt_invest_dividends'            => 0,  // OB LT investment dividends → Other Items
             'ob_corridor_change_gain_loss'      => 0,  // OB corridor change gain/(loss) → Revenue
             // Opening Balance dedicated CF sub-lines
@@ -1662,6 +1787,11 @@ class FinancialResultsAggregator
             'bs_ob_other_creditors'             => 0,  // OB Other Creditors balance (reduces per settlement schedule)
             // ── Sukuk Issuance (liability stream) ─────────────────────────────────
             'sukuk_issuance_net_financing_cost' => 0,  // P&L — Other Items cost (reduces EBT)
+            'sukuk_custody_fee'                 => 0,  // P&L — Cost of Service: custody of the sukuk bought (round 3)
+            'sukuk_cash_received'               => 0,  // distributions of the sukuk bought received in cash (round 3)
+            'cf_sukuk_custody_fee_paid'         => 0,  // CF Operating — the custody fee paid (round 3)
+            'cf_sukuk_purchase'                 => 0,  // CF Investing — the price of the sukuk bought (round 3)
+            'cf_sukuk_matured'                  => 0,  // CF Investing — the face value repaid at maturity (round 3)
             'bs_sukuk_liability'                => 0,  // B/S liability — outstanding face value issued
             'bs_accrued_sukuk_dist'             => 0,  // B/S liability — unpaid distribution accrual
             'cf_sukuk_proceeds_received'        => 0,  // CF Financing — cash raised from issuance (inflow)
@@ -1673,6 +1803,7 @@ class FinancialResultsAggregator
             'cf_micro_finance_setup_fee'        => 0,  // CF Operating — MF setup fees cash inflow
             // ── Profit Distribution (year-end, recognised in following Jan/Apr) ───
             'legal_reserve_transfer'            => 0,  // Amount transferred to Legal Reserve this month (Dec only)
+            'fra_reserve_transfer'              => 0,  // Amount transferred to the FRA Reserve this month (Dec only)
             'employee_profit_share'             => 0,  // Employee profit share accrual (Jan of following year)
             'shareholders_first_dividend'       => 0,  // Shareholders first dividend accrual (Jan of following year)
             'board_profit_share'                => 0,  // Board of Directors profit share accrual (Jan of following year)

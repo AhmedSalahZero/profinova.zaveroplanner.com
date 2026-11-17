@@ -258,11 +258,11 @@
                       <div v-else class="flex flex-col items-center gap-0.5">
                         <div class="relative">
                           <input type="number" step="0.01"
-                            v-model="form.cbe[row.key][yi * 12 + mi]"
+                            v-model="form.cbe[row.key][idx(yi, mi)]"
                             class="cbe-input" placeholder="0" />
                           <span class="cbe-suffix">%</span>
                         </div>
-                        <button @click="fillMonthsFrom('cbe', row.key, yi * 12 + mi)"
+                        <button @click="fillMonthsFrom('cbe', row.key, idx(yi, mi))"
                           class="copy-dots-xs" title="Copy to all subsequent months">···</button>
                       </div>
                     </td>
@@ -331,11 +331,11 @@
                       <div class="flex flex-col items-center gap-0.5">
                         <div class="relative">
                           <input type="number" step="0.01" min="0"
-                            v-model="form.cash.disbursement[yi * 12 + mi]"
+                            v-model="form.cash.disbursement[idx(yi, mi)]"
                             class="cbe-input" placeholder="0" />
                           <span class="cbe-suffix">%</span>
                         </div>
-                        <button @click="fillMonthsFrom('cash', 'disbursement', yi * 12 + mi)"
+                        <button @click="fillMonthsFrom('cash', 'disbursement', idx(yi, mi))"
                           class="copy-dots-xs">···</button>
                       </div>
                     </td>
@@ -362,11 +362,11 @@
                       <div class="flex flex-col items-center gap-0.5">
                         <div class="relative">
                           <input type="number" step="0.01" min="0"
-                            v-model="form.cash.costs[yi * 12 + mi]"
+                            v-model="form.cash.costs[idx(yi, mi)]"
                             class="cbe-input" placeholder="0" />
                           <span class="cbe-suffix">%</span>
                         </div>
-                        <button @click="fillMonthsFrom('cash', 'costs', yi * 12 + mi)"
+                        <button @click="fillMonthsFrom('cash', 'costs', idx(yi, mi))"
                           class="copy-dots-xs">···</button>
                       </div>
                     </td>
@@ -387,12 +387,12 @@
                       <div class="flex flex-col items-center gap-0.5">
                         <input
                           type="text"
-                          :value="fmtFixed(form.cash.fixed[yi * 12 + mi])"
-                          @focus="e => e.target.value = form.cash.fixed[yi * 12 + mi] || ''"
-                          @blur="e => { form.cash.fixed[yi * 12 + mi] = parseRaw(e.target.value); e.target.value = fmtFixed(form.cash.fixed[yi * 12 + mi]) }"
-                          @input="e => form.cash.fixed[yi * 12 + mi] = parseRaw(e.target.value)"
+                          :value="fmtFixed(form.cash.fixed[idx(yi, mi)])"
+                          @focus="e => e.target.value = form.cash.fixed[idx(yi, mi)] || ''"
+                          @blur="e => { form.cash.fixed[idx(yi, mi)] = parseRaw(e.target.value); e.target.value = fmtFixed(form.cash.fixed[idx(yi, mi)]) }"
+                          @input="e => form.cash.fixed[idx(yi, mi)] = parseRaw(e.target.value)"
                           class="amt-input" placeholder="0" />
-                        <button @click="fillMonthsFrom('cash', 'fixed', yi * 12 + mi)"
+                        <button @click="fillMonthsFrom('cash', 'fixed', idx(yi, mi))"
                           class="copy-dots-xs">···</button>
                       </div>
                     </td>
@@ -432,6 +432,8 @@ import { Head, Link, router, usePage } from '@inertiajs/vue3'
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue'
 import StudyWriteup from '@/Pages/FinancialStudies/StudyWriteup.vue'
 import StudyNav from '@/Components/Study/StudyNav.vue'
+import { restoreSeries } from '@/Utils/restoreSeries.js'
+import { studyTotalMonths, studyCalendarYears, studyMonthIndex, studyMonthsOfYear } from '@/Utils/studyCalendar.js'
 
 // ── Props ─────────────────────────────────────────────────────────────────────
 const props = defineProps({
@@ -550,17 +552,20 @@ const writeupSummaryPills = computed(() => {
 const sections = reactive({ reserve: true, profit: true, cbe: true, cash: true })
 
 // ── Study years  e.g. [2026, 2027, 2028] ─────────────────────────────────────
-const studyYears = computed(() => {
-  const y = new Date(props.study.study_start_date).getFullYear()
-  return Array.from({ length: props.study.duration_years }, (_, i) => y + i)
-})
+// Round 3 (the user's decision, as Vero): the study ends in December of its last year and the grid runs in calendar
+// years, each with its average (resources/js/Utils/studyCalendar.js). A July 2026 study of 1 year: Jul–Dec 2026, then
+// Jan–Dec 2027 (it was 12 months, July to June, in one block labelled 2026). A January study is as before.
+const studyYears = computed(() => studyCalendarYears(props.study))
 
-const totalMonths = computed(() => props.study.duration_years * 12)
+const totalMonths = computed(() => studyTotalMonths(props.study))
 
-// Month label arrays e.g. ["Jan'2026", …, "Dec'2026"]
+// Month labels of calendar year `yr` inside the study, e.g. ["Jul'2026", …, "Dec'2026"]
 function monthsForYear(yr) {
-  return ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec']
-    .map(m => `${m}'${yr}`)
+  return studyMonthsOfYear(props.study, yr).map(({ mn }) => `${mn}'${yr}`)
+}
+// The study month of the mi-th month shown under calendar year number yi
+function idx(yi, mi) {
+  return Math.max(0, studyMonthIndex(props.study, studyYears.value[yi], 0)) + mi
 }
 
 // ── Field definitions ─────────────────────────────────────────────────────────
@@ -618,21 +623,24 @@ const cbeRows = computed(() => {
 
 // Net CBE computed = corridor + changes for that month index
 function computedCBE(yi, mi) {
-  const idx = yi * 12 + mi
-  return (parseFloat(form.cbe.cbe_corridor[idx]) || 0)
-       + (parseFloat(form.cbe.cbe_changes[idx])  || 0)
+  const i = idx(yi, mi)
+  return (parseFloat(form.cbe.cbe_corridor[i]) || 0)
+       + (parseFloat(form.cbe.cbe_changes[i])  || 0)
 }
+// the average of the months of that calendar year in the study (a first year from July has 6)
 function avgComputedCBE(yi) {
+  const n = monthsForYear(studyYears.value[yi]).length
   let sum = 0
-  for (let mi = 0; mi < 12; mi++) sum += computedCBE(yi, mi)
-  return sum / 12
+  for (let mi = 0; mi < n; mi++) sum += computedCBE(yi, mi)
+  return n ? sum / n : 0
 }
 function yearAvg(section, key, yi) {
   const arr = form[section][key]
   if (!arr) return 0
+  const n = monthsForYear(studyYears.value[yi]).length
   let sum = 0
-  for (let mi = 0; mi < 12; mi++) sum += parseFloat(arr[yi * 12 + mi]) || 0
-  return sum / 12
+  for (let mi = 0; mi < n; mi++) sum += parseFloat(arr[idx(yi, mi)]) || 0
+  return n ? sum / n : 0
 }
 function fmtPct(v) {
   return (parseFloat(v) || 0).toFixed(2) + '%'
@@ -649,20 +657,17 @@ function parseRaw(v) {
 }
 
 // ── Array helpers ─────────────────────────────────────────────────────────────
-function blankArr(n, def = 0) { return Array.from({ length: n }, () => def) }
 
 const ea = props.existingAssumptions ?? {}
 
+// A saved row is kept even when the study's length changed: saved months stay, new months take the last
+// saved value, the standard value is used only when nothing was saved (resources/js/Utils/restoreSeries.js).
 function restoreMonths(key, def = 0) {
-  const s = ea[key]
-  if (Array.isArray(s) && s.length === totalMonths.value) return s.map(Number)
-  return blankArr(totalMonths.value, def)
+  return restoreSeries(ea[key], totalMonths.value, def)
 }
 function restoreYears(key, def = 0) {
-  const s = ea[key]
-  const n = studyYears.value.length
-  if (Array.isArray(s) && s.length === n) return [...s]
-  return blankArr(n, def)
+  const parse = typeof def === 'number' ? undefined : (v) => (v === null || v === undefined || v === '' ? def : v)
+  return restoreSeries(ea[key], studyYears.value.length, def, parse ? { parse } : {})
 }
 
 // ── Reactive form data ────────────────────────────────────────────────────────

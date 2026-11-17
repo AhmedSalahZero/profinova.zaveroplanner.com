@@ -161,13 +161,17 @@ class SukukPurchasePageTest extends TestCase
         $this->assertEqualsWithDelta($income, $cash, 0.1);
     }
 
+    // Rule changed (round 3): the reserve goes in the month of maturity, when the face value is paid back (December 2026
+    // for a 12-month tranche bought in January). It was released the month after (January 2027), so the balance sheet held
+    // a 10,000 reserve in December against a sukuk no longer there.
     public function test_the_ecl_reserve_is_built_with_the_purchase_and_released_at_maturity(): void
     {
         [, , $study] = $this->calculated();
 
         $this->assertEqualsWithDelta(10000, (float) $this->res($study->id, '2026-01')->ecl_provision, 0.01, '1 % of 1,000,000 in the first month');
         $this->assertEqualsWithDelta(0, (float) $this->res($study->id, '2026-02')->ecl_provision, 0.01);
-        $this->assertEqualsWithDelta(-10000, (float) $this->res($study->id, '2027-01')->ecl_provision, 0.01, 'released after maturity');
+        $this->assertEqualsWithDelta(-10000, (float) $this->res($study->id, '2026-12')->ecl_provision, 0.01, 'released at maturity');
+        $this->assertEqualsWithDelta(0, (float) $this->res($study->id, '2027-01')->ecl_provision, 0.01, 'nothing left after it');
         $this->assertEqualsWithDelta(0, (float) DB::table('sukuk_projection_results')->where('study_id', $study->id)->sum('ecl_provision'), 0.05, 'over the life the reserve returns to zero');
     }
 
@@ -237,5 +241,75 @@ class SukukPurchasePageTest extends TestCase
         $stranger = $this->makeUser('manager', $this->makeCompany());
         $this->actingAs($stranger)->post($url, ['rows' => [$this->tranche()]]);
         $this->assertSame(0, DB::table('sukuk_projection_rows')->where('study_id', $study->id)->count(), 'another company must not save');
+    }
+
+    // ── Round 3 (review of the Sukuk page) ──────────────────────────────
+
+    public function test_a_tenor_below_one_month_is_refused_and_the_rows_saved_before_stay(): void
+    {
+        [, $user, $study, $url] = $this->streamSetup('sukuk', 'sales/sukuk');
+        $this->actingAs($user)->post($url, ['rows' => [$this->tranche()]])->assertRedirect();
+
+        $this->actingAs($user)->post($url, ['rows' => [$this->tranche(['tenor_months' => 0, 'issuer_name' => 'Bad'])]])
+            ->assertSessionHasErrors('rows.0.tenor_months');
+
+        $this->assertSame(['Government Sukuk'], DB::table('sukuk_projection_rows')->where('study_id', $study->id)->pluck('issuer_name')->all());
+    }
+
+    // nothing bought any more: the last calculation goes too, or the statements keep reading it (it stayed)
+    public function test_saving_no_rows_or_calculating_without_rows_removes_the_last_calculation(): void
+    {
+        [, $user, $study, $url] = $this->calculated();
+        $this->actingAs($user)->post($url, ['rows' => []])->assertRedirect();
+        $this->assertSame(0, DB::table('sukuk_projection_results')->where('study_id', $study->id)->count());
+
+        [, $user, $other, $otherUrl] = $this->calculated();
+        DB::table('sukuk_projection_rows')->where('study_id', $other->id)->delete();
+        $this->actingAs($user)->post($otherUrl . '/calculate')->assertSessionHasErrors('calculate');
+        $this->assertSame(0, DB::table('sukuk_projection_results')->where('study_id', $other->id)->count());
+    }
+
+    // the user's decision: the funding works in the statements. 60 % from the bank at 18 % of a tranche bought at 98 %:
+    // 588,000 lent with the purchase (980,000 × 60 %), 588,000 × 18 % ÷ 12 = 8,820 of interest every month of the
+    // tranche, repaid in December; 10 % from the ODA = 98,000. The cash paid is 980,000 and the amortised cost after
+    // January 980,000 + 20,000 ÷ 12 = 981,666.67. (The page took the interest as outstanding face × 60 % × 18 % ÷ 12 =
+    // 9,000 and nothing reached the statements.)
+    public function test_the_results_carry_the_price_paid_the_amortised_cost_and_the_loans_of_the_purchase(): void
+    {
+        [, , $study] = $this->calculated([$this->tranche(['purchase_price_pct' => 98, 'funding_bank_pct' => array_fill(0, 24, 60),
+            'funding_oda_pct' => array_fill(0, 24, 10), 'funding_equity_pct' => array_fill(0, 24, 30), 'funding_bank_rate' => array_fill(0, 24, 18)])]);
+
+        $jan = $this->res($study->id, '2026-01');
+        $this->assertEqualsWithDelta(980000, (float) $jan->cash_paid, 0.01);
+        $this->assertEqualsWithDelta(981666.67, (float) $jan->carrying_value, 0.01);
+        $this->assertEqualsWithDelta(588000, (float) $jan->bank_loan_drawn, 0.01);
+        $this->assertEqualsWithDelta(98000, (float) $jan->oda_drawn, 0.01);
+        $this->assertEqualsWithDelta(8820, (float) $jan->bank_funding_cost, 0.01);
+        $this->assertEqualsWithDelta(8820, (float) $this->res($study->id, '2026-12')->bank_funding_cost, 0.01);
+        $this->assertEqualsWithDelta(0, (float) $this->res($study->id, '2027-01')->bank_funding_cost, 0.01);
+        $this->assertEqualsWithDelta(588000, (float) $this->res($study->id, '2026-12')->bank_principal_repaid, 0.01);
+        $this->assertEqualsWithDelta(0, (float) $this->res($study->id, '2026-12')->carrying_value, 0.01, 'repaid at maturity');
+    }
+
+    // a month with nothing saved takes the month before it (App\Support\MonthlySeries): an ECL rate of 1 % saved for
+    // January only (a row saved before the study was made longer) is 1 % every month; it took 0.5 % from February
+    public function test_a_month_with_no_rate_saved_takes_the_rate_of_the_month_before(): void
+    {
+        [, $user, $study, $url] = $this->calculated();
+        DB::table('sukuk_projection_rows')->where('study_id', $study->id)->update(['ecl_rate_monthly' => json_encode([1])]);
+        $this->actingAs($user)->post($url . '/calculate')->assertRedirect();
+
+        $this->assertEqualsWithDelta(0, (float) $this->res($study->id, '2026-02')->ecl_provision, 0.01, 'it was −5,000');
+    }
+
+    // a row saved before the save checked the tenor (round 3) stops the calculation with the reason: a tranche of 0
+    // months was bought and never repaid, so the balance sheet was out by its price every month
+    public function test_a_saved_tranche_of_zero_months_stops_the_calculation_with_the_reason(): void
+    {
+        [, $user, $study, $url] = $this->calculated();
+        DB::table('sukuk_projection_rows')->where('study_id', $study->id)->update(['tenor_months' => 0]);
+
+        $this->actingAs($user)->post($url . '/calculate')->assertSessionHasErrors(['calculate' => 'Government Sukuk: the tenor must be at least 1 month.']);
+        $this->assertEqualsWithDelta(1000000, (float) $this->res($study->id, '2026-01')->new_investments, 0.01, 'the last calculation stays');
     }
 }

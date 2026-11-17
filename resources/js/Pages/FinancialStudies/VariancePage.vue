@@ -565,7 +565,7 @@ function ccKey(cc) {
 const incomeStatementRows = computed(() => {
   const streams   = activeStreams.value
   const hasSec    = (props.revenueStreams ?? []).includes('securitization')
-  const odaStreams = streams.filter(s => ['direct_factoring','micro_finance','consumer_finance'].includes(s))
+  const odaStreams = streams.filter(s => ['direct_factoring','micro_finance','consumer_finance','sukuk'].includes(s))
   const rows = []
 
   rows.push({ section: 'Revenue' })
@@ -597,9 +597,11 @@ const incomeStatementRows = computed(() => {
   rows.push({ spacer: true })
   rows.push({ label: '  OB Portfolio Loan Interest', key: 'ob_portfolio_loan_interest' })
 
+  // as the results page (round 3): the total whenever a stream draws on the ODA, a line for direct factoring and
+  // microfinance only (consumer finance and sukuk draw on the study's ODA, whose interest is the total)
   if (odaStreams.length > 0) {
     rows.push({ label: 'ODA Funding Cost', key: 'oda_funding_cost', isTotal: true })
-    for (const sk of odaStreams) rows.push({ label: `  · ${STREAM_LABELS[sk]??sk}`, key: `${sk}_oda_funding_cost` })
+    for (const sk of odaStreams.filter(s => ['direct_factoring','micro_finance'].includes(s))) rows.push({ label: `  · ${STREAM_LABELS[sk]??sk}`, key: `${sk}_oda_funding_cost` })
     rows.push({ spacer: true })
   }
 
@@ -607,15 +609,18 @@ const incomeStatementRows = computed(() => {
     rows.push({ label: '  Securitization Expense',    key: 'securitization_expense' })
     rows.push({ label: '  MTL Early Settlement Exp.', key: 'settlement_expense' })
   }
-
-  rows.push({ label: 'ECL Provision', key: 'ecl_provision', isTotal: true })
-  for (const sk of streams) rows.push({ label: `  · ${STREAM_LABELS[sk]??sk}`, key: `${sk}_ecl_provision` })
-  rows.push({ spacer: true })
+  if (streams.includes('sukuk')) {
+    rows.push({ label: '  Sukuk Custody Fee', key: 'sukuk_custody_fee' })   // round 3, as the results page
+  }
 
   // Cost-of-service manpower dept lines
   const cosMpLines = (props.manpowerDeptLines ?? []).filter(l => ccKey(l.cost_center) === 'cost_of_service')
   for (const ml of cosMpLines) {
     rows.push({ label: '  Salaries — ' + ml.dept_name, key: ml.key })
+  }
+  // the expenses of a cost-of-service category (phase 8)
+  for (const el of (props.expenseLines ?? []).filter(l => l.cost_center === 'cost_of_service')) {
+    rows.push({ label: '  ' + el.label, key: el.key })
   }
 
   rows.push({ label: 'Gross Profit', key: 'gross_profit', isTotal: true })
@@ -626,16 +631,20 @@ const incomeStatementRows = computed(() => {
   for (const ml of opexMpLines) {
     rows.push({ label: '  Salaries — ' + ml.dept_name, key: ml.key })
   }
-  for (const el of (props.expenseLines ?? [])) {
+  for (const el of (props.expenseLines ?? []).filter(l => l.cost_center !== 'cost_of_service')) {
     rows.push({ label: '  ' + el.label, key: el.key })
   }
   rows.push({ label: 'EBITDA', key: 'ebitda', isTotal: true })
   rows.push({ spacer: true })
 
-  rows.push({ section: 'Depreciation' })
+  // the ECL after EBITDA, with the depreciation and amortisation (phase 8, as Vero)
+  rows.push({ section: 'ECL, Depreciation & Amortisation' })
+  rows.push({ label: 'ECL Provision', key: 'ecl_provision', isTotal: true })
+  for (const sk of streams) rows.push({ label: `  · ${STREAM_LABELS[sk]??sk}`, key: `${sk}_ecl_provision` })
   rows.push({ label: '  Opening Balance FA Dep.', key: 'dep_existing_fa' })
   rows.push({ label: '  New Assets Dep.',          key: 'dep_new_fa' })
   rows.push({ label: '  Total Depreciation',       key: 'total_depreciation' })
+  rows.push({ label: '  Opening Balance — ROU Amortisation', key: 'ob_rou_amortisation' })
   rows.push({ label: 'EBIT', key: 'ebit', isTotal: true })
   rows.push({ spacer: true })
 
@@ -726,7 +735,7 @@ const balanceSheetRows = computed(() => {
 const cashFlowRows = computed(() => {
   const loanStreams = (props.revenueStreams ?? []).filter(s => s !== 'securitization')
   const hasSec     = (props.revenueStreams ?? []).includes('securitization')
-  const odaStreams  = loanStreams.filter(s => ['direct_factoring','micro_finance','consumer_finance'].includes(s))
+  const odaStreams  = loanStreams.filter(s => ['direct_factoring','micro_finance','consumer_finance','sukuk'].includes(s))
   const rows = []
 
   rows.push({ section: 'Operating Activities' })
@@ -735,7 +744,9 @@ const cashFlowRows = computed(() => {
   for (const sk of loanStreams) {
     const label = sk === 'direct_factoring'
       ? '  Direct Factoring Collection (Face Value)'
-      : `  ${STREAM_LABELS[sk]??sk} Collection (Principal + Interest)`
+      : sk === 'sukuk'
+        ? '  Sukuk Distributions Received'   // round 3: the face value repaid is an investing cash flow
+        : `  ${STREAM_LABELS[sk]??sk} Collection (Principal + Interest)`
     rows.push({ label, key: `cf_collection_${sk}` })
   }
   if (hasSec) {
@@ -743,7 +754,7 @@ const cashFlowRows = computed(() => {
   }
   rows.push({ label: '  ↳ Admin Fee Collections', key: 'cf_admin_fee_collection' })
 
-  for (const sk of loanStreams) {
+  for (const sk of loanStreams.filter(s => s !== 'sukuk')) {   // the sukuk bought is investing (round 3)
     const label = sk === 'direct_factoring'
       ? '  Direct Factoring Disbursement (Net)'
       : `  ${STREAM_LABELS[sk]??sk} Disbursements`
@@ -761,6 +772,9 @@ const cashFlowRows = computed(() => {
     rows.push({ label: '  MTL Early Settlement Payment',         key: 'cf_securitization_mtl_principal' })
     rows.push({ label: '  MTL Early Settlement Expense Payment', key: 'cf_securitization_settlement' })
     rows.push({ label: '  Securitization Expense Paid',          key: 'cf_securitization_expense' })
+  }
+  if (loanStreams.includes('sukuk')) {
+    rows.push({ label: '  Sukuk Custody Fee Paid', key: 'cf_sukuk_custody_fee_paid' })
   }
 
   rows.push({ label: '  Bank Funding Payment (Principal + Interest)', key: 'cf_bank_funding_payment' })
@@ -788,6 +802,11 @@ const cashFlowRows = computed(() => {
 
   rows.push({ section: 'Investing Activities' })
   rows.push({ label: '  CAPEX — FA Supplier Pmts',           key: 'cf_capex' })
+  if (loanStreams.includes('sukuk')) {
+    // round 3 (the user's decision): the sukuk bought and repaid are investing cash flows
+    rows.push({ label: '  Sukuk Purchased',            key: 'cf_sukuk_purchase' })
+    rows.push({ label: '  Sukuk Matured (Face Value)', key: 'cf_sukuk_matured' })
+  }
   rows.push({ label: '  OB LT Investments Settled',          key: 'cf_ob_lt_invest_settled' })
   rows.push({ label: '  OB LT Investment Dividends',         key: 'cf_ob_lt_invest_dividends' })
   rows.push({ label: '  OB Other LT Assets Settled',         key: 'cf_ob_other_lt_settled' })

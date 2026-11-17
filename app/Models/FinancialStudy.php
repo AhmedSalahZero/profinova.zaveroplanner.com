@@ -16,6 +16,7 @@ class FinancialStudy extends Model
         'study_start_date',
         'duration_years',
         'study_end_date',
+        'operation_start_date',
         'corporate_tax_rate',
         'required_investment_return_pct',
         'perpetual_growth_rate_pct',

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Support\StudyPeriod;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
@@ -70,7 +71,8 @@ class ValuationController extends Controller
 
         // ── Multiples ────────────────────────────────────────────────────
         $lastRevenue   = $yearBuckets[$lastYear]['total_revenue']   ?? 0;
-        $lastEbitda    = $yearBuckets[$lastYear]['ebitda']          ?? 0;
+        // the EBITDA multiple is applied to the EBITDA after the ECL (buildYearBuckets), as before phase 8
+        $lastEbitda    = $yearBuckets[$lastYear]['ebitda_after_ecl'] ?? 0;
         $lastEquity    = $yearBuckets[$lastYear]['last_equity']     ?? 0;
 
         $revValue      = $lastRevenue  * $revMultiplier;
@@ -148,7 +150,9 @@ class ValuationController extends Controller
         foreach ($years as $i => $year) {
             $bucket   = $yearBuckets[$year];
             $np       = (float) ($bucket['net_profit']        ?? 0);
-            $dep      = (float) ($bucket['total_depreciation']?? 0);
+            // depreciation and the amortisation of the opening right-of-use assets: both are non-cash charges in the
+            // net profit (the second one since fix R1), so both are added back
+            $dep      = (float) ($bucket['total_depreciation']?? 0) + (float) ($bucket['ob_rou_amortisation'] ?? 0);
             $capex    = (float) ($bucket['cf_capex']          ?? 0);  // stored negative in CF, abs here
             $fcf      = $np + $dep - abs($capex);
             $period   = $i + 1;
@@ -242,8 +246,8 @@ class ValuationController extends Controller
         $buckets = [];
         $sumKeys = [
             'total_revenue', 'gross_profit', 'ebitda', 'ebit', 'net_profit',
-            'total_depreciation', 'cf_capex', 'bank_funding_cost', 'ecl_provision',
-            'new_disbursements',
+            'total_depreciation', 'ob_rou_amortisation', 'cf_capex', 'bank_funding_cost', 'ecl_provision',
+            'ecl_release_securitization', 'new_disbursements',
         ];
 
         foreach ($studyMonths as $ym) {
@@ -266,6 +270,14 @@ class ValuationController extends Controller
             $buckets[$year]['last_portfolio'] = (float) ($monthly[$ym]['bs_portfolio']       ?? 0);
         }
 
+        // The EBITDA after the ECL (net of the securitized cohort's ECL release): the EBITDA of the statements before
+        // phase 8, which moved the ECL below EBITDA. The user's decision: moving a line on the income statement does not
+        // change the valuation. Example: EBITDA 20,000,000 and ECL 2,000,000 → 18,000,000, so a multiple of 6 weighted
+        // 30 % gives 18,000,000 × 6 × 30 % = 32,400,000 (on the EBITDA of the statements it would be 36,000,000).
+        foreach ($buckets as $year => $bucket) {
+            $buckets[$year]['ebitda_after_ecl'] = $bucket['ebitda'] - $bucket['ecl_provision'] + $bucket['ecl_release_securitization'];
+        }
+
         return $buckets;
     }
 
@@ -284,16 +296,8 @@ class ValuationController extends Controller
 
     private function buildStudyMonths(object $study): array
     {
-        $months = [];
-        if (!$study->study_start_date) return $months;
-        $durationYears = (int) ($study->duration_years ?? 3);
-        $totalMonths   = $durationYears * 12;
-        $current       = Carbon::parse($study->study_start_date)->startOfMonth();
-        for ($i = 0; $i < $totalMonths; $i++) {
-            $months[] = $current->format('Y-m');
-            $current->addMonth();
-        }
-        return $months;
+        // 'YYYY-MM' from the start to December of the last year (round 3, as Vero; it was years × 12 months)
+        return StudyPeriod::monthKeys($study);
     }
 
     private function decodeJson($value, $default = [])

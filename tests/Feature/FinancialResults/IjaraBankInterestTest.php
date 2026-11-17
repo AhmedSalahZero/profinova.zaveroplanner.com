@@ -36,7 +36,7 @@ class IjaraBankInterestTest extends TestCase
             'cbe_changes'           => array_fill(0, $totalMonths, 0),
             'margin_ijara_mortgage' => array_fill(0, $totalMonths, $o['bank_margin'] ?? 2),
             'credit_interest'       => array_fill(0, $totalMonths, 0),
-            'legal_reserve_pct'     => 0,
+            'reserve'               => ['legal_reserve_rate' => 0],
         ];
         $products  = ['ijara_mortgage'];
         $companyId = DB::table('companies')->insertGetId(['name' => 'Ijara Test Co ' . uniqid()]);

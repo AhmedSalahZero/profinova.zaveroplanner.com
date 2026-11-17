@@ -1,0 +1,760 @@
+{
+  "_meta": {"source_dump": "veroanalysisb_non_banking_services_2026-11-14.sql", "source_dump_sha256": "fba7d7a1a881fa6c7f0f8431593b8fad009ff0165c69d1be8064a6e70143a011", "source_database": "veroanalysisb_non_banking_services (production export of system.veroanalysisb.com)", "vero_git_sha": "60565340219a9258cf88ab946da0912a4bc2ff37", "extracted_at": "2026-11-14T19:33:54+00:00", "extracted_from": "vero_nb_scratch (local scratch import, after a full Vero recompute)", "schema_version": 1},
+  "companies": {
+    "140": {
+      "vero_company_name": "Misr Finance For Financial Service",
+      "vero_company_note": null,
+      "positions": [
+        {
+          "id": 61,
+          "name": "HR Director",
+          "department_id": 39,
+          "expense_type": "general-expense"
+        }
+      ],
+      "departments": [
+        {
+          "id": 39,
+          "name": "HR",
+          "type": "general"
+        }
+      ],
+      "expense_names": [
+        {
+          "id": 58,
+          "name": "Board Meeting Allowance & Bonus Expenses",
+          "expense_type": "general-expense",
+          "is_employee_expense": 0,
+          "is_branch_expense": 0
+        },
+        {
+          "id": 59,
+          "name": "Board Transportation Allowance",
+          "expense_type": "general-expense",
+          "is_employee_expense": 0,
+          "is_branch_expense": 0
+        },
+        {
+          "id": 62,
+          "name": "Board Committees Hospitality & Entrainment",
+          "expense_type": "general-expense",
+          "is_employee_expense": 0,
+          "is_branch_expense": 0
+        },
+        {
+          "id": 70,
+          "name": "Basic Salary",
+          "expense_type": "general-expense",
+          "is_employee_expense": 0,
+          "is_branch_expense": 0
+        },
+        {
+          "id": 76,
+          "name": "Saving Plan",
+          "expense_type": "general-expense",
+          "is_employee_expense": 0,
+          "is_branch_expense": 0
+        },
+        {
+          "id": 77,
+          "name": "Social Insurance -Company's Share- Gov.",
+          "expense_type": "general-expense",
+          "is_employee_expense": 0,
+          "is_branch_expense": 0
+        },
+        {
+          "id": 79,
+          "name": "Staff Emergency Aid Fund -- Gov.",
+          "expense_type": "general-expense",
+          "is_employee_expense": 0,
+          "is_branch_expense": 0
+        },
+        {
+          "id": 80,
+          "name": "Ramadan & Barium Grants",
+          "expense_type": "general-expense",
+          "is_employee_expense": 0,
+          "is_branch_expense": 0
+        },
+        {
+          "id": 81,
+          "name": "Staff Medical Care Expenses / Program",
+          "expense_type": "general-expense",
+          "is_employee_expense": 0,
+          "is_branch_expense": 0
+        },
+        {
+          "id": 83,
+          "name": "Staff Life Insurance Program",
+          "expense_type": "general-expense",
+          "is_employee_expense": 0,
+          "is_branch_expense": 0
+        },
+        {
+          "id": 87,
+          "name": "Training & Professional Events Expenses",
+          "expense_type": "general-expense",
+          "is_employee_expense": 0,
+          "is_branch_expense": 0
+        },
+        {
+          "id": 89,
+          "name": "Travel Abroad & Per-diem Expenses",
+          "expense_type": "general-expense",
+          "is_employee_expense": 0,
+          "is_branch_expense": 0
+        },
+        {
+          "id": 92,
+          "name": "Staff Performance Bonus",
+          "expense_type": "general-expense",
+          "is_employee_expense": 0,
+          "is_branch_expense": 0
+        },
+        {
+          "id": 101,
+          "name": "IT Maintenance +Technical Support Licenses",
+          "expense_type": "general-expense",
+          "is_employee_expense": 0,
+          "is_branch_expense": 0
+        },
+        {
+          "id": 106,
+          "name": "Buffet Expenses",
+          "expense_type": "general-expense",
+          "is_employee_expense": 0,
+          "is_branch_expense": 0
+        },
+        {
+          "id": 108,
+          "name": "Stationery",
+          "expense_type": "general-expense",
+          "is_employee_expense": 0,
+          "is_branch_expense": 0
+        },
+        {
+          "id": 110,
+          "name": "Printing Materials & Expenses",
+          "expense_type": "general-expense",
+          "is_employee_expense": 0,
+          "is_branch_expense": 0
+        },
+        {
+          "id": 113,
+          "name": "Equipment & Machines Maintenance & Copier Rental",
+          "expense_type": "general-expense",
+          "is_employee_expense": 0,
+          "is_branch_expense": 0
+        },
+        {
+          "id": 114,
+          "name": "Air Conditions Maintenance",
+          "expense_type": "general-expense",
+          "is_employee_expense": 0,
+          "is_branch_expense": 0
+        },
+        {
+          "id": 117,
+          "name": "Repair and Maintenance",
+          "expense_type": "general-expense",
+          "is_employee_expense": 0,
+          "is_branch_expense": 0
+        },
+        {
+          "id": 118,
+          "name": "Cleaning",
+          "expense_type": "general-expense",
+          "is_employee_expense": 0,
+          "is_branch_expense": 0
+        },
+        {
+          "id": 121,
+          "name": "Fuel Expenses",
+          "expense_type": "general-expense",
+          "is_employee_expense": 0,
+          "is_branch_expense": 0
+        },
+        {
+          "id": 128,
+          "name": "Auditing Fees",
+          "expense_type": "general-expense",
+          "is_employee_expense": 0,
+          "is_branch_expense": 0
+        },
+        {
+          "id": 130,
+          "name": "Tax Advisor Fees",
+          "expense_type": "general-expense",
+          "is_employee_expense": 0,
+          "is_branch_expense": 0
+        },
+        {
+          "id": 136,
+          "name": "Other Consultancy Fees",
+          "expense_type": "general-expense",
+          "is_employee_expense": 0,
+          "is_branch_expense": 0
+        },
+        {
+          "id": 138,
+          "name": "Governmental Fees (Licenses & Permits)",
+          "expense_type": "general-expense",
+          "is_employee_expense": 0,
+          "is_branch_expense": 0
+        },
+        {
+          "id": 142,
+          "name": "Vehicles Insurance",
+          "expense_type": "general-expense",
+          "is_employee_expense": 0,
+          "is_branch_expense": 0
+        },
+        {
+          "id": 143,
+          "name": "Infidelity Insurance",
+          "expense_type": "general-expense",
+          "is_employee_expense": 0,
+          "is_branch_expense": 0
+        },
+        {
+          "id": 145,
+          "name": "Fire & Theft Insurance",
+          "expense_type": "general-expense",
+          "is_employee_expense": 0,
+          "is_branch_expense": 0
+        },
+        {
+          "id": 146,
+          "name": "Office Rent",
+          "expense_type": "general-expense",
+          "is_employee_expense": 0,
+          "is_branch_expense": 0
+        },
+        {
+          "id": 148,
+          "name": "Utilities (Electricity & Water)",
+          "expense_type": "general-expense",
+          "is_employee_expense": 0,
+          "is_branch_expense": 0
+        },
+        {
+          "id": 149,
+          "name": "Bank Charges",
+          "expense_type": "general-expense",
+          "is_employee_expense": 0,
+          "is_branch_expense": 0
+        },
+        {
+          "id": 151,
+          "name": "TAKAFUL Contribution",
+          "expense_type": "other-operation-expense",
+          "is_employee_expense": 1,
+          "is_branch_expense": 1
+        },
+        {
+          "id": 152,
+          "name": "Miscellaneous Expenses",
+          "expense_type": "general-expense",
+          "is_employee_expense": 0,
+          "is_branch_expense": 0
+        },
+        {
+          "id": 154,
+          "name": "I.SCORE",
+          "expense_type": "general-expense",
+          "is_employee_expense": 0,
+          "is_branch_expense": 0
+        },
+        {
+          "id": 155,
+          "name": "Financial Regulatory Authority (FRA)",
+          "expense_type": "cost-of-service",
+          "is_employee_expense": 0,
+          "is_branch_expense": 0
+        },
+        {
+          "id": 157,
+          "name": "TAKAFUL Contribution",
+          "expense_type": "general-expense",
+          "is_employee_expense": 0,
+          "is_branch_expense": 0
+        },
+        {
+          "id": 158,
+          "name": "LEGAL ADVISOR",
+          "expense_type": "general-expense",
+          "is_employee_expense": 0,
+          "is_branch_expense": 0
+        },
+        {
+          "id": 159,
+          "name": "LEGAL FEES",
+          "expense_type": "general-expense",
+          "is_employee_expense": 0,
+          "is_branch_expense": 0
+        },
+        {
+          "id": 160,
+          "name": "Marketing",
+          "expense_type": "general-expense",
+          "is_employee_expense": 0,
+          "is_branch_expense": 0
+        },
+        {
+          "id": 162,
+          "name": "Incentive Cost from Collections",
+          "expense_type": "other-operation-expense",
+          "is_employee_expense": 1,
+          "is_branch_expense": 1
+        }
+      ],
+      "fixed_asset_names": [
+        {
+          "id": 8,
+          "name": "Vehicle",
+          "is_employee_asset": 0,
+          "is_branch_asset": 0
+        },
+        {
+          "id": 9,
+          "name": "Furniture",
+          "is_employee_asset": 0,
+          "is_branch_asset": 0
+        },
+        {
+          "id": 10,
+          "name": "IT Hardware (Laptops + Mobiles +Server + Storage)",
+          "is_employee_asset": 0,
+          "is_branch_asset": 0
+        },
+        {
+          "id": 11,
+          "name": "IT Software (License Microsoft)",
+          "is_employee_asset": 0,
+          "is_branch_asset": 0
+        },
+        {
+          "id": 12,
+          "name": "Equipment and Machinary",
+          "is_employee_asset": 0,
+          "is_branch_asset": 0
+        },
+        {
+          "id": 13,
+          "name": "INTANGIBLE ASSETS (ERP)",
+          "is_employee_asset": 0,
+          "is_branch_asset": 0
+        },
+        {
+          "id": 14,
+          "name": "Leasehold Improvement",
+          "is_employee_asset": 0,
+          "is_branch_asset": 0
+        }
+      ],
+      "leasing_categories": [
+        {
+          "id": 386,
+          "title": "Real Estate"
+        }
+      ],
+      "microfinance_products": [
+        {
+          "id": 17,
+          "title": "تمويل للانشطة المدارة من المنزل"
+        },
+        {
+          "id": 18,
+          "title": "تمويل متناهي الصغر – شريحة أولى (٥-٥٠ ألف جنيه)"
+        },
+        {
+          "id": 19,
+          "title": "تمويل متناهي الصغر – شريحة ثانية (٥٠-١٠٠ ألف جنيه)"
+        },
+        {
+          "id": 20,
+          "title": "تمويل متناهي الصغر – شريحة ثالثة (١٠٠-٢٢٠ ألف جنيه)"
+        },
+        {
+          "id": 21,
+          "title": "تمويل صيانة وسائل النقل"
+        },
+        {
+          "id": 22,
+          "title": "تمويل تجارة المواشي"
+        },
+        {
+          "id": 23,
+          "title": "أصحاب الحرف الخدمية والباعة المتجولين وما في حكمهم"
+        },
+        {
+          "id": 24,
+          "title": "تمويل الصيدليات"
+        },
+        {
+          "id": 25,
+          "title": "Sec"
+        }
+      ]
+    },
+    "31": {
+      "vero_company_name": null,
+      "vero_company_note": "This company no longer exists in Vero's main database (production dump of 2026-11-12); its studies are orphaned.",
+      "positions": [
+        {
+          "id": 39,
+          "name": "Credit Manager",
+          "department_id": 31,
+          "expense_type": "cost-of-service"
+        },
+        {
+          "id": 40,
+          "name": "Credit Deputy Manager",
+          "department_id": 31,
+          "expense_type": "cost-of-service"
+        },
+        {
+          "id": 41,
+          "name": "Credit Officer",
+          "department_id": 31,
+          "expense_type": "cost-of-service"
+        },
+        {
+          "id": 42,
+          "name": "Risk Manager",
+          "department_id": 32,
+          "expense_type": "cost-of-service"
+        },
+        {
+          "id": 43,
+          "name": "Risk Deputy Manager",
+          "department_id": 32,
+          "expense_type": "cost-of-service"
+        },
+        {
+          "id": 44,
+          "name": "Risk Officer",
+          "department_id": 32,
+          "expense_type": "cost-of-service"
+        },
+        {
+          "id": 45,
+          "name": "Legal Manager",
+          "department_id": 33,
+          "expense_type": "cost-of-service"
+        },
+        {
+          "id": 46,
+          "name": "Lawyer",
+          "department_id": 33,
+          "expense_type": "cost-of-service"
+        },
+        {
+          "id": 47,
+          "name": "CFO",
+          "department_id": 34,
+          "expense_type": "cost-of-service"
+        },
+        {
+          "id": 48,
+          "name": "Accounting Manager",
+          "department_id": 34,
+          "expense_type": "cost-of-service"
+        },
+        {
+          "id": 49,
+          "name": "Treasury Manager",
+          "department_id": 34,
+          "expense_type": "cost-of-service"
+        },
+        {
+          "id": 50,
+          "name": "Senior Accountant",
+          "department_id": 34,
+          "expense_type": "cost-of-service"
+        },
+        {
+          "id": 51,
+          "name": "Junior Accountant",
+          "department_id": 34,
+          "expense_type": "cost-of-service"
+        },
+        {
+          "id": 52,
+          "name": "Treasury Officer",
+          "department_id": 34,
+          "expense_type": "cost-of-service"
+        },
+        {
+          "id": 53,
+          "name": "HR Manager",
+          "department_id": 35,
+          "expense_type": "cost-of-service"
+        },
+        {
+          "id": 54,
+          "name": "HR Officer",
+          "department_id": 35,
+          "expense_type": "cost-of-service"
+        },
+        {
+          "id": 55,
+          "name": "Admin Manager",
+          "department_id": 36,
+          "expense_type": "cost-of-service"
+        },
+        {
+          "id": 56,
+          "name": "Admin Officer",
+          "department_id": 36,
+          "expense_type": "cost-of-service"
+        },
+        {
+          "id": 57,
+          "name": "Support Officer",
+          "department_id": 36,
+          "expense_type": "cost-of-service"
+        },
+        {
+          "id": 58,
+          "name": "CEO",
+          "department_id": 37,
+          "expense_type": "cost-of-service"
+        },
+        {
+          "id": 59,
+          "name": "CEO Office Manager",
+          "department_id": 37,
+          "expense_type": "cost-of-service"
+        },
+        {
+          "id": 60,
+          "name": "Internal Audit Director",
+          "department_id": 37,
+          "expense_type": "cost-of-service"
+        }
+      ],
+      "departments": [
+        {
+          "id": 31,
+          "name": "Credit Department",
+          "type": "general"
+        },
+        {
+          "id": 32,
+          "name": "Risk Department",
+          "type": "general"
+        },
+        {
+          "id": 33,
+          "name": "Legal Department",
+          "type": "general"
+        },
+        {
+          "id": 34,
+          "name": "Finance Department",
+          "type": "general"
+        },
+        {
+          "id": 35,
+          "name": "HR Depratment",
+          "type": "general"
+        },
+        {
+          "id": 36,
+          "name": "Admin Department",
+          "type": "general"
+        },
+        {
+          "id": 37,
+          "name": "Top Management",
+          "type": "general"
+        }
+      ],
+      "expense_names": [
+        {
+          "id": 11,
+          "name": "FRA Development fees",
+          "expense_type": "cost-of-service",
+          "is_employee_expense": 0,
+          "is_branch_expense": 0
+        },
+        {
+          "id": 14,
+          "name": "FRA Supervisory fees",
+          "expense_type": "cost-of-service",
+          "is_employee_expense": 0,
+          "is_branch_expense": 0
+        },
+        {
+          "id": 18,
+          "name": "Marketing Campaign",
+          "expense_type": "marketing-expense",
+          "is_employee_expense": 0,
+          "is_branch_expense": 1
+        },
+        {
+          "id": 19,
+          "name": "Stamp Duty",
+          "expense_type": "cost-of-service",
+          "is_employee_expense": 0,
+          "is_branch_expense": 0
+        },
+        {
+          "id": 20,
+          "name": "MF Federation Subscription",
+          "expense_type": "cost-of-service",
+          "is_employee_expense": 0,
+          "is_branch_expense": 0
+        },
+        {
+          "id": 21,
+          "name": "Annual Iscore Subscription",
+          "expense_type": "cost-of-service",
+          "is_employee_expense": 0,
+          "is_branch_expense": 0
+        },
+        {
+          "id": 22,
+          "name": "Iscore Internet Line",
+          "expense_type": "cost-of-service",
+          "is_employee_expense": 0,
+          "is_branch_expense": 0
+        },
+        {
+          "id": 23,
+          "name": "Defaulter Insurance",
+          "expense_type": "cost-of-service",
+          "is_employee_expense": 0,
+          "is_branch_expense": 0
+        },
+        {
+          "id": 24,
+          "name": "Life Insurance",
+          "expense_type": "cost-of-service",
+          "is_employee_expense": 0,
+          "is_branch_expense": 0
+        },
+        {
+          "id": 25,
+          "name": "Other Marketing Exp",
+          "expense_type": "marketing-expense",
+          "is_employee_expense": 0,
+          "is_branch_expense": 1
+        },
+        {
+          "id": 36,
+          "name": "Office Rent",
+          "expense_type": "general-expense",
+          "is_employee_expense": 0,
+          "is_branch_expense": 0
+        },
+        {
+          "id": 38,
+          "name": "Medical Insurance",
+          "expense_type": "general-expense",
+          "is_employee_expense": 1,
+          "is_branch_expense": 0
+        },
+        {
+          "id": 40,
+          "name": "External Auditor",
+          "expense_type": "general-expense",
+          "is_employee_expense": 0,
+          "is_branch_expense": 0
+        },
+        {
+          "id": 42,
+          "name": "Taxes Advisor",
+          "expense_type": "general-expense",
+          "is_employee_expense": 0,
+          "is_branch_expense": 0
+        },
+        {
+          "id": 43,
+          "name": "Training Expense",
+          "expense_type": "general-expense",
+          "is_employee_expense": 1,
+          "is_branch_expense": 0
+        },
+        {
+          "id": 44,
+          "name": "BOD Allowance",
+          "expense_type": "general-expense",
+          "is_employee_expense": 0,
+          "is_branch_expense": 0
+        },
+        {
+          "id": 45,
+          "name": "IT Support",
+          "expense_type": "general-expense",
+          "is_employee_expense": 0,
+          "is_branch_expense": 0
+        },
+        {
+          "id": 46,
+          "name": "Hosting Solution",
+          "expense_type": "general-expense",
+          "is_employee_expense": 0,
+          "is_branch_expense": 0
+        },
+        {
+          "id": 47,
+          "name": "ADSL Telephone & Hot Line",
+          "expense_type": "general-expense",
+          "is_employee_expense": 0,
+          "is_branch_expense": 0
+        },
+        {
+          "id": 48,
+          "name": "ERP System (Maintenance)",
+          "expense_type": "general-expense",
+          "is_employee_expense": 0,
+          "is_branch_expense": 0
+        },
+        {
+          "id": 51,
+          "name": "Mobile Allowance",
+          "expense_type": "general-expense",
+          "is_employee_expense": 1,
+          "is_branch_expense": 0
+        }
+      ],
+      "fixed_asset_names": [
+        {
+          "id": 4,
+          "name": "Computers",
+          "is_employee_asset": 1,
+          "is_branch_asset": 1
+        },
+        {
+          "id": 5,
+          "name": "Furniture",
+          "is_employee_asset": 1,
+          "is_branch_asset": 1
+        },
+        {
+          "id": 7,
+          "name": "Other Fixed Assets",
+          "is_employee_asset": 0,
+          "is_branch_asset": 1
+        }
+      ],
+      "leasing_categories": [
+        {
+          "id": 1,
+          "title": "Real Estate"
+        },
+        {
+          "id": 3,
+          "title": "Commercial Trucks"
+        },
+        {
+          "id": 10,
+          "title": "Others"
+        }
+      ],
+      "microfinance_products": []
+    }
+  }
+}

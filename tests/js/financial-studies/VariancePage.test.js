@@ -161,6 +161,18 @@ describe('the rows', () => {
     expect(k).not.toContain('leasing_oda_funding_cost')
   })
 
+  // round 3, as the results page (see EnterActuals.test.js)
+  it('has the round 3 sukuk and ODA rows', async () => {
+    const cf = keysOf((await open({ revenueStreams: ['consumer_finance'] })).vm.incomeStatementRows)
+    expect(cf).toContain('oda_funding_cost')
+    expect(cf).not.toContain('consumer_finance_oda_funding_cost')
+    const w = await open({ revenueStreams: ['sukuk'] })
+    expect(keysOf(w.vm.incomeStatementRows)).toContain('sukuk_custody_fee')
+    const cash = keysOf(w.vm.cashFlowRows)
+    expect(cash).toEqual(expect.arrayContaining(['cf_sukuk_purchase', 'cf_sukuk_matured', 'cf_sukuk_custody_fee_paid', 'cf_oda_received_sukuk']))
+    expect(cash).not.toContain('cf_disbursement_sukuk')
+  })
+
   it('shows Microfinance Setup Fees on their own row', async () => {
     expect(keysOf((await open({ revenueStreams: ['micro_finance'] })).vm.incomeStatementRows)).toContain('micro_finance_setup_fee_income')
   })

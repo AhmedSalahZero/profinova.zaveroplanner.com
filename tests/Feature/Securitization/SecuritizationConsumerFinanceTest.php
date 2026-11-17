@@ -37,7 +37,7 @@ class SecuritizationConsumerFinanceTest extends TestCase
             'cbe_changes'       => array_fill(0, $totalMonths, 0),
             'margin_consumer'   => array_fill(0, $totalMonths, $o['margin'] ?? 3),
             'credit_interest'   => array_fill(0, $totalMonths, 0),
-            'legal_reserve_pct' => 0,
+            'reserve' => ['legal_reserve_rate' => 0],
         ];
         $products  = ['consumer_finance', 'securitization'];
         $companyId = DB::table('companies')->insertGetId(['name' => 'CF Sec Co ' . uniqid()]);
@@ -45,6 +45,7 @@ class SecuritizationConsumerFinanceTest extends TestCase
             'company_id'          => $companyId,
             'name'                => 'CF Sec Study',
             'study_start_date'    => '2026-01-01',
+            'operation_start_date' => $o['operation_start'] ?? null,
             'duration_years'      => $years,
             'corporate_tax_rate'  => 0,
             'general_assumptions' => json_encode($ga),
@@ -249,5 +250,32 @@ class SecuritizationConsumerFinanceTest extends TestCase
     public function test_the_balance_sheet_balances_every_month(): void
     {
         $this->assertBalanced($this->sold()['m']);
+    }
+
+    // round 3: nothing is lent before the operation start (the calculation ignores the 1,000,000 stored in January when
+    // the operation starts in February), so selling January's loans sells nothing; the rebuild used to lend them again
+    // and book a sale of 1,000,000 that the portfolio never had
+    public function test_a_sale_of_a_month_before_the_operation_start_sells_nothing(): void
+    {
+        $sold = $this->sold(['operation_start' => '2026-02-01']);
+
+        $this->assertMoney(0, $sold['result']->disbursement_amount);
+        $this->assertMoney(0, $sold['result']->securitization_expense, 'no expense on a sale of nothing (it was 5,000)');
+        $this->assertMoney(0, $this->at($sold['m'], '2026-04', 'securitization_expense'));
+        $this->assertMoney(0, $this->at($sold['m'], '2026-01', 'bs_portfolio_loans'));
+        $this->assertBalanced($sold['m']);
+    }
+
+    // round 3: when no consumer finance product lends any more, a sale of its loans sells nothing (it kept the NPV and
+    // the gain of loans that are no longer there)
+    public function test_removing_every_consumer_finance_product_empties_its_sale(): void
+    {
+        $sold = $this->sold();
+        $companyId = (int) DB::table('financial_studies')->where('id', $sold['studyId'])->value('company_id');
+
+        (new ConsumerFinanceProjectionController())->save(Request::create('/', 'POST', ['rows' => []]), $companyId, $sold['studyId']);
+
+        $this->assertMoney(0, DB::table('securitization_results')->where('study_id', $sold['studyId'])->value('disbursement_amount'));
+        $this->assertMoney(0, DB::table('securitization_results')->where('study_id', $sold['studyId'])->value('securitization_expense'));
     }
 }

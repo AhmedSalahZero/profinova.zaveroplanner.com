@@ -2,6 +2,9 @@
 
 namespace App\Http\Controllers;
 
+use App\Support\StudyPeriod;
+use App\Support\MonthlySeries;
+use App\Support\OperationStart;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
@@ -30,7 +33,7 @@ class SukukProjectionController extends Controller
     {
         [$company, $study] = $this->resolveStudy($companyId, $studyId);
 
-        $totalMonths = (int)($study->duration_years ?? 1) * 12;
+        $totalMonths = StudyPeriod::months($study);   // to December of the last year (round 3, as Vero)
         $ga = json_decode($study->general_assumptions ?? '{}', true) ?? [];
 
         // ── GA rates (flat keys, not nested) ───────────────────────────────
@@ -136,6 +139,8 @@ class SukukProjectionController extends Controller
             'company'               => ['id' => $company->id, 'name' => $company->name],
             'study'                 => [
                 'id'               => $study->id,
+                'operation_start_index' => OperationStart::index($study),   // the page locks the months before it (round 2)
+                'total_months' => StudyPeriod::months($study),   // to December of the last year (round 3, as Vero)
                 'name'             => $study->name,
                 'study_start_date' => $study->study_start_date,
                 'study_end_date'   => $study->study_end_date,
@@ -165,11 +170,22 @@ class SukukProjectionController extends Controller
     public function save(Request $request, $companyId, $studyId)
     {
         [$company, $study] = $this->resolveStudy($companyId, $studyId);
-        $totalMonths = (int)($study->duration_years ?? 1) * 12;
+        $totalMonths = StudyPeriod::months($study);   // to December of the last year (round 3, as Vero)
 
+        // a tranche lasts at least a month, as the page's tenor field (round 3: a tenor of 0 bought the sukuk and never
+        // matured it)
+        $request->validate(['rows' => 'array', 'rows.*.tenor_months' => 'nullable|integer|min:1|max:360']);
         $rows = $request->input('rows', []);
 
+        // Nothing is lent before the operation start (round 2, as Vero's pages, which show the operation months only):
+        // the page locks those months; this is the server's check.
+        OperationStart::rejectBefore($study, $rows, 'monthly_amounts', 'Sukuk purchase');
+
         DB::table('sukuk_projection_rows')->where('study_id', $studyId)->delete();
+        if ($rows === []) {
+            // nothing bought any more: the last calculation goes too, or the statements keep reading it (round 3)
+            DB::table('sukuk_projection_results')->where('study_id', $studyId)->delete();
+        }
 
         foreach ($rows as $order => $r) {
             $monthlyAmounts    = $this->padArray($r['monthly_amounts']    ?? [], $totalMonths, 0);
@@ -217,7 +233,7 @@ class SukukProjectionController extends Controller
     public function calculate(Request $request, $companyId, $studyId)
     {
         [$company, $study] = $this->resolveStudy($companyId, $studyId);
-        $totalMonths = (int)($study->duration_years ?? 1) * 12;
+        $totalMonths = StudyPeriod::months($study);   // to December of the last year (round 3, as Vero)
         $startDate   = Carbon::parse($study->study_start_date);
 
         $rows = DB::table('sukuk_projection_rows')
@@ -226,6 +242,8 @@ class SukukProjectionController extends Controller
             ->get();
 
         if ($rows->isEmpty()) {
+            // nothing bought: the last calculation goes too, or the statements keep reading it (round 3)
+            DB::table('sukuk_projection_results')->where('study_id', $studyId)->delete();
             return back()->withErrors(['calculate' => 'No Sukuk rows found. Please save rows first.']);
         }
 
@@ -246,6 +264,11 @@ class SukukProjectionController extends Controller
                 'oda_funding_cost'      => 0.0,
                 'custody_fee_cost'      => 0.0,
                 'principal_matured'     => 0.0,
+                'cash_paid'             => 0.0,   // face × purchase price (round 3)
+                'carrying_value'        => 0.0,   // amortised cost held at the end of the month (round 3)
+                'bank_loan_drawn'       => 0.0,   // the bank's share of the price, lent with the purchase (round 3)
+                'bank_principal_repaid' => 0.0,   // that loan, repaid with the face value at maturity (round 3)
+                'oda_drawn'             => 0.0,   // the ODA's share of the price, drawn on the study's ODA (round 3)
                 'active_tranches'       => 0,
                 'ecl_rate'              => 0.0,
                 'custody_fee'           => 0.0,
@@ -264,19 +287,24 @@ class SukukProjectionController extends Controller
         $odaPctArr     = json_decode($firstRow->funding_oda_pct     ?? '[]', true);
         $odaRateArr    = json_decode($firstRow->funding_oda_rate    ?? '[]', true);
 
+        // a month with nothing saved takes the month before it (round 3, App\Support\MonthlySeries)
         for ($m = 0; $m < $totalMonths; $m++) {
-            $agg[$m]['ecl_rate']    = (float)($eclRateArr[$m]    ?? 0.5) / 100;
-            $agg[$m]['custody_fee'] = (float)($custodyFeeArr[$m] ?? 0.1) / 100;
-            $agg[$m]['bank_pct']    = (float)($bankPctArr[$m]    ?? 60)  / 100;
-            $agg[$m]['bank_rate']   = (float)($bankRateArr[$m]   ?? 18)  / 100;
-            $agg[$m]['oda_pct']     = (float)($odaPctArr[$m]     ?? 10)  / 100;
-            $agg[$m]['oda_rate']    = (float)($odaRateArr[$m]    ?? 8)   / 100;
+            $agg[$m]['ecl_rate']    = MonthlySeries::valueAt($eclRateArr, $m, 0.5) / 100;
+            $agg[$m]['custody_fee'] = MonthlySeries::valueAt($custodyFeeArr, $m, 0.1) / 100;
+            $agg[$m]['bank_pct']    = MonthlySeries::valueAt($bankPctArr, $m, 60) / 100;
+            $agg[$m]['bank_rate']   = MonthlySeries::valueAt($bankRateArr, $m, 18) / 100;
+            $agg[$m]['oda_pct']     = MonthlySeries::valueAt($odaPctArr, $m, 10) / 100;
+            $agg[$m]['oda_rate']    = MonthlySeries::valueAt($odaRateArr, $m, 8) / 100;
         }
 
         foreach ($rows as $row) {
-            $monthlyAmounts   = json_decode($row->monthly_amounts ?? '[]', true);
+            $monthlyAmounts   = OperationStart::ignoreBefore(json_decode($row->monthly_amounts ?? '[]', true) ?? [], OperationStart::index($study)); // a purchase stored before the operation start (it was moved later) is ignored
             $distributionRate = (float)$row->distribution_rate / 100;
             $tenorMonths      = (int)$row->tenor_months;
+            if ($tenorMonths < 1) {
+                // a row saved before the save checked it (round 3): a tranche of 0 months is never repaid
+                return back()->withErrors(['calculate' => "{$row->issuer_name}: the tenor must be at least 1 month."]);
+            }
             $purchasePricePct = (float)$row->purchase_price_pct / 100;
             $distFreq         = $row->distribution_frequency;
 
@@ -297,6 +325,17 @@ class SukukProjectionController extends Controller
                 $premDiscPerMonth = ($faceValue - $costBasis) / max($tenorMonths, 1);   // discount (cost < face) = income, premium = cost
 
                 $agg[$purchaseMonth]['new_investments'] += $faceValue;
+                $agg[$purchaseMonth]['cash_paid']       += $costBasis;
+
+                // Round 3 (the user's decision: the funding works in the statements). The bank's share of the price is a
+                // loan drawn with the purchase and repaid with the face value at maturity, its interest charged every
+                // month of the tranche at the page's bank rate; the ODA's share is drawn on the study's ODA (whose
+                // interest the statements charge at the General Assumptions rate); the rest is the company's cash.
+                // It used to be outstanding face × the month's share × rate ÷ 12, shown on the page only.
+                $bankLoan = round($costBasis * $agg[$purchaseMonth]['bank_pct'], 2);
+                $odaLoan  = round($costBasis * $agg[$purchaseMonth]['oda_pct'], 2);
+                $agg[$purchaseMonth]['bank_loan_drawn'] += $bankLoan;
+                $agg[$purchaseMonth]['oda_drawn']       += $odaLoan;
 
                 $monthsSinceLastPayment = 0;
                 $accruedBalance         = 0.0;
@@ -314,6 +353,13 @@ class SukukProjectionController extends Controller
                     $monthlyIncome = $faceValue * $distributionRate * $daysInMonth / 360;
                     $agg[$studyMonth]['distribution_income']  += $monthlyIncome;
                     $agg[$studyMonth]['premium_amortisation'] += $premDiscPerMonth;
+                    $agg[$studyMonth]['bank_funding_cost']    += $bankLoan * $agg[$studyMonth]['bank_rate'] / 12;
+                    $agg[$studyMonth]['oda_funding_cost']     += $odaLoan * $agg[$studyMonth]['oda_rate'] / 12;   // the page's estimate
+                    // amortised cost at the end of the month: the price plus the discount earned so far (less the premium),
+                    // the face value at maturity, which is then paid back (round 3: the balance sheet showed the face value)
+                    $agg[$studyMonth]['carrying_value'] += $lifeMonth === $tenorMonths - 1
+                        ? 0.0
+                        : $costBasis + ($faceValue - $costBasis) * ($lifeMonth + 1) / $tenorMonths;
 
                     $monthsSinceLastPayment++;
                     $isPaymentMonth = ($monthsSinceLastPayment >= $freqMonths)
@@ -331,23 +377,26 @@ class SukukProjectionController extends Controller
                     }
 
                     if ($lifeMonth === $tenorMonths - 1) {
-                        $agg[$studyMonth]['principal_matured'] += $faceValue;
+                        $agg[$studyMonth]['principal_matured']     += $faceValue;
+                        $agg[$studyMonth]['bank_principal_repaid'] += $bankLoan;
                     }
                 }
             }
         }
 
-        // ── Second pass: ECL + funding costs ────────────────────────────────
+        // ── Second pass: ECL + custody fee ──────────────────────────────────
         $prevEclBalance = 0.0;
         for ($m = 0; $m < $totalMonths; $m++) {
             $outstanding = $agg[$m]['outstanding_portfolio'];
 
-            $eclBalance               = $outstanding * $agg[$m]['ecl_rate'];
+            // the reserve is on the face value held at the end of the month: a tranche maturing this month is paid back,
+            // so its reserve goes this month (round 3: it stayed a month against a sukuk no longer held)
+            $eclBalance               = ($outstanding - $agg[$m]['principal_matured']) * $agg[$m]['ecl_rate'];
             $agg[$m]['ecl_provision'] = round($eclBalance - $prevEclBalance, 2);
             $prevEclBalance           = $eclBalance;
 
-            $agg[$m]['bank_funding_cost']     = round($outstanding * $agg[$m]['bank_pct'] * $agg[$m]['bank_rate'] / 12, 2);
-            $agg[$m]['oda_funding_cost']       = round($outstanding * $agg[$m]['oda_pct']  * $agg[$m]['oda_rate']  / 12, 2);
+            $agg[$m]['bank_funding_cost']      = round($agg[$m]['bank_funding_cost'], 2);
+            $agg[$m]['oda_funding_cost']       = round($agg[$m]['oda_funding_cost'], 2);
             $agg[$m]['custody_fee_cost']       = round($outstanding * $agg[$m]['custody_fee'] / 12, 2);
 
             $agg[$m]['net_investment_income']  = round(
@@ -380,6 +429,11 @@ class SukukProjectionController extends Controller
                 'oda_funding_cost'       => round($bucket['oda_funding_cost'],      2),
                 'net_investment_income'  => round($bucket['net_investment_income'], 2),
                 'principal_matured'      => round($bucket['principal_matured'],     2),
+                'cash_paid'              => round($bucket['cash_paid'],             2),
+                'carrying_value'         => round($bucket['carrying_value'],        2),
+                'bank_loan_drawn'        => round($bucket['bank_loan_drawn'],       2),
+                'bank_principal_repaid'  => round($bucket['bank_principal_repaid'], 2),
+                'oda_drawn'              => round($bucket['oda_drawn'],             2),
                 'active_tranches'        => $bucket['active_tranches'],
                 'created_at'             => now(),
                 'updated_at'             => now(),
@@ -401,11 +455,20 @@ class SukukProjectionController extends Controller
     public function saveIssuance(Request $request, $companyId, $studyId)
     {
         [$company, $study] = $this->resolveStudy($companyId, $studyId);
-        $totalMonths = (int)($study->duration_years ?? 1) * 12;
+        $totalMonths = StudyPeriod::months($study);   // to December of the last year (round 3, as Vero)
 
+        $request->validate(['rows' => 'array', 'rows.*.tenor_months' => 'nullable|integer|min:1|max:360']);   // round 3, as the purchase
         $rows = $request->input('rows', []);
 
+        // nothing is issued before the operation start (round 3, as every other input since round 2): the page locks
+        // those months; this is the server's check
+        OperationStart::rejectBefore($study, $rows, 'monthly_amounts', 'Sukuk issuance');
+
         DB::table('sukuk_issuance_projection_rows')->where('study_id', $studyId)->delete();
+        if ($rows === []) {
+            // nothing issued any more: the last calculation goes too, or the statements keep reading it (round 3)
+            DB::table('sukuk_issuance_projection_results')->where('study_id', $studyId)->delete();
+        }
 
         foreach ($rows as $order => $r) {
             $monthlyAmounts = $this->padArray($r['monthly_amounts'] ?? [], $totalMonths, 0);
@@ -458,7 +521,7 @@ class SukukProjectionController extends Controller
     public function calculateIssuance(Request $request, $companyId, $studyId)
     {
         [$company, $study] = $this->resolveStudy($companyId, $studyId);
-        $totalMonths = (int)($study->duration_years ?? 1) * 12;
+        $totalMonths = StudyPeriod::months($study);   // to December of the last year (round 3, as Vero)
         $startDate   = Carbon::parse($study->study_start_date);
 
         // Load CBE rates from GA for variable-rate tranches
@@ -472,6 +535,8 @@ class SukukProjectionController extends Controller
             ->get();
 
         if ($rows->isEmpty()) {
+            // nothing issued: the last calculation goes too, or the statements keep reading it (round 3)
+            DB::table('sukuk_issuance_projection_results')->where('study_id', $studyId)->delete();
             return back()->withErrors(['calculate' => 'No Sukuk issuance rows found. Please save rows first.']);
         }
 
@@ -484,6 +549,7 @@ class SukukProjectionController extends Controller
                 'new_issuances'          => 0.0,
                 'outstanding_liability'  => 0.0,
                 'accrued_distribution'   => 0.0, // running B/S liability stock
+                'carrying_liability'     => 0.0, // outstanding face less the discount not yet amortised (round 3)
                 'distribution_cost'      => 0.0, // P&L cost (accrual-based, every month)
                 'prem_disc_amortisation' => 0.0, // P&L adjustment (straight-line)
                 'issuance_cost_expense'  => 0.0, // P&L one-time cost
@@ -497,12 +563,17 @@ class SukukProjectionController extends Controller
 
         // ── Process each issued tranche ──────────────────────────────────────
         foreach ($rows as $row) {
-            $monthlyAmounts   = json_decode($row->monthly_amounts ?? '[]', true);
+            // an issue stored before the operation start (it was moved later) is ignored (round 3, as the purchase)
+            $monthlyAmounts   = OperationStart::ignoreBefore(json_decode($row->monthly_amounts ?? '[]', true) ?? [], OperationStart::index($study));
             $rateType         = $row->rate_type;          // fixed | variable
             $fixedRate        = (float)$row->distribution_rate / 100;   // annual, only used if fixed
             $marginOverCbe    = (float)$row->margin_over_cbe / 100;      // annual, only used if variable
             $repaymentType    = $row->repayment_type;     // bullet | amortising
             $tenorMonths      = (int)$row->tenor_months;
+            if ($tenorMonths < 1) {
+                // a row saved before the save checked it (round 3): a tranche of 0 months is never repaid
+                return back()->withErrors(['calculate' => "{$row->tranche_name}: the tenor must be at least 1 month."]);
+            }
             $distFreq         = $row->distribution_frequency;
             $issuanceCost     = (float)$row->issuance_cost;
             $issuePricePct    = (float)$row->issue_price_pct / 100; // e.g. 0.98 for 98%
@@ -557,8 +628,9 @@ class SukukProjectionController extends Controller
 
                     // ── Effective distribution rate this month ──────────────
                     if ($rateType === 'variable') {
-                        $netCbe   = ((float)($cbeCorridor[$studyMonth] ?? 22))
-                                  + ((float)($cbeChanges[$studyMonth]  ?? 0));
+                        // a month with nothing saved takes the month before it (round 3, App\Support\MonthlySeries; it took 22 %)
+                        $netCbe   = MonthlySeries::valueAt($cbeCorridor, $studyMonth, 22)
+                                  + MonthlySeries::valueAt($cbeChanges, $studyMonth, 0);
                         $annualRate = ($netCbe / 100) + $marginOverCbe;
                     } else {
                         $annualRate = $fixedRate;
@@ -607,6 +679,12 @@ class SukukProjectionController extends Controller
                     // Must come AFTER principal repayment so the maturity month
                     // records 0 outstanding (cash out and liability gone same month).
                     $agg[$studyMonth]['outstanding_liability'] += $remainingOutstanding;
+                    // the liability on the balance sheet: the cash received (face × issue price) grows to the face value
+                    // as the discount is amortised (less as a premium is). Round 3: it was the face value from the first
+                    // month, so a sukuk issued at 98 % put the balance sheet out by the 20,000 not received, less the part
+                    // amortised (18,333.33 in the first month of a 1,000,000 12-month issue).
+                    $agg[$studyMonth]['carrying_liability'] += $remainingOutstanding
+                        - ($faceValue - $issueProceeds) * (1 - ($lifeMonth + 1) / max($tenorMonths, 1));
                     $agg[$studyMonth]['active_tranches']++;
 
                     // ── B/S accrued distribution — stored as running stock ───
@@ -638,6 +716,7 @@ class SukukProjectionController extends Controller
                 'month'                  => $bucket['date'],
                 'new_issuances'          => round($bucket['new_issuances'],          2),
                 'outstanding_liability'  => round($bucket['outstanding_liability'],  2),
+                'carrying_liability'     => round($bucket['carrying_liability'],     2),
                 'accrued_distribution'   => round($bucket['accrued_distribution'],   2),
                 'distribution_cost'      => round($bucket['distribution_cost'],      2),
                 'prem_disc_amortisation' => round($bucket['prem_disc_amortisation'], 2),
@@ -668,7 +747,7 @@ class SukukProjectionController extends Controller
     public function issuanceReport(Request $request, $companyId, $studyId)
     {
         [$company, $study] = $this->resolveStudy($companyId, $studyId);
-        $totalMonths = (int)($study->duration_years ?? 1) * 12;
+        $totalMonths = StudyPeriod::months($study);   // to December of the last year (round 3, as Vero)
         $startDate   = Carbon::parse($study->study_start_date);
 
         $ga          = json_decode($study->general_assumptions ?? '{}', true) ?? [];
@@ -701,7 +780,8 @@ class SukukProjectionController extends Controller
                 'name' => $row->tranche_name,
             ];
 
-            $monthlyAmounts = json_decode($row->monthly_amounts ?? '[]', true);
+            // as calculateIssuance: an issue stored before the operation start is not issued (round 3)
+            $monthlyAmounts = OperationStart::ignoreBefore(json_decode($row->monthly_amounts ?? '[]', true) ?? [], OperationStart::index($study));
             $rateType       = $row->rate_type;
             $fixedRate      = (float)$row->distribution_rate / 100;
             $marginOverCbe  = (float)$row->margin_over_cbe / 100;
@@ -758,8 +838,8 @@ class SukukProjectionController extends Controller
                     $daysInMonth = $monthDate->daysInMonth;
 
                     if ($rateType === 'variable') {
-                        $netCbe     = ((float)($cbeCorridor[$studyMonth] ?? 22))
-                                    + ((float)($cbeChanges[$studyMonth]  ?? 0));
+                        $netCbe     = MonthlySeries::valueAt($cbeCorridor, $studyMonth, 22)   // as calculateIssuance (round 3)
+                                    + MonthlySeries::valueAt($cbeChanges, $studyMonth, 0);
                         $annualRate = ($netCbe / 100) + $marginOverCbe;
                     } else {
                         $annualRate = $fixedRate;

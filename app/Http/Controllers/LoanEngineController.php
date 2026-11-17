@@ -315,11 +315,11 @@ class LoanEngineController extends Controller
             'disbursement_date'    => 'required|date',
             'payment_timing'       => 'required|in:end,begin',
             'installment_interval' => 'required|in:monthly,quarterly,semi_annual',
-            'schedule_type'        => 'required|in:normal,variable,step_up,step_down,grace_no_cap,grace_cap,step_up_grace,step_down_grace',
+            'schedule_type'        => 'required|in:normal,variable,step_up,step_down,grace_no_cap,grace_cap,step_up_grace,step_down_grace,step_up_grace_no_cap,step_down_grace_no_cap',
             'grace_months'         => 'nullable|integer|min:0',
             // Step-up / step-down installment parameters
             'step_pct'             => 'nullable|numeric|min:0|max:100',
-            'step_interval'        => 'nullable|in:semi_annual,annual',
+            'step_interval'        => 'nullable|in:quarterly,semi_annual,annual',   // round 3: quarterly, as Vero
             // CBE corridor changes
             'corridor_changes'                     => 'nullable|array',
             'corridor_changes.*.date'              => 'required_with:corridor_changes|date',

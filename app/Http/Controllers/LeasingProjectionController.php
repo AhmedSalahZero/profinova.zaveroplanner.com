@@ -2,11 +2,15 @@
 
 namespace App\Http\Controllers;
 
+use App\Support\StudyPeriod;
+use App\Support\MonthlySeries;
+use App\Support\OperationStart;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 use Carbon\Carbon;
 use App\Services\LoanEngine;
+use Illuminate\Validation\ValidationException;
 use App\Services\StudySectionStatus;
 use App\Services\SecuritizationCalculator;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
@@ -43,7 +47,8 @@ class LeasingProjectionController extends Controller
         $changes  = $ga['cbe_changes']  ?? array_fill(0, $totalMonths, 0);
         $rates    = [];
         for ($i = 0; $i < $totalMonths; $i++) {
-            $rates[] = ((float)($corridor[$i] ?? 22) + (float)($changes[$i] ?? 0)) / 100;
+            // a month with nothing saved takes the month before it (App\Support\MonthlySeries), like the GA page
+            $rates[] = (MonthlySeries::valueAt($corridor, $i, 22) + MonthlySeries::valueAt($changes, $i, 0)) / 100;
         }
         return $rates;
     }
@@ -58,7 +63,7 @@ class LeasingProjectionController extends Controller
 
         $revenueStreams   = json_decode($study->products  ?? '[]', true) ?? [];
         $sectionStatuses  = StudySectionStatus::forStudy((int) $studyId);
-        $totalMonths      = (int)($study->duration_years ?? 1) * 12;
+        $totalMonths      = StudyPeriod::months($study);   // to December of the last year (round 3, as Vero)
         $ga               = $this->getGA($study);
 
         $rows = DB::table('leasing_projection_rows')
@@ -110,6 +115,8 @@ class LeasingProjectionController extends Controller
             'company'          => ['id' => $company->id, 'name' => $company->name],
             'study'            => [
                 'id'               => $study->id,
+                'operation_start_index' => OperationStart::index($study),   // the page locks the months before it (round 2)
+                'total_months' => StudyPeriod::months($study),   // to December of the last year (round 3, as Vero)
                 'name'             => $study->name,
                 'study_start_date' => $study->study_start_date,
                 'study_end_date'   => $study->study_end_date,
@@ -136,7 +143,23 @@ class LeasingProjectionController extends Controller
 
         $rows        = $request->input('rows', []);
         $durationYrs = (int)($study->duration_years ?? 1);
-        $totalMonths = $durationYrs * 12;
+        $totalMonths = StudyPeriod::months($study);   // to December of the last year (round 3, as Vero)
+
+        // Only the grace loan types have a grace period: a normal or step loan with one is refused (phase 4).
+        // The page locks the field at 0 for them; this is the server's check.
+        foreach ($rows as $i => $row) {
+            if ((int) ($row['grace_months'] ?? 0) > 0 && ! LoanEngine::takesGrace((string) ($row['loan_type'] ?? 'normal'))) {
+                throw ValidationException::withMessages([
+                    "rows.{$i}.grace_months" => 'Row ' . ($i + 1) . ': a ' . str_replace('_', ' ', (string) ($row['loan_type'] ?? 'normal'))
+                        . ' loan has no grace period. Choose a Grace loan type or set the grace to 0.',
+                ]);
+            }
+        }
+
+        // Nothing is lent before the operation start (round 2, as Vero's pages, which show the operation months only):
+        // the page locks those months; this is the server's check.
+        OperationStart::rejectBefore($study, $rows, 'monthly_amounts', 'disbursement');
+        OperationStart::rejectBefore($study, $rows, 'portfolio_by_year', 'disbursement');
 
         DB::table('leasing_projection_rows')->where('study_id', $studyId)->delete();
 
@@ -201,7 +224,7 @@ class LeasingProjectionController extends Controller
 
         $ga          = $this->getGA($study);
         $durationYrs = (int)($study->duration_years ?? 1);
-        $totalMonths = $durationYrs * 12;
+        $totalMonths = StudyPeriod::months($study);   // to December of the last year (round 3, as Vero)
         $startDate   = Carbon::parse($study->study_start_date)->startOfMonth();
 
         $cbeRates  = $this->buildCbeRates($ga, $totalMonths);
@@ -254,6 +277,8 @@ class LeasingProjectionController extends Controller
             for ($mi = 0; $mi < $totalMonths; $mi++) {
                 $portfolioByMonth[$mi] = (float)($portfolioByYear[$mi] ?? 0);
             }
+            // an amount stored before the operation start (it was moved later) lends nothing
+            $portfolioByMonth = OperationStart::ignoreBefore($portfolioByMonth, OperationStart::index($study));
 
             $paymentTiming = ($row->loan_nature === 'fixed_at_beginning') ? 'begin' : 'end';
 
@@ -316,11 +341,16 @@ class LeasingProjectionController extends Controller
                 foreach ($schedule as $schedRow) {
                     if (($schedRow['row_type'] ?? '') === 'disbursement') {
                         $agg[$disbMonth]['new_disbursements']     += $principal;
-                        $agg[$disbMonth]['outstanding_portfolio'] += (float)($schedRow['closing_balance'] ?? $principal);
                         $adminFeePct = (float)($adminFeeMonthly[$disbMonth] ?? 1) / 100;
                         $agg[$disbMonth]['admin_fee_income'] += $principal * $adminFeePct;
-                        $eclPct = (float)($eclRateMonthly[$disbMonth] ?? 1) / 100;
-                        $agg[$disbMonth]['ecl_balance'] += $principal * $eclPct;
+                        // A loan paid at the beginning of the month has its first row in the disbursement month, and that
+                        // row carries the month's balance: counted here too, the portfolio (and its ECL) held the loan
+                        // twice (round 2, scenario "leasing-loan-types": 1,000,000 + 926,513 in January instead of 926,513).
+                        if ($paymentTiming !== 'begin') {
+                            $agg[$disbMonth]['outstanding_portfolio'] += (float)($schedRow['closing_balance'] ?? $principal);
+                            $eclPct = (float)($eclRateMonthly[$disbMonth] ?? 1) / 100;
+                            $agg[$disbMonth]['ecl_balance'] += $principal * $eclPct;
+                        }
                         continue;
                     }
 
@@ -375,7 +405,15 @@ class LeasingProjectionController extends Controller
                         // interestPaymt = sum of all slices in period → balance clears to 0
                         // Capitalised grace: the accrued interest moves into the loan balance (the portfolio),
                         // so it must leave the accrued-interest asset.
-                        $loanBsRev = $isCapRow ? 0.0 : max(0.0, $loanBsRev + $monthlyInt   - $interestPaymt);
+                        if ($paymentTiming === 'begin') {
+                            // Paid at the beginning (round 2, as Vero): the period's interest is settled — paid, or added
+                            // to the loan in a capitalised grace — in its first month and earned over its months, so the
+                            // balance is negative (collected in advance) until the period ends, then 0.
+                            $settled   = $isCapRow ? $closing - (float)($schedRow['opening_balance'] ?? $closing) : $interestPaymt;
+                            $loanBsRev = $loanBsRev + $monthlyInt - $settled;
+                        } else {
+                            $loanBsRev = $isCapRow ? 0.0 : max(0.0, $loanBsRev + $monthlyInt   - $interestPaymt);
+                        }
                         $agg[$studyMonth]['bs_accrued_revenue'] += $loanBsRev;
 
                     } else {
@@ -437,7 +475,22 @@ class LeasingProjectionController extends Controller
                         if (($bankRow['row_type'] ?? 'payment') === 'payment') {
                             $agg[$bankMonth]['bank_principal_repaid'] += (float) ($bankRow['principal'] ?? 0);
 
-                            if (!empty($bankRow['is_grace']) && (float)($bankRow['installment'] ?? 0) == 0.0) {
+                            $bankCapitalised = !empty($bankRow['is_grace']) && (float)($bankRow['installment'] ?? 0) == 0.0;
+                            if ($paymentTiming === 'begin') {
+                                // Paid at the beginning (round 2, as Vero): the period's bank interest is settled — paid,
+                                // or added to the bank loan in a capitalised grace — in its first month and expensed over
+                                // its months, so the balance is negative (paid in advance) until the period ends, then 0.
+                                if ($bankCapitalised) {
+                                    $settledBank = (float)($bankRow['closing_balance'] ?? 0) - (float)($bankRow['opening_balance'] ?? 0);
+                                    $agg[$bankMonth]['bank_interest_capitalised'] += $settledBank;
+                                } else {
+                                    $settledBank = $expandedLoan
+                                        ? (float)($bankRow['interest_payment'] ?? 0)
+                                        : (float)($bankRow['interest']         ?? 0);
+                                    $agg[$bankMonth]['bank_funding_cost'] += $settledBank;
+                                }
+                                $bankBsExp -= $settledBank;
+                            } elseif ($bankCapitalised) {
                                 // Capitalised grace: the bank is not paid. The interest of the period is added to the
                                 // bank loan balance and leaves the "unpaid bank interest" liability.
                                 $agg[$bankMonth]['bank_interest_capitalised'] += $bankBsExp;
@@ -509,7 +562,7 @@ class LeasingProjectionController extends Controller
     {
         [$company, $study] = $this->resolveStudy($companyId, $studyId);
 
-        $totalMonths = (int)($study->duration_years ?? 1) * 12;
+        $totalMonths = StudyPeriod::months($study);   // to December of the last year (round 3, as Vero)
         $startDate   = Carbon::parse($study->study_start_date)->startOfMonth();
 
         $leasingResults = DB::table('leasing_projection_results')
@@ -552,7 +605,7 @@ class LeasingProjectionController extends Controller
 
         $ga          = $this->getGA($study);
         $durationYrs = (int)($study->duration_years ?? 1);
-        $totalMonths = $durationYrs * 12;
+        $totalMonths = StudyPeriod::months($study);   // to December of the last year (round 3, as Vero)
         $startDate   = Carbon::parse($study->study_start_date)->startOfMonth();
         $cbeRates    = $this->buildCbeRates($ga, $totalMonths);
         $bankMarginArr = $ga['margin_leasing'] ?? array_fill(0, $totalMonths, 2);
@@ -569,7 +622,7 @@ class LeasingProjectionController extends Controller
         $loans = [];
 
         foreach ($rows as $rowIndex => $row) {
-            $portfolioByMonth = json_decode($row->portfolio_by_year ?? '[]', true) ?? [];
+            $portfolioByMonth = OperationStart::ignoreBefore(json_decode($row->portfolio_by_year ?? '[]', true) ?? [], OperationStart::index($study));
             $paymentTiming    = ($row->loan_nature === 'fixed_at_beginning') ? 'begin' : 'end';
 
             $fundingEquityPct = json_decode($row->funding_equity_pct ?? '[]', true) ?? [];

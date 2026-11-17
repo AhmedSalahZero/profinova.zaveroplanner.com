@@ -1,0 +1,1517 @@
+{
+  "_meta": {"source_dump": "veroanalysisb_non_banking_services_2026-11-14.sql", "source_dump_sha256": "fba7d7a1a881fa6c7f0f8431593b8fad009ff0165c69d1be8064a6e70143a011", "source_database": "veroanalysisb_non_banking_services (production export of system.veroanalysisb.com)", "vero_git_sha": "60565340219a9258cf88ab946da0912a4bc2ff37", "extracted_at": "2026-11-14T14:24:38+00:00", "extracted_from": "vero_nb_scratch (local scratch import, after a full Vero recompute)", "schema_version": 1, "vero_study_id": 140, "vero_company_id": 140},
+  "studies": {
+    "id": 140,
+    "revenue_multiplier": "0.00",
+    "ebitda_multiplier": "0.00",
+    "cost_of_equity_rate": "0.00",
+    "name": "Maak Outlook",
+    "existing_branches_counts": 1,
+    "company_nature": "existing",
+    "study_start_date": "2026-01-01",
+    "duration_in_years": 1,
+    "study_end_date": "2026-12-01",
+    "operation_start_month": 0.0,
+    "operation_start_date": "2026-09-01",
+    "financial_year_start_month": "january",
+    "corporate_taxes_rate": "0.00",
+    "salary_taxes_rate": "0.00",
+    "social_insurance_rate": "0.00",
+    "perpetual_growth_rate": "0.00",
+    "shareholder_equity_multiplier": "0.00",
+    "operation_dates": {"8": "2026-09-01", "9": "2026-10-01", "10": "2026-11-01", "11": "2026-12-01", "12": "2027-01-01", "13": "2027-02-01", "14": "2027-03-01", "15": "2027-04-01", "16": "2027-05-01", "17": "2027-06-01", "18": "2027-07-01", "19": "2027-08-01", "20": "2027-09-01", "21": "2027-10-01", "22": "2027-11-01", "23": "2027-12-01"},
+    "study_dates": ["2026-01-01", "2026-02-01", "2026-03-01", "2026-04-01", "2026-05-01", "2026-06-01", "2026-07-01", "2026-08-01", "2026-09-01", "2026-10-01", "2026-11-01", "2026-12-01", "2027-01-01", "2027-02-01", "2027-03-01", "2027-04-01", "2027-05-01", "2027-06-01", "2027-07-01", "2027-08-01", "2027-09-01", "2027-10-01", "2027-11-01", "2027-12-01"],
+    "company_id": 140,
+    "has_leasing": 0,
+    "has_direct_factoring": 0,
+    "has_reverse_factoring": 0,
+    "has_ijara_mortgage": 0,
+    "has_portfolio_mortgage": 0,
+    "has_micro_finance": 1,
+    "microfinance_type": "whole-company",
+    "microfinance_no_branches": null,
+    "has_securitization": 0,
+    "has_consumer_finance": 0
+  },
+  "general_and_reserve_assumptions": {
+    "legal_reserve_rate": "0.00",
+    "max_legal_reserve_rate": "0.00",
+    "financial_regulatory_authority_rate": "0.00",
+    "max_financial_regulatory_authority_rate": "0.00",
+    "employee_profit_share_rates": [0],
+    "border_of_directors_profit_share_rates": [0],
+    "shareholders_first_dividend_portions": [0],
+    "shareholders_dividend_payout_ratios": [0],
+    "shareholders_dividend_in_cash_or_shares": ["in_cash"],
+    "salaries_annual_increase_rates": null,
+    "cbe_lending_corridor_rates": {
+      "8": 0,
+      "9": 0,
+      "10": 0,
+      "11": 0
+    },
+    "cbe_base_lending_corridor_rates": {
+      "8": 0,
+      "9": 0,
+      "10": 0,
+      "11": 0
+    },
+    "bank_lending_margin_rates": {
+      "leasing": {
+        "8": 0,
+        "9": 0,
+        "10": 0,
+        "11": 0
+      },
+      "factoring": {
+        "8": 0,
+        "9": 0,
+        "10": 0,
+        "11": 0
+      },
+      "mortgage": {
+        "8": 0,
+        "9": 0,
+        "10": 0,
+        "11": 0
+      },
+      "microfinance": {
+        "8": 0,
+        "9": 0,
+        "10": 0,
+        "11": 0
+      },
+      "consumer": {
+        "8": 0,
+        "9": 0,
+        "10": 0,
+        "11": 0
+      }
+    },
+    "odas_bank_lending_margin_rates": {
+      "8": 0,
+      "9": 0,
+      "10": 0,
+      "11": 0
+    },
+    "credit_interest_rate_for_surplus_cash": {
+      "8": 0,
+      "9": 0,
+      "10": 0,
+      "11": 0
+    },
+    "from_dispersement_of": 1,
+    "from_dispersement_of_rates": {
+      "8": 0,
+      "9": 0,
+      "10": 0,
+      "11": 0
+    },
+    "to_cover_cost": 1,
+    "to_cover_cost_rates": {
+      "8": 0,
+      "9": 0,
+      "10": 0,
+      "11": 0
+    },
+    "min_cash_balances": {
+      "8": 0,
+      "9": 0,
+      "10": 0,
+      "11": 0
+    }
+  },
+  "ecl_and_new_portfolio_funding_rates": [
+    {
+      "revenue_stream_type": "microfinance",
+      "admin_fees_rates": {
+        "8": "0",
+        "9": "0",
+        "10": "0",
+        "11": "0"
+      },
+      "ecl_rates": {
+        "8": "0",
+        "9": "0",
+        "10": "0",
+        "11": "0"
+      },
+      "equity_funding_rates": {
+        "by-odas": {
+          "8": "0",
+          "9": "0",
+          "10": "0",
+          "11": "0"
+        }
+      },
+      "new_loans_funding_rates": {
+        "by-odas": {
+          "8": "100",
+          "9": "100",
+          "10": "100",
+          "11": "100"
+        }
+      }
+    }
+  ],
+  "microfinance_product_sales_projects": [
+    {
+      "id": 759,
+      "type": "all-branches",
+      "branch_id": null,
+      "microfinance_product_id": 17,
+      "tenor": 12,
+      "avg_amount": "0.00",
+      "early_payment_installment_counts": 0,
+      "monthly_amounts": {
+        "8": "0.00",
+        "9": "0.00",
+        "10": "0.00",
+        "11": "0.00"
+      },
+      "funded_by": "by-odas",
+      "product_mixes": {
+        "8": "0.0",
+        "9": "0.0",
+        "10": "0.0",
+        "11": "0.0"
+      },
+      "monthly_product_mixes": {
+        "8": "0.0",
+        "9": "0.0",
+        "10": "0.0",
+        "11": "0.0"
+      },
+      "monthly_loan_amounts": {
+        "8": 0,
+        "9": 0,
+        "10": 0,
+        "11": 0
+      },
+      "total_cases_counts": {
+        "8": 0,
+        "9": 0,
+        "10": 0,
+        "11": 0
+      },
+      "seasonality": null,
+      "flat_rates": {
+        "8": "0.0",
+        "9": "0.0",
+        "10": "0.0",
+        "11": "0.0"
+      },
+      "decrease_rates": {
+        "8": 0,
+        "9": 0,
+        "10": 0,
+        "11": 0
+      },
+      "setup_fees_durations": {
+        "8": "12.0",
+        "9": "12.0",
+        "10": "12.0",
+        "11": "12.0"
+      },
+      "fees_rates": {
+        "8": "1.0",
+        "9": "1.0",
+        "10": "1.0",
+        "11": "1.0"
+      },
+      "increase_rates": null
+    },
+    {
+      "id": 760,
+      "type": "all-branches",
+      "branch_id": null,
+      "microfinance_product_id": 18,
+      "tenor": 12,
+      "avg_amount": "0.00",
+      "early_payment_installment_counts": 0,
+      "monthly_amounts": {
+        "8": "0.00",
+        "9": "0.00",
+        "10": "0.00",
+        "11": "0.00"
+      },
+      "funded_by": "by-odas",
+      "product_mixes": {
+        "8": "0.0",
+        "9": "0.0",
+        "10": "0.0",
+        "11": "0.0"
+      },
+      "monthly_product_mixes": {
+        "8": "0.0",
+        "9": "0.0",
+        "10": "0.0",
+        "11": "0.0"
+      },
+      "monthly_loan_amounts": {
+        "8": 0,
+        "9": 0,
+        "10": 0,
+        "11": 0
+      },
+      "total_cases_counts": {
+        "8": 0,
+        "9": 0,
+        "10": 0,
+        "11": 0
+      },
+      "seasonality": null,
+      "flat_rates": {
+        "8": "0.0",
+        "9": "0.0",
+        "10": "0.0",
+        "11": "0.0"
+      },
+      "decrease_rates": {
+        "8": 0,
+        "9": 0,
+        "10": 0,
+        "11": 0
+      },
+      "setup_fees_durations": {
+        "8": "12.0",
+        "9": "12.0",
+        "10": "12.0",
+        "11": "12.0"
+      },
+      "fees_rates": {
+        "8": "1.0",
+        "9": "1.0",
+        "10": "1.0",
+        "11": "1.0"
+      },
+      "increase_rates": null
+    },
+    {
+      "id": 761,
+      "type": "all-branches",
+      "branch_id": null,
+      "microfinance_product_id": 19,
+      "tenor": 12,
+      "avg_amount": "55000.00",
+      "early_payment_installment_counts": 0,
+      "monthly_amounts": {
+        "8": "55000.00",
+        "9": "55000.00",
+        "10": "55000.00",
+        "11": "55000.00"
+      },
+      "funded_by": "by-odas",
+      "product_mixes": {
+        "8": "100.0",
+        "9": "100.0",
+        "10": "100.0",
+        "11": "100.0"
+      },
+      "monthly_product_mixes": {
+        "8": "100.0",
+        "9": "100.0",
+        "10": "100.0",
+        "11": "100.0"
+      },
+      "monthly_loan_amounts": {
+        "8": 123750000,
+        "9": 123750000,
+        "10": 123750000,
+        "11": 123750000
+      },
+      "total_cases_counts": {
+        "8": 2250,
+        "9": 2250,
+        "10": 2250,
+        "11": 2250
+      },
+      "seasonality": null,
+      "flat_rates": {
+        "8": "26.0",
+        "9": "26.0",
+        "10": "26.0",
+        "11": "26.0"
+      },
+      "decrease_rates": {
+        "8": 44.97594453851023,
+        "9": 44.97594453851023,
+        "10": 44.97594453851023,
+        "11": 44.97594453851023
+      },
+      "setup_fees_durations": {
+        "8": "12.0",
+        "9": "12.0",
+        "10": "12.0",
+        "11": "12.0"
+      },
+      "fees_rates": {
+        "8": "1.0",
+        "9": "1.0",
+        "10": "1.0",
+        "11": "1.0"
+      },
+      "increase_rates": null
+    },
+    {
+      "id": 762,
+      "type": "all-branches",
+      "branch_id": null,
+      "microfinance_product_id": 20,
+      "tenor": 12,
+      "avg_amount": "0.00",
+      "early_payment_installment_counts": 0,
+      "monthly_amounts": {
+        "8": "0.00",
+        "9": "0.00",
+        "10": "0.00",
+        "11": "0.00"
+      },
+      "funded_by": "by-odas",
+      "product_mixes": {
+        "8": "0.0",
+        "9": "0.0",
+        "10": "0.0",
+        "11": "0.0"
+      },
+      "monthly_product_mixes": {
+        "8": "0.0",
+        "9": "0.0",
+        "10": "0.0",
+        "11": "0.0"
+      },
+      "monthly_loan_amounts": {
+        "8": 0,
+        "9": 0,
+        "10": 0,
+        "11": 0
+      },
+      "total_cases_counts": {
+        "8": 0,
+        "9": 0,
+        "10": 0,
+        "11": 0
+      },
+      "seasonality": null,
+      "flat_rates": {
+        "8": "0.0",
+        "9": "0.0",
+        "10": "0.0",
+        "11": "0.0"
+      },
+      "decrease_rates": {
+        "8": 0,
+        "9": 0,
+        "10": 0,
+        "11": 0
+      },
+      "setup_fees_durations": {
+        "8": "12.0",
+        "9": "12.0",
+        "10": "12.0",
+        "11": "12.0"
+      },
+      "fees_rates": {
+        "8": "1.0",
+        "9": "1.0",
+        "10": "1.0",
+        "11": "1.0"
+      },
+      "increase_rates": null
+    },
+    {
+      "id": 763,
+      "type": "all-branches",
+      "branch_id": null,
+      "microfinance_product_id": 21,
+      "tenor": 12,
+      "avg_amount": "0.00",
+      "early_payment_installment_counts": 0,
+      "monthly_amounts": {
+        "8": "0.00",
+        "9": "0.00",
+        "10": "0.00",
+        "11": "0.00"
+      },
+      "funded_by": "by-odas",
+      "product_mixes": {
+        "8": "0.0",
+        "9": "0.0",
+        "10": "0.0",
+        "11": "0.0"
+      },
+      "monthly_product_mixes": {
+        "8": "0.0",
+        "9": "0.0",
+        "10": "0.0",
+        "11": "0.0"
+      },
+      "monthly_loan_amounts": {
+        "8": 0,
+        "9": 0,
+        "10": 0,
+        "11": 0
+      },
+      "total_cases_counts": {
+        "8": 0,
+        "9": 0,
+        "10": 0,
+        "11": 0
+      },
+      "seasonality": null,
+      "flat_rates": {
+        "8": "0.0",
+        "9": "0.0",
+        "10": "0.0",
+        "11": "0.0"
+      },
+      "decrease_rates": {
+        "8": 0,
+        "9": 0,
+        "10": 0,
+        "11": 0
+      },
+      "setup_fees_durations": {
+        "8": "12.0",
+        "9": "12.0",
+        "10": "12.0",
+        "11": "12.0"
+      },
+      "fees_rates": {
+        "8": "1.0",
+        "9": "1.0",
+        "10": "1.0",
+        "11": "1.0"
+      },
+      "increase_rates": null
+    },
+    {
+      "id": 764,
+      "type": "all-branches",
+      "branch_id": null,
+      "microfinance_product_id": 22,
+      "tenor": 12,
+      "avg_amount": "0.00",
+      "early_payment_installment_counts": 0,
+      "monthly_amounts": {
+        "8": "0.00",
+        "9": "0.00",
+        "10": "0.00",
+        "11": "0.00"
+      },
+      "funded_by": "by-odas",
+      "product_mixes": {
+        "8": "0.0",
+        "9": "0.0",
+        "10": "0.0",
+        "11": "0.0"
+      },
+      "monthly_product_mixes": {
+        "8": "0.0",
+        "9": "0.0",
+        "10": "0.0",
+        "11": "0.0"
+      },
+      "monthly_loan_amounts": {
+        "8": 0,
+        "9": 0,
+        "10": 0,
+        "11": 0
+      },
+      "total_cases_counts": {
+        "8": 0,
+        "9": 0,
+        "10": 0,
+        "11": 0
+      },
+      "seasonality": null,
+      "flat_rates": {
+        "8": "0.0",
+        "9": "0.0",
+        "10": "0.0",
+        "11": "0.0"
+      },
+      "decrease_rates": {
+        "8": 0,
+        "9": 0,
+        "10": 0,
+        "11": 0
+      },
+      "setup_fees_durations": {
+        "8": "12.0",
+        "9": "12.0",
+        "10": "12.0",
+        "11": "12.0"
+      },
+      "fees_rates": {
+        "8": "1.0",
+        "9": "1.0",
+        "10": "1.0",
+        "11": "1.0"
+      },
+      "increase_rates": null
+    },
+    {
+      "id": 765,
+      "type": "all-branches",
+      "branch_id": null,
+      "microfinance_product_id": 23,
+      "tenor": 12,
+      "avg_amount": "0.00",
+      "early_payment_installment_counts": 0,
+      "monthly_amounts": {
+        "8": "0.00",
+        "9": "0.00",
+        "10": "0.00",
+        "11": "0.00"
+      },
+      "funded_by": "by-odas",
+      "product_mixes": {
+        "8": "0.0",
+        "9": "0.0",
+        "10": "0.0",
+        "11": "0.0"
+      },
+      "monthly_product_mixes": {
+        "8": "0.0",
+        "9": "0.0",
+        "10": "0.0",
+        "11": "0.0"
+      },
+      "monthly_loan_amounts": {
+        "8": 0,
+        "9": 0,
+        "10": 0,
+        "11": 0
+      },
+      "total_cases_counts": {
+        "8": 0,
+        "9": 0,
+        "10": 0,
+        "11": 0
+      },
+      "seasonality": null,
+      "flat_rates": {
+        "8": "0.0",
+        "9": "0.0",
+        "10": "0.0",
+        "11": "0.0"
+      },
+      "decrease_rates": {
+        "8": 0,
+        "9": 0,
+        "10": 0,
+        "11": 0
+      },
+      "setup_fees_durations": {
+        "8": "12.0",
+        "9": "12.0",
+        "10": "12.0",
+        "11": "12.0"
+      },
+      "fees_rates": {
+        "8": "1.0",
+        "9": "1.0",
+        "10": "1.0",
+        "11": "1.0"
+      },
+      "increase_rates": null
+    },
+    {
+      "id": 766,
+      "type": "all-branches",
+      "branch_id": null,
+      "microfinance_product_id": 24,
+      "tenor": 12,
+      "avg_amount": "0.00",
+      "early_payment_installment_counts": 0,
+      "monthly_amounts": {
+        "8": "0.00",
+        "9": "0.00",
+        "10": "0.00",
+        "11": "0.00"
+      },
+      "funded_by": "by-odas",
+      "product_mixes": {
+        "8": "0.0",
+        "9": "0.0",
+        "10": "0.0",
+        "11": "0.0"
+      },
+      "monthly_product_mixes": {
+        "8": "0.0",
+        "9": "0.0",
+        "10": "0.0",
+        "11": "0.0"
+      },
+      "monthly_loan_amounts": {
+        "8": 0,
+        "9": 0,
+        "10": 0,
+        "11": 0
+      },
+      "total_cases_counts": {
+        "8": 0,
+        "9": 0,
+        "10": 0,
+        "11": 0
+      },
+      "seasonality": null,
+      "flat_rates": {
+        "8": "0.0",
+        "9": "0.0",
+        "10": "0.0",
+        "11": "0.0"
+      },
+      "decrease_rates": {
+        "8": 0,
+        "9": 0,
+        "10": 0,
+        "11": 0
+      },
+      "setup_fees_durations": {
+        "8": "12.0",
+        "9": "12.0",
+        "10": "12.0",
+        "11": "12.0"
+      },
+      "fees_rates": {
+        "8": "1.0",
+        "9": "1.0",
+        "10": "1.0",
+        "11": "1.0"
+      },
+      "increase_rates": null
+    },
+    {
+      "id": 767,
+      "type": "all-branches",
+      "branch_id": null,
+      "microfinance_product_id": 25,
+      "tenor": 12,
+      "avg_amount": "0.00",
+      "early_payment_installment_counts": 0,
+      "monthly_amounts": {
+        "8": "0.00",
+        "9": "0.00",
+        "10": "0.00",
+        "11": "0.00"
+      },
+      "funded_by": "by-odas",
+      "product_mixes": {
+        "8": "0.0",
+        "9": "0.0",
+        "10": "0.0",
+        "11": "0.0"
+      },
+      "monthly_product_mixes": {
+        "8": "0.0",
+        "9": "0.0",
+        "10": "0.0",
+        "11": "0.0"
+      },
+      "monthly_loan_amounts": {
+        "8": 0,
+        "9": 0,
+        "10": 0,
+        "11": 0
+      },
+      "total_cases_counts": {
+        "8": 0,
+        "9": 0,
+        "10": 0,
+        "11": 0
+      },
+      "seasonality": null,
+      "flat_rates": {
+        "8": "0.0",
+        "9": "0.0",
+        "10": "0.0",
+        "11": "0.0"
+      },
+      "decrease_rates": {
+        "8": 0,
+        "9": 0,
+        "10": 0,
+        "11": 0
+      },
+      "setup_fees_durations": {
+        "8": "12.0",
+        "9": "12.0",
+        "10": "12.0",
+        "11": "12.0"
+      },
+      "fees_rates": {
+        "8": "1.0",
+        "9": "1.0",
+        "10": "1.0",
+        "11": "1.0"
+      },
+      "increase_rates": null
+    },
+    {
+      "id": 768,
+      "type": "new-branches",
+      "branch_id": null,
+      "microfinance_product_id": 17,
+      "tenor": 12,
+      "avg_amount": "0.00",
+      "early_payment_installment_counts": 0,
+      "monthly_amounts": {
+        "8": "0.00",
+        "9": "0.00",
+        "10": "0.00",
+        "11": "0.00"
+      },
+      "funded_by": "by-odas",
+      "product_mixes": {
+        "8": "0.0",
+        "9": "0.0",
+        "10": "0.0",
+        "11": "0.0"
+      },
+      "monthly_product_mixes": {
+        "8": "0.0",
+        "9": "0.0",
+        "10": "0.0",
+        "11": "0.0"
+      },
+      "monthly_loan_amounts": {
+        "8": 0,
+        "9": 0,
+        "10": 0,
+        "11": 0
+      },
+      "total_cases_counts": {
+        "8": 0,
+        "9": 0,
+        "10": 0,
+        "11": 0
+      },
+      "seasonality": null,
+      "flat_rates": {
+        "8": "0.0",
+        "9": "0.0",
+        "10": "0.0",
+        "11": "0.0"
+      },
+      "decrease_rates": {
+        "8": 0,
+        "9": 0,
+        "10": 0,
+        "11": 0
+      },
+      "setup_fees_durations": {
+        "8": "12.0",
+        "9": "12.0",
+        "10": "12.0",
+        "11": "12.0"
+      },
+      "fees_rates": {
+        "8": "1.0",
+        "9": "1.0",
+        "10": "1.0",
+        "11": "1.0"
+      },
+      "increase_rates": null
+    },
+    {
+      "id": 769,
+      "type": "new-branches",
+      "branch_id": null,
+      "microfinance_product_id": 18,
+      "tenor": 12,
+      "avg_amount": "0.00",
+      "early_payment_installment_counts": 0,
+      "monthly_amounts": {
+        "8": "0.00",
+        "9": "0.00",
+        "10": "0.00",
+        "11": "0.00"
+      },
+      "funded_by": "by-odas",
+      "product_mixes": {
+        "8": "0.0",
+        "9": "0.0",
+        "10": "0.0",
+        "11": "0.0"
+      },
+      "monthly_product_mixes": {
+        "8": "0.0",
+        "9": "0.0",
+        "10": "0.0",
+        "11": "0.0"
+      },
+      "monthly_loan_amounts": {
+        "8": 0,
+        "9": 0,
+        "10": 0,
+        "11": 0
+      },
+      "total_cases_counts": {
+        "8": 0,
+        "9": 0,
+        "10": 0,
+        "11": 0
+      },
+      "seasonality": null,
+      "flat_rates": {
+        "8": "0.0",
+        "9": "0.0",
+        "10": "0.0",
+        "11": "0.0"
+      },
+      "decrease_rates": {
+        "8": 0,
+        "9": 0,
+        "10": 0,
+        "11": 0
+      },
+      "setup_fees_durations": {
+        "8": "12.0",
+        "9": "12.0",
+        "10": "12.0",
+        "11": "12.0"
+      },
+      "fees_rates": {
+        "8": "1.0",
+        "9": "1.0",
+        "10": "1.0",
+        "11": "1.0"
+      },
+      "increase_rates": null
+    },
+    {
+      "id": 770,
+      "type": "new-branches",
+      "branch_id": null,
+      "microfinance_product_id": 19,
+      "tenor": 12,
+      "avg_amount": "0.00",
+      "early_payment_installment_counts": 0,
+      "monthly_amounts": {
+        "8": "0.00",
+        "9": "0.00",
+        "10": "0.00",
+        "11": "0.00"
+      },
+      "funded_by": "by-odas",
+      "product_mixes": {
+        "8": "0.0",
+        "9": "0.0",
+        "10": "0.0",
+        "11": "0.0"
+      },
+      "monthly_product_mixes": {
+        "8": "0.0",
+        "9": "0.0",
+        "10": "0.0",
+        "11": "0.0"
+      },
+      "monthly_loan_amounts": {
+        "8": 0,
+        "9": 0,
+        "10": 0,
+        "11": 0
+      },
+      "total_cases_counts": {
+        "8": 0,
+        "9": 0,
+        "10": 0,
+        "11": 0
+      },
+      "seasonality": null,
+      "flat_rates": {
+        "8": "0.0",
+        "9": "0.0",
+        "10": "0.0",
+        "11": "0.0"
+      },
+      "decrease_rates": {
+        "8": 0,
+        "9": 0,
+        "10": 0,
+        "11": 0
+      },
+      "setup_fees_durations": {
+        "8": "12.0",
+        "9": "12.0",
+        "10": "12.0",
+        "11": "12.0"
+      },
+      "fees_rates": {
+        "8": "1.0",
+        "9": "1.0",
+        "10": "1.0",
+        "11": "1.0"
+      },
+      "increase_rates": null
+    },
+    {
+      "id": 771,
+      "type": "new-branches",
+      "branch_id": null,
+      "microfinance_product_id": 20,
+      "tenor": 12,
+      "avg_amount": "0.00",
+      "early_payment_installment_counts": 0,
+      "monthly_amounts": {
+        "8": "0.00",
+        "9": "0.00",
+        "10": "0.00",
+        "11": "0.00"
+      },
+      "funded_by": "by-odas",
+      "product_mixes": {
+        "8": "0.0",
+        "9": "0.0",
+        "10": "0.0",
+        "11": "0.0"
+      },
+      "monthly_product_mixes": {
+        "8": "0.0",
+        "9": "0.0",
+        "10": "0.0",
+        "11": "0.0"
+      },
+      "monthly_loan_amounts": {
+        "8": 0,
+        "9": 0,
+        "10": 0,
+        "11": 0
+      },
+      "total_cases_counts": {
+        "8": 0,
+        "9": 0,
+        "10": 0,
+        "11": 0
+      },
+      "seasonality": null,
+      "flat_rates": {
+        "8": "0.0",
+        "9": "0.0",
+        "10": "0.0",
+        "11": "0.0"
+      },
+      "decrease_rates": {
+        "8": 0,
+        "9": 0,
+        "10": 0,
+        "11": 0
+      },
+      "setup_fees_durations": {
+        "8": "12.0",
+        "9": "12.0",
+        "10": "12.0",
+        "11": "12.0"
+      },
+      "fees_rates": {
+        "8": "1.0",
+        "9": "1.0",
+        "10": "1.0",
+        "11": "1.0"
+      },
+      "increase_rates": null
+    },
+    {
+      "id": 772,
+      "type": "new-branches",
+      "branch_id": null,
+      "microfinance_product_id": 21,
+      "tenor": 12,
+      "avg_amount": "0.00",
+      "early_payment_installment_counts": 0,
+      "monthly_amounts": {
+        "8": "0.00",
+        "9": "0.00",
+        "10": "0.00",
+        "11": "0.00"
+      },
+      "funded_by": "by-odas",
+      "product_mixes": {
+        "8": "0.0",
+        "9": "0.0",
+        "10": "0.0",
+        "11": "0.0"
+      },
+      "monthly_product_mixes": {
+        "8": "0.0",
+        "9": "0.0",
+        "10": "0.0",
+        "11": "0.0"
+      },
+      "monthly_loan_amounts": {
+        "8": 0,
+        "9": 0,
+        "10": 0,
+        "11": 0
+      },
+      "total_cases_counts": {
+        "8": 0,
+        "9": 0,
+        "10": 0,
+        "11": 0
+      },
+      "seasonality": null,
+      "flat_rates": {
+        "8": "0.0",
+        "9": "0.0",
+        "10": "0.0",
+        "11": "0.0"
+      },
+      "decrease_rates": {
+        "8": 0,
+        "9": 0,
+        "10": 0,
+        "11": 0
+      },
+      "setup_fees_durations": {
+        "8": "12.0",
+        "9": "12.0",
+        "10": "12.0",
+        "11": "12.0"
+      },
+      "fees_rates": {
+        "8": "1.0",
+        "9": "1.0",
+        "10": "1.0",
+        "11": "1.0"
+      },
+      "increase_rates": null
+    },
+    {
+      "id": 773,
+      "type": "new-branches",
+      "branch_id": null,
+      "microfinance_product_id": 22,
+      "tenor": 12,
+      "avg_amount": "0.00",
+      "early_payment_installment_counts": 0,
+      "monthly_amounts": {
+        "8": "0.00",
+        "9": "0.00",
+        "10": "0.00",
+        "11": "0.00"
+      },
+      "funded_by": "by-odas",
+      "product_mixes": {
+        "8": "0.0",
+        "9": "0.0",
+        "10": "0.0",
+        "11": "0.0"
+      },
+      "monthly_product_mixes": {
+        "8": "0.0",
+        "9": "0.0",
+        "10": "0.0",
+        "11": "0.0"
+      },
+      "monthly_loan_amounts": {
+        "8": 0,
+        "9": 0,
+        "10": 0,
+        "11": 0
+      },
+      "total_cases_counts": {
+        "8": 0,
+        "9": 0,
+        "10": 0,
+        "11": 0
+      },
+      "seasonality": null,
+      "flat_rates": {
+        "8": "0.0",
+        "9": "0.0",
+        "10": "0.0",
+        "11": "0.0"
+      },
+      "decrease_rates": {
+        "8": 0,
+        "9": 0,
+        "10": 0,
+        "11": 0
+      },
+      "setup_fees_durations": {
+        "8": "12.0",
+        "9": "12.0",
+        "10": "12.0",
+        "11": "12.0"
+      },
+      "fees_rates": {
+        "8": "1.0",
+        "9": "1.0",
+        "10": "1.0",
+        "11": "1.0"
+      },
+      "increase_rates": null
+    },
+    {
+      "id": 774,
+      "type": "new-branches",
+      "branch_id": null,
+      "microfinance_product_id": 23,
+      "tenor": 12,
+      "avg_amount": "0.00",
+      "early_payment_installment_counts": 0,
+      "monthly_amounts": {
+        "8": "0.00",
+        "9": "0.00",
+        "10": "0.00",
+        "11": "0.00"
+      },
+      "funded_by": "by-odas",
+      "product_mixes": {
+        "8": "0.0",
+        "9": "0.0",
+        "10": "0.0",
+        "11": "0.0"
+      },
+      "monthly_product_mixes": {
+        "8": "0.0",
+        "9": "0.0",
+        "10": "0.0",
+        "11": "0.0"
+      },
+      "monthly_loan_amounts": {
+        "8": 0,
+        "9": 0,
+        "10": 0,
+        "11": 0
+      },
+      "total_cases_counts": {
+        "8": 0,
+        "9": 0,
+        "10": 0,
+        "11": 0
+      },
+      "seasonality": null,
+      "flat_rates": {
+        "8": "0.0",
+        "9": "0.0",
+        "10": "0.0",
+        "11": "0.0"
+      },
+      "decrease_rates": {
+        "8": 0,
+        "9": 0,
+        "10": 0,
+        "11": 0
+      },
+      "setup_fees_durations": {
+        "8": "12.0",
+        "9": "12.0",
+        "10": "12.0",
+        "11": "12.0"
+      },
+      "fees_rates": {
+        "8": "1.0",
+        "9": "1.0",
+        "10": "1.0",
+        "11": "1.0"
+      },
+      "increase_rates": null
+    },
+    {
+      "id": 775,
+      "type": "new-branches",
+      "branch_id": null,
+      "microfinance_product_id": 24,
+      "tenor": 12,
+      "avg_amount": "0.00",
+      "early_payment_installment_counts": 0,
+      "monthly_amounts": {
+        "8": "0.00",
+        "9": "0.00",
+        "10": "0.00",
+        "11": "0.00"
+      },
+      "funded_by": "by-odas",
+      "product_mixes": {
+        "8": "0.0",
+        "9": "0.0",
+        "10": "0.0",
+        "11": "0.0"
+      },
+      "monthly_product_mixes": {
+        "8": "0.0",
+        "9": "0.0",
+        "10": "0.0",
+        "11": "0.0"
+      },
+      "monthly_loan_amounts": {
+        "8": 0,
+        "9": 0,
+        "10": 0,
+        "11": 0
+      },
+      "total_cases_counts": {
+        "8": 0,
+        "9": 0,
+        "10": 0,
+        "11": 0
+      },
+      "seasonality": null,
+      "flat_rates": {
+        "8": "0.0",
+        "9": "0.0",
+        "10": "0.0",
+        "11": "0.0"
+      },
+      "decrease_rates": {
+        "8": 0,
+        "9": 0,
+        "10": 0,
+        "11": 0
+      },
+      "setup_fees_durations": {
+        "8": "12.0",
+        "9": "12.0",
+        "10": "12.0",
+        "11": "12.0"
+      },
+      "fees_rates": {
+        "8": "1.0",
+        "9": "1.0",
+        "10": "1.0",
+        "11": "1.0"
+      },
+      "increase_rates": null
+    },
+    {
+      "id": 776,
+      "type": "new-branches",
+      "branch_id": null,
+      "microfinance_product_id": 25,
+      "tenor": 12,
+      "avg_amount": "0.00",
+      "early_payment_installment_counts": 0,
+      "monthly_amounts": {
+        "8": "0.00",
+        "9": "0.00",
+        "10": "0.00",
+        "11": "0.00"
+      },
+      "funded_by": "by-odas",
+      "product_mixes": {
+        "8": "0.0",
+        "9": "0.0",
+        "10": "0.0",
+        "11": "0.0"
+      },
+      "monthly_product_mixes": {
+        "8": "0.0",
+        "9": "0.0",
+        "10": "0.0",
+        "11": "0.0"
+      },
+      "monthly_loan_amounts": {
+        "8": 0,
+        "9": 0,
+        "10": 0,
+        "11": 0
+      },
+      "total_cases_counts": {
+        "8": 0,
+        "9": 0,
+        "10": 0,
+        "11": 0
+      },
+      "seasonality": null,
+      "flat_rates": {
+        "8": "0.0",
+        "9": "0.0",
+        "10": "0.0",
+        "11": "0.0"
+      },
+      "decrease_rates": {
+        "8": 0,
+        "9": 0,
+        "10": 0,
+        "11": 0
+      },
+      "setup_fees_durations": {
+        "8": "12.0",
+        "9": "12.0",
+        "10": "12.0",
+        "11": "12.0"
+      },
+      "fees_rates": {
+        "8": "1.0",
+        "9": "1.0",
+        "10": "1.0",
+        "11": "1.0"
+      },
+      "increase_rates": null
+    }
+  ],
+  "microfinance_loan_officers_cases_projects": [
+    {
+      "id": 183,
+      "type": "all-branches",
+      "branch_id": null,
+      "is_senior": 0,
+      "existing_cases": ["0", "0", "0", "0", "0", "0", "0", "0", "0", "0", "0", "0"],
+      "hiring": ["0", "0", "0", "0", "0", "0", "0", "0", "0", "0", "0", "0"],
+      "existing_count": 0,
+      "new_cases": ["0", "0", "0", "0", "0", "0", "0", "0", "0", "0", "0", "0"],
+      "total_existing_officers_cases_count": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+      "total_new_officers_cases_count": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+    },
+    {
+      "id": 184,
+      "type": "all-branches",
+      "branch_id": null,
+      "is_senior": 0,
+      "existing_cases": ["5", "5", "5", "5", "5", "5", "5", "5", "5", "5", "5", "5"],
+      "hiring": ["0", "0", "0", "0", "0", "0", "0", "0", "0", "0", "0", "0"],
+      "existing_count": 450,
+      "new_cases": ["0", "0", "0", "0", "0", "0", "0", "0", "0", "0", "0", "0"],
+      "total_existing_officers_cases_count": [2250, 2250, 2250, 2250, 2250, 2250, 2250, 2250, 2250, 2250, 2250, 2250],
+      "total_new_officers_cases_count": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+    },
+    {
+      "id": 185,
+      "type": "new-branches",
+      "branch_id": null,
+      "is_senior": 0,
+      "existing_cases": null,
+      "hiring": ["0", "0", "0", "0", "0", "0", "0", "0", "0", "0", "0", "0"],
+      "existing_count": null,
+      "new_cases": ["0", "0", "0", "0", "0", "0", "0", "0", "0", "0", "0", "0"],
+      "total_existing_officers_cases_count": [],
+      "total_new_officers_cases_count": {"8": 0, "9": 0, "10": 0, "11": 0, "12": 0, "13": 0, "14": 0, "15": 0, "16": 0, "17": 0, "18": 0, "19": 0, "20": 0, "21": 0, "22": 0, "23": 0, "24": 0, "25": 0, "26": 0, "27": 0, "28": 0, "29": 0, "30": 0}
+    },
+    {
+      "id": 186,
+      "type": "new-branches",
+      "branch_id": null,
+      "is_senior": 0,
+      "existing_cases": null,
+      "hiring": ["0", "0", "0", "0", "0", "0", "0", "0", "0", "0", "0", "0"],
+      "existing_count": null,
+      "new_cases": ["0", "0", "0", "0", "0", "0", "0", "0", "0", "0", "0", "0"],
+      "total_existing_officers_cases_count": [],
+      "total_new_officers_cases_count": {"8": 0, "9": 0, "10": 0, "11": 0, "12": 0, "13": 0, "14": 0, "15": 0, "16": 0, "17": 0, "18": 0, "19": 0, "20": 0, "21": 0, "22": 0, "23": 0, "24": 0, "25": 0, "26": 0, "27": 0, "28": 0, "29": 0, "30": 0}
+    }
+  ],
+  "new_branch_microfinance_opening_projections": [
+    {
+      "id": 63,
+      "start_date": 8,
+      "operation_date": 8
+    }
+  ],
+  "manpowers": [
+    {
+      "id": 616,
+      "branch_id": null,
+      "type": "general",
+      "position_id": 61,
+      "existing_count": 0,
+      "monthly_net_salary": "0.00",
+      "hiring_counts": {
+        "8": 0,
+        "9": 0,
+        "10": 0,
+        "11": 0
+      }
+    }
+  ],
+  "expenses": [
+    {"id": 11361, "expense_name_id": 162, "expense_category": "other-operation-expense", "category_name": null, "start_date": 8, "start_date_type": null, "end_date": 11, "interval": null, "monthly_cost_of_unit": null, "percentage_of": null, "revenue_stream_type": null, "stream_category_ids": null, "monthly_percentage": "0", "payment_terms": "cash", "vat_rate": "0", "is_deductible": 0, "withhold_tax_rate": "0", "increase_interval": null, "amount": "0", "model_name": "Study", "expense_type": "all-branches", "relation_name": "fixed_monthly_repeating_amount", "custom_collection_policy": null, "amortization_months": 12, "position_ids": null, "increase_rates": null, "branch_id": null, "microfinance_allocation": null},
+    {"id": 11362, "expense_name_id": 162, "expense_category": "other-operation-expense", "category_name": null, "start_date": 8, "start_date_type": "start-date", "end_date": 11, "interval": null, "monthly_cost_of_unit": null, "percentage_of": null, "revenue_stream_type": null, "stream_category_ids": null, "monthly_percentage": "0", "payment_terms": "cash", "vat_rate": "0", "is_deductible": 0, "withhold_tax_rate": "0", "increase_interval": null, "amount": "0", "model_name": "Study", "expense_type": "new-branches", "relation_name": "fixed_monthly_repeating_amount", "custom_collection_policy": null, "amortization_months": 12, "position_ids": null, "increase_rates": null, "branch_id": null, "microfinance_allocation": null}
+  ],
+  "cash_and_bank_opening_balances": {
+    "ecl_existing_rate": "0.00",
+    "cash_and_bank_amount": "35488603.00",
+    "customer_receivable_amount": "786698636.00",
+    "expected_credit_loss": "0.00",
+    "interests": {"8": 0, "9": 0, "10": 0, "11": 0, "12": 0, "13": 0, "14": 0, "15": 0, "16": 0, "17": 0, "18": 0, "19": 0, "20": 0, "21": 0, "22": 0, "23": 0},
+    "payload": {"8": 0, "9": 0, "10": 0, "11": 0, "12": 0, "13": 0, "14": 0, "15": 0, "16": 0, "17": 0, "18": 0, "19": 0, "20": 0, "21": 0, "22": 0, "23": 0},
+    "non_performing_outstanding": "0.00",
+    "non_performing_ecl_existing_rate": "0.00",
+    "non_performing_expected_credit_loss": "0.00",
+    "non_performing_payload": {"8": 0, "9": 0, "10": 0, "11": 0, "12": 0, "13": 0, "14": 0, "15": 0, "16": 0, "17": 0, "18": 0, "19": 0, "20": 0, "21": 0, "22": 0, "23": 0},
+    "non_performing_interests": {"8": 0, "9": 0, "10": 0, "11": 0, "12": 0, "13": 0, "14": 0, "15": 0, "16": 0, "17": 0, "18": 0, "19": 0, "20": 0, "21": 0, "22": 0, "23": 0}
+  },
+  "supplier_payable_opening_balances": {
+    "amount": "0.00",
+    "payload": {"8": 0, "9": 0, "10": 0, "11": 0, "12": 0, "13": 0, "14": 0, "15": 0, "16": 0, "17": 0, "18": 0, "19": 0, "20": 0, "21": 0, "22": 0, "23": 0},
+    "odas_outstanding_opening_amount": "758238624.00000",
+    "portfolio_interest_expenses": {"8": 0, "9": 0, "10": 0, "11": 0, "12": 0, "13": 0, "14": 0, "15": 0, "16": 0, "17": 0, "18": 0, "19": 0, "20": 0, "21": 0, "22": 0, "23": 0}
+  },
+  "equity_opening_balances": {
+    "paid_up_capital_amount": "205000000.00",
+    "legal_reserve": "25031996.00",
+    "retained_earnings": "-188878783.00",
+    "retained_earning_distribution_amounts": {"8": 0, "9": 0, "10": 0, "11": 0, "12": 0, "13": 0, "14": 0, "15": 0, "16": 0, "17": 0, "18": 0, "19": 0}
+  },
+  "fixed_asset_opening_balances": [
+    {
+      "name_id": 8,
+      "gross_amount": "31954753.00",
+      "accumulated_depreciation": "0.00",
+      "monthly_counts": 60,
+      "monthly_depreciation": "0.00"
+    },
+    {
+      "name_id": 9,
+      "gross_amount": "995798.00",
+      "accumulated_depreciation": "0.00",
+      "monthly_counts": 60,
+      "monthly_depreciation": "0.00"
+    }
+  ],
+  "long_term_investments_opening_balances": [
+    {
+      "name": "Operating Lease",
+      "amount": "48620365.00"
+    },
+    {
+      "name": "Financial Lease",
+      "amount": "10944442.00"
+    }
+  ],
+  "other_credits_opening_balances": [
+    {
+      "name": "Operating Lease",
+      "amount": "60515707.00",
+      "payload": {"8": 0, "9": 0, "10": 0, "11": 0, "12": 0, "13": 0, "14": 0, "15": 0, "16": 0, "17": 0, "18": 0, "19": 0, "20": 0, "21": 0, "22": 0, "23": 0}
+    },
+    {
+      "name": "Financial Lease",
+      "amount": "12121508.00",
+      "payload": {"8": 0, "9": 0, "10": 0, "11": 0, "12": 0, "13": 0, "14": 0, "15": 0, "16": 0, "17": 0, "18": 0, "19": 0, "20": 0, "21": 0, "22": 0, "23": 0}
+    },
+    {
+      "name": "Subordinated Loan",
+      "amount": "55000000.00",
+      "payload": {"8": 0, "9": 0, "10": 0, "11": 0, "12": 0, "13": 0, "14": 0, "15": 0, "16": 0, "17": 0, "18": 0, "19": 0, "20": 0, "21": 0, "22": 0, "23": 0}
+    },
+    {
+      "name": "Deferred Tax",
+      "amount": "3731196.00",
+      "payload": {"8": 0, "9": 0, "10": 0, "11": 0, "12": 0, "13": 0, "14": 0, "15": 0, "16": 0, "17": 0, "18": 0, "19": 0, "20": 0, "21": 0, "22": 0, "23": 0}
+    },
+    {
+      "name": "Others",
+      "amount": "23878822.00",
+      "payload": {"8": 0, "9": 0, "10": 0, "11": 0, "12": 0, "13": 0, "14": 0, "15": 0, "16": 0, "17": 0, "18": 0, "19": 0, "20": 0, "21": 0, "22": 0, "23": 0}
+    }
+  ],
+  "other_long_term_assets_opening_balances": [
+    {
+      "name": "Others",
+      "amount": "39936473.00",
+      "payload": {"8": 0, "9": 0, "10": 0, "11": 0, "12": 0, "13": 0, "14": 0, "15": 0, "16": 0, "17": 0, "18": 0, "19": 0, "20": 0, "21": 0, "22": 0, "23": 0}
+    }
+  ],
+  "manual_equity_injection": {
+    "has_manual_equity_injection": 0,
+    "amounts": null
+  },
+  "expected": {
+    "microfinance_disbursements": 495000000.0,
+    "headcount_by_month": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+  }
+}

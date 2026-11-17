@@ -2,8 +2,12 @@
 
 namespace App\Http\Controllers;
 
+use App\Support\StudyPeriod;
+use App\Support\OperationStart;
+use App\Support\MonthlySeries;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Carbon\Carbon;
 use App\Services\LoanEngine;
@@ -37,9 +41,31 @@ class ConsumerFinanceProjectionController extends Controller
         $changes  = $ga['cbe_changes']  ?? array_fill(0, $totalMonths, 0);
         $rates    = [];
         for ($i = 0; $i < $totalMonths; $i++) {
-            $rates[] = ((float)($corridor[$i] ?? 22) + (float)($changes[$i] ?? 0)) / 100;
+            // a month with nothing saved takes the month before it (App\Support\MonthlySeries), like the GA page
+            $rates[] = (MonthlySeries::valueAt($corridor, $i, 22) + MonthlySeries::valueAt($changes, $i, 0)) / 100;
         }
         return $rates;
+    }
+
+    /**
+     * Who lends a product's debt share in the month it is disbursed, as fractions: ['bank' => 0.8, 'oda' => 0.0].
+     * The product's "Funded by" decides: By MTLs → the bank (funding_loans_pct), By ODAs → the ODA (funding_oda_pct),
+     * never both, as the page's two funding tables show (ODA-funded products, MTL-funded products) and as
+     * microfinance and Vero do. The page sends the same debt share (100 − equity %) in both columns, so reading both
+     * used to fund 160 % of every loan (fix A2). The securitization rebuild uses it too.
+     *
+     * @param  array<int, float|int|string>  $fundingLoansPct
+     * @param  array<int, float|int|string>  $fundingOdaPct
+     * @return array{bank: float, oda: float}
+     */
+    public static function fundingShares(?string $fundedBy, array $fundingLoansPct, array $fundingOdaPct, int $disbMonth): array
+    {
+        // a month with nothing saved takes the month before it (round 3, as Vero's HArr::valueAtOrBefore; it took 80 %)
+        if ($fundedBy === 'by_odas') {
+            return ['bank' => 0.0, 'oda' => MonthlySeries::valueAt($fundingOdaPct, $disbMonth, 80) / 100];
+        }
+
+        return ['bank' => MonthlySeries::valueAt($fundingLoansPct, $disbMonth, 80) / 100, 'oda' => 0.0];
     }
 
     /**
@@ -68,6 +94,21 @@ class ConsumerFinanceProjectionController extends Controller
             $irr = $irr_new;
         }
         return $irr * 12; // returns annual decimal (e.g. 0.45 = 45%)
+    }
+
+    /**
+     * The schedule of a row's loan, or the calculation stops with the reason (round 3: an error was swallowed, so a
+     * customer loan could vanish while its bank loan was still booked, or a bank loan was booked with no repayment).
+     */
+    private function schedule(array $params, object $row, Carbon $disbursed, string $what): array
+    {
+        try {
+            return LoanEngine::generate($params);
+        } catch (\Throwable $e) {
+            throw ValidationException::withMessages([
+                'rows' => "{$row->product_name}: the {$what} of {$disbursed->format('M Y')} cannot be calculated ({$e->getMessage()}).",
+            ]);
+        }
     }
 
     /**
@@ -111,7 +152,7 @@ class ConsumerFinanceProjectionController extends Controller
 
         $revenueStreams  = json_decode($study->products ?? '[]', true) ?? [];
         $sectionStatuses = StudySectionStatus::forStudy((int) $studyId);
-        $totalMonths     = (int)($study->duration_years ?? 1) * 12;
+        $totalMonths     = StudyPeriod::months($study);   // to December of the last year (round 3, as Vero)
         $ga              = $this->getGA($study);
 
         // ── Load consumer finance products from company settings ──────────────
@@ -134,7 +175,6 @@ class ConsumerFinanceProjectionController extends Controller
                 'product_name'       => $r->product_name,
                 'flat_rate_monthly'  => json_decode($r->flat_rate_monthly ?? '[]', true) ?? [],
                 'tenor_months'       => (int)   $r->tenor_months,
-                'grace_months'       => (int)   $r->grace_months,
                 'funded_by'          => $r->funded_by ?? 'by_bank',
                 'portfolio_by_year'  => json_decode($r->portfolio_by_year ?? '[]', true) ?? [],
                 'admin_fee_monthly'  => json_decode($r->admin_fee_monthly  ?? '[]', true) ?? [],
@@ -174,6 +214,8 @@ class ConsumerFinanceProjectionController extends Controller
             'company'          => ['id' => $company->id, 'name' => $company->name],
             'study'            => [
                 'id'               => $study->id,
+                'operation_start_index' => OperationStart::index($study),   // the page locks the months before it (round 2)
+                'total_months' => StudyPeriod::months($study),   // to December of the last year (round 3, as Vero)
                 'name'             => $study->name,
                 'duration_years'   => (int)($study->duration_years ?? 1),
                 'study_start_date' => $study->study_start_date,
@@ -183,8 +225,10 @@ class ConsumerFinanceProjectionController extends Controller
             'cfProducts'       => $cfProducts,
             'savedRows'        => $savedRows,
             'savedResults'     => $savedResults,
-            'gaMarginConsumer' => $ga['margin_consumer'] ?? array_fill(0, $totalMonths, 3),
-            'gaOdaRate'        => $ga['odas_margin']     ?? array_fill(0, $totalMonths, 5),
+            // a month with nothing saved takes the month before it (round 3); the ODA margin is the one the statements
+            // charge (CashFlowBuilder: GA odas_margin, 2.75 when nothing is saved; the page defaulted to 5)
+            'gaMarginConsumer' => array_map(fn ($i) => MonthlySeries::valueAt($ga['margin_consumer'] ?? null, $i, 3), range(0, $totalMonths - 1)),
+            'gaOdaRate'        => array_map(fn ($i) => MonthlySeries::valueAt($ga['odas_margin'] ?? null, $i, 2.75), range(0, $totalMonths - 1)),
             'gaCbeRates'       => array_map(fn($r) => round($r * 100, 4), $this->buildCbeRates($ga, $totalMonths)),
             'totalMonths'      => $totalMonths,
         ]);
@@ -199,12 +243,25 @@ class ConsumerFinanceProjectionController extends Controller
     {
         [$company, $study] = $this->resolveStudy($companyId, $studyId);
 
+        // a loan lasts at least a month, as the page's tenor field (round 3: a tenor of 0 was saved and the calculation
+        // turned it into a 1-month loan)
+        $request->validate(['rows' => 'array', 'rows.*.tenor_months' => 'nullable|integer|min:1|max:240']);
         $rows = $request->input('rows', []);
+
+        // Nothing is lent before the operation start (round 2, as Vero's pages, which show the operation months only):
+        // the page locks those months; this is the server's check.
+        OperationStart::rejectBefore($study, $rows, 'portfolio_by_year', 'disbursement');
 
         // Delete all existing rows for this study and re-insert
         DB::table('consumer_finance_projection_rows')
             ->where('study_id', $studyId)
             ->delete();
+        if ($rows === []) {
+            // no product lends any more: the last calculation goes with them, or the statements keep reading it (round 3),
+            // and a sale of consumer finance loans sells nothing (it kept its NPV and gain)
+            DB::table('consumer_finance_projection_results')->where('study_id', $studyId)->delete();
+            SecuritizationCalculator::recalculateForStudy((int) $studyId, 'consumer_finance');
+        }
 
         foreach ($rows as $order => $row) {
             DB::table('consumer_finance_projection_rows')->insert([
@@ -213,7 +270,7 @@ class ConsumerFinanceProjectionController extends Controller
                 'product_name'       => $row['product_name']        ?? '',
                 'flat_rate_monthly'  => json_encode($row['flat_rate_monthly'] ?? []),
                 'tenor_months'       => (int)($row['tenor_months']  ?? 24),
-                'grace_months'       => (int)($row['grace_months']  ?? 0),
+                'grace_months'       => 0,   // a consumer finance loan has no grace period (phase 4)
                 'funded_by'          => $row['funded_by'] ?? 'by_bank',
                 'row_order'          => $order,
                 'portfolio_by_year'  => json_encode($row['portfolio_by_year'] ?? []),
@@ -245,11 +302,11 @@ class ConsumerFinanceProjectionController extends Controller
 
         $ga          = $this->getGA($study);
         $durationYrs = (int)($study->duration_years ?? 1);
-        $totalMonths = $durationYrs * 12;
+        $totalMonths = StudyPeriod::months($study);   // to December of the last year (round 3, as Vero)
         $startDate   = Carbon::parse($study->study_start_date)->startOfMonth();
         $cbeRates    = $this->buildCbeRates($ga, $totalMonths);
         $marginArr   = $ga['margin_consumer'] ?? array_fill(0, $totalMonths, 3);
-        $odaRateArr  = $ga['odas_margin']     ?? array_fill(0, $totalMonths, 5);
+        $odaRateArr  = $ga['odas_margin']     ?? [];   // nothing saved: 2.75, as the statements (round 3)
 
         $rows = DB::table('consumer_finance_projection_rows')
             ->where('study_id', $studyId)
@@ -257,6 +314,10 @@ class ConsumerFinanceProjectionController extends Controller
             ->get();
 
         if ($rows->isEmpty()) {
+            // nothing to lend: the results of the last calculation go too, or the statements keep reading them (round 3),
+            // and a sale of consumer finance loans sells nothing
+            DB::table('consumer_finance_projection_results')->where('study_id', $studyId)->delete();
+            SecuritizationCalculator::recalculateForStudy((int) $studyId, 'consumer_finance');
             return back()->withErrors(['rows' => 'No Consumer Finance rows found. Please save rows first.']);
         }
 
@@ -266,7 +327,8 @@ class ConsumerFinanceProjectionController extends Controller
             $agg[$m] = [
                 'date'                  => $startDate->copy()->addMonths($m)->format('Y-m-01'),
                 'new_disbursements'     => 0.0,
-                'new_disbursements_oda' => 0.0,
+                'new_disbursements_bank' => 0.0,  // the debt share lent by the bank (products funded By MTLs)
+                'new_disbursements_oda' => 0.0,   // the debt share drawn on the ODA (products funded By ODAs)
                 'outstanding_portfolio' => 0.0,
                 'principal_collected'   => 0.0,
                 'interest_income'       => 0.0,
@@ -281,7 +343,7 @@ class ConsumerFinanceProjectionController extends Controller
         }
 
         foreach ($rows as $row) {
-            $portfolioByYear  = json_decode($row->portfolio_by_year ?? '[]', true) ?? [];
+            $portfolioByYear = OperationStart::ignoreBefore(json_decode($row->portfolio_by_year ?? '[]', true) ?? [], OperationStart::index($study)); // an amount stored before the operation start (it was moved later) lends nothing
             $fundingLoansPct  = json_decode($row->funding_loans_pct ?? '[]', true) ?? [];
             $fundingOdaPct    = json_decode($row->funding_oda_pct   ?? '[]', true) ?? [];
             $fundingLoansRate = json_decode($row->funding_loans_rate ?? '[]', true) ?? [];
@@ -291,18 +353,25 @@ class ConsumerFinanceProjectionController extends Controller
             $flatRateMonthly  = json_decode($row->flat_rate_monthly  ?? '[]', true) ?? [];
 
             $tenor      = (int)($row->tenor_months ?? 24);
-            $grace      = (int)($row->grace_months ?? 0);
-            $amortMonths = max(1, $tenor - $grace);
+            // a consumer finance loan is a normal loan: no grace period (phase 4; a grace saved before is not read),
+            // so the flat rate is converted over the whole tenor
+            $grace      = 0;
+            $amortMonths = max(1, $tenor);
 
             for ($disbMonth = 0; $disbMonth < $totalMonths; $disbMonth++) {
                 $principal = (float)($portfolioByYear[$disbMonth] ?? 0);
                 if ($principal <= 0) continue;
+                if ($tenor < 1) {
+                    // a row saved before the save checked it (round 3): a loan of 0 months is never repaid, it would
+                    // leave the portfolio the month after with nothing collected
+                    throw ValidationException::withMessages(['rows' => "{$row->product_name}: the tenor must be at least 1 month."]);
+                }
 
                 $disbDate = $startDate->copy()->addMonths($disbMonth)->startOfMonth();
 
                 // Pick the flat rate for the month of disbursement, convert to decreasing
                 // flatToDecreasing() returns annual decimal (e.g. 0.4992) — pass directly to LoanEngine
-                $flatRate  = (float)($flatRateMonthly[$disbMonth] ?? 30);
+                $flatRate  = MonthlySeries::valueAt($flatRateMonthly, $disbMonth, 30);   // nothing saved: the month before (round 3)
                 $decAnnual = self::flatToDecreasing($flatRate, $amortMonths);
 
                 // ── CLIENT LOAN — no corridor changes (locked at origination) ──
@@ -320,26 +389,26 @@ class ConsumerFinanceProjectionController extends Controller
                     'corridor_changes'     => [],   // ← locked, no corridor effect
                 ];
 
-                try {
-                    $clientResult = LoanEngine::generate($clientParams);
-                } catch (\Exception $e) {
-                    continue;
-                }
+                // round 3: a loan that cannot be calculated stops the calculation with the reason; it was skipped
+                // silently while its bank loan could still be booked
+                $clientResult = $this->schedule($clientParams, $row, $disbDate, 'loan');
+
+                // Who lends the debt share: the bank (By MTLs) or the ODA (By ODAs), never both
+                $shares = self::fundingShares($row->funded_by ?? 'by_bank', $fundingLoansPct, $fundingOdaPct, $disbMonth);
 
                 // ── BANK MTL LOAN — corridor changes apply ─────────────────────
-                $bankLoansPct  = (float)($fundingLoansPct[$disbMonth] ?? 80) / 100;
+                $bankLoansPct  = $shares['bank'];
                 $bankPrincipal = round($principal * $bankLoansPct, 2);
 
                 // margin_consumer from GA is stored as % (e.g. 3) → convert to decimal
-                $bankMargin = (float)($marginArr[$disbMonth] ?? 3) / 100;
+                $bankMargin = MonthlySeries::valueAt($marginArr, $disbMonth, 3) / 100;
                 // bank rate in decimal (e.g. 0.25) — LoanEngine expects decimal
                 $bankRate   = $cbeRates[$disbMonth] + $bankMargin;
                 $bankCorridorChanges = $this->buildBankCorridorChanges($cbeRates, $bankMargin, $startDate, $disbMonth);
 
                 $bankResult = null;
                 if ($bankPrincipal > 0) {
-                    try {
-                        $bankResult = LoanEngine::generate([
+                        $bankResult = $this->schedule([
                             'principal'            => $bankPrincipal,
                             'annual_rate'          => $bankRate,   // ← decimal (e.g. 0.25)
                             'term_months'          => $tenor,
@@ -351,20 +420,18 @@ class ConsumerFinanceProjectionController extends Controller
                             'step_pct'             => 0,
                             'step_interval'        => 'annual',
                             'corridor_changes'     => $bankCorridorChanges,
-                        ]);
-                    } catch (\Exception $e) {}
+                        ], $row, $disbDate, 'bank loan');
                 }
 
                 // ── ODA LOAN — no corridor changes (fixed rate facility) ────────
-                $odaPct       = (float)($fundingOdaPct[$disbMonth] ?? 0) / 100;
+                $odaPct       = $shares['oda'];
                 $odaPrincipal = round($principal * $odaPct, 2);
                 // oda_rate stored as % (e.g. 5) → convert to decimal for LoanEngine
-                $odaRate      = (float)($fundingOdaRate[$disbMonth] ?? ($odaRateArr[$disbMonth] ?? 5)) / 100;
+                $odaRate      = MonthlySeries::valueAt($fundingOdaRate, $disbMonth, MonthlySeries::valueAt($odaRateArr, $disbMonth, 2.75)) / 100;
 
                 $odaResult = null;
                 if ($odaPrincipal > 0) {
-                    try {
-                        $odaResult = LoanEngine::generate([
+                        $odaResult = $this->schedule([
                             'principal'            => $odaPrincipal,
                             'annual_rate'          => $odaRate,
                             'term_months'          => $tenor,
@@ -376,8 +443,7 @@ class ConsumerFinanceProjectionController extends Controller
                             'step_pct'             => 0,
                             'step_interval'        => 'annual',
                             'corridor_changes'     => [],
-                        ]);
-                    } catch (\Exception $e) {}
+                        ], $row, $disbDate, 'ODA loan');
                 }
 
                 // ── Accumulate client schedule into monthly buckets ────────────
@@ -386,11 +452,12 @@ class ConsumerFinanceProjectionController extends Controller
                     $rowType = $p['row_type'] ?? '';
                       if ($rowType === 'disbursement') {
                         // Disbursement row — count new_disbursements + outstanding from day 1
-                        $agg[$disbMonth]['new_disbursements']     += $principal;
-                        $agg[$disbMonth]['new_disbursements_oda'] += $odaPrincipal;
+                        $agg[$disbMonth]['new_disbursements']      += $principal;
+                        $agg[$disbMonth]['new_disbursements_bank'] += $bankPrincipal;
+                        $agg[$disbMonth]['new_disbursements_oda']  += $odaPrincipal;
                         $agg[$disbMonth]['active_contracts']      += 1;
                         // Admin fee: one-time charge at disbursement on face value (principal)
-                        $adminFeePct = (float)($adminFeeMonthly[$disbMonth] ?? 1) / 100;
+                        $adminFeePct = MonthlySeries::valueAt($adminFeeMonthly, $disbMonth, 1) / 100;
                         $agg[$disbMonth]['admin_fee_income']      += $principal * $adminFeePct;
                         // Outstanding portfolio from day 1 so ECL fires in disbursement month
                         $agg[$disbMonth]['outstanding_portfolio'] += $principal;
@@ -463,7 +530,7 @@ class ConsumerFinanceProjectionController extends Controller
 
         $prevEclBalance = 0.0;
         for ($m = 0; $m < $totalMonths; $m++) {
-            $eclRate       = (float)($eclRateArr[$m] ?? 1) / 100;
+            $eclRate       = MonthlySeries::valueAt($eclRateArr, $m, 1) / 100;
             $eclBalance    = $agg[$m]['outstanding_portfolio'] * $eclRate;
             $agg[$m]['ecl_provision'] = $eclBalance - $prevEclBalance;
             $prevEclBalance = $eclBalance;
@@ -480,6 +547,7 @@ class ConsumerFinanceProjectionController extends Controller
                 'month'                 => $m,
                 'date'                  => $row['date'],
                 'new_disbursements'     => round($row['new_disbursements'],     2),
+                'new_disbursements_bank' => round($row['new_disbursements_bank'], 2),
                 'new_disbursements_oda' => round($row['new_disbursements_oda'], 2),
                 'outstanding_portfolio' => round($row['outstanding_portfolio'], 2),
                 'principal_collected'   => round($row['principal_collected'],   2),
@@ -515,11 +583,11 @@ class ConsumerFinanceProjectionController extends Controller
 
         $ga          = $this->getGA($study);
         $durationYrs = (int)($study->duration_years ?? 1);
-        $totalMonths = $durationYrs * 12;
+        $totalMonths = StudyPeriod::months($study);   // to December of the last year (round 3, as Vero)
         $startDate   = Carbon::parse($study->study_start_date)->startOfMonth();
         $cbeRates    = $this->buildCbeRates($ga, $totalMonths);
         $marginArr   = $ga['margin_consumer'] ?? array_fill(0, $totalMonths, 3);
-        $odaRateArr  = $ga['odas_margin']     ?? array_fill(0, $totalMonths, 5);
+        $odaRateArr  = $ga['odas_margin']     ?? [];   // nothing saved: 2.75, as the statements (round 3)
 
         $rows = DB::table('consumer_finance_projection_rows')
             ->where('study_id', $studyId)
@@ -533,7 +601,7 @@ class ConsumerFinanceProjectionController extends Controller
         $loans = [];
 
         foreach ($rows as $row) {
-            $portfolioByYear  = json_decode($row->portfolio_by_year ?? '[]', true) ?? [];
+            $portfolioByYear = OperationStart::ignoreBefore(json_decode($row->portfolio_by_year ?? '[]', true) ?? [], OperationStart::index($study)); // an amount stored before the operation start (it was moved later) lends nothing
             $fundingLoansPct  = json_decode($row->funding_loans_pct ?? '[]', true) ?? [];
             $fundingOdaPct    = json_decode($row->funding_oda_pct   ?? '[]', true) ?? [];
             $fundingLoansRate = json_decode($row->funding_loans_rate ?? '[]', true) ?? [];
@@ -541,8 +609,9 @@ class ConsumerFinanceProjectionController extends Controller
             $flatRateMonthly  = json_decode($row->flat_rate_monthly  ?? '[]', true) ?? [];
 
             $tenor       = (int)($row->tenor_months ?? 24);
-            $grace       = (int)($row->grace_months ?? 0);
-            $amortMonths = max(1, $tenor - $grace);
+            // no grace period on a consumer finance loan (phase 4; a grace saved before is not read)
+            $grace       = 0;
+            $amortMonths = max(1, $tenor);
 
             for ($disbMonth = 0; $disbMonth < $totalMonths; $disbMonth++) {
                 $principal = (float)($portfolioByYear[$disbMonth] ?? 0);
@@ -551,7 +620,7 @@ class ConsumerFinanceProjectionController extends Controller
                 $disbDate = $startDate->copy()->addMonths($disbMonth)->startOfMonth();
 
                 // Pick flat rate for this disbursement month, convert to decreasing (decimal)
-                $flatRate  = (float)($flatRateMonthly[$disbMonth] ?? 30);
+                $flatRate  = MonthlySeries::valueAt($flatRateMonthly, $disbMonth, 30);   // nothing saved: the month before (round 3)
                 $decAnnual = self::flatToDecreasing($flatRate, $amortMonths);
                 // Display only (for loan report header):
                 $decAnnualPct = round($decAnnual * 100, 4);
@@ -581,10 +650,13 @@ class ConsumerFinanceProjectionController extends Controller
                     }
                 } catch (\Exception $e) {}
 
+                // Who lends the debt share, as calculate() decides it
+                $shares = self::fundingShares($row->funded_by ?? 'by_bank', $fundingLoansPct, $fundingOdaPct, $disbMonth);
+
                 // Bank MTL loan
-                $bankLoansPct  = (float)($fundingLoansPct[$disbMonth] ?? 80) / 100;
+                $bankLoansPct  = $shares['bank'];
                 $bankPrincipal = round($principal * $bankLoansPct, 2);
-                $bankMargin    = (float)($marginArr[$disbMonth] ?? 3) / 100;    // % → decimal
+                $bankMargin    = MonthlySeries::valueAt($marginArr, $disbMonth, 3) / 100;    // % → decimal
                 $bankRate      = $cbeRates[$disbMonth] + $bankMargin;            // decimal (e.g. 0.25)
                 $bankCorridorChanges = $this->buildBankCorridorChanges($cbeRates, $bankMargin, $startDate, $disbMonth);
 
@@ -615,9 +687,9 @@ class ConsumerFinanceProjectionController extends Controller
                 }
 
                 // ODA loan — rate stored as % (e.g. 5) → convert to decimal
-                $odaPct       = (float)($fundingOdaPct[$disbMonth] ?? 0) / 100;
+                $odaPct       = $shares['oda'];
                 $odaPrincipal = round($principal * $odaPct, 2);
-                $odaRatePct   = (float)($fundingOdaRate[$disbMonth] ?? ($odaRateArr[$disbMonth] ?? 5));
+                $odaRatePct   = MonthlySeries::valueAt($fundingOdaRate, $disbMonth, MonthlySeries::valueAt($odaRateArr, $disbMonth, 2.75));
                 $odaRate      = $odaRatePct / 100;   // decimal (e.g. 0.05)
 
                 $odaSchedule = [];
@@ -652,7 +724,6 @@ class ConsumerFinanceProjectionController extends Controller
                     'flat_rate_pct'     => $flatRate,
                     'dec_rate_pct'      => $decAnnualPct,
                     'tenor_months'      => $tenor,
-                    'grace_months'      => $grace,
                     // Client
                     'client_principal'  => $principal,
                     'client_rate_pct'   => $decAnnualPct,
@@ -715,7 +786,7 @@ class ConsumerFinanceProjectionController extends Controller
             $sheet->setCellValue('A2', 'Product: ' . ($loan['product_name'] ?? ''));
             $sheet->setCellValue('A3', 'Disbursement: ' . ($loan['disb_month_label'] ?? ''));
             $sheet->setCellValue('A4', 'Flat Rate: ' . ($loan['flat_rate_pct'] ?? '') . '% | Decreasing Rate: ' . ($loan['dec_rate_pct'] ?? '') . '%');
-            $sheet->setCellValue('A5', 'Tenor: ' . ($loan['tenor_months'] ?? '') . 'm | Grace: ' . ($loan['grace_months'] ?? '') . 'm');
+            $sheet->setCellValue('A5', 'Tenor: ' . ($loan['tenor_months'] ?? '') . 'm');   // no grace period on a consumer finance loan (phase 4)
 
             // CLIENT SCHEDULE
             $sheet->setCellValue('A7', 'CLIENT LOAN SCHEDULE');

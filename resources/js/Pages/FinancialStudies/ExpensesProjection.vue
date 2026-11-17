@@ -196,13 +196,20 @@
                   class="cell-input w-full"/>
               </div>
 
-              <!-- Annual Increase % -->
+              <!-- Increase (round 2, as Vero): every 3 / 6 / 12 months from the expense start, at the rate of the year it falls in -->
               <div>
-                <label class="block text-xs font-semibold uppercase tracking-widest mb-1" style="color:#60a5fa;">Annual Increase %</label>
-                <div class="flex items-center gap-1">
-                  <input type="number" min="0" max="100" step="0.01" v-model.number="row.annual_increase_pct"
-                    class="cell-input w-full"/>
-                  <span class="text-xs" style="color:#64748b;">%</span>
+                <label class="block text-xs font-semibold uppercase tracking-widest mb-1" style="color:#60a5fa;">Increase</label>
+                <select v-model="row.increase_interval" class="cell-select w-full" data-test="increase-interval">
+                  <option value="annual">Every 12 months</option>
+                  <option value="semi_annual">Every 6 months</option>
+                  <option value="quarterly">Every 3 months</option>
+                </select>
+                <div v-if="increaseYears.length" class="mt-1 flex flex-wrap gap-1">
+                  <label v-for="(year, k) in increaseYears" :key="year" class="flex items-center gap-1 text-xs" style="color:#64748b;">
+                    {{ year }}
+                    <input type="number" min="-100" max="1000" step="0.01" v-model.number="row.increase_rates[k]"
+                      class="cell-input w-16 text-center" :data-test="`increase-rate-${year}`"/>%
+                  </label>
                 </div>
               </div>
 
@@ -308,6 +315,15 @@
                 <label class="block text-xs font-semibold uppercase tracking-widest mb-1" style="color:#64748b;">End Month</label>
                 <input type="month" v-model="row.end_date" class="cell-input w-full"/>
               </div>
+              <div>
+                <label class="block text-xs font-semibold uppercase tracking-widest mb-1" style="color:#64748b;">Payment Policy</label>
+                <button type="button" @click="openPolicyModal(row)" data-test="policy-button"
+                  class="w-full flex items-center justify-between gap-2 px-3 py-2 rounded-lg text-sm transition-colors"
+                  style="background:#0f172a; border:1px solid #334155; color:#e2e8f0;"
+                  onmouseenter="this.style.borderColor='#3b82f6'" onmouseleave="this.style.borderColor='#334155'">
+                  <span class="font-medium">{{ policyLabel(row) }}</span>
+                </button>
+              </div>
             </div>
           </div>
         </div>
@@ -384,13 +400,20 @@
                   class="cell-input w-full"/>
               </div>
 
-              <!-- Annual Increase % -->
+              <!-- Increase (round 2, as Vero): every 3 / 6 / 12 months from the expense start, at the rate of the year it falls in -->
               <div>
-                <label class="block text-xs font-semibold uppercase tracking-widest mb-1" style="color:#60a5fa;">Annual Increase %</label>
-                <div class="flex items-center gap-1">
-                  <input type="number" min="0" max="100" step="0.01" v-model.number="row.annual_increase_pct"
-                    class="cell-input w-full"/>
-                  <span class="text-xs" style="color:#64748b;">%</span>
+                <label class="block text-xs font-semibold uppercase tracking-widest mb-1" style="color:#60a5fa;">Increase</label>
+                <select v-model="row.increase_interval" class="cell-select w-full" data-test="increase-interval">
+                  <option value="annual">Every 12 months</option>
+                  <option value="semi_annual">Every 6 months</option>
+                  <option value="quarterly">Every 3 months</option>
+                </select>
+                <div v-if="increaseYears.length" class="mt-1 flex flex-wrap gap-1">
+                  <label v-for="(year, k) in increaseYears" :key="year" class="flex items-center gap-1 text-xs" style="color:#64748b;">
+                    {{ year }}
+                    <input type="number" min="-100" max="1000" step="0.01" v-model.number="row.increase_rates[k]"
+                      class="cell-input w-16 text-center" :data-test="`increase-rate-${year}`"/>%
+                  </label>
                 </div>
               </div>
 
@@ -653,13 +676,20 @@
                 </select>
               </div>
 
-              <!-- Annual Increase % -->
+              <!-- Increase (round 2, as Vero): every 3 / 6 / 12 months from the expense start, at the rate of the year it falls in -->
               <div>
-                <label class="block text-xs font-semibold uppercase tracking-widest mb-1" style="color:#60a5fa;">Annual Increase %</label>
-                <div class="flex items-center gap-1">
-                  <input type="number" min="0" max="100" step="0.01" v-model.number="row.annual_increase_pct"
-                    class="cell-input w-full"/>
-                  <span class="text-xs" style="color:#64748b;">%</span>
+                <label class="block text-xs font-semibold uppercase tracking-widest mb-1" style="color:#60a5fa;">Increase</label>
+                <select v-model="row.increase_interval" class="cell-select w-full" data-test="increase-interval">
+                  <option value="annual">Every 12 months</option>
+                  <option value="semi_annual">Every 6 months</option>
+                  <option value="quarterly">Every 3 months</option>
+                </select>
+                <div v-if="increaseYears.length" class="mt-1 flex flex-wrap gap-1">
+                  <label v-for="(year, k) in increaseYears" :key="year" class="flex items-center gap-1 text-xs" style="color:#64748b;">
+                    {{ year }}
+                    <input type="number" min="-100" max="1000" step="0.01" v-model.number="row.increase_rates[k]"
+                      class="cell-input w-16 text-center" :data-test="`increase-rate-${year}`"/>%
+                  </label>
                 </div>
               </div>
 
@@ -843,7 +873,7 @@
           <div class="flex items-center justify-between px-6 py-4"
             style="background:#0c1525; border-bottom:1px solid #0C1829;">
             <div>
-              <p class="text-base font-bold text-white">Payment Policy</p>
+              <p class="text-base font-bold text-white">Payment Policy &amp; Taxes</p>
               <p class="text-xs mt-0.5" style="color:#64748b;">Expense</p>
             </div>
             <button @click="closePolicyModal" class="p-1.5 rounded-lg transition-colors"
@@ -912,6 +942,32 @@
               </div>
             </div>
 
+            <!-- TAXES (VAT and withholding, as Vero) -->
+            <div>
+              <p class="text-xs font-bold uppercase tracking-widest mb-1" style="color:#3b82f6;">Taxes</p>
+              <p class="text-xs mb-2" style="color:#64748b;">
+                The payment policy pays the invoice with its VAT. A deductible VAT is recoverable (an asset) and the expense
+                is before VAT. The withholding is kept from each payment and paid to the tax authority in January, April,
+                July and October.
+              </p>
+              <div class="grid grid-cols-2 gap-2">
+                <div>
+                  <label class="block text-xs mb-1" style="color:#64748b;" for="expense-vat-rate">VAT %</label>
+                  <input id="expense-vat-rate" type="number" min="0" max="100" step="0.01" data-test="vat-rate"
+                    v-model.number="policyDraft.vat_rate" class="cell-input w-full text-center"/>
+                </div>
+                <div>
+                  <label class="block text-xs mb-1" style="color:#64748b;" for="expense-withhold-rate">Withholding tax %</label>
+                  <input id="expense-withhold-rate" type="number" min="0" max="100" step="0.01" data-test="withhold-rate"
+                    v-model.number="policyDraft.withhold_tax_rate" class="cell-input w-full text-center"/>
+                </div>
+              </div>
+              <label class="mt-2 flex items-center gap-2 text-xs" style="color:#94a3b8;">
+                <input type="checkbox" data-test="vat-deductible" v-model="policyDraft.is_deductible" :disabled="!(Number(policyDraft.vat_rate) > 0)"/>
+                VAT is deductible (recoverable)
+              </label>
+            </div>
+
           </div>
 
           <!-- Footer -->
@@ -922,7 +978,7 @@
               Cancel
             </button>
             <button @click="applyPolicy"
-              :disabled="policyDraft.preset === 'custom' && !tranchesValid"
+              :disabled="(policyDraft.preset === 'custom' && !tranchesValid) || !taxesValid"
               class="px-5 py-2 text-sm font-bold rounded-lg disabled:opacity-40 transition-colors"
               style="background:#7c3aed; color:#fff; border:none;"
               onmouseenter="this.style.background='#6d28d9'" onmouseleave="this.style.background='#7c3aed'">
@@ -1024,6 +1080,7 @@ import { ref, reactive, computed, onMounted, onUnmounted } from 'vue'
 import { Head, Link, router } from '@inertiajs/vue3'
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue'
 import StudyNav from '@/Components/Study/StudyNav.vue'
+import { studyTotalMonths } from '@/Utils/studyCalendar.js'
 
 // ── Props ──────────────────────────────────────────────────────────────
 const props = defineProps({
@@ -1146,6 +1203,22 @@ function itemsByCategory(catId) {
   return cat?.items ?? []
 }
 
+// ── Increase years ─────────────────────────────────────────────────────
+// The calendar years an expense can rise in: from the second year of the study to the year of its last month
+const increaseYears = (() => {
+  const [y, m] = (props.study.start_date || '').split('-').map(Number)
+  const months = studyTotalMonths(props.study)   // to December of the last year (round 3); the same years as before
+  if (!y || !m || months <= 0) return []
+  const lastYear = y + Math.floor((m - 1 + months - 1) / 12)
+  return Array.from({ length: lastYear - y }, (_, k) => y + 1 + k)
+})()
+
+function increaseRatesFor(existing) {
+  const saved = Array.isArray(existing?.increase_rates) ? existing.increase_rates : null
+  const single = Number(existing?.annual_increase_pct) || 0
+  return increaseYears.map((_, k) => Number(saved ? (saved[k] ?? saved[saved.length - 1] ?? 0) : single) || 0)
+}
+
 // ── Row state ──────────────────────────────────────────────────────────
 let _nextId = 1
 function makeRow(tabKey, existing = null) {
@@ -1161,7 +1234,7 @@ function makeRow(tabKey, existing = null) {
     end_date:              existing?.end_date               ?? '',
     frequency:             existing?.frequency              ?? 'monthly',
     amortization_months:   existing?.amortization_months    ?? 12,
-    // payment policy — applies to fixed_recurring, one_time, per_employee
+    // payment policy — applies to every type (round 2: the % tab too, as Vero)
     payment_policy: existing?.payment_policy ?? {
       preset: 'cash',
       tranches: [
@@ -1170,6 +1243,14 @@ function makeRow(tabKey, existing = null) {
         { pct: 0,   days: 0 },
       ],
     },
+    // increase (round 2, as Vero): every 3 / 6 / 12 months from the start, a rate per study year from the second; a row
+    // saved before has one annual rate, used for every year
+    increase_interval:     existing?.increase_interval      ?? 'annual',
+    increase_rates:        increaseRatesFor(existing),
+    // VAT and withholding (3.3, round 2): 0 % on every expense saved before
+    vat_rate:              existing?.vat_rate               ?? 0,
+    is_deductible:         existing?.is_deductible          ?? false,
+    withhold_tax_rate:     existing?.withhold_tax_rate      ?? 0,
     // percentage-specific
     pct_basis:             existing?.pct_basis              ?? 'pct_revenue',
     applied_streams:       existing?.applied_streams        ?? [],
@@ -1225,6 +1306,9 @@ function openPolicyModal(row) {
     preset:   row.payment_policy?.preset ?? 'cash',
     tranches: (row.payment_policy?.tranches ?? [{pct:100,days:0},{pct:0,days:0},{pct:0,days:0}])
                 .map(t => ({ pct: t.pct, days: t.days })),
+    vat_rate:          Number(row.vat_rate) || 0,
+    is_deductible:     !!row.is_deductible,
+    withhold_tax_rate: Number(row.withhold_tax_rate) || 0,
   }
 }
 
@@ -1239,8 +1323,18 @@ function applyPolicy() {
     preset:   policyDraft.value.preset,
     tranches: policyDraft.value.tranches.map(t => ({ pct: Number(t.pct), days: Number(t.days) })),
   }
+  const vat = Number(policyDraft.value.vat_rate) || 0
+  policyModalRow.value.vat_rate          = vat
+  policyModalRow.value.is_deductible     = vat > 0 && !!policyDraft.value.is_deductible
+  policyModalRow.value.withhold_tax_rate = Number(policyDraft.value.withhold_tax_rate) || 0
   closePolicyModal()
 }
+
+const taxesValid = computed(() => {
+  if (!policyDraft.value) return true
+  return [policyDraft.value.vat_rate, policyDraft.value.withhold_tax_rate]
+    .every(v => { const n = Number(v) || 0; return n >= 0 && n <= 100 })
+})
 
 const trancheSum = computed(() => {
   if (!policyDraft.value) return 0
@@ -1251,7 +1345,10 @@ const tranchesValid = computed(() => Math.abs(trancheSum.value - 100) < 0.01)
 
 function policyLabel(row) {
   const map = { cash: 'Cash', quarterly: 'Quarterly', semi_annual: 'Semi-Annual', annual: 'Annual', custom: 'Custom' }
-  return map[row.payment_policy?.preset ?? 'cash'] ?? 'Cash'
+  const parts = [map[row.payment_policy?.preset ?? 'cash'] ?? 'Cash']
+  if (Number(row.vat_rate) > 0) parts.push(`VAT ${Number(row.vat_rate)}%${row.is_deductible ? ' deductible' : ''}`)
+  if (Number(row.withhold_tax_rate) > 0) parts.push(`WHT ${Number(row.withhold_tax_rate)}%`)
+  return parts.join(' · ')
 }
 
 // ── Cost helpers ───────────────────────────────────────────────────────
@@ -1332,7 +1429,8 @@ function buildPayload() {
       const tabLabels = { fixed_recurring: 'Fixed Expense', one_time: 'One-Time Expense', percentage: 'Variable Expense', per_employee: 'Per-Employee Expense' }
       label = tabLabels[rest.tab_type] ?? 'Expense'
     }
-    return { ...rest, _label: label }
+    // the pages and exports that show one increase figure read annual_increase_pct: the second year's rate
+    return { ...rest, annual_increase_pct: Number(rest.increase_rates?.[0]) || 0, _label: label }
   })
 }
 

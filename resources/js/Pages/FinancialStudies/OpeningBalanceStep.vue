@@ -1148,6 +1148,7 @@ const totalNetFA = computed(() =>
     s + ((parseFloat(fa.gross_amount) || 0) - (parseFloat(fa.accum_dep) || 0)), 0)
 )
 
+
 const totalAssets = computed(() =>
   totalNetFA.value +
   sectionTotal(ltInvestments.value) +

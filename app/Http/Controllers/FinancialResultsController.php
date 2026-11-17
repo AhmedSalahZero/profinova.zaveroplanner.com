@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Support\StudyPeriod;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -275,16 +276,8 @@ class FinancialResultsController extends Controller
 
     private function buildStudyMonths(object $study): array
     {
-        $months = [];
-        if (!$study->study_start_date) return $months;
-        $durationYears = (int) ($study->duration_years ?? 3);
-        $totalMonths   = $durationYears * 12;
-        $current       = Carbon::parse($study->study_start_date)->startOfMonth();
-        for ($i = 0; $i < $totalMonths; $i++) {
-            $months[] = $current->format('Y-m');
-            $current->addMonth();
-        }
-        return $months;
+        // 'YYYY-MM' from the start to December of the last year (round 3, as Vero; it was years × 12 months)
+        return StudyPeriod::monthKeys($study);
     }
 
     private function studyPayload(object $study, bool $minimal = false): array

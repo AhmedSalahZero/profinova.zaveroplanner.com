@@ -175,6 +175,7 @@
 import { computed } from 'vue'
 import { Head, Link } from '@inertiajs/vue3'
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue'
+import { grossSalary } from '@/Utils/salaryGrossUp.js'
 
 // ── Props ──────────────────────────────────────────────────────────────────
 const props = defineProps({
@@ -338,7 +339,7 @@ function buildTableData(key) {
       const dRows = props.manpowerData.filter(r => r.dept === d.key)
       if (!dRows.length) return null
       const monthlyCost = dRows.reduce((sum, r) => {
-        const gross = (r.net_salary || 0) * (1 + (r.salary_taxes_pct || 0) / 100 + (r.social_insurance_pct || 0) / 100)
+        const gross = grossSalary(r.net_salary, r.salary_taxes_pct, r.social_insurance_pct)
         const avgCount = (r.y1_count ?? []).reduce((a, b) => a + b, 0) / 12
         return sum + gross * avgCount
       }, 0)
@@ -352,7 +353,7 @@ function buildTableData(key) {
     }).filter(Boolean)
 
     const totalMonthly = props.manpowerData.reduce((sum, r) => {
-      const gross = (r.net_salary || 0) * (1 + (r.salary_taxes_pct || 0) / 100 + (r.social_insurance_pct || 0) / 100)
+      const gross = grossSalary(r.net_salary, r.salary_taxes_pct, r.social_insurance_pct)
       const avg   = (r.y1_count ?? []).reduce((a, b) => a + b, 0) / 12
       return sum + gross * avg
     }, 0)

@@ -159,10 +159,13 @@ describe('the Manpower table', () => {
     { dept: 'admin_management', net_salary: 2000, salary_taxes_pct: 0, social_insurance_pct: 0, y1_count: Array(12).fill(1) },
   ]
 
-  it('works out the monthly cost: net salary plus taxes and insurance, times the average headcount', async () => {
+  // Gross = net ÷ (1 − taxes − insurance), the same rule as the Manpower page and the server (phase 4):
+  // 1,000 ÷ (1 − 10 % − 20 %) = 1,428.57 × 2 people = 2,857.14 a month, 34,285.71 a year.
+  // (The old rule added the rates to the net: 1,300 × 2 = 2,600.)
+  it('works out the monthly cost: net salary grossed up for taxes and insurance, times the average headcount', async () => {
     const w = await open({ manpowerData: rows })
     const t = section(w, 'manpower').tableData
-    expect(t.rows.find((r) => r.dept === 'Direct Labor')).toMatchObject({ count: 1, monthly: '2,600', annual: '31,200' })
+    expect(t.rows.find((r) => r.dept === 'Direct Labor')).toMatchObject({ count: 1, monthly: '2,857', annual: '34,286' })
     expect(t.rows.find((r) => r.dept === 'Admin & Management')).toMatchObject({ monthly: '2,000', annual: '24,000' })
   })
 
@@ -173,7 +176,8 @@ describe('the Manpower table', () => {
 
   it('totals the positions and the cost', async () => {
     const w = await open({ manpowerData: rows })
-    expect(section(w, 'manpower').tableData.totals).toEqual({ dept: 'TOTAL', count: 2, monthly: '4,600', annual: '55,200' })
+    // 2,857.14 + 2,000 = 4,857.14 a month; 34,285.71 + 24,000 = 58,285.71 a year
+    expect(section(w, 'manpower').tableData.totals).toEqual({ dept: 'TOTAL', count: 2, monthly: '4,857', annual: '58,286' })
   })
 
   it('averages a headcount that changes during the year', async () => {

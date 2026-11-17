@@ -2,6 +2,7 @@
 
 namespace App\Services\FinancialResults;
 
+use App\Support\OperationStart;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
 
@@ -11,7 +12,8 @@ use Illuminate\Support\Facades\DB;
  * Applies depreciation (and FA cash-flow items) from three sources:
  *   1. Opening Balance existing FA  (monthly_dep_amount, remaining_dep_months)
  *   2. New FA from fixed_assets_data JSON  (general tab)
- *   3. Per-employee FA from per_employee_assets_data JSON
+ *   3. Per-employee FA from per_employee_assets_data JSON (one unit per new hire)
+ *   (2 and 3 add Vero's replacement cost every replacement interval)
  *
  * Usage:
  *   (new DepreciationAggregator())->apply($m, $study, $studyMonths);
@@ -82,7 +84,15 @@ class DepreciationAggregator
 
             // ── Depreciation ──────────────────────────────────────────
             $monthlyDep = $cost / $usefulLifeMos;
-            $depStart   = Carbon::parse($startYm . '-01')->startOfMonth();
+            // Bought at the end of the month (the system's convention): depreciation starts the month after
+            // the purchase, the same as Vero. 1,200,000 over 5 years bought in March → 20,000 a month from April.
+            // An asset bought before the operation starts depreciates from the operation start (phase 6, as Vero).
+            $depStart   = Carbon::parse($startYm . '-01')->startOfMonth()->addMonthNoOverflow();
+            $purchaseIdx = array_search($startYm, $studyMonths, true);
+            $operationStartIdx = OperationStart::monthIndex($study, $studyMonths);
+            if ($purchaseIdx !== false && $purchaseIdx < $operationStartIdx) {
+                $depStart = Carbon::parse($studyMonths[$operationStartIdx] . '-01')->startOfMonth();
+            }
 
             foreach ($studyMonths as $ym) {
                 $ymDate            = Carbon::parse($ym . '-01')->startOfMonth();
@@ -98,11 +108,17 @@ class DepreciationAggregator
                 $m[$startYm]['new_fa_additions'] += $cost;
             }
 
+            // ── Replacement cost (Vero's rule, phase 6): every interval from the purchase, or from the operation start ──
+            if ($purchaseIdx !== false) {
+                $this->applyReplacements($m, $studyMonths, max($purchaseIdx, $operationStartIdx), $cost, $usefulLifeMos, $fa);
+            }
+
             // ── Payment schedule → supplier payable / CF ─────────────
             $paySchedule = $this->buildPaymentSchedule($cost, $fa, $studyMonths);
             foreach ($paySchedule as $pmYm => $pmAmt) {
                 if (!isset($m[$pmYm])) continue;
-                $m[$pmYm]['cf_fa_equity_injection'] += $pmAmt * $equityPct;
+                // the asset is paid from the company's cash (the bank share comes in as cf_fa_loan_drawdown);
+                // it is no longer booked as new shareholder capital (fix A)
                 $m[$pmYm]['cf_fa_supplier_payment'] += $pmAmt;
             }
 
@@ -134,50 +150,78 @@ class DepreciationAggregator
     private function applyPerEmployeeFA(array &$m, object $study, array $studyMonths): void
     {
         $perEmpData = $this->decodeJson($study->per_employee_assets_data, []);
+        if (empty($perEmpData)) return;
+
+        // Phase 6 (Vero's rule): one unit for every new hire of the departments / titles the asset applies to (none
+        // selected = all), bought in the month of the hire, as the page says. It used to book a single unit at the
+        // study start, whatever the manpower plan. 3 hires in January and 4 in March at 40,000 → 120,000 in January
+        // and 160,000 in March, each depreciated from the month after.
+        $totalMonths = count($studyMonths);
+        $operationStartIdx = OperationStart::monthIndex($study, $studyMonths);
+        $headcount   = ManpowerHeadcount::forStudy($study->id, $totalMonths, $operationStartIdx);
+        $ga          = $this->decodeJson($study->general_assumptions ?? null, []);
+        $newCompany  = (bool) ($ga['new_company'] ?? true);
 
         foreach ($perEmpData as $fa) {
-            // FixedAssetsPerEmployee.vue saves: unit_amount, count, total, depreciation_duration (years), start_date
-            // Use pre-computed 'total' when available (count × unit_amount already done in Vue)
-            // Fall back to unit_amount × count for safety
-            $total = (float) ($fa['total'] ?? 0);
-            if ($total <= 0) {
-                $total = (float) ($fa['unit_amount'] ?? $fa['cost_per_employee'] ?? 0)
-                       * (int)   ($fa['count']       ?? $fa['headcount']         ?? 1);
+            // FixedAssetsPerEmployee.vue saves: unit_amount, unit_amount_increase_pct, depreciation_duration (years),
+            // applied_departments, applied_titles, replacement_cost_pct, replacement_interval
+            $unit          = (float) ($fa['unit_amount'] ?? $fa['cost_per_employee'] ?? 0);
+            $usefulLifeMos = (int) ($fa['depreciation_duration'] ?? $fa['useful_life'] ?? 0) * 12;
+            if ($unit <= 0 || $usefulLifeMos <= 0) continue;
+
+            // the unit cost rises by its yearly % every 12 months from the study start (as Vero)
+            $increase = (float) ($fa['unit_amount_increase_pct'] ?? 0) / 100;
+            $hires    = $headcount->hires($totalMonths, $newCompany, $fa['applied_departments'] ?? [], $fa['applied_titles'] ?? []);
+
+            foreach ($hires as $idx => $count) {
+                if ($count <= 0) continue;
+                $ym   = $studyMonths[$idx];
+                $cost = $count * $unit * (1 + $increase) ** intdiv($idx, 12);
+
+                // paid in cash in the month of the hire (the page has no debt or instalment option) from the
+                // company's cash (fix A: no automatic capital); CashFlowBuilder negates it into cf_capex
+                $m[$ym]['new_fa_additions']       += $cost;
+                $m[$ym]['cf_fa_supplier_payment'] += $cost;
+                // bought before the operation starts → depreciated from the operation start (as Vero)
+                $depFrom = $idx < $operationStartIdx ? $operationStartIdx : $idx + 1;
+                $this->depreciateFrom($m, $studyMonths, $depFrom, $cost / $usefulLifeMos, $usefulLifeMos);
+                $this->applyReplacements($m, $studyMonths, max($idx, $operationStartIdx), $cost, $usefulLifeMos, $fa);
             }
-            // depreciation_duration is stored in YEARS by the Vue
-            $depYears      = (int) ($fa['depreciation_duration'] ?? $fa['useful_life'] ?? 0);
-            $usefulLifeMos = $depYears * 12;
-            // start_date is the field the Vue stores (YYYY-MM)
-            $startYm = $fa['start_date'] ?? $fa['start_month'] ?? ($studyMonths[0] ?? '');
+        }
+    }
 
-            if ($total <= 0 || $usefulLifeMos <= 0) continue;
+    /**
+     * Vero's replacement cost (phase 6): every interval after the purchase, the replacement % of the asset's gross
+     * cost so far (its cost and the replacements before) is spent again — paid in cash that month, added to the
+     * assets and depreciated over the asset's useful life from the month after. FinVero stored the two fields and
+     * never used them.
+     * Example: 2,000,000 bought in January 2026, 1 % every year → 20,000 in January 2027, 20,200 in January 2028.
+     */
+    private function applyReplacements(array &$m, array $studyMonths, int $purchaseIdx, float $cost, int $usefulLifeMos, array $fa): void
+    {
+        $ratePct        = (float) ($fa['replacement_cost_pct'] ?? 0);
+        $intervalMonths = (int) ($fa['replacement_interval'] ?? 0) * 12;   // '5y' → 60
+        if ($ratePct <= 0 || $intervalMonths <= 0) return;
 
-            $monthlyDep = $total / $usefulLifeMos;
-            $depStart   = Carbon::parse($startYm . '-01')->startOfMonth();
+        $gross = $cost;
+        for ($idx = $purchaseIdx + $intervalMonths; $idx < count($studyMonths); $idx += $intervalMonths) {
+            $replacement = $gross * $ratePct / 100;
+            $gross      += $replacement;
+            $ym          = $studyMonths[$idx];
+            $m[$ym]['fa_replacement_cost']     = ($m[$ym]['fa_replacement_cost'] ?? 0) + $replacement;
+            $m[$ym]['new_fa_additions']       += $replacement;
+            $m[$ym]['cf_fa_supplier_payment'] += $replacement;
+            $this->depreciateFrom($m, $studyMonths, $idx + 1, $replacement / $usefulLifeMos, $usefulLifeMos);
+        }
+    }
 
-            // ── Depreciation ──────────────────────────────────────────────
-            foreach ($studyMonths as $ym) {
-                $ymDate            = Carbon::parse($ym . '-01')->startOfMonth();
-                if ($ymDate < $depStart) continue;
-                $monthsDepreciated = $depStart->diffInMonths($ymDate) + 1;
-                if ($monthsDepreciated > $usefulLifeMos) continue;
-                $m[$ym]['dep_new_fa']         += $monthlyDep;
-                $m[$ym]['total_depreciation'] += $monthlyDep;
-            }
-
-            // ── BS gross addition ─────────────────────────────────────────
-            if (isset($m[$startYm])) {
-                $m[$startYm]['new_fa_additions'] += $total;
-            }
-
-            // ── CF: supplier payment (cash purchase on start_date) ────────
-            // Per-employee assets use payment_term = 'cash' always (no debt/installment
-            // options on that page), so the full cost is paid in the acquisition month.
-            // This feeds cf_fa_supplier_payment which CashFlowBuilder negates into cf_capex.
-            if (isset($m[$startYm])) {
-                $m[$startYm]['cf_fa_supplier_payment'] += $total;
-                $m[$startYm]['cf_fa_equity_injection'] += $total; // 100% equity (no debt on per-emp assets)
-            }
+    /** Monthly depreciation of an addition: $months months from the month index $fromIdx (inside the study). */
+    private function depreciateFrom(array &$m, array $studyMonths, int $fromIdx, float $monthly, int $months): void
+    {
+        for ($idx = $fromIdx; $idx < $fromIdx + $months && $idx < count($studyMonths); $idx++) {
+            $ym = $studyMonths[$idx];
+            $m[$ym]['dep_new_fa']         += $monthly;
+            $m[$ym]['total_depreciation'] += $monthly;
         }
     }
 
@@ -186,7 +230,7 @@ class DepreciationAggregator
     //
     //  Logic: each asset is purchased once per branch batch on batch.start_date.
     //  Total cost per batch = asset.total × batch.count
-    //  Depreciation starts from the batch start_date.
+    //  Depreciation starts the month after the batch start_date (bought at the end of the month).
     //  All assets are cash purchases (no debt option on that page).
     // ─────────────────────────────────────────────────────────────────────
     private function applyNewBranchFA(array &$m, object $study, array $studyMonths): void
@@ -239,7 +283,7 @@ class DepreciationAggregator
                 $batchCost  = $unitTotal * $branchCount;
 
                 $monthlyDep = $batchCost / $usefulLifeMos;
-                $depStart   = Carbon::parse($startYm . '-01')->startOfMonth();
+                $depStart   = Carbon::parse($startYm . '-01')->startOfMonth()->addMonthNoOverflow();   // the month after the purchase
 
                 // ── Depreciation ─────────────────────────────────────────
                 foreach ($studyMonths as $ym) {
@@ -262,8 +306,7 @@ class DepreciationAggregator
                 $paySchedule = $this->buildPaymentSchedule($batchCost, $faEntry, $studyMonths);
                 foreach ($paySchedule as $pmYm => $pmAmt) {
                     if (!isset($m[$pmYm])) continue;
-                    $m[$pmYm]['cf_fa_supplier_payment'] += $pmAmt;
-                    $m[$pmYm]['cf_fa_equity_injection'] += $pmAmt; // branch assets = 100% equity (no debt option)
+                    $m[$pmYm]['cf_fa_supplier_payment'] += $pmAmt;   // paid from the company's cash (fix A: no automatic capital)
                 }
 
                 // Gross FA addition always in the acquisition month

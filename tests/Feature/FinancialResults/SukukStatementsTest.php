@@ -53,7 +53,7 @@ class SukukStatementsTest extends TestCase
             $this->actingAs($user)->post($url . '/calculate-issuance')->assertRedirect();
         }
 
-        $ga = ['credit_interest' => array_fill(0, 24, 0), 'legal_reserve_pct' => 0];
+        $ga = ['credit_interest' => array_fill(0, 24, 0), 'reserve' => ['legal_reserve_rate' => 0]];
         DB::table('financial_studies')->where('id', $study->id)->update(['products' => json_encode(['sukuk']), 'general_assumptions' => json_encode($ga)]);
         DB::table('study_opening_balances')->insert([
             'financial_study_id' => $study->id, 'cash_bank' => 5000000,
@@ -117,12 +117,17 @@ class SukukStatementsTest extends TestCase
         $this->assertLessThan(0.0, $this->at($m, '2026-01', 'net_profit'), 'a cost with no revenue is a loss');
     }
 
+    // Rule changed (round 3, the user's decision): buying a sukuk and its repayment at maturity are investing cash flows,
+    // not operating disbursements and collections. Bought at 100 %: −1,000,000 in January, +1,000,000 in December. The
+    // test used to read the operating line cf_disbursement_sukuk (−1,000,000), now 0.
     public function test_buying_sukuk_is_a_cash_outflow_and_maturity_brings_the_face_value_back(): void
     {
         $m = $this->run12(true, false);
 
-        $this->assertMoney(-1000000, $this->at($m, '2026-01', 'cf_disbursement_sukuk'), 'cash paid for the Sukuk');
+        $this->assertMoney(-1000000, $this->at($m, '2026-01', 'cf_sukuk_purchase'), 'cash paid for the Sukuk (investing)');
+        $this->assertMoney(0, $this->at($m, '2026-01', 'cf_disbursement_sukuk'), 'not an operating disbursement');
         $this->assertMoney(1000000, $this->at($m, '2026-12', 'sukuk_principal_collected'), 'face value returned at maturity');
+        $this->assertMoney(1000000, $this->at($m, '2026-12', 'cf_sukuk_matured'), 'returned as an investing inflow');
         $this->assertBalanced($m, 'Sukuk bought only');
     }
 

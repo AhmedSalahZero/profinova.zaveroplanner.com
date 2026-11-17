@@ -58,9 +58,11 @@ describe('the schedule type', () => {
     expect(w.vm.result).toBeNull()
   })
 
-  it('describes all eight types before anything is calculated', async () => {
+  // round 3 (the user's decision): ten types — Vero's "grace + step without capitalization" were added (it said eight)
+  it('describes all ten types before anything is calculated', async () => {
     const w = await open()
-    for (const label of ['Annuity', 'Variable', 'Step-Up', 'Step-Down', 'Grace (No Cap)', 'Grace (Capitalised)', 'Step-Up + Grace', 'Step-Down + Grace']) {
+    for (const label of ['Annuity', 'Variable', 'Step-Up', 'Step-Down', 'Grace (No Cap)', 'Grace (Capitalised)', 'Step-Up + Grace', 'Step-Down + Grace',
+      'Step-Up + Grace (No Cap)', 'Step-Down + Grace (No Cap)']) {
       expect(text(w)).toContain(label)
     }
   })
@@ -83,7 +85,8 @@ describe('periods and previews', () => {
     expect(w.vm.gracePeriods).toBe(2)
   })
 
-  it('only the four grace types have a grace period, only the four step types have steps', async () => {
+  // round 3: six grace types and six step types (with "grace + step without capitalization"; it said four and four)
+  it('only the grace types have a grace period, only the step types have steps', async () => {
     const w = await open()
     const check = async (type) => { w.vm.form.schedule_type = type; await nextTick(); return [w.vm.hasGrace, w.vm.hasSteps] }
     expect(await check('normal')).toEqual([false, false])
@@ -94,6 +97,8 @@ describe('periods and previews', () => {
     expect(await check('grace_cap')).toEqual([true, false])
     expect(await check('step_up_grace')).toEqual([true, true])
     expect(await check('step_down_grace')).toEqual([true, true])
+    expect(await check('step_up_grace_no_cap')).toEqual([true, true])
+    expect(await check('step_down_grace_no_cap')).toEqual([true, true])
   })
 
   it('a step-up loan of 36 months with a 5% yearly step has three groups growing 5% each', async () => {

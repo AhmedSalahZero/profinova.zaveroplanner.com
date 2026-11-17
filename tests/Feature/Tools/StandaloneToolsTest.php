@@ -85,6 +85,25 @@ class StandaloneToolsTest extends TestCase
         $this->assertCount(4, $payments);
     }
 
+    public function test_the_loan_engine_tool_prices_a_rate_change_and_offers_veros_grace_step_types(): void
+    {
+        // Round 3 (the user's request: the calculator as Vero's loan services): grace + step-up without capitalisation,
+        // a step every quarter and a corridor change in month 8 go through the page as LoanEngine computes them (the
+        // engine matches Vero's CalculateFixedLoanAtEndService for every type, VeroLoansParityTest). The page refused
+        // the type and the quarterly step (422).
+        $params = $this->loan(['schedule_type' => 'step_up_grace_no_cap', 'grace_months' => 3, 'step_pct' => 10, 'step_interval' => 'quarterly',
+            'corridor_changes' => [['date' => '2026-01-01', 'corridor_rate' => 20, 'margin' => 3], ['date' => '2026-08-01', 'corridor_rate' => 22, 'margin' => 3]]]);
+        $result = $this->actingAs($this->makeUser('analyst'))->postJson('/loan-engine/calculate', $params)->assertOk()->assertJson(['success' => true]);
+
+        $independent = LoanEngine::generate(array_merge($params, ['annual_rate' => 0.23, 'step_pct' => 0.10, 'corridor_changes' => [
+            ['date' => '2026-01-01', 'corridor_rate' => 0.20, 'margin' => 0.03], ['date' => '2026-08-01', 'corridor_rate' => 0.22, 'margin' => 0.03]]]));
+        $this->assertEquals(array_column($independent['schedule'], 'installment'), array_column($result->json('data.schedule'), 'installment'));
+        $payments = array_values(array_filter($result->json('data.schedule'), fn ($r) => $r['row_type'] === 'payment'));
+        $this->assertEqualsWithDelta($payments[0]['interest'], $payments[0]['installment'], 0.01, 'the grace interest is paid');
+        $this->assertGreaterThan($payments[3]['installment'], $payments[6]['installment'], 'the installment steps up');
+        $this->assertSame(0.0, (float) end($payments)['closing_balance']);
+    }
+
     public function test_the_loan_engine_tool_rejects_impossible_inputs(): void
     {
         $user = $this->makeUser('analyst');

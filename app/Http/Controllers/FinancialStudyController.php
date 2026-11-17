@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers;
 
+use App\Support\StudyPeriod;
+use App\Services\FinancialStudies\GeneralAssumptionsTimeline;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
@@ -10,6 +12,7 @@ use App\Models\ExpenseCategory;
 use App\Models\LeasingProduct;
 use App\Models\ConsumerFinanceProduct;
 use App\Models\MicrofinanceProduct;
+use App\Support\SalaryGrossUp;
 
 class FinancialStudyController extends Controller
 {
@@ -162,6 +165,11 @@ class FinancialStudyController extends Controller
 
     $request->validate($rules);
 
+    // The gross salary is net ÷ (1 − salary tax − social insurance) (SalaryGrossUp): the two must stay below 100%.
+    if ($salaryRatesMessage = SalaryGrossUp::invalidRatesMessage($request->salary_tax_rate, $request->social_insurance_rate)) {
+        return back()->withErrors(['social_insurance_rate' => $salaryRatesMessage])->withInput();
+    }
+
     // Validate weights sum to 100 (only when duration > 2)
     if ($durationYears > 2) {
         $totalWeight = (float)$request->revenues_multiplier_weight
@@ -192,7 +200,12 @@ class FinancialStudyController extends Controller
     $startDate = "{$year}-{$month}-01";
 
     // Calculate end date (last day of final month)
-    $endDate = date('Y-m-t', strtotime("+{$durationYears} years -1 month", strtotime($startDate)));
+    $endDate = StudyPeriod::endDateFor($startDate, $durationYears);   // December of the last year (round 3, as Vero)
+
+    [$operationStart, $operationError] = $this->operationStart($request, $startDate, $endDate);
+    if ($operationError) {
+        return back()->withErrors(['operation_start_date' => $operationError])->withInput();
+    }
 
     // Build general_assumptions JSON
     $assumptions = [
@@ -222,6 +235,7 @@ class FinancialStudyController extends Controller
         'study_currency'                 => $request->study_currency,
         'study_start_date'               => $startDate,
         'study_end_date'                 => $endDate,
+        'operation_start_date'           => $operationStart,
         'duration_years'                 => $durationYears,
         'corporate_tax_rate'             => $request->corporate_tax_rate,
         'perpetual_growth_rate_pct'      => $durationYears > 2 ? $request->perpetual_growth_rate_pct : null,
@@ -277,6 +291,7 @@ class FinancialStudyController extends Controller
             'study_type'                   => $study->study_type ?? 'annual',   // ← FIX: was missing, caused duration to always show as 1 year
             'study_currency'               => $study->study_currency,
             'study_start_date'             => $study->study_start_date,
+            'operation_start_date'         => $study->operation_start_date,
             'duration_years'               => $study->duration_years,
             'corporate_tax_rate'           => $study->corporate_tax_rate,
             'perpetual_growth_rate_pct'    => $study->perpetual_growth_rate_pct,
@@ -291,6 +306,30 @@ class FinancialStudyController extends Controller
 }
 
 
+
+    /**
+     * The month the business starts operating (phase 6, as Vero's study): "YYYY-MM" inside the study, saved as the
+     * first of the month; empty = the study start (null). Before it there is no minimum cash to hold (no overdraft is
+     * drawn for it) and an asset bought before it depreciates from it.
+     *
+     * @return array{0: ?string, 1: ?string} [the date to save, or an error message]
+     */
+    private function operationStart(Request $request, string $startDate, string $endDate): array
+    {
+        $value = trim((string) $request->input('operation_start_date', ''));
+        if ($value === '') {
+            return [null, null];
+        }
+        if (! preg_match('/^\d{4}-(0[1-9]|1[0-2])$/', $value)) {
+            return [null, 'The operation start must be a month (YYYY-MM).'];
+        }
+        $date = "{$value}-01";
+        if ($date < $startDate || $date > $endDate) {
+            return [null, 'The operation start must be a month of the study.'];
+        }
+
+        return [$date === $startDate ? null : $date, null];
+    }
 
     // ─────────────────────────────────────────────
     //  UPDATE
@@ -329,6 +368,11 @@ class FinancialStudyController extends Controller
 
     $request->validate($rules);
 
+    // The gross salary is net ÷ (1 − salary tax − social insurance) (SalaryGrossUp): the two must stay below 100%.
+    if ($salaryRatesMessage = SalaryGrossUp::invalidRatesMessage($request->salary_tax_rate, $request->social_insurance_rate)) {
+        return back()->withErrors(['social_insurance_rate' => $salaryRatesMessage])->withInput();
+    }
+
     if ($durationYears > 2) {
         $totalWeight = (float)$request->revenues_multiplier_weight
                      + (float)$request->ebitda_multiplier_weight
@@ -354,14 +398,25 @@ class FinancialStudyController extends Controller
 
     [$year, $month] = explode('-', $request->start_date);
     $startDate = "{$year}-{$month}-01";
-    $endDate   = date('Y-m-t', strtotime("+{$durationYears} years -1 month", strtotime($startDate)));
+    $endDate   = StudyPeriod::endDateFor($startDate, $durationYears);   // December of the last year (round 3, as Vero)
+
+    [$operationStart, $operationError] = $this->operationStart($request, $startDate, $endDate);
+    if ($operationError) {
+        return back()->withErrors(['operation_start_date' => $operationError])->withInput();
+    }
 
     // Preserve reserve, CBE arrays, and all other keys saved by saveGeneralAssumptionsStep.
     // Using array_merge so editing the Study Setup form never wipes GA page data.
-    $existingGA = json_decode(
-        DB::table('financial_studies')->where('id', $studyId)->value('general_assumptions') ?? '{}',
-        true
-    ) ?? [];
+    $current = DB::table('financial_studies')->where('id', $studyId)->where('company_id', $companyId)
+        ->first(['general_assumptions', 'study_start_date', 'duration_years']);
+    $datesChanged = $current && (substr((string) $current->study_start_date, 0, 7) !== substr($startDate, 0, 7)
+        || (int) $current->duration_years !== $durationYears);
+    $existingGA = json_decode($current->general_assumptions ?? '{}', true) ?? [];
+    // A new start date or duration: the market rates stay on their calendar months and every GA array fits the new
+    // length (otherwise the GA page showed the standard values and the next Save replaced the saved ones).
+    if ($current && $current->study_start_date) {
+        $existingGA = GeneralAssumptionsTimeline::reshape($existingGA, $current->study_start_date, $startDate, $durationYears);
+    }
 
     $assumptions = array_merge($existingGA, [
         'intro_paragraph'       => \App\Support\SafeHtml::clean($request->intro_paragraph),
@@ -405,6 +460,7 @@ class FinancialStudyController extends Controller
             'study_currency'                 => $request->study_currency,
             'study_start_date'               => $startDate,
             'study_end_date'                 => $endDate,
+            'operation_start_date'           => $operationStart,
             'duration_years'                 => $durationYears,
             'corporate_tax_rate'             => $request->corporate_tax_rate,
             // Dedicated columns also cleared when <= 2 years
@@ -414,6 +470,11 @@ class FinancialStudyController extends Controller
             'products'                       => json_encode($request->revenue_streams),
             'updated_at'                     => now(),
         ]);
+
+    if ($datesChanged) {
+        // every calculated section was built on the old months
+        StudySectionStatus::flagDependentsOfGA((int) $studyId);
+    }
 
     if ($request->submit_button === 'next') {
         return redirect()
@@ -447,6 +508,7 @@ class FinancialStudyController extends Controller
             DB::table('portfolio_mortgage_projection_rows')    ->where('study_id', $studyId)->delete();
             DB::table('consumer_finance_projection_rows')      ->where('study_id', $studyId)->delete();
             DB::table('sukuk_projection_rows')                 ->where('study_id', $studyId)->delete();
+            DB::table('sukuk_issuance_projection_rows')        ->where('study_id', $studyId)->delete();
             DB::table('microfinance_projection_rows')          ->where('study_id', $studyId)->delete();
 
             // ── Stream projection results ─────────────────────────────────
@@ -457,12 +519,18 @@ class FinancialStudyController extends Controller
             DB::table('portfolio_mortgage_projection_results') ->where('study_id', $studyId)->delete();
             DB::table('consumer_finance_projection_results')   ->where('study_id', $studyId)->delete();
             DB::table('sukuk_projection_results')              ->where('study_id', $studyId)->delete();
+            DB::table('sukuk_issuance_projection_results')     ->where('study_id', $studyId)->delete();
             DB::table('microfinance_projection_results')       ->where('study_id', $studyId)->delete();
 
             // ── Microfinance extras ───────────────────────────────────────
+            // (the new-branch configs, branch statuses and branch expense results used to be left behind — fix O;
+            // the last one has no foreign key to cascade from)
             DB::table('microfinance_projection_configs')       ->where('study_id', $studyId)->delete();
             DB::table('microfinance_funding_configs')          ->where('study_id', $studyId)->delete();
             DB::table('microfinance_branch_expenses')          ->where('study_id', $studyId)->delete();
+            DB::table('microfinance_branch_expense_results')   ->where('study_id', $studyId)->delete();
+            DB::table('microfinance_new_branch_configs')       ->where('study_id', $studyId)->delete();
+            DB::table('microfinance_branch_planning_statuses') ->where('study_id', $studyId)->delete();
 
             // ── Securitization ────────────────────────────────────────────
             DB::table('securitization_configs')                ->where('study_id', $studyId)->delete();
@@ -550,6 +618,7 @@ public function setActiveDashboardStudy($companyId, $studyId)
                 'study_currency'   => $study->study_currency,
                 'study_start_date' => $study->study_start_date,
                 'study_end_date'   => $study->study_end_date,
+                'total_months'     => StudyPeriod::months($study),   // to December of the last year (round 3, as Vero)
                 'study_type'       => $study->study_type ?? 'annual',
                 'corporate_tax_rate'           => $study->corporate_tax_rate,
                 'perpetual_growth_rate_pct'    => $study->perpetual_growth_rate_pct,
@@ -570,6 +639,19 @@ public function setActiveDashboardStudy($companyId, $studyId)
             ->where('id', $studyId)
             ->where('company_id', $companyId)
             ->firstOrFail();
+
+        // ── Validate: monthly and yearly rows hold numbers (the engine reads them as numbers) ───────────
+        // Their length is not checked: extra months are never read, and the page fits every row to the study.
+        $rules = ['assumptions' => 'nullable|array'];
+        foreach (GeneralAssumptionsTimeline::CALENDAR_MONTH_KEYS as $key) {
+            $rules["assumptions.{$key}"]   = 'nullable|array';
+            $rules["assumptions.{$key}.*"] = 'nullable|numeric';
+        }
+        foreach (GeneralAssumptionsTimeline::YEAR_KEYS as $key) {
+            $rules["assumptions.{$key}"]   = 'nullable|array';
+            $rules["assumptions.{$key}.*"] = $key === 'profit_dividend_type' ? 'nullable|string|in:cash,shares,mixed' : 'nullable|numeric';
+        }
+        $request->validate($rules);
 
         // ── Save assumptions ──────────────────────────────────────────────────
         $existing = json_decode($study->general_assumptions ?? '{}', true) ?? [];
@@ -930,6 +1012,7 @@ public function setActiveDashboardStudy($companyId, $studyId)
                 'start_date'     => $study->study_start_date
                     ? substr($study->study_start_date, 0, 7)
                     : '',
+                'total_months'   => StudyPeriod::months($study),   // to December of the last year (round 3, as Vero)
             ],
             'expensesData'      => $expensesData,
             'revenueStreams'     => $revenueStreams,
@@ -953,6 +1036,14 @@ public function setActiveDashboardStudy($companyId, $studyId)
 
         $request->validate([
             'expenses_data' => 'nullable|array',
+            // an expense's VAT and withholding (round 2, 3.3: as Vero); absent on the rows saved before
+            'expenses_data.*.vat_rate'          => 'nullable|numeric|min:0|max:100',
+            'expenses_data.*.is_deductible'     => 'nullable|boolean',
+            'expenses_data.*.withhold_tax_rate' => 'nullable|numeric|min:0|max:100',
+            // the increase (round 2, as Vero): every 3 / 6 / 12 months from the start, a rate per study year
+            'expenses_data.*.increase_interval' => 'nullable|in:annual,semi_annual,quarterly',
+            'expenses_data.*.increase_rates'    => 'nullable|array',
+            'expenses_data.*.increase_rates.*'  => 'nullable|numeric|min:-100|max:1000',
             'submit_button' => 'required|string|in:save,next',
         ]);
 
@@ -1725,90 +1816,111 @@ public function setActiveDashboardStudy($companyId, $studyId)
             ->where('company_id', $companyId)
             ->firstOrFail();
 
-        // Insert copy — carry all input columns, reset results/audit fields
-        $newId = DB::table('financial_studies')->insertGetId([
-            'company_id'                     => $original->company_id,
-            'name'                           => $request->name,
-            'study_type'                     => $original->study_type,
-            'study_currency'                 => $original->study_currency,
-            'study_start_date'               => $original->study_start_date,
-            'study_end_date'                 => $original->study_end_date,
-            'duration_years'                 => $original->duration_years,
-            'corporate_tax_rate'             => $original->corporate_tax_rate,
-            'perpetual_growth_rate_pct'      => $original->perpetual_growth_rate_pct,
-            'required_investment_return_pct' => $original->required_investment_return_pct,
-            'general_assumptions'            => $original->general_assumptions,
-            'products'                       => $original->products,
-            'projections'                    => $original->projections,
-            'manpower_data'                  => $original->manpower_data,
-            'expenses_data'                  => $original->expenses_data,
-            'fixed_assets_data'              => $original->fixed_assets_data,
-            'opening_balance'                => $original->opening_balance,
-            'new_branch_assets_data'         => $original->new_branch_assets_data,
-            // Do NOT copy calculated results
-            'writeups'                       => null,
-            'created_by'                     => auth()->id(),
-            'updated_by'                     => auth()->id(),
-            'created_at'                     => now(),
-            'updated_at'                     => now(),
-        ]);
-
-        // Copy projection input rows for each stream (not results)
-        $streamTables = [
-            'leasing_projection_rows',
-            'ijara_projection_rows',
-            'direct_factoring_projection_rows',
-            'reverse_factoring_projection_rows',
-            'portfolio_mortgage_projection_rows',
-            'consumer_finance_projection_rows',
-            'sukuk_projection_rows',
-            'microfinance_projection_rows',
-        ];
-
-        foreach ($streamTables as $table) {
-            if (!DB::getSchemaBuilder()->hasTable($table)) continue;
-            $rows = DB::table($table)->where('study_id', $studyId)->get();
-            foreach ($rows as $row) {
-                $data = (array) $row;
-                unset($data['id']);
-                $data['study_id'] = $newId;
-                DB::table($table)->insert($data);
-            }
-        }
-
-        // Copy manpower projection rows
-        $mpRows = DB::table('manpower_projection_rows')->where('study_id', $studyId)->get();
-        foreach ($mpRows as $row) {
-            $data = (array) $row;
-            unset($data['id']);
-            $data['study_id'] = $newId;
-            DB::table('manpower_projection_rows')->insert($data);
-        }
-
-        // Copy section statuses — keep is_saved, reset is_calculated
-        $statuses = DB::table('study_section_statuses')->where('study_id', $studyId)->get();
-        foreach ($statuses as $status) {
-            DB::table('study_section_statuses')->insert([
-                'study_id'            => $newId,
-                'section'             => $status->section,
-                'is_saved'            => $status->is_saved,
-                'is_calculated'       => false,
-                'needs_recalculation' => $status->is_saved ? true : false,
-                'created_at'          => now(),
-                'updated_at'          => now(),
+        // Everything is copied in one transaction: a failure leaves no half-copied study.
+        DB::transaction(function () use ($request, $original, $studyId) {
+            // Insert copy — carry all input columns, reset results/audit fields
+            $newId = DB::table('financial_studies')->insertGetId([
+                'company_id'                     => $original->company_id,
+                'name'                           => $request->name,
+                'study_type'                     => $original->study_type,
+                'study_currency'                 => $original->study_currency,
+                'study_start_date'               => $original->study_start_date,
+                'study_end_date'                 => $original->study_end_date,
+                'operation_start_date'           => $original->operation_start_date,
+                'duration_years'                 => $original->duration_years,
+                'corporate_tax_rate'             => $original->corporate_tax_rate,
+                'perpetual_growth_rate_pct'      => $original->perpetual_growth_rate_pct,
+                'required_investment_return_pct' => $original->required_investment_return_pct,
+                'general_assumptions'            => $original->general_assumptions,
+                'products'                       => $original->products,
+                'projections'                    => $original->projections,
+                'manpower_data'                  => $original->manpower_data,
+                'expenses_data'                  => $original->expenses_data,
+                'fixed_assets_data'              => $original->fixed_assets_data,
+                // the assets bought for each new employee and the capital entered on the results page are inputs too
+                // (they used to be left out of the copy — fix O2)
+                'per_employee_assets_data'       => $original->per_employee_assets_data,
+                'extra_equity_injections'        => $original->extra_equity_injections,
+                'opening_balance'                => $original->opening_balance,
+                'new_branch_assets_data'         => $original->new_branch_assets_data,
+                // Do NOT copy calculated results
+                'writeups'                       => null,
+                'created_by'                     => auth()->id(),
+                'updated_by'                     => auth()->id(),
+                'created_at'                     => now(),
+                'updated_at'                     => now(),
             ]);
-        }
 
-        // Copy opening balance
-        $ob = DB::table('study_opening_balances')->where('financial_study_id', $studyId)->first();
-        if ($ob) {
-            $obData = (array) $ob;
-            unset($obData['id']);
-            $obData['financial_study_id'] = $newId;
-            $obData['created_at']         = now();
-            $obData['updated_at']         = now();
-            DB::table('study_opening_balances')->insert($obData);
-        }
+            // Copy the input rows and settings of every section (not results). The microfinance settings, new branches,
+            // branch expenses and statuses, securitization and sukuk issuance used to be left behind (fix O2).
+            $inputTables = [
+                'leasing_projection_rows',
+                'ijara_projection_rows',
+                'direct_factoring_projection_rows',
+                'reverse_factoring_projection_rows',
+                'portfolio_mortgage_projection_rows',
+                'consumer_finance_projection_rows',
+                'sukuk_projection_rows',
+                'sukuk_issuance_projection_rows',
+                'microfinance_projection_rows',
+                'microfinance_projection_configs',
+                'microfinance_funding_configs',
+                'microfinance_new_branch_configs',
+                'microfinance_branch_expenses',
+                'securitization_configs',
+                'manpower_projection_rows',
+            ];
+
+            foreach ($inputTables as $table) {
+                if (!DB::getSchemaBuilder()->hasTable($table)) continue;
+                $rows = DB::table($table)->where('study_id', $studyId)->get();
+                foreach ($rows as $row) {
+                    $data = (array) $row;
+                    unset($data['id']);
+                    $data['study_id'] = $newId;
+                    DB::table($table)->insert($data);
+                }
+            }
+
+            // Copy section statuses — keep is_saved, reset is_calculated
+            $statuses = DB::table('study_section_statuses')->where('study_id', $studyId)->get();
+            foreach ($statuses as $status) {
+                DB::table('study_section_statuses')->insert([
+                    'study_id'            => $newId,
+                    'section'             => $status->section,
+                    'is_saved'            => $status->is_saved,
+                    'is_calculated'       => false,
+                    'needs_recalculation' => $status->is_saved ? true : false,
+                    'created_at'          => now(),
+                    'updated_at'          => now(),
+                ]);
+            }
+
+            // Copy the microfinance branch statuses the same way — saved stays saved, nothing is calculated yet
+            foreach (DB::table('microfinance_branch_planning_statuses')->where('study_id', $studyId)->get() as $status) {
+                DB::table('microfinance_branch_planning_statuses')->insert([
+                    'study_id'            => $newId,
+                    'branch_id'           => $status->branch_id,
+                    'is_saved'            => $status->is_saved,
+                    'is_calculated'       => false,
+                    'needs_recalculation' => (bool) $status->is_saved,
+                    'last_saved_at'       => $status->last_saved_at,
+                    'created_at'          => now(),
+                    'updated_at'          => now(),
+                ]);
+            }
+
+            // Copy opening balance
+            $ob = DB::table('study_opening_balances')->where('financial_study_id', $studyId)->first();
+            if ($ob) {
+                $obData = (array) $ob;
+                unset($obData['id']);
+                $obData['financial_study_id'] = $newId;
+                $obData['created_at']         = now();
+                $obData['updated_at']         = now();
+                DB::table('study_opening_balances')->insert($obData);
+            }
+        });
 
         return redirect()
             ->route('company.financial-studies.index', $companyId)

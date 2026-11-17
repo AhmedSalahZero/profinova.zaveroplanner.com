@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers;
 
+use App\Support\StudyPeriod;
+use App\Support\OperationStart;
 use App\Services\StudySectionStatus;
 use App\Services\SecuritizationCalculator;
 use Illuminate\Http\Request;
@@ -120,6 +122,8 @@ class SecuritizationController extends Controller
             'company'         => ['id' => $company->id, 'name' => $company->name],
             'study'           => [
                 'id'               => $study->id,
+                'operation_start_index' => OperationStart::index($study),   // the page locks the months before it (round 2)
+                'total_months' => StudyPeriod::months($study),   // to December of the last year (round 3, as Vero)
                 'name'             => $study->name,
                 'study_start_date' => $study->study_start_date,
                 'duration_years'   => (int)($study->duration_years ?? 1),
@@ -141,6 +145,11 @@ class SecuritizationController extends Controller
         [$company, $study] = $this->resolveStudy($companyId, $studyId);
 
         $rows = $request->input('rows', []);
+
+        // No portfolio is securitized before the operation start (round 2, as Vero's page, which shows the operation months
+        // only): nothing is lent before it, so a disbursement or securitization month before it is refused
+        OperationStart::rejectDateBefore($study, $rows, 'disbursement_date', 'disbursement month');
+        OperationStart::rejectDateBefore($study, $rows, 'securitization_date', 'securitization');
 
         // Wipe and rewrite all configs for this study
         DB::table('securitization_configs')->where('study_id', $studyId)->delete();

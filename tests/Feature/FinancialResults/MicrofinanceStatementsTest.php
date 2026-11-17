@@ -6,6 +6,7 @@ use App\Http\Controllers\MicrofinanceProjectionController;
 use App\Services\FinancialResults\FinancialResultsAggregator;
 use App\Services\LoanEngine;
 use Illuminate\Support\Facades\DB;
+use Tests\Concerns\BuildsMicrofinanceLoans;
 use Tests\Concerns\BuildsFinancialResults;
 use Tests\TestCase;
 
@@ -19,6 +20,7 @@ use Tests\TestCase;
 // ══════════════════════════════════════════════════════════════════
 class MicrofinanceStatementsTest extends TestCase
 {
+    use BuildsMicrofinanceLoans;
     use BuildsFinancialResults;
 
     private function micro(array $o = []): array
@@ -32,7 +34,7 @@ class MicrofinanceStatementsTest extends TestCase
             'margin_micro_finance' => array_fill(0, $totalMonths, 3),
             'odas_margin'          => array_fill(0, $totalMonths, 2.75),
             'credit_interest'      => array_fill(0, $totalMonths, 0),
-            'legal_reserve_pct'    => 0,
+            'reserve'              => ['legal_reserve_rate' => 0],
         ];
         $products  = ['micro_finance'];
         $companyId = DB::table('companies')->insertGetId(['name' => 'MF Test Co ' . uniqid()]);
@@ -68,7 +70,7 @@ class MicrofinanceStatementsTest extends TestCase
             'product_name'                     => 'Micro Loan',
             'tenor_months'                     => 24,
             'grace_months'                     => 0,
-            'early_payment_installments_count' => 0,
+            'early_payment_installments_count' => $o['early'] ?? 0,
             'funded_by'                        => $o['funded_by'] ?? 'by_bank',
             'flat_rate_monthly'                => json_encode(array_fill(0, $totalMonths, 24)),
             'portfolio_by_year'                => json_encode([]),
@@ -95,13 +97,11 @@ class MicrofinanceStatementsTest extends TestCase
         return ['m' => FinancialResultsAggregator::build($studyId, $months, $study, $ga, $products), 'studyId' => $studyId, 'ga' => $ga, 'months' => $months];
     }
 
+    // Phase 4: the client loan follows Vero's rule (BuildsMicrofinanceLoans): 24 % flat with no setup fee, converted over
+    // the 24 months, interest = balance × rate ÷ 12 (it used to be LoanEngine's actual days ÷ 360)
     private function clientSchedule(): array
     {
-        return LoanEngine::generate([
-            'principal' => 1000000, 'annual_rate' => MicrofinanceProjectionController::flatToDecreasing(24, 24), 'term_months' => 24,
-            'grace_months' => 0, 'disbursement_date' => '2026-01-01', 'schedule_type' => 'normal', 'payment_timing' => 'end',
-            'installment_interval' => 'monthly', 'step_pct' => 0, 'step_interval' => 'annual', 'corridor_changes' => [],
-        ])['schedule'];
+        return $this->microfinanceClient(1000000, 24, 24);
     }
 
     private function bankSchedule(): array
@@ -111,6 +111,29 @@ class MicrofinanceStatementsTest extends TestCase
             'schedule_type' => 'normal', 'payment_timing' => 'end', 'installment_interval' => 'monthly', 'step_pct' => 0, 'step_interval' => 'annual',
             'corridor_changes' => [['date' => '2026-01-01', 'corridor_rate' => 0.22, 'margin' => 0.03]],
         ])['schedule'];
+    }
+
+    // Fix H3 (found in study 149): an installment paid in advance at disbursement is collected in the disbursement
+    // month, so the portfolio at the end of that month is the amount lent less its principal. It used to stay at
+    // the full amount lent while the principal was already in cash, so the balance sheet did not balance.
+    // Example: 1,000,000 lent in January 2026 with 1 installment paid in advance → January principal collected =
+    // the first installment's principal, portfolio = 1,000,000 − that principal.
+    public function test_an_installment_paid_in_advance_lowers_the_portfolio_of_the_disbursement_month(): void
+    {
+        $x = $this->micro(['early' => 1]);
+        $first = array_values(array_filter($this->clientSchedule(), fn ($r) => $r['row_type'] === 'payment'))[0];
+        $january = DB::table('microfinance_projection_results')->where('study_id', $x['studyId'])->where('source', 'existing')->where('month_index', 0)->first();
+
+        $this->assertGreaterThan(0, (float) $first['principal']);
+        $this->assertMoney((float) $first['principal'], (float) $january->principal_collected, '', 0.05);
+        $this->assertMoney(1000000 - (float) $first['principal'], (float) $january->outstanding_portfolio, '', 0.05);
+        $this->assertMoney(1000000 - (float) $first['principal'], $this->at($x['m'], '2026-01', 'bs_portfolio'), '', 0.05);
+    }
+
+    public function test_the_balance_sheet_balances_every_month_with_installments_paid_in_advance(): void
+    {
+        $this->assertBalanced($this->micro(['early' => 1])['m']);
+        $this->assertBalanced($this->micro(['early' => 2])['m']);
     }
 
     public function test_the_client_interest_reaches_the_income_statement(): void

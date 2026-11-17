@@ -35,7 +35,7 @@ class ValuationPageTest extends TestCase
     {
         return array_merge([
             'credit_interest'            => array_fill(0, 36, 0),
-            'legal_reserve_pct'          => 0,
+            'reserve'                    => ['legal_reserve_rate' => 0],
             'cost_of_equity_pct'         => 15,
             'perpetual_growth_rate_pct'  => 3,
             'revenues_multiplier'        => 2,
@@ -118,8 +118,9 @@ class ValuationPageTest extends TestCase
 
         // Sukuk income of 2028 (a leap year: 366 days) = 1,000,000 × 12 % × 366 / 360
         $this->assertEqualsWithDelta(122000, $props['yearBuckets']['2028']['total_revenue'], 0.5);
-        // Manpower: 2 × 10,000 × (1 + 10 % + 20 %) × 12 months = 312,000 a year
-        $this->assertEqualsWithDelta(-312000 + 1000000 * 0.12 * 365 / 360, $props['yearBuckets']['2026']['net_profit'], 1.0);
+        // Manpower: 2 × 10,000 ÷ (1 − 10 % − 20 %) × 12 months = 342,857.14 a year (the gross-up of phase 4; it used to be
+        // 2 × 10,000 × (1 + 10 % + 20 %) × 12 = 312,000)
+        $this->assertEqualsWithDelta(-342857.14 + 1000000 * 0.12 * 365 / 360, $props['yearBuckets']['2026']['net_profit'], 1.0);
     }
 
     public function test_the_free_cash_flow_is_net_profit_plus_depreciation_less_capex_and_is_discounted_each_year(): void
@@ -131,6 +132,26 @@ class ValuationPageTest extends TestCase
             $this->assertEqualsWithDelta(1 / pow(1.15, $i + 1), $row['df'], 0.0001, "discount factor of year {$row['year']}");
             $this->assertEqualsWithDelta($dcf['fcfs'][$i] / pow(1.15, $i + 1), $row['pv'], 1.0);
         }
+    }
+
+    // The amortisation of an opening right-of-use asset is a non-cash charge in the net profit since fix R1, so the
+    // free cash flow adds it back like the depreciation (it used to lower the free cash flow by the whole charge).
+    // Example: 360,000 amortised in 2026 (30,000 a month): 2026's net profit is 360,000 lower, its cash flow is not.
+    public function test_the_free_cash_flow_adds_back_the_amortisation_of_the_opening_right_of_use_assets(): void
+    {
+        [$user, $study, $url] = $this->threeYearStudy();
+        $without = $this->props($this->actingAs($user)->get($url)->assertOk())['dcfData']['rows'][0];
+
+        $schedule = array_map(fn (int $m) => ['month' => sprintf('2026-%02d', $m), 'amount' => 30000], range(1, 12));
+        DB::table('study_opening_balances')->where('financial_study_id', $study->id)->update([
+            'rou_assets' => json_encode([['label' => 'Branch leases', 'amount' => 360000, 'settlement_schedule' => $schedule]]),
+            'equity_data' => json_encode(['paid_up_capital' => 5360000]),
+        ]);
+        $with = $this->props($this->actingAs($user)->get($url)->assertOk())['dcfData']['rows'][0];
+
+        $this->assertEqualsWithDelta($without['np'] - 360000, $with['np'], 1.0);
+        $this->assertEqualsWithDelta($without['dep'] + 360000, $with['dep'], 1.0);
+        $this->assertEqualsWithDelta($without['fcf'], $with['fcf'], 1.0);
     }
 
     public function test_the_terminal_value_is_the_gordon_growth_of_the_last_year_discounted_to_today(): void
@@ -154,6 +175,30 @@ class ValuationPageTest extends TestCase
         $this->assertEqualsWithDelta($last['ebitda'] * 4, $methods['ebitda']['value'], 1.0);
         $this->assertEqualsWithDelta($last['last_equity'] * 1.5, $methods['pbv']['value'], 1.0);
         $this->assertEqualsWithDelta(244000, $methods['rev']['value'], 5.0, '122,000 × 2');
+    }
+
+    public function test_the_ebitda_multiple_is_applied_to_the_ebitda_after_the_ecl(): void
+    {
+        // Phase 8 moved the ECL below EBITDA on the income statement; the valuation stays on the EBITDA after the ECL (the
+        // user's decision: moving a line does not change the value of the company). Example: an ECL of 10,000 a month in
+        // 2028 → 120,000. EBITDA of 2028 on the statements = Sukuk income 122,000 (366 days) − manpower 342,857.14
+        // = −220,857.14; after the ECL −340,857.14; × the multiple 4 = −1,363,428.56.
+        [$user, $study, $url] = $this->threeYearStudy();
+        foreach (range(1, 12) as $month) {
+            DB::table('leasing_projection_results')->insert(['study_id' => $study->id, 'month' => sprintf('2028-%02d-01', $month), 'ecl_provision' => 10000]);
+        }
+        DB::table('financial_studies')->where('id', $study->id)->update(['products' => json_encode(['sukuk', 'leasing'])]);
+
+        $props   = $this->props($this->actingAs($user)->get($url)->assertOk());
+        $last    = $props['yearBuckets']['2028'];
+        $methods = array_column($props['methods'], null, 'key');
+
+        $this->assertEqualsWithDelta(120000, $last['ecl_provision'], 0.01);
+        $this->assertEqualsWithDelta(-220857.14, $last['ebitda'], 1.0, 'the ECL is not in the EBITDA of the statements');
+        $this->assertEqualsWithDelta(-340857.14, $last['ebitda_after_ecl'], 1.0);
+        // the EBITDA before phase 8: EBIT + depreciation + amortisation (EBIT did not move with the presentation)
+        $this->assertEqualsWithDelta($last['ebit'] + $last['total_depreciation'] + $last['ob_rou_amortisation'], $last['ebitda_after_ecl'], 0.01);
+        $this->assertEqualsWithDelta(-1363428.56, $methods['ebitda']['value'], 5.0);
     }
 
     public function test_the_dcf_weight_is_what_the_other_weights_leave(): void

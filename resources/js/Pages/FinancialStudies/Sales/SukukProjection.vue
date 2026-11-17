@@ -301,10 +301,10 @@
                     <th class="text-left px-3 py-2 font-semibold sticky left-0 z-10"
                       style="background:#0c1525; min-width:190px; color:#a5b4fc;">Sukuk Tranche</th>
                     <template v-for="yr in studyYears" :key="yr">
-                      <th v-for="mn in monthNames" :key="`h-${yr}-${mn}`"
+                      <th v-for="{ mn } in monthsOf(yr)" :key="`h-${yr}-${mn}`"
                         class="text-center px-1 py-2 text-cyan-300 font-semibold"
                         style="min-width:110px;">
-                        {{ mn }}<br><span class="text-white font-normal">{{ yr }}</span>
+                        {{ calMonth(yr, mn).name }}<br><span class="text-white font-normal">{{ calMonth(yr, mn).year }}</span>
                       </th>
                       <th class="text-center px-2 py-2 font-semibold"
                         style="min-width:100px; color:#34d399; background:#0a1f12; border-left:1px solid #1e4060;">
@@ -334,16 +334,16 @@
                       </div>
                     </td>
                     <template v-for="yr in studyYears" :key="yr">
-                      <td v-for="(mn, mni) in monthNames" :key="`c-${ri}-${yr}-${mn}`"
+                      <td v-for="{ mn, mni } in monthsOf(yr)" :key="`c-${ri}-${yr}-${mn}`"
                         class="px-1 py-2 text-center align-top">
                         <div class="flex flex-col items-center gap-1">
                           <input type="text"
-                            :value="getAmtDisplay(ri, yr, mni)"
+                            :value="getAmtDisplay(ri, yr, mni)" :disabled="beforeOperation(yr, mni)" :title="beforeOperation(yr, mni) ? beforeOperationTitle(study) : undefined" :class="{ 'opacity-30 cursor-not-allowed': beforeOperation(yr, mni) }"
                             @focus="onAmtFocus($event, ri, yr, mni)"
                             @blur="onAmtBlur($event, ri, yr, mni)"
                             @keydown.enter="$event.target.blur()"
                             class="amt-input" placeholder="0" />
-                          <button @click="repeatInYear(ri, yr, mni)"
+                          <button v-if="!beforeOperation(yr, mni)" @click="repeatInYear(ri, yr, mni)"
                             class="text-indigo-400 hover:text-indigo-200 font-bold"
                             style="font-size:1rem; line-height:1.2;" title="Repeat this value for the rest of the year">
                             •••
@@ -384,9 +384,9 @@
                   <tr style="background:#0c1525;">
                     <th class="text-left px-3 py-2 font-semibold w-64" style="color:#a5b4fc;">Item</th>
                     <template v-for="yr in studyYears" :key="yr">
-                      <th v-for="mn in monthNames" :key="`re-${yr}-${mn}`"
+                      <th v-for="{ mn } in monthsOf(yr)" :key="`re-${yr}-${mn}`"
                         class="text-center px-1 py-2 text-cyan-300 font-semibold min-w-[64px] text-xs">
-                        {{ mn }}<br><span class="text-white">{{ yr }}</span>
+                        {{ calMonth(yr, mn).name }}<br><span class="text-white">{{ calMonth(yr, mn).year }}</span>
                       </th>
                     </template>
                   </tr>
@@ -398,16 +398,16 @@
                       <span class="ml-2 text-xs" style="color:#f87171;">↓ cost</span>
                     </td>
                     <template v-for="(yr, yri) in studyYears" :key="yr">
-                      <td v-for="(mn, mni) in monthNames" :key="`cust-${yr}-${mn}`" class="px-1 py-2 text-center">
+                      <td v-for="{ mn, mni } in monthsOf(yr)" :key="`cust-${yr}-${mn}`" class="px-1 py-2 text-center">
                         <div class="flex flex-col items-center gap-0.5">
                           <div class="inline-flex items-center gap-0.5">
                             <input type="number" step="0.01" min="0" max="5"
-                              v-model.number="globalRates.custody_fee[yri * 12 + mni]"
+                              v-model.number="globalRates.custody_fee[flatIdx(yr, mni)]"
                               class="cell-input w-12 text-center" style="border-color:#78350f;"
                               @focus="$event.target.select()" />
                             <span class="text-white">%</span>
                           </div>
-                          <button @click="fillGlobalFrom('custody_fee', yri * 12 + mni)"
+                          <button @click="fillGlobalFrom('custody_fee', flatIdx(yr, mni))"
                             class="font-bold" style="color:#f59e0b; font-size:0.9rem;">•••</button>
                         </div>
                       </td>
@@ -419,15 +419,15 @@
                       <span class="ml-2 text-xs" style="color:#f87171;">↓ cost</span>
                     </td>
                     <template v-for="(yr, yri) in studyYears" :key="yr">
-                      <td v-for="(mn, mni) in monthNames" :key="`ecl-${yr}-${mn}`" class="px-1 py-2 text-center">
+                      <td v-for="{ mn, mni } in monthsOf(yr)" :key="`ecl-${yr}-${mn}`" class="px-1 py-2 text-center">
                         <div class="flex flex-col items-center gap-0.5">
                           <div class="inline-flex items-center gap-0.5">
                             <input type="number" step="0.01" min="0" max="20"
-                              v-model.number="globalRates.ecl_rate[yri * 12 + mni]"
+                              v-model.number="globalRates.ecl_rate[flatIdx(yr, mni)]"
                               class="cell-input w-12 text-center" @focus="$event.target.select()" />
                             <span class="text-white">%</span>
                           </div>
-                          <button @click="fillGlobalFrom('ecl_rate', yri * 12 + mni)"
+                          <button @click="fillGlobalFrom('ecl_rate', flatIdx(yr, mni))"
                             class="text-indigo-400 font-bold" style="font-size:0.9rem;">•••</button>
                         </div>
                       </td>
@@ -457,9 +457,9 @@
                   <tr style="background:#0c1525;">
                     <th class="text-left px-3 py-2 font-semibold w-72" style="color:#a5b4fc;">Funding Item</th>
                     <template v-for="yr in studyYears" :key="yr">
-                      <th v-for="mn in monthNames" :key="`rf-${yr}-${mn}`"
+                      <th v-for="{ mn } in monthsOf(yr)" :key="`rf-${yr}-${mn}`"
                         class="text-center px-1 py-2 text-cyan-300 font-semibold min-w-[72px] text-xs">
-                        {{ mn }}<br><span class="text-white">{{ yr }}</span>
+                        {{ calMonth(yr, mn).name }}<br><span class="text-white">{{ calMonth(yr, mn).year }}</span>
                       </th>
                     </template>
                   </tr>
@@ -468,16 +468,16 @@
                   <tr style="background:#0f1d2e;">
                     <td class="px-3 py-2 text-white font-medium">Equity (%)</td>
                     <template v-for="(yr, yri) in studyYears" :key="yr">
-                      <td v-for="(mn, mni) in monthNames" :key="`eq-${yr}-${mn}`" class="px-1 py-1.5 text-center">
+                      <td v-for="{ mn, mni } in monthsOf(yr)" :key="`eq-${yr}-${mn}`" class="px-1 py-1.5 text-center">
                         <div class="flex flex-col items-center gap-0.5">
                           <div class="inline-flex items-center gap-0.5">
                             <input type="number" step="1" min="0" max="100"
-                              v-model.number="funding.equity_pct[yri * 12 + mni]"
-                              @change="syncFunding('equity_pct', yri * 12 + mni)"
+                              v-model.number="funding.equity_pct[flatIdx(yr, mni)]"
+                              @change="syncFunding('equity_pct', flatIdx(yr, mni))"
                               class="cell-input w-12 text-center" @focus="$event.target.select()" />
                             <span class="text-white">%</span>
                           </div>
-                          <button @click="fillFundingFrom('equity_pct', yri * 12 + mni)"
+                          <button @click="fillFundingFrom('equity_pct', flatIdx(yr, mni))"
                             class="text-indigo-400 font-bold" style="font-size:0.9rem;">•••</button>
                         </div>
                       </td>
@@ -486,16 +486,16 @@
                   <tr style="background:#111827;">
                     <td class="px-3 py-2 text-white font-medium">Bank Debt (%)</td>
                     <template v-for="(yr, yri) in studyYears" :key="yr">
-                      <td v-for="(mn, mni) in monthNames" :key="`bk-${yr}-${mn}`" class="px-1 py-1.5 text-center">
+                      <td v-for="{ mn, mni } in monthsOf(yr)" :key="`bk-${yr}-${mn}`" class="px-1 py-1.5 text-center">
                         <div class="flex flex-col items-center gap-0.5">
                           <div class="inline-flex items-center gap-0.5">
                             <input type="number" step="1" min="0" max="100"
-                              v-model.number="funding.bank_pct[yri * 12 + mni]"
-                              @change="syncFunding('bank_pct', yri * 12 + mni)"
+                              v-model.number="funding.bank_pct[flatIdx(yr, mni)]"
+                              @change="syncFunding('bank_pct', flatIdx(yr, mni))"
                               class="cell-input w-12 text-center" @focus="$event.target.select()" />
                             <span class="text-white">%</span>
                           </div>
-                          <button @click="fillFundingFrom('bank_pct', yri * 12 + mni)"
+                          <button @click="fillFundingFrom('bank_pct', flatIdx(yr, mni))"
                             class="text-indigo-400 font-bold" style="font-size:0.9rem;">•••</button>
                         </div>
                       </td>
@@ -504,16 +504,16 @@
                   <tr style="background:#0f1d2e;">
                     <td class="px-3 py-2 font-medium" style="color:#fbbf24;">ODA / Dev Finance (%)</td>
                     <template v-for="(yr, yri) in studyYears" :key="yr">
-                      <td v-for="(mn, mni) in monthNames" :key="`od-${yr}-${mn}`" class="px-1 py-1.5 text-center">
+                      <td v-for="{ mn, mni } in monthsOf(yr)" :key="`od-${yr}-${mn}`" class="px-1 py-1.5 text-center">
                         <div class="flex flex-col items-center gap-0.5">
                           <div class="inline-flex items-center gap-0.5">
                             <input type="number" step="1" min="0" max="100"
-                              v-model.number="funding.oda_pct[yri * 12 + mni]"
-                              @change="syncFunding('oda_pct', yri * 12 + mni)"
+                              v-model.number="funding.oda_pct[flatIdx(yr, mni)]"
+                              @change="syncFunding('oda_pct', flatIdx(yr, mni))"
                               class="cell-input w-12 text-center" style="border-color:#78350f;" @focus="$event.target.select()" />
                             <span class="text-white">%</span>
                           </div>
-                          <button @click="fillFundingFrom('oda_pct', yri * 12 + mni)"
+                          <button @click="fillFundingFrom('oda_pct', flatIdx(yr, mni))"
                             class="font-bold" style="color:#f59e0b; font-size:0.9rem;">•••</button>
                         </div>
                       </td>
@@ -522,15 +522,15 @@
                   <tr style="background:#111827;">
                     <td class="px-3 py-2 text-white font-medium">Bank Lending Rate (% pa)</td>
                     <template v-for="(yr, yri) in studyYears" :key="yr">
-                      <td v-for="(mn, mni) in monthNames" :key="`br-${yr}-${mn}`" class="px-1 py-1.5 text-center">
+                      <td v-for="{ mn, mni } in monthsOf(yr)" :key="`br-${yr}-${mn}`" class="px-1 py-1.5 text-center">
                         <div class="flex flex-col items-center gap-0.5">
                           <div class="inline-flex items-center gap-0.5">
                             <input type="number" step="0.01" min="0" max="50"
-                              v-model.number="funding.bank_rate[yri * 12 + mni]"
+                              v-model.number="funding.bank_rate[flatIdx(yr, mni)]"
                               class="cell-input w-12 text-center" @focus="$event.target.select()" />
                             <span class="text-white">%</span>
                           </div>
-                          <button @click="fillFundingFrom('bank_rate', yri * 12 + mni)"
+                          <button @click="fillFundingFrom('bank_rate', flatIdx(yr, mni))"
                             class="text-indigo-400 font-bold" style="font-size:0.9rem;">•••</button>
                         </div>
                       </td>
@@ -539,15 +539,15 @@
                   <tr style="background:#0f1d2e;">
                     <td class="px-3 py-2 font-medium" style="color:#fbbf24;">ODA Lending Rate (% pa)</td>
                     <template v-for="(yr, yri) in studyYears" :key="yr">
-                      <td v-for="(mn, mni) in monthNames" :key="`or-${yr}-${mn}`" class="px-1 py-1.5 text-center">
+                      <td v-for="{ mn, mni } in monthsOf(yr)" :key="`or-${yr}-${mn}`" class="px-1 py-1.5 text-center">
                         <div class="flex flex-col items-center gap-0.5">
                           <div class="inline-flex items-center gap-0.5">
                             <input type="number" step="0.01" min="0" max="30"
-                              v-model.number="funding.oda_rate[yri * 12 + mni]"
+                              v-model.number="funding.oda_rate[flatIdx(yr, mni)]"
                               class="cell-input w-12 text-center" style="border-color:#78350f;" @focus="$event.target.select()" />
                             <span class="text-white">%</span>
                           </div>
-                          <button @click="fillFundingFrom('oda_rate', yri * 12 + mni)"
+                          <button @click="fillFundingFrom('oda_rate', flatIdx(yr, mni))"
                             class="font-bold" style="color:#f59e0b; font-size:0.9rem;">•••</button>
                         </div>
                       </td>
@@ -823,10 +823,10 @@
                     <th class="text-left px-3 py-2 font-semibold sticky left-0 z-10"
                       style="background:#1a0a2e; min-width:200px; color:#c4b5fd;">Issued Tranche</th>
                     <template v-for="yr in studyYears" :key="yr">
-                      <th v-for="mn in monthNames" :key="`ih-${yr}-${mn}`"
+                      <th v-for="{ mn } in monthsOf(yr)" :key="`ih-${yr}-${mn}`"
                         class="text-center px-1 py-2 font-semibold"
                         style="min-width:110px; color:#a78bfa;">
-                        {{ mn }}<br><span style="color:#64748b; font-weight:400;">{{ yr }}</span>
+                        {{ calMonth(yr, mn).name }}<br><span style="color:#64748b; font-weight:400;">{{ calMonth(yr, mn).year }}</span>
                       </th>
                       <th class="text-center px-2 py-2 font-semibold"
                         style="min-width:100px; color:#34d399; background:#0a1f12; border-left:1px solid #1e4060;">
@@ -858,16 +858,18 @@
                       </div>
                     </td>
                     <template v-for="yr in studyYears" :key="yr">
-                      <td v-for="(mn, mni) in monthNames" :key="`ic-${ri}-${yr}-${mn}`"
+                      <td v-for="{ mn, mni } in monthsOf(yr)" :key="`ic-${ri}-${yr}-${mn}`"
                         class="px-1 py-2 text-center align-top">
                         <div class="flex flex-col items-center gap-1">
+                          <!-- nothing is issued before the operation start (round 3, as the purchase tab) -->
                           <input type="text"
                             :value="getIssuanceAmtDisplay(ri, yr, mni)"
+                            :disabled="beforeOperation(yr, mni)" :title="beforeOperation(yr, mni) ? beforeOperationTitle(study) : undefined" :class="{ 'opacity-30 cursor-not-allowed': beforeOperation(yr, mni) }"
                             @focus="onIssuanceAmtFocus($event, ri, yr, mni)"
                             @blur="onIssuanceAmtBlur($event, ri, yr, mni)"
                             @keydown.enter="$event.target.blur()"
                             class="amt-input-purple" placeholder="0" />
-                          <button @click="repeatIssuanceInYear(ri, yr, mni)"
+                          <button v-if="!beforeOperation(yr, mni)" @click="repeatIssuanceInYear(ri, yr, mni)"
                             class="font-bold" style="color:#a78bfa; font-size:1rem; line-height:1.2;"
                             title="Repeat this value for the rest of the year">
                             •••
@@ -1100,6 +1102,8 @@ import { Head, Link, router } from '@inertiajs/vue3'
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue'
 import StudyNav from '@/Components/Study/StudyNav.vue'
 import { nextStepAfter } from '@/Utils/streamOrder.js'
+import { restoreSeries } from '@/Utils/restoreSeries.js'
+import { studyMonthAt, operationStartIndex, beforeOperationTitle, studyTotalMonths, studyCalendarYears, studyMonthIndex, studyMonthsOfYear } from '@/Utils/studyCalendar.js'
 
 // ── Props ─────────────────────────────────────────────────────────────────────
 const props = defineProps({
@@ -1157,12 +1161,14 @@ function sukukStructureLabel(v) {
 }
 
 // ── Study calendar ────────────────────────────────────────────────────────────
-const totalMonths = computed(() => (parseInt(props.study?.duration_years) || 1) * 12)
-const studyYears  = computed(() => {
-  const y = new Date(props.study?.study_start_date ?? Date.now()).getFullYear()
-  return Array.from({ length: parseInt(props.study?.duration_years) || 1 }, (_, i) => y + i)
-})
-const startYear = computed(() => new Date(props.study?.study_start_date ?? Date.now()).getFullYear())
+const totalMonths = computed(() => studyTotalMonths(props.study))
+// Study months (round 3, as Vero): the study ends in December of its last year and the grids run in calendar years
+// (resources/js/Utils/studyCalendar.js); a January study is as before.
+const studyYears = computed(() => studyCalendarYears(props.study))
+// a month header cell: month `mn` of calendar year `yr` (the grids run in calendar years, round 3)
+function calMonth(yr, mn) {
+  return { name: mn, year: yr }   // the grids run in calendar years (round 3)
+}
 
 // ── Section toggles ───────────────────────────────────────────────────────────
 const sections = reactive({ ecl: true, funding: true, results: true, issuanceResults: true })
@@ -1218,18 +1224,17 @@ function blankRow() {
   }
 }
 function restoreRow(r) {
-  const monthly = Array.isArray(r.monthly_amounts) && r.monthly_amounts.length === totalMonths.value
-    ? r.monthly_amounts.map(v => parseFloat(v) || 0)
-    : Array.from({ length: totalMonths.value }, () => 0)
+  // Saved values are kept even when the study's length changed (resources/js/Utils/restoreSeries.js)
+  const monthly = restoreSeries(r.monthly_amounts, totalMonths.value, 0, { extend: 'default' })
 
   if (r === props.savedRows?.[0]) {
-    if (Array.isArray(r.funding_equity_pct)) funding.equity_pct.splice(0, totalMonths.value, ...r.funding_equity_pct.map(v => parseFloat(v) || 30))
-    if (Array.isArray(r.funding_bank_pct))   funding.bank_pct.splice(0, totalMonths.value, ...r.funding_bank_pct.map(v => parseFloat(v) || 60))
-    if (Array.isArray(r.funding_oda_pct))    funding.oda_pct.splice(0, totalMonths.value, ...r.funding_oda_pct.map(v => parseFloat(v) || 10))
-    if (Array.isArray(r.funding_bank_rate))  funding.bank_rate.splice(0, totalMonths.value, ...r.funding_bank_rate.map(v => parseFloat(v) || 18))
-    if (Array.isArray(r.funding_oda_rate))   funding.oda_rate.splice(0, totalMonths.value, ...r.funding_oda_rate.map(v => parseFloat(v) || 8))
-    if (Array.isArray(r.ecl_rate_monthly))    globalRates.ecl_rate.splice(0, totalMonths.value, ...r.ecl_rate_monthly.map(v => parseFloat(v) || 0.5))
-    if (Array.isArray(r.custody_fee_monthly)) globalRates.custody_fee.splice(0, totalMonths.value, ...r.custody_fee_monthly.map(v => parseFloat(v) || 0.1))
+    if (Array.isArray(r.funding_equity_pct)) funding.equity_pct.splice(0, totalMonths.value, ...restoreSeries(r.funding_equity_pct, totalMonths.value, 30))
+    if (Array.isArray(r.funding_bank_pct))   funding.bank_pct.splice(0, totalMonths.value, ...restoreSeries(r.funding_bank_pct, totalMonths.value, 60))
+    if (Array.isArray(r.funding_oda_pct))    funding.oda_pct.splice(0, totalMonths.value, ...restoreSeries(r.funding_oda_pct, totalMonths.value, 10))
+    if (Array.isArray(r.funding_bank_rate))  funding.bank_rate.splice(0, totalMonths.value, ...restoreSeries(r.funding_bank_rate, totalMonths.value, 18))
+    if (Array.isArray(r.funding_oda_rate))   funding.oda_rate.splice(0, totalMonths.value, ...restoreSeries(r.funding_oda_rate, totalMonths.value, 8))
+    if (Array.isArray(r.ecl_rate_monthly))    globalRates.ecl_rate.splice(0, totalMonths.value, ...restoreSeries(r.ecl_rate_monthly, totalMonths.value, 0.5))
+    if (Array.isArray(r.custody_fee_monthly)) globalRates.custody_fee.splice(0, totalMonths.value, ...restoreSeries(r.custody_fee_monthly, totalMonths.value, 0.1))
   }
   return { ...r, _id: _uid++, monthly_amounts: monthly }
 }
@@ -1241,18 +1246,22 @@ function scrollToPortfolio() {
 }
 
 // ── Purchase monthly amount helpers ───────────────────────────────────────────
-function flatIdx(yr, mni)        { return (yr - startYear.value) * 12 + mni }
+// Round 2 (as Vero, whose pages show the operation months only): nothing is lent before the operation start, so those
+// months are locked here, sent as 0, and refused by the server (App\Support\OperationStart)
+const operationStart = computed(() => operationStartIndex(props.study))
+function beforeOperation(yr, mni) { return flatIdx(yr, mni) < operationStart.value }
+function withoutMonthsBeforeOperation(list) { return (list ?? []).map((v, k) => (k < operationStart.value ? 0 : v)) }
+function flatIdx(yr, mni)        { return studyMonthIndex(props.study, yr, mni) }
+function monthsOf(yr)          { return studyMonthsOfYear(props.study, yr) }   // the months of calendar year `yr` in the study
 function getAmt(ri, yr, mni)     { return rows.value[ri].monthly_amounts[flatIdx(yr, mni)] || 0 }
 function setAmt(ri, yr, mni, v)  { rows.value[ri].monthly_amounts[flatIdx(yr, mni)] = parseFloat(String(v).replace(/,/g,'')) || 0 }
 function repeatInYear(ri, yr, mni) {
   const val = getAmt(ri, yr, mni)
-  const base = (yr - startYear.value) * 12
-  for (let m = mni; m < 12; m++) rows.value[ri].monthly_amounts[base + m] = val
+  for (const { mni: m, index } of monthsOf(yr)) if (m >= mni) rows.value[ri].monthly_amounts[index] = val
 }
 function yearTotal(ri, yr) {
-  const base = (yr - startYear.value) * 12
   let sum = 0
-  for (let m = 0; m < 12; m++) sum += rows.value[ri].monthly_amounts[base + m] || 0
+  for (const { index } of monthsOf(yr)) sum += rows.value[ri].monthly_amounts[index] || 0
   return sum
 }
 function getAmtDisplay(ri, yr, mni) {
@@ -1286,9 +1295,8 @@ function blankIssuanceRow() {
   }
 }
 function restoreIssuanceRow(r) {
-  const monthly = Array.isArray(r.monthly_amounts) && r.monthly_amounts.length === totalMonths.value
-    ? r.monthly_amounts.map(v => parseFloat(v) || 0)
-    : Array.from({ length: totalMonths.value }, () => 0)
+  // saved amounts are kept when the study's length changed, as the purchase rows (round 3: they were all set to 0)
+  const monthly = restoreSeries(r.monthly_amounts, totalMonths.value, 0, { extend: 'default' })
   return { ...r, _id: _uid++, monthly_amounts: monthly }
 }
 const issuanceRows = ref(
@@ -1304,13 +1312,11 @@ function getIssuanceAmt(ri, yr, mni)    { return issuanceRows.value[ri].monthly_
 function setIssuanceAmt(ri, yr, mni, v) { issuanceRows.value[ri].monthly_amounts[flatIdx(yr, mni)] = parseFloat(String(v).replace(/,/g,'')) || 0 }
 function repeatIssuanceInYear(ri, yr, mni) {
   const val = getIssuanceAmt(ri, yr, mni)
-  const base = (yr - startYear.value) * 12
-  for (let m = mni; m < 12; m++) issuanceRows.value[ri].monthly_amounts[base + m] = val
+  for (const { mni: m, index } of monthsOf(yr)) if (m >= mni) issuanceRows.value[ri].monthly_amounts[index] = val
 }
 function issuanceYearTotal(ri, yr) {
-  const base = (yr - startYear.value) * 12
   let sum = 0
-  for (let m = 0; m < 12; m++) sum += issuanceRows.value[ri].monthly_amounts[base + m] || 0
+  for (const { index } of monthsOf(yr)) sum += issuanceRows.value[ri].monthly_amounts[index] || 0
   return sum
 }
 function getIssuanceAmtDisplay(ri, yr, mni) {
@@ -1425,7 +1431,7 @@ function buildPayload() {
       purchase_price_pct:     r.purchase_price_pct,
       issuer_rating:          r.issuer_rating,
       currency:               r.currency,
-      monthly_amounts:        r.monthly_amounts,
+      monthly_amounts:        withoutMonthsBeforeOperation(r.monthly_amounts),   // the months before the operation start are 0
       ecl_rate_monthly:       [...globalRates.ecl_rate],
       custody_fee_monthly:    [...globalRates.custody_fee],
       funding_equity_pct:     [...funding.equity_pct],
@@ -1436,6 +1442,10 @@ function buildPayload() {
     })),
   }
 }
+
+// the first message the server gave for a refused save or calculation (round 3: a tenor below 1 month, an amount
+// before the operation start), if any
+const firstError = (errors) => Object.values(errors ?? {}).find(m => typeof m === 'string' && m !== '') ?? null
 
 function buildIssuancePayload() {
   return {
@@ -1453,7 +1463,7 @@ function buildIssuancePayload() {
       investor_rating:        r.investor_rating,
       currency:               r.currency,
       funding_use:            r.funding_use,
-      monthly_amounts:        r.monthly_amounts,
+      monthly_amounts:        withoutMonthsBeforeOperation(r.monthly_amounts),   // the months before the operation start are 0 (round 3)
     })),
   }
 }
@@ -1470,7 +1480,7 @@ function saveRows() {
     {
       preserveScroll: true,
       onSuccess: () => { saving.value = false; showFlash('Sukuk purchase rows saved.') },
-      onError:   () => { saving.value = false; showFlash('Save failed.', 'error') },
+      onError:   (errors) => { saving.value = false; showFlash(firstError(errors) ?? 'Save failed.', 'error') },
       onFinish:  () => { saving.value = false },
     }
   )
@@ -1484,7 +1494,7 @@ function calculate() {
     {
       preserveScroll: false, preserveState: false,
       onSuccess: () => { calculating.value = false; showFlash('Purchase projection calculated.') },
-      onError:   () => { calculating.value = false; showFlash('Calculation failed.', 'error') },
+      onError:   (errors) => { calculating.value = false; showFlash(firstError(errors) ?? 'Calculation failed.', 'error') },
       onFinish:  () => { calculating.value = false },
     }
   )
@@ -1502,7 +1512,7 @@ function saveIssuanceRows() {
     {
       preserveScroll: true,
       onSuccess: () => { savingIssuance.value = false; showFlash('Sukuk issuance rows saved.') },
-      onError:   () => { savingIssuance.value = false; showFlash('Save failed.', 'error') },
+      onError:   (errors) => { savingIssuance.value = false; showFlash(firstError(errors) ?? 'Save failed.', 'error') },
       onFinish:  () => { savingIssuance.value = false },
     }
   )
@@ -1516,7 +1526,7 @@ function calculateIssuance() {
     {
       preserveScroll: false, preserveState: false,
       onSuccess: () => { calculatingIssuance.value = false; showFlash('Issuance projection calculated.') },
-      onError:   () => { calculatingIssuance.value = false; showFlash('Calculation failed.', 'error') },
+      onError:   (errors) => { calculatingIssuance.value = false; showFlash(firstError(errors) ?? 'Calculation failed.', 'error') },
       onFinish:  () => { calculatingIssuance.value = false },
     }
   )
@@ -1539,9 +1549,9 @@ function saveAndNext() {
       savingAndNext.value = false
       router.visit(nextStream.value.url)
     },
-    onError: () => {
+    onError: (errors) => {
       savingAndNext.value = false
-      showFlash('Save failed — please try again.', 'error')
+      showFlash(firstError(errors) ?? 'Save failed — please try again.', 'error')
     },
     onFinish: () => { savingAndNext.value = false },
   })

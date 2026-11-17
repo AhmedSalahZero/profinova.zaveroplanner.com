@@ -10,7 +10,8 @@ use Tests\TestCase;
 //  FinVero NBFS — Cash flow: surplus cash interest and minimum cash
 //  Location: tests/Feature/FinancialResults/CashFlowTest.php
 //
-//  · Surplus cash earns interest: opening cash of the month × credit rate × actual days ÷ 360.
+//  · Surplus cash earns interest on the month's average balance: (opening + cash before interest) ÷ 2 × credit
+//    rate ÷ 12 (phase 5, as Vero; it used to be the opening cash × actual days ÷ 360).
 //  · Minimum cash balance = fixed amount
 //        + % of the disbursements of the next N months
 //        + % of the costs (manpower + expenses + bank funding) of the next N months.
@@ -66,17 +67,45 @@ class CashFlowTest extends TestCase
         $this->assertMoney(880000, $this->at($m, '2026-12', 'cf_cumulative_cash'));
     }
 
-    public function test_surplus_cash_earns_interest_on_the_opening_cash_with_actual_days(): void
+    // Rule changed (phase 5): the month's average balance × rate ÷ 12. No flow: January (1,000,000 + 1,000,000) ÷ 2
+    // × 12 % ÷ 12 = 10,000; February starts with 1,010,000 → 10,100. (It was 1,000,000 × 12 % × 31 ÷ 360 = 10,333.33.)
+    public function test_surplus_cash_earns_interest_on_the_average_cash_of_the_month(): void
     {
         $m = $this->scenario([
             'opening' => ['cash' => 1000000, 'equity' => ['paid_up_capital' => 1000000]],
             'ga'      => ['credit_interest' => array_fill(0, 12, 12)],                            // 12 % a year
         ]);
 
-        $january = round(1000000 * 0.12 * 31 / 360, 2);                                          // 10,333.33
-        $this->assertMoney($january, $this->at($m, '2026-01', 'surplus_cash_interest_income'));
-        $february = round((1000000 + $january) * 0.12 * 28 / 360, 2);                            // 9,429.78
-        $this->assertMoney($february, $this->at($m, '2026-02', 'surplus_cash_interest_income'));
+        $this->assertMoney(10000.00, $this->at($m, '2026-01', 'surplus_cash_interest_income'));
+        $this->assertMoney(10100.00, $this->at($m, '2026-02', 'surplus_cash_interest_income'));
+    }
+
+    // 10,000 paid out in January: the month starts with 1,000,000 and has 990,000 before the interest, so the average
+    // is 995,000 → 9,950. February: 999,950 → 989,950, average 994,950 → 9,949.50.
+    public function test_the_cash_paid_out_in_the_month_lowers_its_average_balance(): void
+    {
+        $m = $this->scenario([
+            'opening'  => ['cash' => 1000000, 'equity' => ['paid_up_capital' => 1000000]],
+            'expenses' => [['tab_type' => 'fixed_recurring', 'amount' => 10000, 'frequency' => 'monthly']],
+            'ga'       => ['credit_interest' => array_fill(0, 12, 12)],
+        ]);
+
+        $this->assertMoney(9950.00, $this->at($m, '2026-01', 'surplus_cash_interest_income'));
+        $this->assertMoney(999950.00, $this->at($m, '2026-01', 'cf_cumulative_cash'));
+        $this->assertMoney(9949.50, $this->at($m, '2026-02', 'surplus_cash_interest_income'));
+    }
+
+    // an average below zero earns nothing: opening 100,000, 300,000 paid → −200,000 before interest, average −50,000
+    public function test_a_negative_average_earns_no_interest(): void
+    {
+        $m = $this->scenario([
+            'opening'  => ['cash' => 100000, 'equity' => ['paid_up_capital' => 100000]],
+            'expenses' => [['tab_type' => 'fixed_recurring', 'amount' => 300000, 'frequency' => 'monthly']],
+            'ga'       => ['credit_interest' => array_fill(0, 12, 12)],
+        ]);
+
+        $this->assertMoney(0.0, $this->at($m, '2026-01', 'surplus_cash_interest_income'));
+        $this->assertBalanced($m);
     }
 
     public function test_surplus_interest_is_profit_and_cash(): void
@@ -87,9 +116,10 @@ class CashFlowTest extends TestCase
             'ga'      => ['credit_interest' => array_fill(0, 12, 12)],
         ]);
 
-        $this->assertMoney(10333.33, $this->at($m, '2026-01', 'ebt'));
-        $this->assertMoney(10333.33, $this->at($m, '2026-01', 'cf_surplus_cash_interest'));
-        $this->assertMoney(1010333.33, $this->at($m, '2026-01', 'bs_cash'));
+        // 1,000,000 × 12 % ÷ 12 (phase 5 average balance; it was 10,333.33 with 31 days ÷ 360)
+        $this->assertMoney(10000.00, $this->at($m, '2026-01', 'ebt'));
+        $this->assertMoney(10000.00, $this->at($m, '2026-01', 'cf_surplus_cash_interest'));
+        $this->assertMoney(1010000.00, $this->at($m, '2026-01', 'bs_cash'));
         $this->assertBalanced($m);
     }
 
@@ -160,15 +190,56 @@ class CashFlowTest extends TestCase
         }
     }
 
-    public function test_disbursements_without_bank_funding_are_paid_by_the_shareholders(): void
+    // Phase 6 (as Vero): before the operation starts (April) there is no minimum cash to hold. Opening 100,000, costs
+    // 10,000 a month: January 90,000 and February 80,000 with no overdraft (February used to draw 10,000 to hold
+    // 90,000); March pays 300,000 → −230,000, the overdraft only brings it back to 0 (it used to draw 280,000 to hold
+    // 60,000). From April the minimum is held again.
+    public function test_no_minimum_cash_is_held_before_the_operation_starts(): void
+    {
+        $m = $this->scenario([
+            'operation_start' => '2026-04',
+            'streams'  => ['leasing'],
+            'results'  => ['leasing_projection_results' => $this->disbursements([0, 0, 300000, 0, 0, 200000, 0, 0, 0, 0, 0, 0])],
+            'opening'  => ['cash' => 100000, 'equity' => ['paid_up_capital' => 100000]],
+            'expenses' => [['tab_type' => 'fixed_recurring', 'amount' => 10000, 'frequency' => 'monthly']],
+            'ga'       => $this->cashPolicy(),
+        ]);
+
+        foreach (['2026-01', '2026-02', '2026-03'] as $month) {
+            $this->assertMoney(0, $this->at($m, $month, 'cf_min_cash_balance'), $month);
+        }
+        $this->assertMoney(80000, $this->at($m, '2026-02', 'cf_cumulative_cash'));
+        $this->assertMoney(0, $this->at($m, '2026-02', 'cf_extra_oda_withdrawal'));
+        $this->assertMoney(230000, $this->at($m, '2026-03', 'cf_extra_oda_withdrawal'));
+        $this->assertMoney(0, $this->at($m, '2026-03', 'cf_cumulative_cash'));
+        $this->assertMoney(80000, $this->at($m, '2026-05', 'cf_min_cash_balance'));                // 50,000 + 20,000 + 10,000
+        $this->assertGreaterThanOrEqual(80000 - 0.01, $this->at($m, '2026-05', 'cf_cumulative_cash'));
+        $this->assertBalanced($m);
+    }
+
+    // Rule changed (fix A, compared with Vero): the share of a disbursement the bank does not fund is paid from the
+    // company's cash and a shortfall is drawn on the overdraft. It used to be booked as new shareholder capital.
+    // Opening cash 100,000, costs 10,000 a month, minimum cash 50,000 + 10 % of next month's disbursements + next
+    // month's costs: February needs 90,000 (80,000 left → 10,000 overdraft); March pays 300,000 and needs 60,000
+    // (−220,000 → 280,000 overdraft).
+    // Overdraft interest (phase 5): (22 % + 2.75 %) ÷ 12 × the month's average balance. The February drawdown comes at
+    // the month end, so February has none (it was 10,000 × 24.75 % × 28 ÷ 360 = 192.50); March: (10,000 + 10,000) ÷ 2
+    // × 24.75 % ÷ 12 = 206.25 (its own 280,000 at the month end earns from April).
+    public function test_disbursements_without_bank_funding_are_paid_from_cash_and_a_shortfall_from_the_overdraft(): void
     {
         $m = $this->policyScenario();
 
         $this->assertMoney(-300000, $this->at($m, '2026-03', 'cf_total_disbursements'));
-        $this->assertMoney(300000, $this->at($m, '2026-03', 'cf_total_portfolio_equity_injection'));
-        $this->assertMoney(300000, $this->at($m, '2026-03', 'bs_extra_equity_injections'));
-        $this->assertMoney(500000, $this->at($m, '2026-06', 'bs_extra_equity_injections'));
-        $this->assertMoney(500000, $this->at($m, '2026-12', 'bs_extra_equity_injections'));
+        $this->assertMoney(0, $this->at($m, '2026-03', 'cf_total_portfolio_equity_injection'));
+        $this->assertMoney(10000, $this->at($m, '2026-02', 'cf_extra_oda_withdrawal'));
+        $this->assertMoney(280000, $this->at($m, '2026-03', 'cf_extra_oda_withdrawal'));
+        $this->assertMoney(0.0, $this->at($m, '2026-02', 'oda_funding_cost'));
+        $this->assertMoney(206.25, $this->at($m, '2026-03', 'oda_funding_cost'));
+        $this->assertMoney(10000 + 206.25 + 280000, $this->at($m, '2026-03', 'bs_oda'));
+        $this->assertMoney(60000, $this->at($m, '2026-03', 'cf_cumulative_cash'));
+        foreach (['2026-03', '2026-06', '2026-12'] as $month) {
+            $this->assertMoney(0, $this->at($m, $month, 'bs_extra_equity_injections'), $month);
+        }
         $this->assertBalanced($m);
     }
 }

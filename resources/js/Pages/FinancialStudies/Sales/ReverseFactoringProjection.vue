@@ -254,9 +254,9 @@
                   <th class="text-left px-3 py-2 text-cyan-300 font-normal sticky left-0 z-10"
                     style="background:#0c1525; min-width:200px;">Client / Category</th>
                   <template v-for="yr in studyYears" :key="yr">
-                    <th v-for="mn in monthNames" :key="`vh-${yr}-${mn}`"
+                    <th v-for="{ mn } in monthsOf(yr)" :key="`vh-${yr}-${mn}`"
                       class="text-center px-1 py-2 text-cyan-300 font-normal" style="min-width:90px;">
-                      {{ mn }}<br><span class="text-slate-500 font-normal">{{ yr }}</span>
+                      {{ calMonth(yr, mn).name }}<br><span class="text-slate-500 font-normal">{{ calMonth(yr, mn).year }}</span>
                     </th>
                     <th class="text-center px-2 py-2 font-normal"
                       style="min-width:90px; color:#34d399; background:#0a1f12; border-left:1px solid #1e4060;">
@@ -278,16 +278,16 @@
                     <div class="text-slate-500 text-xs font-normal">{{ row.tenor_months }}mo · {{ row.spread_rate }}% spread</div>
                   </td>
                   <template v-for="yr in studyYears" :key="yr">
-                    <td v-for="(mn, mni) in monthNames" :key="`vc-${ri}-${yr}-${mn}`"
+                    <td v-for="{ mn, mni } in monthsOf(yr)" :key="`vc-${ri}-${yr}-${mn}`"
                       class="px-1 py-2 text-center align-top">
                       <div class="flex flex-col items-center gap-1">
                         <input type="text"
-                          :value="getAmtDisplay(ri, yr, mni)"
+                          :value="getAmtDisplay(ri, yr, mni)" :disabled="beforeOperation(yr, mni)" :title="beforeOperation(yr, mni) ? beforeOperationTitle(study) : undefined" :class="{ 'opacity-30 cursor-not-allowed': beforeOperation(yr, mni) }"
                           @focus="onAmtFocus($event, ri, yr, mni)"
                           @blur="onAmtBlur($event, ri, yr, mni)"
                           @keydown.enter="$event.target.blur()"
                           class="amt-input" placeholder="0" />
-                        <button @click="repeatInYear(ri, yr, mni)"
+                        <button v-if="!beforeOperation(yr, mni)" @click="repeatInYear(ri, yr, mni)"
                           class="text-cyan-500 hover:text-cyan-300 font-bold"
                           style="font-size:1rem; line-height:1.2;" title="Repeat for rest of year">•••</button>
                       </div>
@@ -328,9 +328,9 @@
                 <tr style="background:#0c1525;">
                   <th class="text-left px-3 py-2 text-cyan-300 font-normal w-56">Item</th>
                   <template v-for="yr in studyYears" :key="yr">
-                    <th v-for="mn in monthNames" :key="`s3h-${yr}-${mn}`"
+                    <th v-for="{ mn } in monthsOf(yr)" :key="`s3h-${yr}-${mn}`"
                       class="text-center px-1 py-2 text-cyan-300 font-normal min-w-[64px] text-xs">
-                      {{ mn }}<br><span class="text-slate-500">{{ yr }}</span>
+                      {{ calMonth(yr, mn).name }}<br><span class="text-slate-500">{{ calMonth(yr, mn).year }}</span>
                     </th>
                   </template>
                 </tr>
@@ -381,9 +381,9 @@
                 <tr style="background:#0c1525;">
                   <th class="text-left px-3 py-2 text-cyan-300 font-normal w-60">Item</th>
                   <template v-for="yr in studyYears" :key="yr">
-                    <th v-for="mn in monthNames" :key="`s4h-${yr}-${mn}`"
+                    <th v-for="{ mn } in monthsOf(yr)" :key="`s4h-${yr}-${mn}`"
                       class="text-center px-1 py-2 text-cyan-300 font-normal min-w-[72px] text-xs">
-                      {{ mn }}<br><span class="text-white">{{ yr }}</span>
+                      {{ calMonth(yr, mn).name }}<br><span class="text-white">{{ calMonth(yr, mn).year }}</span>
                     </th>
                     <th class="text-center px-2 py-2 font-normal"
                       style="min-width:90px; color:#34d399; background:#0a1f12; border-left:1px solid #1e4060;">
@@ -396,7 +396,10 @@
                 <!-- Equity % -->
                 <tr style="background:#0f1d2e;">
                   <td class="px-3 py-2 font-medium" style="color:#93c5fd;">Equity (%)</td>
-                  <td v-for="mi in monthIndexes" :key="mi" class="px-1 py-1 text-center">
+                  <!-- each calendar year's months, then its (empty) total cell, under the header's columns (round 3: the
+                       total cells came after every month, so from the second year each cell sat under the next month) -->
+                  <template v-for="yr in studyYears" :key="yr">
+                  <td v-for="{ index: mi } in monthsOf(yr)" :key="mi" class="px-1 py-1 text-center">
                     <div class="flex flex-col items-center gap-1">
                       <div class="inline-flex items-center">
                         <input type="number" step="0.1" min="0" max="100"
@@ -411,7 +414,6 @@
                         style="font-size:0.9rem; line-height:1.2;" title="Repeat to end">•••</button>
                     </div>
                   </td>
-                  <template v-for="yr in studyYears" :key="yr">
                     <td style="background:#0a1f12; border-left:1px solid #1e4060;"></td>
                   </template>
                 </tr>
@@ -419,7 +421,7 @@
                 <tr style="background:#0a1520;">
                   <td class="px-3 py-2 text-slate-400 font-medium italic">Equity Value (EGP)</td>
                   <template v-for="yr in studyYears" :key="yr">
-                    <td v-for="(mn, mni) in monthNames" :key="`ev-${yr}-${mn}`" class="px-1 py-1 text-center">
+                    <td v-for="{ mn, mni } in monthsOf(yr)" :key="`ev-${yr}-${mn}`" class="px-1 py-1 text-center">
                       <span class="text-white font-normal text-xs">
                         {{ fmtNum(totalDisbursement(flatIdx(yr, mni)) * (funding.equity_pct[flatIdx(yr, mni)] || 0) / 100) }}
                       </span>
@@ -433,12 +435,14 @@
                 <!-- Loans % — read-only, auto = 100 − Equity % -->
                 <tr style="background:#111827;">
                   <td class="px-3 py-2 font-medium" style="color:#6ee7b7;">Bank Loans (%) <span class="text-slate-500 text-xs font-normal">(auto)</span></td>
-                  <td v-for="mi in monthIndexes" :key="mi" class="px-1 py-1 text-center">
+                  <!-- each calendar year's months, then its (empty) total cell, under the header's columns (round 3: the
+                       total cells came after every month, so from the second year each cell sat under the next month) -->
+                  <template v-for="yr in studyYears" :key="yr">
+                  <td v-for="{ index: mi } in monthsOf(yr)" :key="mi" class="px-1 py-1 text-center">
                     <span class="font-normal text-xs" style="color:#6ee7b7;">
                       {{ parseFloat((100 - (funding.equity_pct[mi] || 0)).toFixed(2)) }}%
                     </span>
                   </td>
-                  <template v-for="yr in studyYears" :key="yr">
                     <td style="background:#0a1f12; border-left:1px solid #1e4060;"></td>
                   </template>
                 </tr>
@@ -448,12 +452,14 @@
                     RF Bank MTL Lending Rate (% pa)
                     <span class="text-white text-xs font-normal ml-1">(from GA)</span>
                   </td>
-                  <td v-for="mi in monthIndexes" :key="mi" class="px-1 py-1 text-center">
+                  <!-- each calendar year's months, then its (empty) total cell, under the header's columns (round 3: the
+                       total cells came after every month, so from the second year each cell sat under the next month) -->
+                  <template v-for="yr in studyYears" :key="yr">
+                  <td v-for="{ index: mi } in monthsOf(yr)" :key="mi" class="px-1 py-1 text-center">
                     <span class="font-normal text-xs" style="color:#6ee7b7;">
                       {{ (parseFloat(props.cbeCorridor?.[mi] ?? 22) + parseFloat(props.cbeChanges?.[mi] ?? 0) + parseFloat(props.gaMarginRF?.[mi] ?? 2)).toFixed(2) }}%
                     </span>
                   </td>
-                  <template v-for="yr in studyYears" :key="yr">
                     <td style="background:#0a1f12; border-left:1px solid #1e4060;"></td>
                   </template>
                 </tr>
@@ -461,7 +467,7 @@
                 <tr style="background:#0c1525;">
                   <td class="px-3 py-2 text-white font-medium italic">Bank Loan Value (EGP)</td>
                   <template v-for="yr in studyYears" :key="yr">
-                    <td v-for="(mn, mni) in monthNames" :key="`lv-${yr}-${mn}`" class="px-1 py-1 text-center">
+                    <td v-for="{ mn, mni } in monthsOf(yr)" :key="`lv-${yr}-${mn}`" class="px-1 py-1 text-center">
                       <span class="text-white font-normal text-xs">
                         {{ fmtNum(totalDisbursement(flatIdx(yr, mni)) * (funding.loans_pct[flatIdx(yr, mni)] || 0) / 100) }}
                       </span>
@@ -499,9 +505,9 @@
                 <tr style="background:#0c1525;">
                   <th class="text-left px-3 py-2 text-cyan-300 font-normal w-56">Item</th>
                   <template v-for="yr in studyYears" :key="yr">
-                    <th v-for="mn in monthNames" :key="`rr-${yr}-${mn}`"
+                    <th v-for="{ mn } in monthsOf(yr)" :key="`rr-${yr}-${mn}`"
                       class="text-center px-1 py-2 text-cyan-300 font-normal min-w-[68px] text-xs">
-                      {{ mn }}<br><span class="text-slate-500">{{ yr }}</span>
+                      {{ calMonth(yr, mn).name }}<br><span class="text-slate-500">{{ calMonth(yr, mn).year }}</span>
                     </th>
                   </template>
                   <th class="text-center px-3 py-2 text-cyan-300 font-normal min-w-[90px]">Total</th>
@@ -792,6 +798,8 @@ import { Head, Link, router } from '@inertiajs/vue3'
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue'
 import StudyNav from '@/Components/Study/StudyNav.vue'
 import { nextStepAfter } from '@/Utils/streamOrder.js'
+import { restoreSeries } from '@/Utils/restoreSeries.js'
+import { studyMonthAt, operationStartIndex, beforeOperationTitle, studyTotalMonths, studyCalendarYears, studyMonthIndex, studyMonthsOfYear } from '@/Utils/studyCalendar.js'
 
 const props = defineProps({
   company:         Object,
@@ -832,12 +840,14 @@ const statusLabel = computed(() => {
 
 // ── Calendar ───────────────────────────────────────────────────────────────────
 const monthNames   = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec']
-const totalMonths  = computed(() => (parseInt(props.study?.duration_years) || 1) * 12)
-const studyYears   = computed(() => {
-  const y = new Date(props.study?.study_start_date ?? Date.now()).getFullYear()
-  return Array.from({ length: parseInt(props.study?.duration_years) || 1 }, (_, i) => y + i)
-})
-const startYear    = computed(() => new Date(props.study?.study_start_date ?? Date.now()).getFullYear())
+const totalMonths = computed(() => studyTotalMonths(props.study))
+// Study months (round 3, as Vero): the study ends in December of its last year and the grids run in calendar years
+// (resources/js/Utils/studyCalendar.js); a January study is as before.
+const studyYears = computed(() => studyCalendarYears(props.study))
+// a month header cell: month `mn` of calendar year `yr` (the grids run in calendar years, round 3)
+function calMonth(yr, mn) {
+  return { name: mn, year: yr }   // the grids run in calendar years (round 3)
+}
 const monthIndexes = computed(() => Array.from({ length: totalMonths.value }, (_, i) => i))
 
 // ── CBE at month 0 (for display only) ─────────────────────────────────────────
@@ -986,24 +996,29 @@ function onLoansInput(mi) {
 }
 
 // ── Disbursement helpers ───────────────────────────────────────────────────────
+// Round 2 (as Vero, whose pages show the operation months only): nothing is lent before the operation start, so those
+// months are locked here, sent as 0, and refused by the server (App\Support\OperationStart)
+const operationStart = computed(() => operationStartIndex(props.study))
+function beforeOperation(yr, mni) { return flatIdx(yr, mni) < operationStart.value }
+function withoutMonthsBeforeOperation(list) { return (list ?? []).map((v, k) => (k < operationStart.value ? 0 : v)) }
 function flatIdx(yr, mni) {
-  return (yr - startYear.value) * 12 + mni
+  return studyMonthIndex(props.study, yr, mni)
 }
+// the months of calendar year `yr` inside the study, [{ mn, mni, index }]
+function monthsOf(yr) { return studyMonthsOfYear(props.study, yr) }
 function totalDisbursement(mi) {
   return rows.value.reduce((s, r) => s + (r.monthly_amounts[mi] || 0), 0)
 }
 function equityValueYearTotal(yr) {
   let sum = 0
-  for (let m = 0; m < 12; m++) {
-    const mi = flatIdx(yr, m)
+  for (const { index: mi } of monthsOf(yr)) {
     sum += totalDisbursement(mi) * (funding.equity_pct[mi] || 0) / 100
   }
   return sum
 }
 function loansValueYearTotal(yr) {
   let sum = 0
-  for (let m = 0; m < 12; m++) {
-    const mi = flatIdx(yr, m)
+  for (const { index: mi } of monthsOf(yr)) {
     sum += totalDisbursement(mi) * (funding.loans_pct[mi] || 0) / 100
   }
   return sum
@@ -1027,22 +1042,20 @@ function blankRow() {
 }
 
 function restoreRow(r) {
-  const pby = r.portfolio_by_year
-  const monthly = (Array.isArray(pby) && pby.length === totalMonths.value)
-    ? pby.map(v => parseFloat(v) || 0)
-    : Array.from({ length: totalMonths.value }, () => 0)
+  // Saved values are kept even when the study's length changed (resources/js/Utils/restoreSeries.js)
+  const monthly = restoreSeries(r.portfolio_by_year, totalMonths.value, 0, { extend: 'default' })
 
   if (r === props.savedRows?.[0]) {
-    if (Array.isArray(r.funding_equity_pct) && r.funding_equity_pct.length === totalMonths.value)
-      funding.equity_pct.splice(0, totalMonths.value, ...r.funding_equity_pct.map(v => parseFloat(v) || 20))
-    if (Array.isArray(r.funding_loans_pct) && r.funding_loans_pct.length === totalMonths.value)
-      funding.loans_pct.splice(0, totalMonths.value, ...r.funding_loans_pct.map(v => parseFloat(v) || 80))
-    if (Array.isArray(r.funding_loans_rate) && r.funding_loans_rate.length === totalMonths.value)
-      funding.loans_rate.splice(0, totalMonths.value, ...r.funding_loans_rate.map(v => parseFloat(v) || 22))
+    if (Array.isArray(r.funding_equity_pct))
+      funding.equity_pct.splice(0, totalMonths.value, ...restoreSeries(r.funding_equity_pct, totalMonths.value, 20))
+    if (Array.isArray(r.funding_loans_pct))
+      funding.loans_pct.splice(0, totalMonths.value, ...restoreSeries(r.funding_loans_pct, totalMonths.value, 80))
+    if (Array.isArray(r.funding_loans_rate))
+      funding.loans_rate.splice(0, totalMonths.value, ...restoreSeries(r.funding_loans_rate, totalMonths.value, 22))
     if (Array.isArray(r.admin_fee_monthly))
-      globalRates.admin_fee.splice(0, totalMonths.value, ...r.admin_fee_monthly.map(v => parseFloat(v) || 1))
+      globalRates.admin_fee.splice(0, totalMonths.value, ...restoreSeries(r.admin_fee_monthly, totalMonths.value, 1))
     if (Array.isArray(r.ecl_rate_monthly))
-      globalRates.ecl_rate.splice(0, totalMonths.value, ...r.ecl_rate_monthly.map(v => parseFloat(v) || 1))
+      globalRates.ecl_rate.splice(0, totalMonths.value, ...restoreSeries(r.ecl_rate_monthly, totalMonths.value, 1))
   }
 
   _rowCount++
@@ -1077,13 +1090,11 @@ function setAmt(ri, yr, mni, rawVal) {
 }
 function repeatInYear(ri, yr, mni) {
   const val  = getAmt(ri, yr, mni)
-  const base = (yr - startYear.value) * 12
-  for (let m = mni; m < 12; m++) rows.value[ri].monthly_amounts[base + m] = val
+  for (const { mni: m, index } of monthsOf(yr)) if (m >= mni) rows.value[ri].monthly_amounts[index] = val
 }
 function yearTotal(ri, yr) {
-  const base = (yr - startYear.value) * 12
   let sum = 0
-  for (let m = 0; m < 12; m++) sum += rows.value[ri].monthly_amounts[base + m] || 0
+  for (const { index } of monthsOf(yr)) sum += rows.value[ri].monthly_amounts[index] || 0
   return sum
 }
 function getAmtDisplay(ri, yr, mni) {
@@ -1137,7 +1148,7 @@ function buildPayload() {
       tenor_months:       r.tenor_months,
       spread_rate:        r.spread_rate,
       payment_structure:  r.payment_structure,
-      portfolio_by_year:  r.monthly_amounts,
+      portfolio_by_year: withoutMonthsBeforeOperation(r.monthly_amounts),   // the months before the operation start are 0
       admin_fee_monthly:  [...globalRates.admin_fee],
       ecl_rate_monthly:   [...globalRates.ecl_rate],
       funding_equity_pct: [...funding.equity_pct],

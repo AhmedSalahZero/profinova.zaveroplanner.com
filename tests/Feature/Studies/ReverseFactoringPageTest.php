@@ -237,7 +237,99 @@ class ReverseFactoringPageTest extends TestCase
         $this->assertSame(2, $paid);
     }
 
+    // ── Interest collected more often than the installments (fix G, as Vero) ─────────────────
+    // LoanEngine collects interest only with the installments, so these structures used to collect their interest
+    // every 3 (or 6) months like the installments. Example: 1,000,000 for 12 months at 24 %, principal 250,000 a
+    // quarter: February collects January's interest 1,000,000 × 24 % × 31 ÷ 360 = 20,666.67.
+
+    public function test_monthly_interest_with_quarterly_installments_is_collected_every_month(): void
+    {
+        [, , $study] = $this->calculated(['payment_structure' => 'm_interest_q_installment']);
+        $schedule = $this->variable(1000000, 'quarterly');
+
+        foreach (['2026-02' => 31, '2026-03' => 28] as $month => $days) {
+            $this->assertEqualsWithDelta(1000000 * 0.24 * $days / 360, (float) $this->res($study->id, $month)->interest_income, 0.01, $month);
+            $this->assertEquals(0, $this->res($study->id, $month)->principal_collected, $month);         // the principal stays quarterly
+            $this->assertEqualsWithDelta(0, (float) $this->res($study->id, $month)->bs_accrued_revenue, 0.01, $month);
+        }
+        $this->assertEqualsWithDelta(250000, (float) $this->res($study->id, '2026-04')->principal_collected, 0.01);
+        $this->assertEqualsWithDelta(1000000 * 0.24 * 31 / 360, (float) $this->res($study->id, '2026-04')->interest_income, 0.02);  // March's interest
+        // the same interest in total, and in the income statement month by month
+        $this->assertEqualsWithDelta($schedule['summary']['total_interest'], $this->total('interest_income', $study->id), 0.1);
+        $this->assertEqualsWithDelta($this->total('accrued_revenue', $study->id), $this->total('interest_income', $study->id), 0.1);
+        $this->assertEqualsWithDelta(0, $this->total('bs_accrued_revenue', $study->id), 0.05);
+    }
+
+    public function test_monthly_interest_takes_a_corridor_change_inside_the_quarter(): void
+    {
+        // The corridor falls from 22 % to 20 % in February. Monthly interest is priced month by month, also inside the
+        // quarterly installment (phase 3, same rule in Vero): February's row (January, 31 days) at 24 % = 20,666.67,
+        // March's (February, 28 days) at 22 % = 17,111.11, April's (March, 31 days) at 22 % = 18,944.44.
+        // It used to keep the quarter's first rate: 18,666.67 in March and 20,666.67 in April.
+        [, , $study] = $this->calculated(['payment_structure' => 'm_interest_q_installment'],
+            ['general_assumptions' => ['cbe_corridor' => array_merge([22], array_fill(0, 23, 20))]]);
+
+        $this->assertEqualsWithDelta(20666.67, (float) $this->res($study->id, '2026-02')->interest_income, 0.01);
+        $this->assertEqualsWithDelta(17111.11, (float) $this->res($study->id, '2026-03')->interest_income, 0.01);
+        $this->assertEqualsWithDelta(18944.44, (float) $this->res($study->id, '2026-04')->interest_income, 0.01);
+    }
+
+    public function test_quarterly_interest_keeps_the_rate_of_the_quarter_it_started_with(): void
+    {
+        // the same change for interest paid quarterly: January–March stays at 24 % (earned 20,666.67 + 18,666.67 +
+        // 20,666.66 = 60,000.00, received in April), the quarter April–June is the first at 22 %: May earns April's
+        // 30 days on 750,000 = 13,750.00
+        [, , $study] = $this->calculated(['payment_structure' => 'q_interest_q_installment'],
+            ['general_assumptions' => ['cbe_corridor' => array_merge([22], array_fill(0, 23, 20))]]);
+
+        $this->assertEqualsWithDelta(18666.67, (float) $this->res($study->id, '2026-03')->accrued_revenue, 0.01);
+        $this->assertEqualsWithDelta(20666.66, (float) $this->res($study->id, '2026-04')->accrued_revenue, 0.02);
+        $this->assertEqualsWithDelta(60000.00, (float) $this->res($study->id, '2026-04')->interest_income, 0.01);
+        $this->assertEqualsWithDelta(13750.00, (float) $this->res($study->id, '2026-05')->accrued_revenue, 0.01);
+    }
+
+    public function test_quarterly_interest_with_semi_annual_installments_is_collected_every_third_month(): void
+    {
+        [, , $study] = $this->calculated(['payment_structure' => 'q_interest_s_installment']);
+
+        $collected = DB::table('reverse_factoring_projection_results')->where('study_id', $study->id)->where('interest_income', '>', 0)
+            ->orderBy('month')->pluck('month')->map(fn ($m) => substr($m, 0, 7))->all();
+        $this->assertSame(['2026-04', '2026-07', '2026-10', '2027-01'], $collected);
+        // April collects February to April's interest on the full 1,000,000 (Jan + Feb + Mar days)
+        $this->assertEqualsWithDelta(1000000 * 0.24 * (31 + 28 + 31) / 360, (float) $this->res($study->id, '2026-04')->interest_income, 0.02);
+        $this->assertEquals(0, $this->res($study->id, '2026-04')->principal_collected);                    // the first installment is in July
+        $this->assertEqualsWithDelta(500000, (float) $this->res($study->id, '2026-07')->principal_collected, 0.01);
+        $this->assertEqualsWithDelta(0, (float) $this->res($study->id, '2026-04')->bs_accrued_revenue, 0.01);
+        $this->assertGreaterThan(0, (float) $this->res($study->id, '2026-05')->bs_accrued_revenue);
+    }
+
+    public function test_the_bank_pays_its_interest_on_the_same_interval_and_the_report_shows_it(): void
+    {
+        [, $user, $study, $url] = $this->calculated(['payment_structure' => 'm_interest_q_installment']);
+
+        // the bank lends 80 % at CBE 22 % + 2 %: February pays January's interest 800,000 × 24 % × 31 ÷ 360
+        $this->assertEqualsWithDelta(800000 * 0.24 * 31 / 360, (float) $this->res($study->id, '2026-02')->bank_funding_cost, 0.01);
+        $this->assertEqualsWithDelta(0, (float) $this->res($study->id, '2026-02')->bs_accrued_expense, 0.01);
+
+        $loan = $this->actingAs($user)->getJson($url . '/report')->assertOk()->json('loans.0');
+        $february = collect($loan['client_schedule'])->firstWhere('date', '2026-02-01');
+        $this->assertEqualsWithDelta(1000000 * 0.24 * 31 / 360, (float) $february['interest_payment'], 0.01);
+        $this->assertEqualsWithDelta((float) $this->res($study->id, '2026-02')->bank_funding_cost,
+            (float) collect($loan['bank_schedule'])->firstWhere('date', '2026-02-01')['interest_payment'], 0.01);
+    }
+
     // ── The bank side ────────────────────────────────────────────────────────
+
+    // Fix RF2: the principal repaid to the bank comes from the bank loan's own schedule (it used to be the client's
+    // principal × the bank share in the Financial Results). Quarterly: 800,000 ÷ 4 = 200,000 each quarter.
+    public function test_the_principal_repaid_to_the_bank_comes_from_the_bank_loan_schedule(): void
+    {
+        [, , $study] = $this->calculated(['payment_structure' => 'q_interest_q_installment']);
+
+        $this->assertEquals(0, $this->res($study->id, '2026-02')->bank_principal_repaid);
+        $this->assertEqualsWithDelta(200000, (float) $this->res($study->id, '2026-04')->bank_principal_repaid, 0.01);
+        $this->assertEqualsWithDelta(800000, $this->total('bank_principal_repaid', $study->id), 0.05);
+    }
 
     public function test_the_bank_funds_its_share_and_the_bank_interest_is_paid_with_the_client_schedule(): void
     {

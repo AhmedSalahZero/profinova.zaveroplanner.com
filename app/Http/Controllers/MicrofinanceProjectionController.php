@@ -2,16 +2,32 @@
 
 namespace App\Http\Controllers;
 
+use App\Support\StudyPeriod;
+use App\Support\OperationStart;
+use App\Support\MonthlySeries;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 use Carbon\Carbon;
 use App\Services\LoanEngine;
+use App\Services\MicrofinanceLoanSchedule;
 use App\Services\StudySectionStatus;
 use App\Services\SecuritizationCalculator;
+use App\Support\SalaryGrossUp;
+use Illuminate\Validation\ValidationException;
 
 class MicrofinanceProjectionController extends Controller
 {
+    /**
+     * The loans of a product in a month: the loan officers' cases × the product's share, with no rounding (round 2, the
+     * user's decision, as Vero: 2,740 cases × 8 % = 219.2 loans, so 219.2 × 16,782 = 3,678,614 lent; rounded to 219 it
+     * was 3,675,258). The contract counts by product keep the fraction too, as Vero's (cost per contract).
+     */
+    private static function productLoans(float $cases, float $mixPct): float
+    {
+        return $cases * $mixPct;
+    }
+
     // ══════════════════════════════════════════════════════════════════════════
     //  HELPERS
     // ══════════════════════════════════════════════════════════════════════════
@@ -37,9 +53,23 @@ class MicrofinanceProjectionController extends Controller
         $changes  = $ga['cbe_changes']  ?? array_fill(0, $totalMonths, 0);
         $rates    = [];
         for ($i = 0; $i < $totalMonths; $i++) {
-            $rates[] = ((float)($corridor[$i] ?? 22) + (float)($changes[$i] ?? 0)) / 100;
+            // a month with nothing saved takes the month before it (App\Support\MonthlySeries), like the GA page
+            $rates[] = (MonthlySeries::valueAt($corridor, $i, 22) + MonthlySeries::valueAt($changes, $i, 0)) / 100;
         }
         return $rates;
+    }
+
+    /**
+     * The microfinance bank lending margin (% a year) of every month, under the key the General Assumptions page saves
+     * it: "Microfinance MTLs Banks Lending Margin %" is margin_micro. The engine used to read margin_micro_finance, which
+     * the page never writes, so every bank-funded microfinance loan was priced at the 3 % default whatever was entered
+     * (fix H1). margin_micro_finance is still read when margin_micro is missing. The securitization rebuild uses it too.
+     *
+     * @return array<int, float|int|string>
+     */
+    public static function bankMargins(array $ga): array
+    {
+        return (array) ($ga['margin_micro'] ?? $ga['margin_micro_finance'] ?? []);
     }
 
     /**
@@ -120,8 +150,9 @@ class MicrofinanceProjectionController extends Controller
      *
      * For earlyCount = N: the first N payment installments are combined into
      * a single "Early" row placed right after the disbursement row, and the
-     * remaining rows are re-numbered from 1.  The funding/bank schedule is
-     * NEVER passed through this method — it is always unmodified.
+     * remaining rows are re-numbered from 1 and dated N months earlier, as calculate() books them (fix H3; they used
+     * to keep their original dates). The funding/bank schedule is NEVER passed through this method — it is always
+     * unmodified.
      */
     private function applyEarlyPaymentToSchedule(array $rawSchedule, int $earlyCount): array
     {
@@ -166,6 +197,11 @@ class MicrofinanceProjectionController extends Controller
         for ($ri = $bundleCount; $ri < count($paymentRows); $ri++) {
             $r           = $paymentRows[$ri];
             $r['period'] = $periodNum++;
+            foreach (['date', 'period_end'] as $dateKey) {
+                if (!empty($r[$dateKey])) {
+                    $r[$dateKey] = Carbon::parse($r[$dateKey])->subMonthsNoOverflow($bundleCount)->format('Y-m-d');
+                }
+            }
             $remaining[] = $r;
         }
 
@@ -307,7 +343,7 @@ class MicrofinanceProjectionController extends Controller
 
         $revenueStreams   = json_decode($study->products ?? '[]', true) ?? [];
         $sectionStatuses  = StudySectionStatus::forStudy((int) $studyId);
-        $totalMonths      = (int)($study->duration_years ?? 1) * 12;
+        $totalMonths      = StudyPeriod::months($study);   // to December of the last year (round 3, as Vero)
         $ga               = $this->getGA($study);
 
         // ── Load config ───────────────────────────────────────────────────────
@@ -416,7 +452,7 @@ class MicrofinanceProjectionController extends Controller
             'branchExpenseCategories' => $branchExpenseCategories,
             'savedGlobalRates'   => $savedGlobalRates,
             'savedResults'       => $savedResults,
-            'gaMarginMf'         => $ga['margin_micro_finance'] ?? array_fill(0, $totalMonths, 3),
+            'gaMarginMf'         => self::bankMargins($ga) ?: array_fill(0, $totalMonths, 3),
             'totalMonths'        => $totalMonths,
         ]);
     }
@@ -428,8 +464,14 @@ class MicrofinanceProjectionController extends Controller
     {
         [$company, $study] = $this->resolveStudy($companyId, $studyId);
 
-        $totalMonths = (int)($study->duration_years ?? 1) * 12;
+        $totalMonths = StudyPeriod::months($study);   // to December of the last year (round 3, as Vero)
         $scopeType   = $request->input('scope_type', 'all_branches');
+
+        // Nobody is hired and nothing is lent before the operation start (round 2, as Vero's microfinance page, which shows
+        // the operation months only); the staff at the start (initial count) stay. The page locks those months.
+        OperationStart::rejectBefore($study, (array) $request->input('loan_officers', []), 'hiring', 'loan officers hired', 'loan_officers');
+        OperationStart::rejectBefore($study, (array) $request->input('loan_officers', []), 'cases', 'cases per officer', 'loan_officers');
+        OperationStart::rejectBefore($study, (array) $request->input('manpower', []), 'hiring', 'staff hired', 'manpower');
 
         // ── Upsert config ─────────────────────────────────────────────────────
         DB::table('microfinance_projection_configs')
@@ -459,7 +501,7 @@ class MicrofinanceProjectionController extends Controller
                 'row_order'                         => $order,
                 'product_name'                      => $row['product_name'] ?? '',
                 'tenor_months'                      => (int)($row['tenor_months'] ?? 12),
-                'grace_months'                      => (int)($row['grace_months'] ?? 0),
+                'grace_months'                      => 0,   // a microfinance loan has no grace period (phase 4)
                 'early_payment_installments_count'  => (int)($row['early_payment_installments_count'] ?? 0),
                 'funded_by'                         => $row['funded_by'] ?? 'by_odas',
                 'flat_rate_monthly'                 => json_encode($row['flat_rate_monthly'] ?? array_fill(0, $totalMonths, 30)),
@@ -510,7 +552,7 @@ class MicrofinanceProjectionController extends Controller
     {
         [$company, $study] = $this->resolveStudy($companyId, $studyId);
 
-        $totalMonths  = (int)($study->duration_years ?? 1) * 12;
+        $totalMonths  = StudyPeriod::months($study);   // to December of the last year (round 3, as Vero)
         $ga           = $this->getGA($study);
         $cbeRates     = $this->buildCbeRates($ga, $totalMonths);
         $studyStart   = Carbon::parse($study->study_start_date ?? now()->startOfYear());
@@ -535,12 +577,15 @@ class MicrofinanceProjectionController extends Controller
 
         // Build monthly total loan count per officer type: initial + cumulative hiring × cases/officer
         $monthlyTotalLoans = array_fill(0, $totalMonths, 0);
+        $operationStart    = OperationStart::index($study);
         foreach ($loanOfficers as $lo) {
             $initialCount = (int)($lo['initial_count'] ?? 0);
             $hiring       = $lo['hiring'] ?? [];
             $cases        = $lo['cases'] ?? [];
             $cumCount     = $initialCount;
             for ($mi = 0; $mi < $totalMonths; $mi++) {
+                // before the operation start nobody is hired and nothing is lent (round 2): a value stored there is ignored
+                if ($mi < $operationStart) continue;
                 $cumCount += (int)($hiring[$mi] ?? 0);
                 $monthlyTotalLoans[$mi] += $cumCount * (int)($cases[$mi] ?? 0);
             }
@@ -566,6 +611,7 @@ class MicrofinanceProjectionController extends Controller
                 'principal_collected'   => 0.0,
                 'active_contracts'      => 0,
                 'new_contracts'         => 0,
+                'new_contracts_by_product' => [],   // [product name => new contracts], for "cost per contract" expenses
                 'manpower_cost'         => 0.0,
                 'manpower_cc_breakdown' => [],
             ];
@@ -588,19 +634,20 @@ class MicrofinanceProjectionController extends Controller
             $mixRates      = json_decode($row->product_mix_monthly ?? '[]', true) ?? [];
             $avgAmts       = json_decode($row->avg_amount_monthly, true) ?? [];
             $tenor         = (int) $row->tenor_months;
-            $grace         = (int) $row->grace_months;
+            // A microfinance loan is a normal loan: it has no grace period (decided in phase 4; a grace saved before is
+            // not read).
             $earlyCount    = (int) $row->early_payment_installments_count;
             $fundedBy      = $row->funded_by;
 
-            $rowSetupFeeRate = json_decode($row->setup_fee_rate_monthly ?? 'null', true) ?? array_fill(0, $totalMonths, 1);
-            $rowSetupFeeDur  = json_decode($row->setup_fee_duration_monthly ?? 'null', true) ?? array_fill(0, $totalMonths, 12);
+            $rowSetupFeeRate     = json_decode($row->setup_fee_rate_monthly ?? 'null', true) ?? array_fill(0, $totalMonths, 1);
+            $rowSetupFeeDuration = json_decode($row->setup_fee_duration_monthly ?? 'null', true) ?? array_fill(0, $totalMonths, 12);
 
             for ($disbMi = 0; $disbMi < $totalMonths; $disbMi++) {
                 // Compute disbursements from loan officer cases × product mix %
                 $mixPct       = (float)($mixRates[$disbMi] ?? 0) / 100;
                 $totalLoans   = $monthlyTotalLoans[$disbMi];
-                $productLoans = round($totalLoans * $mixPct);
-                if ($productLoans < 1) continue;
+                $productLoans = self::productLoans($totalLoans, $mixPct);
+                if ($productLoans <= 0) continue;
 
                 $avgLoan      = (float)($avgAmts[$disbMi] ?? 0);
                 if ($avgLoan <= 0) continue;   // zero avg loan amount = no disbursement this month
@@ -614,38 +661,18 @@ class MicrofinanceProjectionController extends Controller
                     : (float)($mtlDebtPct[$disbMi] ?? 80) / 100;
                 $fundingPrincipal = $totalDisbAmt * $debtPct;
 
-                // Flat → decreasing
-                // Use (tenor - grace) as the effective amortising period for IRR solver
-                $flatPct      = (float)($flatRates[$disbMi] ?? 30);
-                $effectivePeriods = max(1, $tenor - $grace);
-                $decAnnual    = self::flatToDecreasing($flatPct, $effectivePeriods); // decimal fraction e.g. 0.4975
-
+                $flatPct  = (float)($flatRates[$disbMi] ?? 30);
                 $disbDate = $studyStart->copy()->addMonths($disbMi)->startOfMonth();
 
                 // Bank margin is already a fraction (e.g. 0.03)
-                $bankMargin = (float)(($ga['margin_micro_finance'][$disbMi] ?? 3)) / 100;
+                $bankMargin = (float)(self::bankMargins($ga)[$disbMi] ?? 3) / 100;
                 $bankCorridorChanges = $this->buildBankCorridorChanges($cbeRates, $bankMargin, $studyStart, $disbMi);
 
-                // Client loan schedule
-                // annual_rate must be a decimal fraction (e.g. 0.4975 for 49.75%)
-                try {
-                    $clientResult   = LoanEngine::generate([
-                        'principal'            => $totalDisbAmt,
-                        'annual_rate'          => $decAnnual,  // decimal fraction
-                        'term_months'          => $tenor,
-                        'grace_months'         => $grace,
-                        'disbursement_date'    => $disbDate->format('Y-m-d'),
-                        'schedule_type'        => 'normal',
-                        'payment_timing'       => 'end',
-                        'installment_interval' => 'monthly',
-                        'step_pct'             => 0,
-                        'step_interval'        => 'annual',
-                        'corridor_changes'     => [],
-                    ]);
-                    $clientSchedule = $clientResult['schedule'] ?? [];
-                } catch (\Exception $e) {
-                    $clientSchedule = [];
-                }
+                // Client loan: the flat rate all-in with the setup fee, as Vero (MicrofinanceLoanSchedule)
+                $clientSchedule = MicrofinanceLoanSchedule::client(
+                    $totalDisbAmt, $flatPct, (float)($rowSetupFeeRate[$disbMi] ?? 1),
+                    (int) round((float)($rowSetupFeeDuration[$disbMi] ?? 12)), $tenor, $disbDate
+                );
 
                 // Funding loan (bank or ODA)
                 // annual_rate must be a decimal fraction throughout
@@ -660,7 +687,6 @@ class MicrofinanceProjectionController extends Controller
                             'principal'            => $fundingPrincipal,
                             'annual_rate'          => $bankAnnualRate,  // decimal fraction e.g. 0.25
                             'term_months'          => $tenor,
-                            'grace_months'         => $grace,
                             'disbursement_date'    => $disbDate->format('Y-m-d'),
                             'schedule_type'        => 'normal',
                             'payment_timing'       => 'end',
@@ -679,7 +705,6 @@ class MicrofinanceProjectionController extends Controller
                             'principal'            => $fundingPrincipal,
                             'annual_rate'          => $odaAnnualRate,  // decimal fraction e.g. 0.05
                             'term_months'          => $tenor,
-                            'grace_months'         => $grace,
                             'disbursement_date'    => $disbDate->format('Y-m-d'),
                             'schedule_type'        => 'normal',
                             'payment_timing'       => 'end',
@@ -708,7 +733,8 @@ class MicrofinanceProjectionController extends Controller
                     fn($r) => ($r['row_type'] ?? '') !== 'disbursement'
                 ));
 
-                // Bundle the first $earlyCount rows into disbMi, shift rest forward by 1
+                // Bundle the first $earlyCount rows into disbMi; the rest move $earlyCount months earlier, so the
+                // installments stay one a month (as Vero: HArr::replacePreviousValues)
                 $adjustedPayments = [];
                 if ($earlyCount > 0 && count($paymentRows) > 0) {
                     // Combined early row: sum interest + principal of first $earlyCount rows
@@ -734,13 +760,15 @@ class MicrofinanceProjectionController extends Controller
                         'installment'     => $earlyInstallment,
                         'row_type'        => 'payment',
                     ];
-                    // Remaining rows shift forward by 1 month from their natural date
+                    // Remaining rows move as many months earlier as installments were paid in advance. They used to
+                    // move one month whatever the count, which left empty months (no portfolio) when 2 or more were
+                    // paid in advance (fix H3).
                     for ($ri = $bundleCount; $ri < count($paymentRows); $ri++) {
                         $origRow = $paymentRows[$ri];
                         $origDate = Carbon::parse($origRow['period_end'] ?? $origRow['date'] ?? null);
                         if (!$origDate) continue;
                         $origMi = (int) $studyStart->copy()->diffInMonths($origDate->startOfMonth());
-                        $adjustedPayments[] = array_merge($origRow, ['_mi' => $origMi - 1]);
+                        $adjustedPayments[] = array_merge($origRow, ['_mi' => $origMi - $bundleCount]);
                     }
                 } else {
                     // No early payment — use natural month index from date
@@ -763,39 +791,27 @@ class MicrofinanceProjectionController extends Controller
                     // the correct outstanding figure for the portfolio at end of that month.
                     if ($mi !== $disbMi) {
                         $acc[$mi]['outstanding_portfolio'] += (float)($ap['closing_balance'] ?? 0);
+                    } else {
+                        // Installments paid in advance at disbursement: their principal is collected this month, so
+                        // the portfolio at the month end is the amount lent less that principal. It used to stay at the
+                        // full amount lent while the principal was already in cash (fix H3, found in study 149).
+                        $acc[$mi]['outstanding_portfolio'] -= (float)($ap['principal'] ?? 0);
                     }
                     $acc[$mi]['interest_income']     += (float)($ap['interest'] ?? $ap['interest_payment'] ?? 0);
                     $acc[$mi]['principal_collected'] += (float)($ap['principal'] ?? 0);
                     $acc[$mi]['active_contracts']    += (int)$numLoans;
                 }
 
-                // ── FIX 2: Setup Fee — two one-time hits ─────────────────────────
+                // ── Setup Fee — once, at disbursement, on the amount disbursed ───
+                // It used to be charged a second time, on the balance still owed after the "setup fee duration"
+                // (12 months by default); the fee is revenue of the disbursement month only, as in Vero (fix H2).
                 $setupFeeRatePct = (float)($rowSetupFeeRate[$disbMi] ?? 1) / 100;
-                $setupFeeD       = (int)($rowSetupFeeDur[$disbMi] ?? 12);
-
-                // Hit 1: at disbursement — fee on total disbursed amount
                 $acc[$disbMi]['setup_fee_income'] += $totalDisbAmt * $setupFeeRatePct;
 
-                // Hit 2: at disbMi + setupFeeDuration — fee on outstanding balance at that month
-                $setupFeeMi2 = $disbMi + $setupFeeD;
-                if ($setupFeeMi2 < $totalMonths) {
-                    // Outstanding at that future month will be accumulated across all cohorts,
-                    // so we defer this hit: store a pending entry keyed by future month index.
-                    // We use the opening_balance of the payment row nearest to setupFeeMi2.
-                    // Find the adjusted payment row whose _mi equals or is closest to setupFeeMi2
-                    $outstandingAtHit2 = 0.0;
-                    foreach ($adjustedPayments as $ap) {
-                        if ($ap['_mi'] === $setupFeeMi2) {
-                            $outstandingAtHit2 = (float)($ap['opening_balance'] ?? 0);
-                            break;
-                        }
-                    }
-                    // If no exact match (loan may have matured before setupFeeMi2), outstanding = 0
-                    $acc[$setupFeeMi2]['setup_fee_income'] += $outstandingAtHit2 * $setupFeeRatePct;
-                }
-
                 $acc[$disbMi]['new_disbursements'] += $totalDisbAmt;
-                $acc[$disbMi]['new_contracts']     += (int)$numLoans;
+                $acc[$disbMi]['new_contracts']     += $numLoans;
+                $productName = (string) ($row->product_name ?? '');
+                $acc[$disbMi]['new_contracts_by_product'][$productName] = ($acc[$disbMi]['new_contracts_by_product'][$productName] ?? 0) + $numLoans;
 
                 // ODA disbursement tracking — only the ODA-funded share
                 if ($fundedBy === 'by_odas') {
@@ -832,10 +848,10 @@ class MicrofinanceProjectionController extends Controller
         // ── EXISTING BRANCHES — Manpower cost ────────────────────────────────
         // manpower_hiring JSON: [{ title, net_salary, initial_count, hiring: [...] }]
         // Loan officers also have a salary and count. Both arrays combined = total branch headcount.
-        // Gross multiplier: net_salary x (1 + salary_taxes_pct% + social_insurance_pct%)
+        // Gross = net ÷ (1 − salary tax − social insurance) (SalaryGrossUp, the same rule as the Manpower page).
         // cost_center per title looked up from manpower_titles settings at calculate time.
         // salary_tax_rate and social_insurance_rate live inside the general_assumptions JSON
-        $grossMultiplier = 1 + ((float)($ga['salary_tax_rate'] ?? 0) / 100) + ((float)($ga['social_insurance_rate'] ?? 0) / 100);
+        $grossMultiplier = $this->branchSalaryGrossMultiplier($ga);
 
         $titleCcMap = DB::table('manpower_titles')
             ->where('company_id', $companyId)
@@ -859,7 +875,8 @@ class MicrofinanceProjectionController extends Controller
             $ccBrKey = $mfCcKey($cc);
             $cumCount = $initialCount;
             for ($mi = 0; $mi < $totalMonths; $mi++) {
-                $cumCount += (int)($hiring[$mi] ?? 0);
+                // the staff at the start are paid from the study start; a hire stored before the operation start is ignored
+                $cumCount += $mi < $operationStart ? 0 : (int)($hiring[$mi] ?? 0);
                 if ($cumCount > 0) {
                     $gross = $cumCount * $netSalary * $grossMultiplier;
                     $acc[$mi]['manpower_cost']                   += $gross;
@@ -977,6 +994,7 @@ class MicrofinanceProjectionController extends Controller
                 'principal_collected'   => $data['principal_collected'],
                 'active_contracts'      => $data['active_contracts'],
                 'new_contracts'         => $data['new_contracts'],
+                'new_contracts_by_product' => json_encode($data['new_contracts_by_product'] ?? []),
                 'manpower_cost'         => $data['manpower_cost'],
                 'manpower_cc_breakdown' => json_encode($data['manpower_cc_breakdown'] ?? []),
                 'created_at'            => now(),
@@ -985,7 +1003,12 @@ class MicrofinanceProjectionController extends Controller
         }
 
         // ── Persist branch expense results (per item) ─────────────────────────
-        DB::table('microfinance_branch_expense_results')->where('study_id', $studyId)->delete();
+        // Only the existing branches' expenses (mf_expense_*) are replaced: the new branches' ones (mf_nb_expense_*)
+        // are written by newBranchesCalculate() and used to be wiped here until it ran again (fix X1).
+        DB::table('microfinance_branch_expense_results')
+            ->where('study_id', $studyId)
+            ->where('expense_key', 'like', 'mf\\_expense\\_%')
+            ->delete();
         foreach (array_chunk($expenseResultsToInsert, 500) as $chunk) {
             DB::table('microfinance_branch_expense_results')->insert($chunk);
         }
@@ -995,6 +1018,21 @@ class MicrofinanceProjectionController extends Controller
             SecuritizationCalculator::recalculateForStudy((int) $studyId, 'micro_finance');
             return back()->with('flash', ['type' => 'success', 'message' => 'Microfinance calculation completed.']);
         }
+    }
+
+    /**
+     * Gross ÷ net for the branch staff, from the study's salary tax and social insurance rates.
+     * Rates that leave nothing to divide by (together 100% or more) stop the calculation with a validation error.
+     */
+    private function branchSalaryGrossMultiplier(array $ga): float
+    {
+        $taxPct = $ga['salary_tax_rate'] ?? 0;
+        $socialInsurancePct = $ga['social_insurance_rate'] ?? 0;
+        if ($message = SalaryGrossUp::invalidRatesMessage($taxPct, $socialInsurancePct)) {
+            throw ValidationException::withMessages(['salary_tax_rate' => $message]);
+        }
+
+        return SalaryGrossUp::multiplier((float) $taxPct, (float) $socialInsurancePct);
     }
 
     /**
@@ -1151,7 +1189,7 @@ class MicrofinanceProjectionController extends Controller
 
         $revenueStreams  = json_decode($study->products ?? '[]', true) ?? [];
         $sectionStatuses = StudySectionStatus::forStudy((int) $studyId);
-        $totalMonths     = (int)($study->duration_years ?? 1) * 12;
+        $totalMonths     = StudyPeriod::months($study);   // to December of the last year (round 3, as Vero)
         $ga              = $this->getGA($study);
 
         $config = DB::table('microfinance_projection_configs')
@@ -1221,7 +1259,7 @@ class MicrofinanceProjectionController extends Controller
             'branchExpenseCategories' => $branchExpenseCategories,
             'savedGlobalRates'   => $savedGlobalRates,
             'savedResults'       => [],
-            'gaMarginMf'         => $ga['margin_micro_finance'] ?? array_fill(0, $totalMonths, 3),
+            'gaMarginMf'         => self::bankMargins($ga) ?: array_fill(0, $totalMonths, 3),
             'totalMonths'        => $totalMonths,
         ]);
     }
@@ -1236,7 +1274,7 @@ class MicrofinanceProjectionController extends Controller
 
         $revenueStreams  = json_decode($study->products ?? '[]', true) ?? [];
         $sectionStatuses = StudySectionStatus::forStudy((int) $studyId);
-        $totalMonths     = (int)($study->duration_years ?? 1) * 12;
+        $totalMonths     = StudyPeriod::months($study);   // to December of the last year (round 3, as Vero)
 
         $branchStaffTitles = $this->getBranchStaffTitles($companyId);
         $loanOfficerTitles = $this->getLoanOfficerTitles($companyId);
@@ -1294,6 +1332,13 @@ class MicrofinanceProjectionController extends Controller
 
         $nb = $request->input('new_branch', []);
 
+        // No branch opens, nobody is hired and nothing is lent before the operation start (round 2, as Vero's new
+        // branches page, which shows the operation months only). The page locks those months.
+        OperationStart::rejectDateBefore($study, (array) ($nb['branch_openings'] ?? []), 'start_date', 'branch opening', 'new_branch.branch_openings');
+        OperationStart::rejectBefore($study, (array) ($nb['new_loan_officers_hiring'] ?? []), 'hiring_by_month', 'loan officers hired', 'new_branch.new_loan_officers_hiring');
+        OperationStart::rejectBefore($study, (array) ($nb['new_loan_officers_cases'] ?? []), 'cases_by_month', 'cases per officer', 'new_branch.new_loan_officers_cases');
+        OperationStart::rejectBefore($study, (array) ($nb['manpower_hiring'] ?? []), 'hiring_by_month', 'staff hired', 'new_branch.manpower_hiring');
+
         DB::table('microfinance_new_branch_configs')
             ->updateOrInsert(
                 ['study_id' => $studyId, 'scope_type' => 'all_branches'],
@@ -1323,7 +1368,7 @@ class MicrofinanceProjectionController extends Controller
     {
         [$company, $study] = $this->resolveStudy($companyId, $studyId);
 
-        $totalMonths  = (int)($study->duration_years ?? 1) * 12;
+        $totalMonths  = StudyPeriod::months($study);   // to December of the last year (round 3, as Vero)
         $ga           = $this->getGA($study);
         $cbeRates     = $this->buildCbeRates($ga, $totalMonths);
         $studyStart   = Carbon::parse($study->study_start_date ?? now()->startOfYear());
@@ -1354,6 +1399,7 @@ class MicrofinanceProjectionController extends Controller
                 'principal_collected'   => 0.0,
                 'active_contracts'      => 0,
                 'new_contracts'         => 0,
+                'new_contracts_by_product' => [],   // [product name => new contracts], for "cost per contract" expenses
                 'manpower_cost'         => 0.0,
                 'manpower_cc_breakdown' => [],
             ];
@@ -1379,6 +1425,7 @@ class MicrofinanceProjectionController extends Controller
             $nbLOCases  = json_decode($newBranchCfg->new_loan_officers_cases  ?? '[]', true) ?? [];
 
             $nbMonthlyTotalLoans = array_fill(0, $totalMonths, 0);
+            $operationStart      = OperationStart::index($study);
             foreach ($nbLOHiring as $idx => $loEntry) {
                 $initialCount = (int)($loEntry['initial_count'] ?? 0);
                 $hiring       = $loEntry['hiring_by_month'] ?? [];
@@ -1386,6 +1433,8 @@ class MicrofinanceProjectionController extends Controller
                 $cases        = $casesEntry['cases_by_month'] ?? [];
                 $cumCount     = $initialCount;
                 for ($mi = 0; $mi < $totalMonths; $mi++) {
+                    // before the operation start nobody is hired and nothing is lent (round 2): a value stored there is ignored
+                    if ($mi < $operationStart) continue;
                     $cumCount += (int)($hiring[$mi] ?? 0);
                     $nbMonthlyTotalLoans[$mi] += $cumCount * (int)($cases[$mi] ?? 0);
                 }
@@ -1395,19 +1444,19 @@ class MicrofinanceProjectionController extends Controller
 
             foreach ($nbProductMix as $nbRow) {
                 $tenor      = (int)($nbRow['tenor_months'] ?? 12);
-                $grace      = (int)($nbRow['grace_months'] ?? 0);
+                // no grace on a microfinance loan (phase 4): a grace saved before is not read
                 $earlyCount = (int)($nbRow['early_payment_installments_count'] ?? 0);
                 $fundedBy   = $nbRow['funded_by'] ?? 'by_odas';
                 $avgAmtsNb  = $nbRow['avg_amount_monthly'] ?? array_fill(0, $totalMonths, (float)($nbRow['avg_loan_amount'] ?? 0));
                 $mixRates   = $nbRow['product_mix_monthly']   ?? array_fill(0, $totalMonths, 0);
                 $flatRates  = $nbRow['flat_rate_monthly']     ?? array_fill(0, $totalMonths, 30);
                 $nbSetupFeeRate = $nbRow['setup_fee_rate_monthly']     ?? array_fill(0, $totalMonths, 1);
-                $nbSetupFeeDur  = $nbRow['setup_fee_duration_monthly'] ?? array_fill(0, $totalMonths, 12);
+                $nbSetupFeeDuration = $nbRow['setup_fee_duration_monthly'] ?? array_fill(0, $totalMonths, 12);
 
                 for ($disbMi = 0; $disbMi < $totalMonths; $disbMi++) {
                     $mixPct       = (float)($mixRates[$disbMi] ?? 0) / 100;
-                    $productLoans = round($nbMonthlyTotalLoans[$disbMi] * $mixPct);
-                    if ($productLoans < 1) continue;
+                    $productLoans = self::productLoans($nbMonthlyTotalLoans[$disbMi], $mixPct);
+                    if ($productLoans <= 0) continue;
                     $avgLoan = (float)($avgAmtsNb[$disbMi] ?? 0);
                     if ($avgLoan <= 0) continue;
 
@@ -1420,30 +1469,15 @@ class MicrofinanceProjectionController extends Controller
                     $fundingPrincipal = $totalDisbAmt * $debtPct;
 
                     $flatPct          = (float)($flatRates[$disbMi] ?? 30);
-                    $effectivePeriods = max(1, $tenor - $grace);
-                    $decAnnual        = self::flatToDecreasing($flatPct, $effectivePeriods);
                     $disbDate         = $studyStart->copy()->addMonths($disbMi)->startOfMonth();
-                    $bankMargin       = (float)(($ga['margin_micro_finance'][$disbMi] ?? 3)) / 100;
+                    $bankMargin       = (float)(self::bankMargins($ga)[$disbMi] ?? 3) / 100;
                     $bankCorridorChanges = $this->buildBankCorridorChanges($cbeRates, $bankMargin, $studyStart, $disbMi);
 
-                    // Client schedule
-                    $clientSchedule = [];
-                    try {
-                        $clientResult = LoanEngine::generate([
-                            'principal'            => $totalDisbAmt,
-                            'annual_rate'          => $decAnnual,
-                            'term_months'          => $tenor,
-                            'grace_months'         => $grace,
-                            'disbursement_date'    => $disbDate->format('Y-m-d'),
-                            'schedule_type'        => 'normal',
-                            'payment_timing'       => 'end',
-                            'installment_interval' => 'monthly',
-                            'step_pct'             => 0,
-                            'step_interval'        => 'annual',
-                            'corridor_changes'     => [],
-                        ]);
-                        $clientSchedule = $clientResult['schedule'] ?? [];
-                    } catch (\Exception $e) { $clientSchedule = []; }
+                    // Client schedule: the flat rate all-in with the setup fee, as Vero (MicrofinanceLoanSchedule)
+                    $clientSchedule = MicrofinanceLoanSchedule::client(
+                        $totalDisbAmt, $flatPct, (float)($nbSetupFeeRate[$disbMi] ?? 1),
+                        (int) round((float)($nbSetupFeeDuration[$disbMi] ?? 12)), $tenor, $disbDate
+                    );
 
                     // Funding schedule
                     $bankSchedule = [];
@@ -1455,7 +1489,6 @@ class MicrofinanceProjectionController extends Controller
                                 'principal'            => $fundingPrincipal,
                                 'annual_rate'          => $bankAnnualRate,
                                 'term_months'          => $tenor,
-                                'grace_months'         => $grace,
                                 'disbursement_date'    => $disbDate->format('Y-m-d'),
                                 'schedule_type'        => 'normal',
                                 'payment_timing'       => 'end',
@@ -1473,7 +1506,6 @@ class MicrofinanceProjectionController extends Controller
                                 'principal'            => $fundingPrincipal,
                                 'annual_rate'          => $odaAnnualRate,
                                 'term_months'          => $tenor,
-                                'grace_months'         => $grace,
                                 'disbursement_date'    => $disbDate->format('Y-m-d'),
                                 'schedule_type'        => 'normal',
                                 'payment_timing'       => 'end',
@@ -1509,7 +1541,7 @@ class MicrofinanceProjectionController extends Controller
                             $origDate = Carbon::parse($origRow['period_end'] ?? $origRow['date'] ?? null);
                             if (!$origDate) continue;
                             $origMi = (int) $studyStart->copy()->diffInMonths($origDate->startOfMonth());
-                            $adjustedPayments[] = array_merge($origRow, ['_mi' => $origMi - 1]);
+                            $adjustedPayments[] = array_merge($origRow, ['_mi' => $origMi - $bundleCount]);   // fix H3, as above
                         }
                     } else {
                         foreach ($paymentRows as $pr) {
@@ -1525,27 +1557,23 @@ class MicrofinanceProjectionController extends Controller
                         if ($mi < 0 || $mi >= $totalMonths) continue;
                         if ($mi !== $disbMi) {
                             $acc[$mi]['outstanding_portfolio'] += (float)($ap['closing_balance'] ?? 0);
+                        } else {
+                            // installments paid in advance: the portfolio drops by their principal (fix H3, as above)
+                            $acc[$mi]['outstanding_portfolio'] -= (float)($ap['principal'] ?? 0);
                         }
                         $acc[$mi]['interest_income']     += (float)($ap['interest'] ?? $ap['interest_payment'] ?? 0);
                         $acc[$mi]['principal_collected'] += (float)($ap['principal'] ?? 0);
                         $acc[$mi]['active_contracts']    += (int)$numLoans;
                     }
 
-                    // Setup fee
+                    // Setup fee — once, at disbursement (the second charge after the duration is gone — fix H2)
                     $nbSfRate = (float)($nbSetupFeeRate[$disbMi] ?? 1) / 100;
-                    $nbSfDur  = (int)($nbSetupFeeDur[$disbMi] ?? 12);
                     $acc[$disbMi]['setup_fee_income'] += $totalDisbAmt * $nbSfRate;
-                    $sfMi2 = $disbMi + $nbSfDur;
-                    if ($sfMi2 < $totalMonths) {
-                        $outstandingAtHit2 = 0.0;
-                        foreach ($adjustedPayments as $ap) {
-                            if ($ap['_mi'] === $sfMi2) { $outstandingAtHit2 = (float)($ap['opening_balance'] ?? 0); break; }
-                        }
-                        $acc[$sfMi2]['setup_fee_income'] += $outstandingAtHit2 * $nbSfRate;
-                    }
 
                     $acc[$disbMi]['new_disbursements'] += $totalDisbAmt;
-                    $acc[$disbMi]['new_contracts']     += (int)$numLoans;
+                    $acc[$disbMi]['new_contracts']     += $numLoans;
+                    $productName = (string) ($nbRow['product_name'] ?? '');
+                    $acc[$disbMi]['new_contracts_by_product'][$productName] = ($acc[$disbMi]['new_contracts_by_product'][$productName] ?? 0) + $numLoans;
 
                     if ($fundedBy === 'by_odas') {
                         $acc[$disbMi]['new_disbursements_oda'] += $fundingPrincipal;
@@ -1577,7 +1605,7 @@ class MicrofinanceProjectionController extends Controller
             }
 
             // Manpower cost — new branch staff
-            $grossMultiplier = 1 + ((float)($ga['salary_tax_rate'] ?? 0) / 100) + ((float)($ga['social_insurance_rate'] ?? 0) / 100);
+            $grossMultiplier = $this->branchSalaryGrossMultiplier($ga);
             $titleCcMap = DB::table('manpower_titles')
                 ->where('company_id', $companyId)
                 ->where('is_branch_title', true)
@@ -1596,7 +1624,8 @@ class MicrofinanceProjectionController extends Controller
                 $ccBrKey = $mfCcKey($cc);
                 $cumCount = $initialCount;
                 for ($mi = 0; $mi < $totalMonths; $mi++) {
-                    $cumCount += (int)($hiring[$mi] ?? 0);
+                    // a hire stored before the operation start is ignored (round 2)
+                    $cumCount += $mi < $operationStart ? 0 : (int)($hiring[$mi] ?? 0);
                     if ($cumCount > 0) {
                         $gross = $cumCount * $netSalary * $grossMultiplier;
                         $acc[$mi]['manpower_cost']                   += $gross;
@@ -1703,6 +1732,7 @@ class MicrofinanceProjectionController extends Controller
                 'principal_collected'   => $data['principal_collected'],
                 'active_contracts'      => $data['active_contracts'],
                 'new_contracts'         => $data['new_contracts'],
+                'new_contracts_by_product' => json_encode($data['new_contracts_by_product'] ?? []),
                 'manpower_cost'         => $data['manpower_cost'],
                 'manpower_cc_breakdown' => json_encode($data['manpower_cc_breakdown'] ?? []),
                 'created_at'            => now(),
@@ -1737,7 +1767,7 @@ class MicrofinanceProjectionController extends Controller
 
         $revenueStreams  = json_decode($study->products ?? '[]', true) ?? [];
         $sectionStatuses = StudySectionStatus::forStudy((int) $studyId);
-        $totalMonths     = (int)($study->duration_years ?? 1) * 12;
+        $totalMonths     = StudyPeriod::months($study);   // to December of the last year (round 3, as Vero)
         $ga              = $this->getGA($study);
 
         $fundingConfig = DB::table('microfinance_funding_configs')
@@ -1799,8 +1829,8 @@ class MicrofinanceProjectionController extends Controller
 
                 for ($mi = 0; $mi < $totalMonths; $mi++) {
                     $mixPct       = (float)($mixRates[$mi] ?? 0) / 100;
-                    $productLoans = round($monthlyTotalLoans[$mi] * $mixPct);
-                    if ($productLoans < 1) continue;
+                    $productLoans = self::productLoans($monthlyTotalLoans[$mi], $mixPct);
+                    if ($productLoans <= 0) continue;
                     $avgLoan     = (float)($avgAmts[$mi] ?? 0);
                     if ($avgLoan <= 0) continue;
                     $disbAmt     = $productLoans * $avgLoan;
@@ -1848,8 +1878,8 @@ class MicrofinanceProjectionController extends Controller
 
                 for ($mi = 0; $mi < $totalMonths; $mi++) {
                     $mixPct       = (float)($mixRates[$mi] ?? 0) / 100;
-                    $productLoans = round($nbMonthlyLoans[$mi] * $mixPct);
-                    if ($productLoans < 1) continue;
+                    $productLoans = self::productLoans($nbMonthlyLoans[$mi], $mixPct);
+                    if ($productLoans <= 0) continue;
                     $avgLoan = (float)($avgAmounts[$mi] ?? 25000);
                     if ($avgLoan <= 0) $avgLoan = 25000;
                     $disbAmt = $productLoans * $avgLoan;
@@ -1875,7 +1905,7 @@ class MicrofinanceProjectionController extends Controller
             'sectionStatuses'         => $sectionStatuses,
             'savedFunding'            => $savedFunding,
             'savedResults'            => $savedResults,
-            'gaMarginMf'              => $ga['margin_micro_finance'] ?? array_fill(0, $totalMonths, 3),
+            'gaMarginMf'              => self::bankMargins($ga) ?: array_fill(0, $totalMonths, 3),
             'gaOdaRate'               => $this->odaRatesFromGA($ga, $totalMonths),   // Net CBE + ODA margin, per month
             'aggregatedDisbursements' => $aggregatedDisbursements,
             'odaDisbursements'        => $odaDisbursements,
@@ -1887,7 +1917,7 @@ class MicrofinanceProjectionController extends Controller
     public function fundingSave(Request $request, $companyId, $studyId)
     {
         [$company, $study] = $this->resolveStudy($companyId, $studyId);
-        $totalMonths = (int)($study->duration_years ?? 1) * 12;
+        $totalMonths = StudyPeriod::months($study);   // to December of the last year (round 3, as Vero)
         $f = $request->input('funding', []);
 
         DB::table('microfinance_funding_configs')
@@ -1936,7 +1966,7 @@ public function fundingLoanReport($companyId, $studyId)
 {
     [$company, $study] = $this->resolveStudy($companyId, $studyId);
 
-    $totalMonths  = (int)($study->duration_years ?? 1) * 12;
+    $totalMonths  = StudyPeriod::months($study);   // to December of the last year (round 3, as Vero)
     $ga           = $this->getGA($study);
     $studyStart   = Carbon::parse($study->study_start_date ?? now()->startOfYear());
     $cbeRates     = $this->buildCbeRates($ga, $totalMonths);
@@ -2003,15 +2033,17 @@ public function fundingLoanReport($companyId, $studyId)
         $mixRates   = json_decode($row->product_mix_monthly ?? '[]', true) ?? [];
         $avgAmts    = json_decode($row->avg_amount_monthly, true) ?? [];
         $tenor      = (int) $row->tenor_months;
-        $grace      = (int) $row->grace_months;
+        // no grace on a microfinance loan (phase 4); the setup fee is part of the flat rate (MicrofinanceLoanSchedule)
+        $setupFeeRates     = json_decode($row->setup_fee_rate_monthly ?? 'null', true) ?? [];
+        $setupFeeDurations = json_decode($row->setup_fee_duration_monthly ?? 'null', true) ?? [];
         $earlyCount = (int)($row->early_payment_installments_count ?? 0);
         $fundedBy   = $row->funded_by;
 
         for ($disbMi = 0; $disbMi < $totalMonths; $disbMi++) {
             $mixPct       = (float)($mixRates[$disbMi] ?? 0) / 100;
             $totalLoans   = $monthlyTotalLoans[$disbMi];
-            $productLoans = round($totalLoans * $mixPct);
-            if ($productLoans < 1) continue;
+            $productLoans = self::productLoans($totalLoans, $mixPct);
+            if ($productLoans <= 0) continue;
 
             $avgLoan     = (float)($avgAmts[$disbMi] ?? 25000);
             if ($avgLoan <= 0) $avgLoan = 25000;
@@ -2022,42 +2054,25 @@ public function fundingLoanReport($companyId, $studyId)
                 : (float)($mtlDebtPct[$disbMi] ?? 80) / 100;
             $fundingPrincipal = $totalDisbAmt * $debtPct;
 
-            // Flat → decreasing: use (tenor - grace) as effective amortising period
             $flatPct          = (float)($flatRates[$disbMi] ?? 30);
-            $effectivePeriods = max(1, $tenor - $grace);
-            $decAnnual        = self::flatToDecreasing($flatPct, $effectivePeriods); // decimal fraction
 
             $disbDate = $studyStart->copy()->addMonths($disbMi)->startOfMonth();
 
             // Bank margin as fraction
-            $bankMargin = (float)(($ga['margin_micro_finance'][$disbMi] ?? 3)) / 100;
+            $bankMargin = (float)(self::bankMargins($ga)[$disbMi] ?? 3) / 100;
             $bankCorridorChanges = $this->buildBankCorridorChanges($cbeRates, $bankMargin, $studyStart, $disbMi);
 
             // Client loan — apply early-payment bundling to match calculate() logic
             $clientSchedule = [];
             $clientSummary  = ['total_interest' => 0, 'total_paid' => 0];
-            try {
-                $cr = LoanEngine::generate([
-                    'principal'            => $totalDisbAmt,
-                    'annual_rate'          => $decAnnual,  // decimal fraction e.g. 0.4975
-                    'term_months'          => $tenor,
-                    'grace_months'         => $grace,
-                    'disbursement_date'    => $disbDate->format('Y-m-d'),
-                    'schedule_type'        => 'normal',
-                    'payment_timing'       => 'end',
-                    'installment_interval' => 'monthly',
-                    'step_pct'             => 0,
-                    'step_interval'        => 'annual',
-                    'corridor_changes'     => [],
-                ]);
-                $rawSchedule    = $cr['schedule'] ?? [];
-                $clientSchedule = $this->applyEarlyPaymentToSchedule($rawSchedule, $earlyCount);
-                foreach ($clientSchedule as $p) {
-                    if (($p['row_type'] ?? '') === 'disbursement') continue;
-                    $clientSummary['total_interest'] += (float)($p['interest'] ?? $p['interest_payment'] ?? 0);
-                    $clientSummary['total_paid']     += (float)($p['installment'] ?? 0);
-                }
-            } catch (\Exception $e) {}
+            $rawSchedule    = MicrofinanceLoanSchedule::client($totalDisbAmt, $flatPct, (float)($setupFeeRates[$disbMi] ?? 1), (int) round((float)($setupFeeDurations[$disbMi] ?? 12)), $tenor, $disbDate);
+            $clientSchedule = $this->applyEarlyPaymentToSchedule($rawSchedule, $earlyCount);
+            foreach ($clientSchedule as $p) {
+                if (($p['row_type'] ?? '') === 'disbursement') continue;
+                $clientSummary['total_interest'] += (float)($p['interest'] ?? $p['interest_payment'] ?? 0);
+                $clientSummary['total_paid']     += (float)($p['installment'] ?? 0);
+            }
+            $clientRatePct = round((float) ($rawSchedule[0]['annual_rate'] ?? 0) * 100, 4);   // the rate of the first month
 
             // Funding loan (bank or ODA) — annual_rate as decimal fraction
             $fundingSchedule = [];
@@ -2073,7 +2088,6 @@ public function fundingLoanReport($companyId, $studyId)
                         'principal'            => $fundingPrincipal,
                         'annual_rate'          => $bankAnnualRate,  // decimal fraction e.g. 0.25
                         'term_months'          => $tenor,
-                        'grace_months'         => $grace,
                         'disbursement_date'    => $disbDate->format('Y-m-d'),
                         'schedule_type'        => 'normal',
                         'payment_timing'       => 'end',
@@ -2098,7 +2112,6 @@ public function fundingLoanReport($companyId, $studyId)
                         'principal'            => $fundingPrincipal,  // debt-funded portion only
                         'annual_rate'          => $odaAnnualRate,     // decimal fraction e.g. 0.05
                         'term_months'          => $tenor,
-                        'grace_months'         => $grace,
                         'disbursement_date'    => $disbDate->format('Y-m-d'),
                         'schedule_type'        => 'normal',
                         'payment_timing'       => 'end',
@@ -2121,12 +2134,11 @@ public function fundingLoanReport($companyId, $studyId)
                 'disb_month_label'  => $disbDate->format('M Y'),
                 'funded_by'         => $fundedBy,
                 'tenor_months'      => $tenor,
-                'grace_months'      => $grace,
                 'early_count'       => $earlyCount,
                 'num_loans'         => (int) $productLoans,
                 'flat_rate_pct'     => $flatPct,
                 'client_principal'  => $totalDisbAmt,
-                'client_rate_pct'   => round($decAnnual * 100, 4),  // display as % e.g. 49.75
+                'client_rate_pct'   => $clientRatePct,  // display as % e.g. 49.75
                 'client_schedule'   => $clientSchedule,
                 'client_summary'    => $clientSummary,
                 'funding_principal' => $fundingPrincipal,            // debt-funded portion only
@@ -2315,7 +2327,7 @@ public function loanReport($companyId, $studyId)
 {
     [$company, $study] = $this->resolveStudy($companyId, $studyId);
 
-    $totalMonths = (int)($study->duration_years ?? 1) * 12;
+    $totalMonths = StudyPeriod::months($study);   // to December of the last year (round 3, as Vero)
     $ga          = $this->getGA($study);
     $cbeRates    = $this->buildCbeRates($ga, $totalMonths);
     $studyStart  = Carbon::parse($study->study_start_date ?? now()->startOfYear());
@@ -2358,26 +2370,26 @@ public function loanReport($companyId, $studyId)
         $mixRates   = json_decode($row->product_mix_monthly ?? '[]', true) ?? [];
         $avgAmts    = json_decode($row->avg_amount_monthly, true) ?? [];
         $tenor      = (int) $row->tenor_months;
-        $grace      = (int) $row->grace_months;
+        // no grace on a microfinance loan (phase 4); the setup fee is part of the flat rate (MicrofinanceLoanSchedule)
+        $setupFeeRates     = json_decode($row->setup_fee_rate_monthly ?? 'null', true) ?? [];
+        $setupFeeDurations = json_decode($row->setup_fee_duration_monthly ?? 'null', true) ?? [];
         $earlyCount = (int)($row->early_payment_installments_count ?? 0);
         $fundedBy   = $row->funded_by;
 
         for ($disbMi = 0; $disbMi < $totalMonths; $disbMi++) {
             $mixPct       = (float)($mixRates[$disbMi] ?? 0) / 100;
             $totalLoans   = $monthlyTotalLoans[$disbMi];
-            $productLoans = round($totalLoans * $mixPct);
-            if ($productLoans < 1) continue;
+            $productLoans = self::productLoans($totalLoans, $mixPct);
+            if ($productLoans <= 0) continue;
 
             $avgLoan      = (float)($avgAmts[$disbMi] ?? 25000);
             if ($avgLoan <= 0) $avgLoan = 25000;
 
             $totalDisbAmt = $productLoans * $avgLoan;
             $flatPct      = (float)($flatRates[$disbMi] ?? 30);
-            $effectivePeriods = max(1, $tenor - $grace);
-            $decAnnual    = self::flatToDecreasing($flatPct, $effectivePeriods);
 
             $disbDate   = $studyStart->copy()->addMonths($disbMi)->startOfMonth();
-            $bankMargin = (float)(($ga['margin_micro_finance'][$disbMi] ?? 3)) / 100;
+            $bankMargin = (float)(self::bankMargins($ga)[$disbMi] ?? 3) / 100;
             $bankCorridorChanges = $this->buildBankCorridorChanges($cbeRates, $bankMargin, $studyStart, $disbMi);
 
             $debtPct = ($fundedBy === 'by_odas')
@@ -2388,24 +2400,10 @@ public function loanReport($companyId, $studyId)
             // Client schedule — apply early-payment bundling to match calculate() logic
             $clientSchedule = [];
             $clientSummary  = ['total_interest' => 0, 'total_paid' => 0, 'total_principal' => 0];
-            try {
-                $clientResult   = LoanEngine::generate([
-                    'principal'            => $totalDisbAmt,
-                    'annual_rate'          => $decAnnual,
-                    'term_months'          => $tenor,
-                    'grace_months'         => $grace,
-                    'disbursement_date'    => $disbDate->format('Y-m-d'),
-                    'schedule_type'        => 'normal',
-                    'payment_timing'       => 'end',
-                    'installment_interval' => 'monthly',
-                    'step_pct'             => 0,
-                    'step_interval'        => 'annual',
-                    'corridor_changes'     => [],
-                ]);
-                $rawSchedule    = $clientResult['schedule'] ?? [];
-                $clientSchedule = $this->applyEarlyPaymentToSchedule($rawSchedule, $earlyCount);
-                $clientSummary  = $clientResult['summary'] ?? $clientSummary;
-            } catch (\Exception $e) {}
+            $rawSchedule    = MicrofinanceLoanSchedule::client($totalDisbAmt, $flatPct, (float)($setupFeeRates[$disbMi] ?? 1), (int) round((float)($setupFeeDurations[$disbMi] ?? 12)), $tenor, $disbDate);
+            $clientSchedule = $this->applyEarlyPaymentToSchedule($rawSchedule, $earlyCount);
+            $clientSummary  = MicrofinanceLoanSchedule::summary($rawSchedule);
+            $clientRatePct = round((float) ($rawSchedule[0]['annual_rate'] ?? 0) * 100, 4);   // the rate of the first month
 
             // Funding schedule — bank is NOT affected by early payment
             $fundingSchedule = [];
@@ -2420,7 +2418,6 @@ public function loanReport($companyId, $studyId)
                         'principal'            => $fundingPrincipal,
                         'annual_rate'          => $bankAnnualRate,
                         'term_months'          => $tenor,
-                        'grace_months'         => $grace,
                         'disbursement_date'    => $disbDate->format('Y-m-d'),
                         'schedule_type'        => 'normal',
                         'payment_timing'       => 'end',
@@ -2440,7 +2437,6 @@ public function loanReport($companyId, $studyId)
                         'principal'            => $fundingPrincipal,
                         'annual_rate'          => $odaAnnualRate,
                         'term_months'          => $tenor,
-                        'grace_months'         => $grace,
                         'disbursement_date'    => $disbDate->format('Y-m-d'),
                         'schedule_type'        => 'normal',
                         'payment_timing'       => 'end',
@@ -2459,13 +2455,12 @@ public function loanReport($companyId, $studyId)
                 'disb_month_label'  => $disbDate->format('M Y'),
                 'funded_by'         => $fundedBy,
                 'tenor_months'      => $tenor,
-                'grace_months'      => $grace,
                 'early_count'       => $earlyCount,
                 'num_loans'         => (int) $productLoans,
                 'avg_loan_amount'   => $avgLoan,
                 'flat_rate_pct'     => $flatPct,
                 'client_principal'  => $totalDisbAmt,
-                'client_rate_pct'   => round($decAnnual * 100, 4),
+                'client_rate_pct'   => $clientRatePct,
                 'debt_pct'          => round($debtPct * 100, 1),
                 'funding_principal' => $fundingPrincipal,
                 'funding_rate_pct'  => $fundingRatePct,
@@ -2618,7 +2613,7 @@ public function newBranchesLoanReport($companyId, $studyId)
 {
     [$company, $study] = $this->resolveStudy($companyId, $studyId);
 
-    $totalMonths = (int)($study->duration_years ?? 1) * 12;
+    $totalMonths = StudyPeriod::months($study);   // to December of the last year (round 3, as Vero)
     $ga          = $this->getGA($study);
     $cbeRates    = $this->buildCbeRates($ga, $totalMonths);
     $studyStart  = Carbon::parse($study->study_start_date ?? now()->startOfYear());
@@ -2661,7 +2656,9 @@ public function newBranchesLoanReport($companyId, $studyId)
 
     foreach ($productMixConfig as $row) {
         $tenor      = (int)($row['tenor_months'] ?? 12);
-        $grace      = (int)($row['grace_months'] ?? 0);
+        // no grace on a microfinance loan (phase 4); the setup fee is part of the flat rate (MicrofinanceLoanSchedule)
+        $setupFeeRates     = $row['setup_fee_rate_monthly'] ?? [];
+        $setupFeeDurations = $row['setup_fee_duration_monthly'] ?? [];
         $earlyCount = (int)($row['early_payment_installments_count'] ?? 0);
         $fundedBy   = $row['funded_by'] ?? 'by_odas';
         $avgLoan    = (float)($row['avg_loan_amount'] ?? 25000);
@@ -2670,16 +2667,14 @@ public function newBranchesLoanReport($companyId, $studyId)
 
         for ($disbMi = 0; $disbMi < $totalMonths; $disbMi++) {
             $mixPct       = (float)($mixRates[$disbMi] ?? 0) / 100;
-            $productLoans = round($monthlyTotalLoans[$disbMi] * $mixPct);
-            if ($productLoans < 1) continue;
+            $productLoans = self::productLoans($monthlyTotalLoans[$disbMi], $mixPct);
+            if ($productLoans <= 0) continue;
             if ($avgLoan <= 0) $avgLoan = 25000;
 
             $totalDisbAmt     = $productLoans * $avgLoan;
             $flatPct          = (float)($flatRates[$disbMi] ?? 30);
-            $effectivePeriods = max(1, $tenor - $grace);
-            $decAnnual        = self::flatToDecreasing($flatPct, $effectivePeriods);
             $disbDate         = $studyStart->copy()->addMonths($disbMi)->startOfMonth();
-            $bankMargin       = (float)(($ga['margin_micro_finance'][$disbMi] ?? 3)) / 100;
+            $bankMargin       = (float)(self::bankMargins($ga)[$disbMi] ?? 3) / 100;
             $bankCorridorChanges = $this->buildBankCorridorChanges($cbeRates, $bankMargin, $studyStart, $disbMi);
 
             $debtPct          = ($fundedBy === 'by_odas')
@@ -2689,12 +2684,10 @@ public function newBranchesLoanReport($companyId, $studyId)
 
             // Client schedule — apply early-payment bundling to match calculate() logic
             $clientSchedule = []; $clientSummary = ['total_interest' => 0, 'total_paid' => 0];
-            try {
-                $cr = LoanEngine::generate(['principal' => $totalDisbAmt, 'annual_rate' => $decAnnual, 'term_months' => $tenor, 'grace_months' => $grace, 'disbursement_date' => $disbDate->format('Y-m-d'), 'schedule_type' => 'normal', 'payment_timing' => 'end', 'installment_interval' => 'monthly', 'step_pct' => 0, 'step_interval' => 'annual', 'corridor_changes' => []]);
-                $rawSchedule    = $cr['schedule'] ?? [];
-                $clientSchedule = $this->applyEarlyPaymentToSchedule($rawSchedule, $earlyCount);
-                $clientSummary  = $cr['summary'] ?? $clientSummary;
-            } catch (\Exception $e) {}
+            $rawSchedule    = MicrofinanceLoanSchedule::client($totalDisbAmt, $flatPct, (float)($setupFeeRates[$disbMi] ?? 1), (int) round((float)($setupFeeDurations[$disbMi] ?? 12)), $tenor, $disbDate);
+            $clientSchedule = $this->applyEarlyPaymentToSchedule($rawSchedule, $earlyCount);
+            $clientSummary  = MicrofinanceLoanSchedule::summary($rawSchedule);
+            $clientRatePct = round((float) ($rawSchedule[0]['annual_rate'] ?? 0) * 100, 4);   // the rate of the first month
 
             // Funding schedule — bank is NOT affected by early payment
             $fundingSchedule = []; $fundingSummary = ['total_interest' => 0, 'total_paid' => 0]; $fundingRatePct = 0;
@@ -2702,19 +2695,19 @@ public function newBranchesLoanReport($companyId, $studyId)
                 $bankAnnualRate = $cbeRates[$disbMi] + $bankMargin;
                 $fundingRatePct = round($bankAnnualRate * 100, 4);
                 try {
-                    $br = LoanEngine::generate(['principal' => $fundingPrincipal, 'annual_rate' => $bankAnnualRate, 'term_months' => $tenor, 'grace_months' => $grace, 'disbursement_date' => $disbDate->format('Y-m-d'), 'schedule_type' => 'normal', 'payment_timing' => 'end', 'installment_interval' => 'monthly', 'step_pct' => 0, 'step_interval' => 'annual', 'corridor_changes' => $bankCorridorChanges]);
+                    $br = LoanEngine::generate(['principal' => $fundingPrincipal, 'annual_rate' => $bankAnnualRate, 'term_months' => $tenor, 'disbursement_date' => $disbDate->format('Y-m-d'), 'schedule_type' => 'normal', 'payment_timing' => 'end', 'installment_interval' => 'monthly', 'step_pct' => 0, 'step_interval' => 'annual', 'corridor_changes' => $bankCorridorChanges]);
                     $fundingSchedule = $br['schedule'] ?? []; $fundingSummary = $br['summary'] ?? $fundingSummary;
                 } catch (\Exception $e) {}
             } elseif ($fundedBy === 'by_odas') {
                 $odaAnnualRate  = (float)($odaRate[$disbMi] ?? 5) / 100;
                 $fundingRatePct = round($odaAnnualRate * 100, 4);
                 try {
-                    $or = LoanEngine::generate(['principal' => $fundingPrincipal, 'annual_rate' => $odaAnnualRate, 'term_months' => $tenor, 'grace_months' => $grace, 'disbursement_date' => $disbDate->format('Y-m-d'), 'schedule_type' => 'normal', 'payment_timing' => 'end', 'installment_interval' => 'monthly', 'step_pct' => 0, 'step_interval' => 'annual', 'corridor_changes' => []]);
+                    $or = LoanEngine::generate(['principal' => $fundingPrincipal, 'annual_rate' => $odaAnnualRate, 'term_months' => $tenor, 'disbursement_date' => $disbDate->format('Y-m-d'), 'schedule_type' => 'normal', 'payment_timing' => 'end', 'installment_interval' => 'monthly', 'step_pct' => 0, 'step_interval' => 'annual', 'corridor_changes' => []]);
                     $fundingSchedule = $or['schedule'] ?? []; $fundingSummary = $or['summary'] ?? $fundingSummary;
                 } catch (\Exception $e) {}
             }
 
-            $loans[] = ['product_name' => $row['product_name'] ?? 'Product', 'disb_month_label' => $disbDate->format('M Y'), 'funded_by' => $fundedBy, 'tenor_months' => $tenor, 'grace_months' => $grace, 'early_count' => $earlyCount, 'num_loans' => (int) $productLoans, 'avg_loan_amount' => $avgLoan, 'flat_rate_pct' => $flatPct, 'client_principal' => $totalDisbAmt, 'client_rate_pct' => round($decAnnual * 100, 4), 'debt_pct' => round($debtPct * 100, 1), 'funding_principal' => $fundingPrincipal, 'funding_rate_pct' => $fundingRatePct, 'client_schedule' => $clientSchedule, 'client_summary' => $clientSummary, 'funding_schedule' => $fundingSchedule, 'funding_summary' => $fundingSummary];
+            $loans[] = ['product_name' => $row['product_name'] ?? 'Product', 'disb_month_label' => $disbDate->format('M Y'), 'funded_by' => $fundedBy, 'tenor_months' => $tenor, 'grace_months' => 0, 'early_count' => $earlyCount, 'num_loans' => (int) $productLoans, 'avg_loan_amount' => $avgLoan, 'flat_rate_pct' => $flatPct, 'client_principal' => $totalDisbAmt, 'client_rate_pct' => $clientRatePct, 'debt_pct' => round($debtPct * 100, 1), 'funding_principal' => $fundingPrincipal, 'funding_rate_pct' => $fundingRatePct, 'client_schedule' => $clientSchedule, 'client_summary' => $clientSummary, 'funding_schedule' => $fundingSchedule, 'funding_summary' => $fundingSummary];
         }
     }
 

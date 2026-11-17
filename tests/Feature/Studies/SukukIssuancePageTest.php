@@ -253,4 +253,80 @@ class SukukIssuancePageTest extends TestCase
         $this->assertSame(24, DB::table('sukuk_issuance_projection_results')->where('study_id', $study->id)->count());
         $this->assertEqualsWithDelta($first, $this->total('distribution_cost', $study->id), 0.001);
     }
+
+    // ── Round 3 (review of the Sukuk page) ──────────────────────────────
+
+    public function test_a_tenor_below_one_month_is_refused(): void
+    {
+        [, $user, $study, $url] = $this->streamSetup('sukuk', 'sales/sukuk');
+
+        $this->actingAs($user)->post($url . '/save-issuance', ['rows' => [$this->tranche(['tenor_months' => 0])]])
+            ->assertSessionHasErrors('rows.0.tenor_months');
+
+        $this->assertSame(0, DB::table('sukuk_issuance_projection_rows')->where('study_id', $study->id)->count());
+    }
+
+    // nothing issued any more: the last calculation goes too, or the statements keep reading it (it stayed)
+    public function test_saving_no_rows_or_calculating_without_rows_removes_the_last_calculation(): void
+    {
+        [, $user, $study, $url] = $this->calculated();
+        $this->actingAs($user)->post($url . '/save-issuance', ['rows' => []])->assertRedirect();
+        $this->assertSame(0, DB::table('sukuk_issuance_projection_results')->where('study_id', $study->id)->count());
+
+        [, $user, $other, $otherUrl] = $this->calculated();
+        DB::table('sukuk_issuance_projection_rows')->where('study_id', $other->id)->delete();
+        $this->actingAs($user)->post($otherUrl . '/calculate-issuance')->assertSessionHasErrors('calculate');
+        $this->assertSame(0, DB::table('sukuk_issuance_projection_results')->where('study_id', $other->id)->count());
+    }
+
+    // nothing is issued before the operation start (as every other input since round 2): a study operating from April
+    // 2026 refuses an issue in February, and one stored there before the operation start was moved is not calculated
+    public function test_nothing_is_issued_before_the_operation_start(): void
+    {
+        [, $user, $study, $url] = $this->streamSetup('sukuk', 'sales/sukuk', ['operation_start_date' => '2026-04-01']);
+
+        $this->actingAs($user)->post($url . '/save-issuance', ['rows' => [$this->tranche(['monthly_amounts' => $this->amounts([1 => 1000000])])]])
+            ->assertSessionHasErrors('rows.0.monthly_amounts');
+        $this->assertSame(0, DB::table('sukuk_issuance_projection_rows')->where('study_id', $study->id)->count());
+
+        $this->actingAs($user)->post($url . '/save-issuance', ['rows' => [$this->tranche(['monthly_amounts' => $this->amounts([4 => 1000000])])]])->assertRedirect();
+        DB::table('sukuk_issuance_projection_rows')->where('study_id', $study->id)->update(['monthly_amounts' => json_encode($this->amounts([1 => 500000, 4 => 1000000]))]);
+        $this->actingAs($user)->post($url . '/calculate-issuance')->assertRedirect();
+
+        $this->assertEqualsWithDelta(0, (float) $this->res($study->id, '2026-02')->new_issuances, 0.01, 'the February issue stored before is ignored');
+        $this->assertEqualsWithDelta(1000000, (float) $this->res($study->id, '2026-05')->new_issuances, 0.01);
+    }
+
+    // a variable rate in a month with no corridor saved takes the month before it (App\Support\MonthlySeries): the
+    // corridor saved for 2026 only (20 %), an issue of February 2027 at 20 % + 2 % → 1,000,000 × 22 % × 28 ÷ 360 =
+    // 17,111.11 (it took 22 % + 2 % = 18,666.67)
+    public function test_a_variable_rate_in_a_month_with_no_corridor_saved_takes_the_month_before(): void
+    {
+        [, , $study] = $this->calculated(
+            [$this->tranche(['rate_type' => 'variable', 'margin_over_cbe' => 2, 'monthly_amounts' => $this->amounts([13 => 1000000])])],
+            ['cbe_corridor' => array_fill(0, 12, 20), 'cbe_changes' => array_fill(0, 12, 0)]
+        );
+
+        $this->assertEqualsWithDelta(17111.11, (float) $this->res($study->id, '2027-02')->distribution_cost, 0.01);
+    }
+
+    // the liability at amortised cost (round 3): issued at 98 %, 981,666.67 after January (980,000 + 20,000 ÷ 12), while
+    // the face value outstanding stays 1,000,000
+    public function test_the_results_carry_the_liability_at_amortised_cost(): void
+    {
+        [, , $study] = $this->calculated([$this->tranche(['issue_price_pct' => 98])]);
+
+        $this->assertEqualsWithDelta(981666.67, (float) $this->res($study->id, '2026-01')->carrying_liability, 0.01);
+        $this->assertEqualsWithDelta(1000000, (float) $this->res($study->id, '2026-01')->outstanding_liability, 0.01);
+        $this->assertEqualsWithDelta(0, (float) $this->res($study->id, '2026-12')->carrying_liability, 0.01);
+    }
+
+    // the same for an issue: a tranche of 0 months saved before the check stopped the calculation with a division by 0
+    public function test_a_saved_issue_of_zero_months_stops_the_calculation_with_the_reason(): void
+    {
+        [, $user, $study, $url] = $this->calculated([$this->tranche(['distribution_frequency' => 'at_maturity'])]);
+        DB::table('sukuk_issuance_projection_rows')->where('study_id', $study->id)->update(['tenor_months' => 0]);
+
+        $this->actingAs($user)->post($url . '/calculate-issuance')->assertSessionHasErrors(['calculate' => 'Sukuk Issue 1: the tenor must be at least 1 month.']);
+    }
 }

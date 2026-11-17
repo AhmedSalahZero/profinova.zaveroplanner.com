@@ -4,6 +4,7 @@ namespace Tests\Feature\Studies;
 
 use App\Services\StudySectionStatus;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Tests\Concerns\ActsOnStudies;
 use Tests\Concerns\BuildsCompany;
 use Tests\TestCase;
@@ -244,5 +245,96 @@ class StudyLifecycleTest extends TestCase
         foreach (['leasing_projection_rows', 'leasing_projection_results', 'study_section_statuses'] as $table) {
             $this->assertSame(0, DB::table($table)->where('study_id', $study->id)->count(), $table);
         }
+    }
+
+    // ── Fix O / O2: every table a study writes ───────────────────────────────
+
+    /** @return array<string, string> every table that holds a study's data → the column that points to the study */
+    private function studyTables(): array
+    {
+        $tables = [];
+        foreach (Schema::getTables(DB::getDatabaseName()) as $table) {
+            foreach (Schema::getColumns($table['name']) as $column) {
+                if (in_array($column['name'], ['study_id', 'financial_study_id'], true) && $table['name'] !== 'financial_studies') {
+                    $tables[$table['name']] = $column['name'];
+                }
+            }
+        }
+
+        return $tables;
+    }
+
+    /** One row of $table for the study, with the smallest value its required columns accept. */
+    private function insertRowFor(string $table, string $studyColumn, int $studyId, int $companyId): void
+    {
+        $row = [$studyColumn => $studyId];
+        foreach (Schema::getColumns($table) as $column) {
+            if ($column['nullable'] || $column['default'] !== null || $column['auto_increment'] || array_key_exists($column['name'], $row)) {
+                continue;
+            }
+            $row[$column['name']] = match (true) {
+                $column['name'] === 'company_id'                                => $companyId,
+                str_contains($column['type_name'], 'int')                       => 1,
+                in_array($column['type_name'], ['date', 'datetime', 'timestamp'], true) => '2026-01-01',
+                $column['type_name'] === 'json'                                 => '[]',
+                default                                                         => 'x',
+            };
+        }
+        Schema::disableForeignKeyConstraints();     // other references (branch, securitization config) need no real row here
+        DB::table($table)->insert($row);
+        Schema::enableForeignKeyConstraints();
+    }
+
+    public function test_deleting_a_study_leaves_nothing_behind_in_any_of_its_tables(): void
+    {
+        [$company, $user] = $this->manager();
+        $study = $this->makeStudy($company);
+        $tables = $this->studyTables();
+        $this->assertArrayHasKey('microfinance_branch_expense_results', $tables);     // the one with no foreign key to cascade from
+        foreach ($tables as $table => $column) {
+            $this->insertRowFor($table, $column, $study->id, $company->id);
+        }
+
+        $this->actingAs($user)->delete($this->studyUrl($company, $study->id))->assertRedirect();
+
+        foreach ($tables as $table => $column) {
+            $this->assertSame(0, DB::table($table)->where($column, $study->id)->count(), "{$table} still holds the deleted study");
+        }
+    }
+
+    public function test_copying_a_study_copies_the_inputs_of_every_section_and_no_result(): void
+    {
+        [$company, $user] = $this->manager();
+        $study = $this->makeStudy($company, ['name' => 'Original']);
+        DB::table('financial_studies')->where('id', $study->id)->update([
+            'extra_equity_injections'  => json_encode(['2026-03' => 250000]),
+            'per_employee_assets_data' => json_encode([['name' => 'Laptop', 'cost' => 30000]]),
+        ]);
+        $inputs = [
+            'leasing_projection_rows', 'ijara_projection_rows', 'direct_factoring_projection_rows', 'reverse_factoring_projection_rows',
+            'portfolio_mortgage_projection_rows', 'consumer_finance_projection_rows', 'sukuk_projection_rows', 'sukuk_issuance_projection_rows',
+            'microfinance_projection_rows', 'microfinance_projection_configs', 'microfinance_funding_configs', 'microfinance_new_branch_configs',
+            'microfinance_branch_expenses', 'microfinance_branch_planning_statuses', 'securitization_configs', 'manpower_projection_rows',
+            'study_opening_balances',
+        ];
+        $tables = $this->studyTables();
+        foreach ($tables as $table => $column) {
+            $this->insertRowFor($table, $column, $study->id, $company->id);
+        }
+
+        $this->actingAs($user)->post($this->studyUrl($company, $study->id, 'copy'), ['name' => 'Copy of original'])->assertRedirect();
+
+        $copy = DB::table('financial_studies')->where('name', 'Copy of original')->first();
+        $this->assertSame(['2026-03' => 250000], json_decode($copy->extra_equity_injections, true));
+        $this->assertEquals([['name' => 'Laptop', 'cost' => 30000]], json_decode($copy->per_employee_assets_data, true));   // MySQL reorders JSON keys
+        foreach ($tables as $table => $column) {
+            if (in_array($table, $inputs, true)) {
+                $this->assertSame(1, DB::table($table)->where($column, $copy->id)->count(), "{$table} was not copied");
+            } elseif ($table !== 'study_section_statuses') {
+                $this->assertSame(0, DB::table($table)->where($column, $copy->id)->count(), "{$table} is a result or an actual: not copied");
+            }
+        }
+        $this->assertFalse((bool) DB::table('microfinance_branch_planning_statuses')->where('study_id', $copy->id)->value('is_calculated'));
+        $this->assertSame(1, DB::table('leasing_projection_rows')->where('study_id', $study->id)->count());   // the original keeps its rows
     }
 }

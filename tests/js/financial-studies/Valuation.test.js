@@ -19,7 +19,8 @@ const PROPS = {
   yearBuckets: {
     2026: { total_revenue: 100_000_000, ebitda: 30_000_000, net_profit: 20_000_000, last_equity: 150_000_000, last_portfolio: 500_000_000 },
     2027: { total_revenue: 150_000_000, ebitda: 45_000_000, net_profit: -5_000_000, last_equity: 170_000_000, last_portfolio: 700_000_000 },
-    2028: { total_revenue: 200_000_000, ebitda: 60_000_000, net_profit: 40_000_000, last_equity: 210_000_000, last_portfolio: 900_000_000 },
+    // ebitda_after_ecl: the base of the EBITDA multiple (no ECL in this study, so the same as the EBITDA)
+    2028: { total_revenue: 200_000_000, ebitda: 60_000_000, ebitda_after_ecl: 60_000_000, net_profit: 40_000_000, last_equity: 210_000_000, last_portfolio: 900_000_000 },
   },
   dcfData: { total_dcf: 1_000_000_000, terminal_value: 1_500_000_000, terminal_pv: 600_000_000, pre_terminal_pv: 400_000_000, rows: [{ year: 2026, fcf: 10_000_000, df: 0.8475, pv: 8_475_000 }, { year: 2027, fcf: -2_000_000, df: 0.7182, pv: -1_436_400 }] },
   methods: [
@@ -102,6 +103,16 @@ describe('the method breakdown', () => {
     expect(rows.ebitda.multiple).toBe('8x')
     expect(rows.pbv.multiple).toBe('1.5x')
     expect(rows.dcf.multiple).toBe('—')
+  })
+
+  it('applies the EBITDA multiple to the EBITDA after the ECL, not to the EBITDA of the income statement', async () => {
+    // the income statement shows the ECL below EBITDA (60,000,000); the valuation stays on the EBITDA after the ECL:
+    // 60,000,000 − an ECL of 3,000,000 = 57,000,000
+    const yearBuckets = { ...PROPS.yearBuckets, 2028: { ...PROPS.yearBuckets[2028], ebitda_after_ecl: 57_000_000 } }
+    const w = await open({ yearBuckets })
+    const row = w.vm.methodBreakdownRows.find((r) => r.key === 'ebitda')
+    expect(row.base).toBe(57_000_000)
+    expect(row.label).toBe('EBITDA after ECL')
   })
 
   it('carries each method\'s value and weight from the server', async () => {

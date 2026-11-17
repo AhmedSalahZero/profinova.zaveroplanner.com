@@ -138,7 +138,7 @@
                       class="cell-input w-16 text-center" @focus="$event.target.select()" />
                   </td>
                   <td class="px-3 py-2 text-center">
-                    <input type="month" v-model="batch.start_date"
+                    <input type="month" v-model="batch.start_date" :min="operationStartMonth"
                       class="cell-input w-full text-center" />
                   </td>
                   <td class="px-3 py-2 text-center">
@@ -215,7 +215,6 @@
                   <th class="w-7 px-2 py-2 text-cyan-300">#</th>
                   <th class="px-2 py-2 text-left text-cyan-300 font-semibold" style="min-width:200px;">Product</th>
                   <th class="px-2 py-2 text-center text-cyan-300 font-semibold" style="min-width:80px;">Tenor<br>(Months)</th>
-                  <th class="px-2 py-2 text-center text-cyan-300 font-semibold" style="min-width:80px;">Grace<br>(Months)</th>
                   <th class="px-2 py-2 text-center text-cyan-300 font-semibold" style="min-width:100px;">Early Pmnt<br>Installments</th>
                   <th class="px-2 py-2 text-center text-cyan-300 font-semibold" style="min-width:90px;">Avg Loan<br>Amount</th>
                   <th class="px-2 py-2 text-center text-cyan-300 font-semibold" style="min-width:100px;">Funded By</th>
@@ -245,10 +244,6 @@
                     <td class="px-1 py-1 text-center" rowspan="2" style="vertical-align:middle;">
                       <input type="number" min="1" max="120" v-model.number="row.tenor_months"
                         class="cell-input w-14 text-center" @focus="$event.target.select()" @change="nbAutoFundedBy(row)" />
-                    </td>
-                    <td class="px-1 py-1 text-center" rowspan="2" style="vertical-align:middle;">
-                      <input type="number" min="0" max="24" v-model.number="row.grace_months"
-                        class="cell-input w-12 text-center" @focus="$event.target.select()" />
                     </td>
                     <td class="px-1 py-1 text-center" rowspan="2" style="vertical-align:middle;">
                       <input type="number" min="0" v-model.number="row.early_payment_installments_count"
@@ -309,7 +304,7 @@
 
                   <!-- Row D: Flat Rate % inputs -->
                   <tr :style="ri % 2 === 0 ? 'background:#0c1828;' : 'background:#0e1c2e;'">
-                    <td colspan="7"></td>
+                    <td colspan="6"></td>
                     <td v-for="mo in newBranchMonths" :key="`nbflat-${ri}-${mo}`"
                       class="px-1 py-2 text-center">
                       <div class="flex flex-col items-center gap-1">
@@ -330,7 +325,7 @@
 
                   <!-- Row E: Setup Fee Rate % inputs (collapsible) -->
                   <tr v-if="row.showSetupFees" :style="ri % 2 === 0 ? 'background:#0c1828;' : 'background:#0e1c2e;'">
-                    <td colspan="7" class="px-3 py-2 text-amber-300 text-xs font-semibold sticky left-0">
+                    <td colspan="6" class="px-3 py-2 text-amber-300 text-xs font-semibold sticky left-0">
                       Setup Fee Rate % ({{ row.product_name || 'Product ' + (ri + 1) }})
                     </td>
                     <td v-for="mo in newBranchMonths" :key="`nbsfr-${ri}-${mo}`" class="px-1 py-1 text-center">
@@ -351,7 +346,7 @@
 
                   <!-- Row F: Setup Fee Duration inputs (collapsible) -->
                   <tr v-if="row.showSetupFees" :style="ri % 2 === 0 ? 'background:#0c1828;' : 'background:#0e1c2e;'">
-                    <td colspan="7" class="px-3 py-2 text-amber-300 text-xs font-semibold sticky left-0">
+                    <td colspan="6" class="px-3 py-2 text-amber-300 text-xs font-semibold sticky left-0">
                       Setup Fee Duration (Months)
                     </td>
                     <td v-for="mo in newBranchMonths" :key="`nbsfd-${ri}-${mo}`" class="px-1 py-1 text-center">
@@ -442,10 +437,10 @@
                   <td v-for="mo in newBranchMonths" :key="`mpc-${pi}-${mo}`" class="px-1 py-1 text-center">
                     <div class="flex flex-col items-center gap-0.5">
                       <input type="number" min="0"
-                        v-model.number="pos.hiring[mo]"
+                        v-model.number="pos.hiring[mo]" :disabled="beforeOperation(mo)" :title="beforeOperation(mo) ? beforeOperationTitle(study) : undefined" :class="{ 'opacity-30 cursor-not-allowed': beforeOperation(mo) }"
                         class="cell-input w-12 text-center" @focus="$event.target.select()" />
                       <button class="text-blue-400 text-xs leading-none"
-                        @click="repeatHiringNew(pos, mo)">•••</button>
+                        v-if="!beforeOperation(mo)" @click="repeatHiringNew(pos, mo)">•••</button>
                     </div>
                   </td>
                 </tr>
@@ -510,10 +505,10 @@
                       <td v-for="mo in newBranchMonths" :key="`loc-${pi}-${mo}`" class="px-1 py-1 text-center">
                         <div class="flex flex-col items-center gap-0.5">
                           <input type="number" min="0"
-                            v-model.number="pos.hiring[mo]"
+                            v-model.number="pos.hiring[mo]" :disabled="beforeOperation(mo)" :title="beforeOperation(mo) ? beforeOperationTitle(study) : undefined" :class="{ 'opacity-30 cursor-not-allowed': beforeOperation(mo) }"
                             class="cell-input w-12 text-center" @focus="$event.target.select()" />
                           <button class="text-emerald-400 text-xs leading-none"
-                            @click="repeatLOHiring(pos, mo)">•••</button>
+                            v-if="!beforeOperation(mo)" @click="repeatLOHiring(pos, mo)">•••</button>
                         </div>
                       </td>
                     </tr>
@@ -546,10 +541,10 @@
                       <td v-for="mo in newBranchMonths" :key="`lcm-${pi}-${mo}`" class="px-1 py-1 text-center">
                         <div class="flex flex-col items-center gap-0.5">
                           <input type="number" min="0"
-                            v-model.number="pos.cases[mo]"
+                            v-model.number="pos.cases[mo]" :disabled="beforeOperation(mo)" :title="beforeOperation(mo) ? beforeOperationTitle(study) : undefined" :class="{ 'opacity-30 cursor-not-allowed': beforeOperation(mo) }"
                             class="cell-input w-12 text-center" @focus="$event.target.select()" />
                           <button class="text-emerald-400 text-xs leading-none"
-                            @click="repeatLOCases(pos, mo)">•••</button>
+                            v-if="!beforeOperation(mo)" @click="repeatLOCases(pos, mo)">•••</button>
                         </div>
                       </td>
                     </tr>
@@ -1050,6 +1045,7 @@
 
 <script setup>
 import { ref, reactive, computed } from 'vue'
+import { operationStartIndex, beforeOperationTitle } from '@/Utils/studyCalendar.js'
 import { Head, Link, router } from '@inertiajs/vue3'
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue'
 import StudyNav from '@/Components/Study/StudyNav.vue'
@@ -1194,6 +1190,19 @@ function nbRepeatSetupFeeDur(ri, mo) {
 
 // ── Month range for new branch grids ─────────────────────────────────────────
 const newBranchMonths = Array.from({ length: 24 }, (_, i) => i)
+// Round 2 (as Vero, whose new branches page shows the operation months only): no branch opens, nobody is hired and
+// nothing is lent before the operation start, so those months are locked here, sent as 0, and refused by the server
+// (App\Support\OperationStart)
+const operationStart = computed(() => operationStartIndex(props.study))
+function beforeOperation(mo) { return mo < operationStart.value }
+function withoutMonthsBeforeOperation(list) { return (list ?? []).map((v, k) => (k < operationStart.value ? 0 : v)) }
+// the first month a branch can open, 'YYYY-MM' (the month input's min)
+const operationStartMonth = computed(() => {
+  const [y, m] = String(props.study?.study_start_date ?? '').slice(0, 7).split('-').map(Number)
+  if (!y || !m) return undefined
+  const d = new Date(y, m - 1 + operationStart.value, 1)
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`
+})
 
 // ── General staff positions ───────────────────────────────────────────────────
 const generalPositions = reactive(
@@ -1349,7 +1358,7 @@ function buildPayload() {
       product_mix_config: nbRows.value.map(r => ({
         product_name: r.product_name,
         tenor_months: r.tenor_months,
-        grace_months: r.grace_months,
+        grace_months: 0,   // a microfinance loan has no grace period (phase 4)
         early_payment_installments_count: r.early_payment_installments_count,
         avg_loan_amount: r.avg_loan_amount,
         funded_by: r.funded_by,
@@ -1359,13 +1368,13 @@ function buildPayload() {
         setup_fee_duration_monthly: [...r.setup_fee_duration_monthly],
       })),
       manpower_hiring: generalPositions.map(p => ({
-        position: p.title, net_salary: p.net_salary, initial_count: p.initial_count, hiring_by_month: [...p.hiring],
+        position: p.title, net_salary: p.net_salary, initial_count: p.initial_count, hiring_by_month: withoutMonthsBeforeOperation(p.hiring),
       })),
       new_loan_officers_hiring: loanOfficerPositions.map(p => ({
-        position: p.title, net_salary: p.net_salary, initial_count: p.initial_count, hiring_by_month: [...p.hiring],
+        position: p.title, net_salary: p.net_salary, initial_count: p.initial_count, hiring_by_month: withoutMonthsBeforeOperation(p.hiring),
       })),
       new_loan_officers_cases: loanOfficerPositions.map(p => ({
-        position: p.title, cases_by_month: [...p.cases],
+        position: p.title, cases_by_month: withoutMonthsBeforeOperation(p.cases),
       })),
       branch_expenses: newBranchExpenses.map(e => ({
         ...e,

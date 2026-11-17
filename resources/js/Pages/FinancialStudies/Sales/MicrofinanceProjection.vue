@@ -138,14 +138,13 @@
                   <th class="w-7 px-2 py-2 text-cyan-300">#</th>
                   <th class="px-2 py-2 text-left text-cyan-300 font-semibold" style="min-width:200px;">Product</th>
                   <th class="px-2 py-2 text-center text-cyan-300 font-semibold" style="min-width:80px;">Tenor<br>(Months)</th>
-                  <th class="px-2 py-2 text-center text-cyan-300 font-semibold" style="min-width:80px;">Grace<br>(Months)</th>
                   <th class="px-2 py-2 text-center text-cyan-300 font-semibold" style="min-width:100px;">Early Pmnt<br>Installments</th>
                   <th class="px-2 py-2 text-center text-cyan-300 font-semibold" style="min-width:90px;">Avg Loan<br>Amount</th>
                   <th class="px-2 py-2 text-center text-cyan-300 font-semibold" style="min-width:100px;">Funded By</th>
                   <template v-for="yr in studyYears" :key="yr">
-                    <template v-for="(mn, mni) in monthNames" :key="`fh-${yr}-${mni}`">
+                    <template v-for="{ mn, mni } in monthsOf(yr)" :key="`fh-${yr}-${mni}`">
                       <th class="text-center px-1 py-2 text-cyan-300 font-semibold" style="min-width:90px;">
-                        {{ mn }}'{{ String(yr).slice(2) }}
+                        {{ calMonth(yr, mn).name }}'{{ String(calMonth(yr, mn).year).slice(2) }}
                       </th>
                     </template>
                   </template>
@@ -173,10 +172,6 @@
                         class="cell-input w-14 text-center" @focus="$event.target.select()" @change="autoFundedBy(row)" />
                     </td>
                     <td class="px-1 py-1 text-center" rowspan="3" style="vertical-align:middle;">
-                      <input type="number" min="0" max="24" v-model.number="row.grace_months"
-                        class="cell-input w-12 text-center" @focus="$event.target.select()" />
-                    </td>
-                    <td class="px-1 py-1 text-center" rowspan="3" style="vertical-align:middle;">
                       <input type="number" min="0" v-model.number="row.early_payment_installments_count"
                         class="cell-input w-14 text-center" @focus="$event.target.select()" />
                     </td>
@@ -199,7 +194,7 @@
                   <!-- ── Row B: Mix % monthly inputs ── -->
                   <tr :style="ri % 2 === 0 ? 'background:#0f1d2e;' : 'background:#111827;'">
                     <template v-for="yr in studyYears" :key="yr">
-                      <td v-for="(mn, mni) in monthNames" :key="`mix-${yr}-${mni}`"
+                      <td v-for="{ mn, mni } in monthsOf(yr)" :key="`mix-${yr}-${mni}`"
                         class="px-1 py-2 text-center" style="min-width:90px; border-bottom:1px solid #1e3a5f;">
                         <div class="flex flex-col items-center gap-1">
                           <div class="flex items-center gap-0.5">
@@ -235,9 +230,9 @@
                     </td>
                   </tr>
                   <tr :style="ri % 2 === 0 ? 'background:#0c1828;' : 'background:#0e1c2e;'">
-                    <td colspan="7"></td>
+                    <td colspan="6"></td>
                     <template v-for="yr in studyYears" :key="yr">
-                      <td v-for="(mn, mni) in monthNames" :key="`flat-${yr}-${mni}`"
+                      <td v-for="{ mn, mni } in monthsOf(yr)" :key="`flat-${yr}-${mni}`"
                         class="px-1 py-2 text-center">
                         <div class="flex flex-col items-center gap-1">
                           <div class="flex items-center gap-0.5 relative">
@@ -274,11 +269,11 @@
 
                   <!-- Setup Fees sub-rows (expanded per product) -->
                   <tr v-if="row.showSetupFees" :style="ri % 2 === 0 ? 'background:#0c1828;' : 'background:#0e1c2e;'">
-                    <td colspan="7" class="px-3 py-2 text-amber-300 text-xs font-semibold sticky left-0">
+                    <td colspan="6" class="px-3 py-2 text-amber-300 text-xs font-semibold sticky left-0">
                       Setup Fee Rate % ({{ row.product_name || 'Product ' + (ri+1) }})
                     </td>
                     <template v-for="yr in studyYears" :key="yr">
-                      <td v-for="(mn, mni) in monthNames" :key="`sfr-${yr}-${mni}`" class="px-1 py-1 text-center">
+                      <td v-for="{ mn, mni } in monthsOf(yr)" :key="`sfr-${yr}-${mni}`" class="px-1 py-1 text-center">
                         <div class="flex flex-col items-center gap-0.5">
                           <div class="flex items-center gap-0.5">
                             <input type="number" step="0.01" min="0"
@@ -295,11 +290,11 @@
                   </tr>
 
                   <tr v-if="row.showSetupFees" :style="ri % 2 === 0 ? 'background:#0c1828;' : 'background:#0e1c2e;'">
-                    <td colspan="7" class="px-3 py-2 text-amber-300 text-xs font-semibold sticky left-0">
+                    <td colspan="6" class="px-3 py-2 text-amber-300 text-xs font-semibold sticky left-0">
                       Setup Fee Duration (Months)
                     </td>
                     <template v-for="yr in studyYears" :key="yr">
-                      <td v-for="(mn, mni) in monthNames" :key="`sfd-${yr}-${mni}`" class="px-1 py-1 text-center">
+                      <td v-for="{ mn, mni } in monthsOf(yr)" :key="`sfd-${yr}-${mni}`" class="px-1 py-1 text-center">
                         <div class="flex flex-col items-center gap-0.5">
                           <div class="flex items-center gap-0.5">
                             <input type="number" min="1" max="60"
@@ -364,9 +359,9 @@
                   <th class="text-center px-2 py-2 text-cyan-300 font-semibold" style="min-width:110px;">Net Salary<br><span class="text-white font-normal text-xs">(EGP/mo)</span></th>
                   <th class="text-left px-3 py-2 text-cyan-300 font-semibold" style="min-width:160px;">Position Title</th>
                   <template v-for="yr in studyYears" :key="yr">
-                    <th v-for="(mn, mni) in monthNames" :key="`mph-${yr}-${mni}`"
+                    <th v-for="{ mn, mni } in monthsOf(yr)" :key="`mph-${yr}-${mni}`"
                       class="text-center px-1 py-2 text-cyan-300 font-semibold" style="min-width:70px;">
-                      {{ mn }}'{{ String(yr).slice(2) }}<br>
+                      {{ calMonth(yr, mn).name }}'{{ String(calMonth(yr, mn).year).slice(2) }}<br>
                       <span class="text-white font-normal text-xs">Hiring #</span>
                     </th>
                   </template>
@@ -389,14 +384,14 @@
                       style="background:#1e3a5f; color:#93c5fd;">{{ pos.title }}</span>
                   </td>
                   <template v-for="yr in studyYears" :key="yr">
-                    <td v-for="(mn, mni) in monthNames" :key="`mpc-${pi}-${yr}-${mni}`"
+                    <td v-for="{ mn, mni } in monthsOf(yr)" :key="`mpc-${pi}-${yr}-${mni}`"
                       class="px-1 py-1 text-center">
                       <div class="flex flex-col items-center gap-0.5">
                         <input type="number" min="0"
-                          v-model.number="pos.hiring[flatIdx(yr, mni)]"
+                          v-model.number="pos.hiring[flatIdx(yr, mni)]" :disabled="beforeOperation(yr, mni)" :title="beforeOperation(yr, mni) ? beforeOperationTitle(study) : undefined" :class="{ 'opacity-30 cursor-not-allowed': beforeOperation(yr, mni) }"
                           class="cell-input w-12 text-center" @focus="$event.target.select()" />
                         <button class="text-blue-400 text-xs leading-none"
-                          @click="repeatHiring(pos, yr, mni)">•••</button>
+                          v-if="!beforeOperation(yr, mni)" @click="repeatHiring(pos, yr, mni)">•••</button>
                       </div>
                     </td>
                   </template>
@@ -446,9 +441,9 @@
                       <th class="text-center px-2 py-2 text-cyan-300 font-semibold" style="min-width:110px;">Net Salary<br><span class="text-white font-normal text-xs">(EGP/mo)</span></th>
                       <th class="text-left px-3 py-2 text-cyan-300 font-semibold" style="min-width:160px;">Position</th>
                       <template v-for="yr in studyYears" :key="yr">
-                        <th v-for="(mn, mni) in monthNames" :key="`loh-${yr}-${mni}`"
+                        <th v-for="{ mn, mni } in monthsOf(yr)" :key="`loh-${yr}-${mni}`"
                           class="text-center px-1 py-2 text-cyan-300 font-semibold" style="min-width:70px;">
-                          {{ mn }}'{{ String(yr).slice(2) }}<br>
+                          {{ calMonth(yr, mn).name }}'{{ String(calMonth(yr, mn).year).slice(2) }}<br>
                           <span class="text-white font-normal text-xs">Hiring #</span>
                         </th>
                       </template>
@@ -471,14 +466,14 @@
                           style="background:#14532d; color:#86efac;">{{ pos.title }}</span>
                       </td>
                       <template v-for="yr in studyYears" :key="yr">
-                        <td v-for="(mn, mni) in monthNames" :key="`loc-${pi}-${yr}-${mni}`"
+                        <td v-for="{ mn, mni } in monthsOf(yr)" :key="`loc-${pi}-${yr}-${mni}`"
                           class="px-1 py-1 text-center">
                           <div class="flex flex-col items-center gap-0.5">
                             <input type="number" min="0"
-                              v-model.number="pos.hiring[flatIdx(yr, mni)]"
+                              v-model.number="pos.hiring[flatIdx(yr, mni)]" :disabled="beforeOperation(yr, mni)" :title="beforeOperation(yr, mni) ? beforeOperationTitle(study) : undefined" :class="{ 'opacity-30 cursor-not-allowed': beforeOperation(yr, mni) }"
                               class="cell-input w-12 text-center" @focus="$event.target.select()" />
                             <button class="text-emerald-400 text-xs leading-none"
-                              @click="repeatLOHiring(pos, yr, mni)">•••</button>
+                              v-if="!beforeOperation(yr, mni)" @click="repeatLOHiring(pos, yr, mni)">•••</button>
                           </div>
                         </td>
                       </template>
@@ -499,9 +494,9 @@
                     <tr style="background:#0c1525;">
                       <th class="text-left px-3 py-2 text-cyan-300 font-semibold" style="min-width:160px;">Position</th>
                       <template v-for="yr in studyYears" :key="yr">
-                        <th v-for="(mn, mni) in monthNames" :key="`ecch-${yr}-${mni}`"
+                        <th v-for="{ mn, mni } in monthsOf(yr)" :key="`ecch-${yr}-${mni}`"
                           class="text-center px-1 py-2 text-cyan-300 font-semibold" style="min-width:70px;">
-                          {{ mn }}'{{ String(yr).slice(2) }}<br>
+                          {{ calMonth(yr, mn).name }}'{{ String(calMonth(yr, mn).year).slice(2) }}<br>
                           <span class="text-white font-normal text-xs">Cases #</span>
                         </th>
                       </template>
@@ -515,14 +510,14 @@
                           style="background:#14532d; color:#86efac;">{{ pos.title }}</span>
                       </td>
                       <template v-for="yr in studyYears" :key="yr">
-                        <td v-for="(mn, mni) in monthNames" :key="`ecc-${pi}-${yr}-${mni}`"
+                        <td v-for="{ mn, mni } in monthsOf(yr)" :key="`ecc-${pi}-${yr}-${mni}`"
                           class="px-1 py-1 text-center">
                           <div class="flex flex-col items-center gap-0.5">
                             <input type="number" min="0"
-                              v-model.number="pos.cases[flatIdx(yr, mni)]"
+                              v-model.number="pos.cases[flatIdx(yr, mni)]" :disabled="beforeOperation(yr, mni)" :title="beforeOperation(yr, mni) ? beforeOperationTitle(study) : undefined" :class="{ 'opacity-30 cursor-not-allowed': beforeOperation(yr, mni) }"
                               class="cell-input w-12 text-center" @focus="$event.target.select()" />
                             <button class="text-emerald-400 text-xs leading-none"
-                              @click="repeatLOCases(pos, yr, mni)">•••</button>
+                              v-if="!beforeOperation(yr, mni)" @click="repeatLOCases(pos, yr, mni)">•••</button>
                           </div>
                         </td>
                       </template>
@@ -548,9 +543,9 @@
                     <tr style="background:#0c1525;">
                       <th class="text-left px-3 py-2 text-cyan-300 font-semibold" style="min-width:160px;">Position</th>
                       <template v-for="yr in studyYears" :key="yr">
-                        <th v-for="(mn, mni) in monthNames" :key="`coh-${yr}-${mni}`"
+                        <th v-for="{ mn, mni } in monthsOf(yr)" :key="`coh-${yr}-${mni}`"
                           class="text-center px-1 py-2 text-cyan-300 font-semibold" style="min-width:70px;">
-                          {{ mn }}'{{ String(yr).slice(2) }}
+                          {{ calMonth(yr, mn).name }}'{{ String(calMonth(yr, mn).year).slice(2) }}
                         </th>
                       </template>
                     </tr>
@@ -563,7 +558,7 @@
                           style="background:#0f3a2a; color:#34d399;">{{ pos.title }}</span>
                       </td>
                       <template v-for="yr in studyYears" :key="yr">
-                        <td v-for="(mn, mni) in monthNames" :key="`coc-${pi}-${yr}-${mni}`"
+                        <td v-for="{ mn, mni } in monthsOf(yr)" :key="`coc-${pi}-${yr}-${mni}`"
                           class="px-1 py-1 text-center">
                           <span class="text-emerald-300 font-normal  text-xs">
                             {{ cumulativeOfficerCount(pos, yr, mni) }}
@@ -575,7 +570,7 @@
                     <tr style="background:#0a1520;">
                       <td class="px-3 py-2 text-cyan-400 font-semibold">Total Loans/Month</td>
                       <template v-for="yr in studyYears" :key="yr">
-                        <td v-for="(mn, mni) in monthNames" :key="`tl-${yr}-${mni}`"
+                        <td v-for="{ mn, mni } in monthsOf(yr)" :key="`tl-${yr}-${mni}`"
                           class="px-1 py-1 text-center">
                           <span class="text-cyan-300 font-normal text-xs">
                             {{ totalLoansPerMonth(yr, mni) }}
@@ -614,9 +609,9 @@
                   <th class="text-left px-3 py-2 text-cyan-300 font-semibold sticky left-0 z-10"
                     style="background:#0c1525; min-width:240px;">Rate Type</th>
                   <template v-for="yr in studyYears" :key="yr">
-                    <th v-for="mn in monthNames" :key="`gh-${yr}-${mn}`"
+                    <th v-for="{ mn } in monthsOf(yr)" :key="`gh-${yr}-${mn}`"
                       class="text-center px-1 py-2 text-cyan-300 font-semibold" style="min-width:85px;">
-                      {{ mn }}<br><span class="text-white font-normal">{{ yr }}</span>
+                      {{ calMonth(yr, mn).name }}<br><span class="text-white font-normal">{{ calMonth(yr, mn).year }}</span>
                     </th>
                   </template>
                 </tr>
@@ -629,7 +624,7 @@
                     {{ grRow.label }}
                   </td>
                   <template v-for="yr in studyYears" :key="yr">
-                    <td v-for="(mn, mni) in monthNames" :key="`gc-${yr}-${mni}`" class="px-1 py-1 text-center">
+                    <td v-for="{ mn, mni } in monthsOf(yr)" :key="`gc-${yr}-${mni}`" class="px-1 py-1 text-center">
                       <div class="flex flex-col items-center gap-0.5">
                         <div class="flex items-center gap-0.5">
                           <input type="number" step="0.01" min="0"
@@ -791,9 +786,9 @@
                 <tr style="background:#0c1525;">
                   <th class="text-left px-3 py-2 text-cyan-300 font-semibold w-52">Item</th>
                   <template v-for="yr in studyYears" :key="yr">
-                    <th v-for="mn in monthNames" :key="`rh-${yr}-${mn}`"
+                    <th v-for="{ mn } in monthsOf(yr)" :key="`rh-${yr}-${mn}`"
                       class="text-center px-1 py-2 text-cyan-300 font-semibold min-w-[68px]">
-                      {{ mn }}<br><span class="text-white">{{ yr }}</span>
+                      {{ calMonth(yr, mn).name }}<br><span class="text-white">{{ calMonth(yr, mn).year }}</span>
                     </th>
                   </template>
                   <th class="text-center px-3 py-2 text-cyan-300 font-semibold min-w-[90px]">Total</th>
@@ -1212,6 +1207,8 @@ import { ref, reactive, computed } from 'vue'
 import { Head, Link, router } from '@inertiajs/vue3'
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue'
 import StudyNav from '@/Components/Study/StudyNav.vue'
+import { restoreSeries } from '@/Utils/restoreSeries.js'
+import { studyMonthAt, operationStartIndex, beforeOperationTitle, studyTotalMonths, studyCalendarYears, studyMonthIndex, studyMonthsOfYear } from '@/Utils/studyCalendar.js'
 
 // ── Props ─────────────────────────────────────────────────────────────────────
 const props = defineProps({
@@ -1268,18 +1265,28 @@ const monthNames = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct',
 const totalMonthsComp = computed(() => {
   const tm = parseInt(props.totalMonths)
   if (tm && tm > 0) return tm
-  return (parseInt(props.study?.duration_years) || 1) * 12
+  return studyTotalMonths(props.study)
 })
-const studyYears = computed(() => {
-  const y = new Date(props.study?.study_start_date ?? Date.now()).getFullYear()
-  const numYears = Math.ceil(totalMonthsComp.value / 12)
-  return Array.from({ length: numYears }, (_, i) => y + i)
-})
-const startYear = computed(() => new Date(props.study?.study_start_date ?? Date.now()).getFullYear())
-
-function flatIdx(yr, mni) {
-  return (yr - startYear.value) * 12 + mni
+// Study months (round 3, as Vero): the study ends in December of its last year and the grids run in calendar years
+// (resources/js/Utils/studyCalendar.js); a January study is as before. The page showed ceil(months ÷ 12) blocks of 12,
+// past the end of the study.
+const studyYears = computed(() => studyCalendarYears(props.study))
+// a month header cell: month `mn` of calendar year `yr` (the grids run in calendar years, round 3)
+function calMonth(yr, mn) {
+  return { name: mn, year: yr }   // the grids run in calendar years (round 3)
 }
+
+// Round 2 (as Vero, whose microfinance page shows the operation months only): nobody is hired and nothing is lent
+// before the operation start, so those months are locked here, sent as 0, and refused by the server
+// (App\Support\OperationStart). The staff at the start (initial count) stay.
+const operationStart = computed(() => operationStartIndex(props.study))
+function beforeOperation(yr, mni) { return flatIdx(yr, mni) < operationStart.value }
+function withoutMonthsBeforeOperation(list) { return (list ?? []).map((v, k) => (k < operationStart.value ? 0 : v)) }
+function flatIdx(yr, mni) {
+  return studyMonthIndex(props.study, yr, mni)
+}
+// the months of calendar year `yr` inside the study, [{ mn, mni, index }]
+function monthsOf(yr) { return studyMonthsOfYear(props.study, yr) }
 
 // ── Section toggles ───────────────────────────────────────────────────────────
 const sections = reactive({
@@ -1316,16 +1323,12 @@ function restoreRow(r) {
   return {
     ...r,
     _id: _uid++,
-    flat_rate_monthly: Array.isArray(r.flat_rate_monthly)
-      ? r.flat_rate_monthly : Array.from({ length: totalMonthsComp.value }, () => 30),
-    product_mix_monthly: Array.isArray(r.product_mix_monthly)
-      ? r.product_mix_monthly : Array.from({ length: totalMonthsComp.value }, () => 0),
-    avg_amount_monthly: Array.isArray(r.avg_amount_monthly)
-      ? r.avg_amount_monthly.map(v => parseFloat(v) || 0) : Array.from({ length: totalMonthsComp.value }, () => 0),
-    setup_fee_rate_monthly: Array.isArray(r.setup_fee_rate_monthly)
-      ? r.setup_fee_rate_monthly : Array.from({ length: totalMonthsComp.value }, () => 1),
-    setup_fee_duration_monthly: Array.isArray(r.setup_fee_duration_monthly)
-      ? r.setup_fee_duration_monthly : Array.from({ length: totalMonthsComp.value }, () => 12),
+    // Saved values are kept and fitted to the study's length (resources/js/Utils/restoreSeries.js)
+    flat_rate_monthly: restoreSeries(r.flat_rate_monthly, totalMonthsComp.value, 30),
+    product_mix_monthly: restoreSeries(r.product_mix_monthly, totalMonthsComp.value, 0),
+    avg_amount_monthly: restoreSeries(r.avg_amount_monthly, totalMonthsComp.value, 0),
+    setup_fee_rate_monthly: restoreSeries(r.setup_fee_rate_monthly, totalMonthsComp.value, 1),
+    setup_fee_duration_monthly: restoreSeries(r.setup_fee_duration_monthly, totalMonthsComp.value, 12),
     showSetupFees: false,
   }
 }
@@ -1352,27 +1355,19 @@ function colMixTotal(yr, mni) {
 // Flat rate repeat and setup fee helpers
 function repeatMixRate(ri, yr, mni) {
   const mixVal = rows.value[ri].product_mix_monthly[flatIdx(yr, mni)]
-  const base   = (yr - startYear.value) * 12
-  for (let m = mni; m < 12; m++) {
-    rows.value[ri].product_mix_monthly[base + m] = mixVal
-  }
+  for (const { mni: m, index } of monthsOf(yr)) if (m >= mni) rows.value[ri].product_mix_monthly[index] = mixVal
 }
 function repeatFlatRate(ri, yr, mni) {
   const flatVal = rows.value[ri].flat_rate_monthly[flatIdx(yr, mni)]
-  const base    = (yr - startYear.value) * 12
-  for (let m = mni; m < 12; m++) {
-    rows.value[ri].flat_rate_monthly[base + m] = flatVal
-  }
+  for (const { mni: m, index } of monthsOf(yr)) if (m >= mni) rows.value[ri].flat_rate_monthly[index] = flatVal
 }
 function repeatSetupFeeRate(ri, yr, mni) {
   const val  = rows.value[ri].setup_fee_rate_monthly[flatIdx(yr, mni)]
-  const base = (yr - startYear.value) * 12
-  for (let m = mni; m < 12; m++) rows.value[ri].setup_fee_rate_monthly[base + m] = val
+  for (const { mni: m, index } of monthsOf(yr)) if (m >= mni) rows.value[ri].setup_fee_rate_monthly[index] = val
 }
 function repeatSetupFeeDur(ri, yr, mni) {
   const val  = rows.value[ri].setup_fee_duration_monthly[flatIdx(yr, mni)]
-  const base = (yr - startYear.value) * 12
-  for (let m = mni; m < 12; m++) rows.value[ri].setup_fee_duration_monthly[base + m] = val
+  for (const { mni: m, index } of monthsOf(yr)) if (m >= mni) rows.value[ri].setup_fee_duration_monthly[index] = val
 }
 
 // Avg amount display helpers
@@ -1435,7 +1430,7 @@ const manpowerPositions = reactive(
           title:         t.title,
           net_salary:    saved?.net_salary ?? 0,
           initial_count: saved?.initial_count ?? 0,
-          hiring: Array.isArray(saved?.hiring) ? saved.hiring : Array.from({ length: totalMonthsComp.value }, () => 0),
+          hiring: restoreSeries(saved?.hiring, totalMonthsComp.value, 0, { extend: 'default' }),   // fitted to the study's months (round 3)
         }
       })
     : [
@@ -1449,8 +1444,7 @@ const manpowerPositions = reactive(
 
 function repeatHiring(pos, yr, mni) {
   const val  = pos.hiring[flatIdx(yr, mni)]
-  const base = (yr - startYear.value) * 12
-  for (let m = mni; m < 12; m++) pos.hiring[base + m] = val
+  for (const { mni: m, index } of monthsOf(yr)) if (m >= mni) pos.hiring[index] = val
 }
 
 // ── Loan officer positions (subset: loan officers only) ───────────────────────
@@ -1462,8 +1456,9 @@ const loanOfficerPositions = reactive(
           title:         t.title,
           net_salary:    saved?.net_salary ?? 0,
           initial_count: saved?.initial_count ?? 0,
-          hiring: Array.isArray(saved?.hiring) ? saved.hiring : Array.from({ length: totalMonthsComp.value }, () => 0),
-          cases:  Array.isArray(saved?.cases)  ? saved.cases  : Array.from({ length: totalMonthsComp.value }, () => 0),
+          // fitted to the study's months (round 3): people hired in a new month are 0, the cases a month keep the last rate
+          hiring: restoreSeries(saved?.hiring, totalMonthsComp.value, 0, { extend: 'default' }),
+          cases:  restoreSeries(saved?.cases, totalMonthsComp.value, 0),
         }
       })
     : [
@@ -1475,13 +1470,11 @@ const loanOfficerPositions = reactive(
 
 function repeatLOHiring(pos, yr, mni) {
   const val  = pos.hiring[flatIdx(yr, mni)]
-  const base = (yr - startYear.value) * 12
-  for (let m = mni; m < 12; m++) pos.hiring[base + m] = val
+  for (const { mni: m, index } of monthsOf(yr)) if (m >= mni) pos.hiring[index] = val
 }
 function repeatLOCases(pos, yr, mni) {
   const val  = pos.cases[flatIdx(yr, mni)]
-  const base = (yr - startYear.value) * 12
-  for (let m = mni; m < 12; m++) pos.cases[base + m] = val
+  for (const { mni: m, index } of monthsOf(yr)) if (m >= mni) pos.cases[index] = val
 }
 
 // Compute cumulative officer count (initial + hiring up to this month)
@@ -1505,10 +1498,9 @@ const globalRateRows = [
   { key: 'ecl_rate',  label: 'Expected Credit Loss Rate (% pa)' },
 ]
 const globalRates = reactive({
-  admin_fee: Array.from({ length: totalMonthsComp.value }, (_, i) =>
-    parseFloat(props.savedGlobalRates?.admin_fee?.[i] ?? 1) || 1),
-  ecl_rate:  Array.from({ length: totalMonthsComp.value }, (_, i) =>
-    parseFloat(props.savedGlobalRates?.ecl_rate?.[i] ?? 1) || 1),
+  // fitted to the study's months: a month it gained takes the last saved rate, and a saved 0 % stays 0 % (round 3)
+  admin_fee: restoreSeries(props.savedGlobalRates?.admin_fee, totalMonthsComp.value, 1),
+  ecl_rate:  restoreSeries(props.savedGlobalRates?.ecl_rate, totalMonthsComp.value, 1),
 })
 function fillGlobalFrom(key, fromIdx) {
   const val = globalRates[key][fromIdx]
@@ -1657,7 +1649,7 @@ function buildPayload() {
     rows: rows.value.map(r => ({
       product_name:                     r.product_name,
       tenor_months:                     r.tenor_months,
-      grace_months:                     r.grace_months,
+      grace_months:                     0,   // a microfinance loan has no grace period (phase 4)
       early_payment_installments_count: r.early_payment_installments_count,
       funded_by:                        r.funded_by,
       flat_rate_monthly:                r.flat_rate_monthly,
@@ -1667,10 +1659,10 @@ function buildPayload() {
       setup_fee_duration_monthly:       r.setup_fee_duration_monthly,
     })),
     manpower: manpowerPositions.map(p => ({
-      title: p.title, net_salary: p.net_salary, initial_count: p.initial_count, hiring: [...p.hiring],
+      title: p.title, net_salary: p.net_salary, initial_count: p.initial_count, hiring: withoutMonthsBeforeOperation(p.hiring),
     })),
     loan_officers: loanOfficerPositions.map(p => ({
-      title: p.title, net_salary: p.net_salary, initial_count: p.initial_count, hiring: [...p.hiring], cases: [...p.cases],
+      title: p.title, net_salary: p.net_salary, initial_count: p.initial_count, hiring: withoutMonthsBeforeOperation(p.hiring), cases: withoutMonthsBeforeOperation(p.cases),
     })),
     branch_expenses: branchExpenses.map(e => ({
       ...e,

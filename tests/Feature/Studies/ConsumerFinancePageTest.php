@@ -166,7 +166,9 @@ class ConsumerFinancePageTest extends TestCase
         $row = DB::table('consumer_finance_projection_rows')->where('study_id', $study->id)->first();
         $this->assertSame('Personal Loan', $row->product_name);
         $this->assertSame(36, (int) $row->tenor_months);
-        $this->assertSame(3, (int) $row->grace_months);
+        // Rule changed (phase 4): a consumer finance loan is a normal loan and has no grace period; a grace sent anyway
+        // is stored as 0 (the page no longer has the field). It used to be stored as sent (3).
+        $this->assertSame(0, (int) $row->grace_months);
         $this->assertSame('by_bank', $row->funded_by);                                  // the default funding source
         $this->assertEquals(24, json_decode($row->flat_rate_monthly, true)[0]);
         $this->assertEquals(1000000, json_decode($row->portfolio_by_year, true)[0]);
@@ -314,11 +316,17 @@ class ConsumerFinancePageTest extends TestCase
         }
     }
 
-    public function test_a_loan_with_a_grace_period_follows_the_same_schedule_as_the_loan_engine(): void
+    // Rule changed (phase 4): a normal loan has no grace period. A grace saved on the row before (6 months, written
+    // directly as an old row would be) is not used: the loan is repaid from February 2026 over its 24 months, the flat
+    // rate converted over all 24. It used to start after the grace, with the rate converted over 18 months.
+    public function test_a_grace_saved_before_is_not_used_the_loan_follows_its_normal_schedule(): void
     {
-        [, , $study] = $this->calculated(['grace_months' => 6], ['duration_years' => 3, 'study_end_date' => '2028-12-31']);
+        [, $user, $study, $url] = $this->setupCf(['duration_years' => 3, 'study_end_date' => '2028-12-31']);
+        $this->actingAs($user)->post($url, ['rows' => [$this->cfRow()]])->assertRedirect();
+        DB::table('consumer_finance_projection_rows')->where('study_id', $study->id)->update(['grace_months' => 6]);
+        $this->actingAs($user)->post($url . '/calculate')->assertRedirect();
 
-        foreach ($this->client(1000000, 24, 24, 6) as $row) {
+        foreach ($this->client(1000000, 24, 24, 0) as $row) {
             if ($row['row_type'] === 'payment' && $this->idx($row['date']) <= 35) {
                 $result = $this->res($study->id, $this->idx($row['date']));
                 $this->assertEqualsWithDelta($row['principal'], (float) $result->principal_collected, 0.02, $row['date'] . ' principal');
@@ -414,16 +422,23 @@ class ConsumerFinancePageTest extends TestCase
         $this->assertEqualsWithDelta(0, $this->total('bank_funding_cost', $study->id), 0.001);
     }
 
-    public function test_the_oda_share_is_funded_by_an_oda_loan_at_its_own_fixed_rate(): void
+    // Rule changed (fix A2, compared with Vero): the product's "Funded by" decides who lends its debt share — By ODAs →
+    // the ODA, By MTLs → the bank, never both (the page sends the same share, 100 − equity %, in both columns). This test
+    // used to fund one product 60 % from the bank AND 20 % from the ODA, which the page cannot enter.
+    // Example: 1,000,000 By ODAs, 20 % equity → 800,000 ODA at 5 %; interest for January's 31 days, booked with the
+    // February payment = 800,000 × 5 % × 31 ÷ 360 = 3,444.44; no bank loan.
+    public function test_a_product_funded_by_odas_is_funded_by_an_oda_loan_at_its_own_fixed_rate_and_not_by_the_bank(): void
     {
         [, , $study] = $this->calculated([
-            'funding_loans_pct' => $this->filled(60), 'funding_oda_pct' => $this->filled(20), 'funding_equity_pct' => $this->filled(20),
+            'funded_by' => 'by_odas',
+            'funding_loans_pct' => $this->filled(80), 'funding_oda_pct' => $this->filled(80), 'funding_equity_pct' => $this->filled(20),
             'funding_oda_rate'  => $this->filled(5),
         ]);
 
-        $this->assertEqualsWithDelta(200000, (float) $this->res($study->id, 0)->new_disbursements_oda, 0.01);
-        $this->assertEqualsWithDelta(200000 * 0.05 * 31 / 360, (float) $this->res($study->id, 1)->oda_funding_cost, 0.02);       // 861.11
-        $this->assertEqualsWithDelta(600000 * 0.25 * 31 / 360, (float) $this->res($study->id, 1)->bank_funding_cost, 0.02);       // the bank now funds 60 %
+        $this->assertEqualsWithDelta(800000, (float) $this->res($study->id, 0)->new_disbursements_oda, 0.01);
+        $this->assertEqualsWithDelta(800000 * 0.05 * 31 / 360, (float) $this->res($study->id, 1)->oda_funding_cost, 0.02);       // 3,444.44
+        $this->assertEqualsWithDelta(0, (float) $this->res($study->id, 0)->new_disbursements_bank, 0.001);
+        $this->assertEqualsWithDelta(0, $this->total('bank_funding_cost', $study->id), 0.001);                                     // no bank loan
     }
 
     public function test_the_oda_rate_is_not_moved_by_corridor_changes(): void
@@ -432,10 +447,12 @@ class ConsumerFinancePageTest extends TestCase
         for ($i = 6; $i < 24; $i++) {
             $changes[$i] = 5;
         }
-        $row = ['funding_loans_pct' => $this->filled(60), 'funding_oda_pct' => $this->filled(20), 'funding_equity_pct' => $this->filled(20)];
+        // funded By ODAs: only those products draw on the ODA (fix A2); it used to be a product funded By MTLs with 20 % ODA
+        $row = ['funded_by' => 'by_odas', 'funding_loans_pct' => $this->filled(80), 'funding_oda_pct' => $this->filled(80), 'funding_equity_pct' => $this->filled(20)];
         [, , $base]    = $this->calculated($row);
         [, , $changed] = $this->calculated($row, ['general_assumptions' => ['cbe_changes' => $changes]]);
 
+        $this->assertGreaterThan(0, $this->total('oda_funding_cost', $base->id));
         $this->assertEqualsWithDelta($this->total('oda_funding_cost', $base->id), $this->total('oda_funding_cost', $changed->id), 0.05);
     }
 
@@ -617,5 +634,118 @@ class ConsumerFinancePageTest extends TestCase
         [, , $study] = $this->calculated(['funding_loans_pct' => $this->filled(0), 'funding_equity_pct' => $this->filled(100)]);
 
         $this->assertEqualsWithDelta(0, $this->total('bank_principal_repaid', $study->id), 0.001);
+    }
+
+    // ── Round 3 (review of consumer finance) ─────────────────────────────
+
+    /** The interest of a schedule booked inside the 24-month study (its payment rows up to December 2027). */
+    private function interestOf(array $schedule): float
+    {
+        return array_sum(array_map(fn ($r) => ($r['row_type'] ?? '') === 'disbursement' || $this->idx($r['date']) > 23 ? 0 : (float) $r['interest'], $schedule));
+    }
+
+    // a month with nothing saved takes the last saved month before it (App\Support\MonthlySeries, as Vero's
+    // HArr::valueAtOrBefore and the pages' restoreSeries); it took a fixed 30 % flat. 1,000,000 in April 2026 with 24 %
+    // saved for January only: 24 % flat = 40.885 % decreasing, interest to December 2027 (the study's end) 468,049.32
+    // (at 30 %: 584,183.15)
+    public function test_a_month_with_no_flat_rate_saved_takes_the_rate_of_the_month_before(): void
+    {
+        [, , $study] = $this->calculated(['flat_rate_monthly' => [0 => 24], 'portfolio_by_year' => $this->amounts([3 => 1000000])]);
+
+        $this->assertEqualsWithDelta(468049.32, $this->interestOf($this->client(1000000, 24, 24, 0, '2026-04-01')), 0.05);
+        $this->assertEqualsWithDelta(468049.32, $this->total('interest_income', $study->id), 0.5);
+    }
+
+    // the same rule for the bank's share, the admin fee and the ECL rate (they took 80 %, 1 % and 1 %): saved for
+    // January only (60 %, 1.5 %, 2 %), a loan of 1,000,000 in March is 600,000 from the bank, pays 15,000 of fees, and the
+    // reserve stays 2 % of the portfolio every month
+    public function test_the_funding_share_the_fee_and_the_ecl_rate_take_the_month_before_when_nothing_is_saved(): void
+    {
+        [, , $study] = $this->calculated([
+            'portfolio_by_year' => $this->amounts([2 => 1000000]), 'funding_loans_pct' => [0 => 60],
+            'admin_fee_monthly' => [0 => 1.5], 'ecl_rate_monthly' => [0 => 2],
+        ]);
+
+        $march = $this->res($study->id, 2);
+        $this->assertEqualsWithDelta(600000, (float) $march->new_disbursements_bank, 0.01);        // it was 800,000
+        $this->assertEqualsWithDelta(15000, (float) $march->admin_fee_income, 0.01);               // it was 10,000
+        $reserve = 0.0;
+        foreach (range(0, 8) as $m) {
+            $reserve += (float) $this->res($study->id, $m)->ecl_provision;
+            $this->assertEqualsWithDelta(0.02 * (float) $this->res($study->id, $m)->outstanding_portfolio, $reserve, 0.05, "month {$m}");
+        }
+    }
+
+    // GA's margins shown on the page follow the same rule and the ODA margin defaults to the 2.75 % the statements charge
+    // (CashFlowBuilder), not 5 %. GA saved for 12 months of a 24-month study (the study was made longer): the bank margin
+    // of March 2027 is the 5 % of December 2026 (it was the default 3 %), so the bank's first interest on 800,000 is
+    // 800,000 × 27 % × 31 ÷ 360 = 18,600.00 (17,222.22 at 25 %)
+    public function test_general_assumption_margins_missing_for_a_month_take_the_month_before(): void
+    {
+        [, $user, $study, $url] = $this->calculated(
+            ['portfolio_by_year' => $this->amounts([14 => 1000000])],
+            ['general_assumptions' => ['margin_consumer' => array_fill(0, 12, 5)]],
+        );
+
+        $props = $this->props($this->actingAs($user)->get($url));
+        $this->assertCount(24, $props['gaMarginConsumer']);
+        $this->assertEquals(5, $props['gaMarginConsumer'][23]);
+        $this->assertEquals(array_fill(0, 24, 2.75), $props['gaOdaRate']);
+        $this->assertEqualsWithDelta(18600.00, (float) $this->res($study->id, 15)->bank_funding_cost, 0.01);
+    }
+
+    // a loan of 0 months is never repaid (LoanEngine gives only the disbursement row), so the portfolio lost it the
+    // month after with nothing collected: the save refuses it and keeps the rows saved before
+    public function test_a_tenor_below_one_month_is_refused(): void
+    {
+        [, $user, $study, $url] = $this->setupCf();
+        $this->actingAs($user)->post($url, ['rows' => [$this->cfRow()]])->assertRedirect();
+
+        $this->actingAs($user)->post($url, ['rows' => [$this->cfRow(['tenor_months' => 0, 'product_name' => 'Bad'])]])
+            ->assertSessionHasErrors('rows.0.tenor_months');
+
+        $this->assertSame(['Personal Loan'], DB::table('consumer_finance_projection_rows')->where('study_id', $study->id)->pluck('product_name')->all());
+    }
+
+    // a row saved before the check with a tenor of 0 stops the calculation with the reason, and the results are not
+    // replaced (the loan used to vanish from the portfolio)
+    public function test_a_saved_row_of_zero_months_stops_the_calculation_with_the_reason(): void
+    {
+        [, $user, $study, $url] = $this->calculated();
+        DB::table('consumer_finance_projection_rows')->where('study_id', $study->id)->update(['tenor_months' => 0]);
+
+        $this->actingAs($user)->post($url . '/calculate')->assertSessionHasErrors(['rows' => 'Personal Loan: the tenor must be at least 1 month.']);
+
+        $this->assertEqualsWithDelta(1000000, (float) $this->res($study->id, 0)->new_disbursements, 0.01, 'the last calculation stays');
+    }
+
+    // no product lends any more: the last calculation goes too, or the statements keep reading it (it stayed)
+    public function test_saving_no_rows_or_calculating_without_rows_removes_the_last_calculation(): void
+    {
+        [, $user, $study, $url] = $this->calculated();
+        $this->assertSame(24, DB::table('consumer_finance_projection_results')->where('study_id', $study->id)->count());
+
+        $this->actingAs($user)->post($url, ['rows' => []])->assertRedirect();
+        $this->assertSame(0, DB::table('consumer_finance_projection_results')->where('study_id', $study->id)->count());
+
+        [, $user, $other, $otherUrl] = $this->calculated();
+        DB::table('consumer_finance_projection_rows')->where('study_id', $other->id)->delete();
+        $this->actingAs($user)->post($otherUrl . '/calculate')->assertSessionHasErrors('rows');
+        $this->assertSame(0, DB::table('consumer_finance_projection_results')->where('study_id', $other->id)->count());
+    }
+
+    // a consumer finance loan has no grace period (phase 4): the page is not sent one and the Excel report shows none
+    public function test_the_page_and_the_excel_report_show_no_grace_period(): void
+    {
+        [, $user, , $url] = $this->calculated();
+
+        $saved = $this->props($this->actingAs($user)->get($url))['savedRows'][0];
+        $this->assertArrayNotHasKey('grace_months', $saved);
+
+        $file = tempnam(sys_get_temp_dir(), 'cf') . '.xlsx';
+        file_put_contents($file, $this->actingAs($user)->get($url . '/report/export')->assertOk()->streamedContent());
+        $header = \PhpOffice\PhpSpreadsheet\IOFactory::load($file)->getSheet(0)->getCell('A5')->getValue();
+        @unlink($file);
+        $this->assertSame('Tenor: 24m', $header);
     }
 }

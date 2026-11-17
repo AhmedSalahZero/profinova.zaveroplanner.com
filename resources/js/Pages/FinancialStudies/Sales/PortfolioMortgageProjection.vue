@@ -186,7 +186,8 @@
                   <!-- Purchase Month (dropdown of study months) -->
                   <td class="px-2 py-2 text-center">
                     <select v-model.number="row.purchase_month" class="cell-select">
-                      <option v-for="(lbl, idx) in monthLabels" :key="idx" :value="idx">
+                      <option v-for="(lbl, idx) in monthLabels" :key="idx" :value="idx" :disabled="idx < operationStart"
+                        :title="idx < operationStart ? beforeOperationTitle(study) : undefined">
                         {{ lbl }}
                       </option>
                     </select>
@@ -250,10 +251,10 @@
                   <th class="text-left px-3 py-2 text-cyan-300 font-semibold sticky left-0 z-10"
                     style="background:#0c1525; min-width:180px;">Portfolio</th>
                   <template v-for="yr in studyYears" :key="yr">
-                    <th v-for="mn in monthNames" :key="`h-${yr}-${mn}`"
+                    <th v-for="{ mn } in monthsOf(yr)" :key="`h-${yr}-${mn}`"
                       class="text-center px-1 py-2 text-cyan-300 font-semibold"
                       style="min-width:90px;">
-                      {{ mn }}<br><span class="text-white font-normal">{{ yr }}</span>
+                      {{ calMonth(yr, mn).name }}<br><span class="text-white font-normal">{{ calMonth(yr, mn).year }}</span>
                     </th>
                     <th class="text-center px-2 py-2 font-semibold"
                       style="min-width:90px; color:#34d399; background:#0a1f12; border-left:1px solid #1e4060;">
@@ -285,7 +286,7 @@
                   </td>
 
                   <template v-for="yr in studyYears" :key="yr">
-                    <td v-for="(mn, mni) in monthNames" :key="`c-${ri}-${yr}-${mn}`"
+                    <td v-for="{ mn, mni } in monthsOf(yr)" :key="`c-${ri}-${yr}-${mn}`"
                       class="px-1 py-2 text-center">
                       <span class="font-normal text-xs"
                         :style="checkAmount(row, yr, mni) > 0 ? 'color:#f59e0b;' : 'color:#334155;'">
@@ -305,7 +306,7 @@
                 </tr>
 
                 <tr v-if="rows.length === 0">
-                  <td :colspan="2 + studyYears.length * 13" class="px-4 py-6 text-center text-white text-xs">
+                  <td :colspan="2 + totalMonths + studyYears.length" class="px-4 py-6 text-center text-white text-xs">
                     Add a portfolio in Section 1 to see the check schedule.
                   </td>
                 </tr>
@@ -336,9 +337,9 @@
                 <tr style="background:#0c1525;">
                   <th class="text-left px-3 py-2 text-cyan-300 font-semibold w-56">Item</th>
                   <template v-for="yr in studyYears" :key="yr">
-                    <th v-for="mn in monthNames" :key="`ra-${yr}-${mn}`"
+                    <th v-for="{ mn } in monthsOf(yr)" :key="`ra-${yr}-${mn}`"
                       class="text-center px-1 py-2 text-cyan-300 font-semibold min-w-[64px] text-xs">
-                      {{ mn }}<br><span class="text-white">{{ yr }}</span>
+                      {{ calMonth(yr, mn).name }}<br><span class="text-white">{{ calMonth(yr, mn).year }}</span>
                     </th>
                   </template>
                 </tr>
@@ -394,9 +395,9 @@
                 <tr style="background:#0c1525;">
                   <th class="text-left px-3 py-2 text-cyan-300 font-semibold w-56">Item</th>
                   <template v-for="yr in studyYears" :key="yr">
-                    <th v-for="mn in monthNames" :key="`rf-${yr}-${mn}`"
+                    <th v-for="{ mn } in monthsOf(yr)" :key="`rf-${yr}-${mn}`"
                       class="text-center px-1 py-2 text-cyan-300 font-semibold min-w-[72px] text-xs">
-                      {{ mn }}<br><span class="text-white">{{ yr }}</span>
+                      {{ calMonth(yr, mn).name }}<br><span class="text-white">{{ calMonth(yr, mn).year }}</span>
                     </th>
                   </template>
                 </tr>
@@ -642,6 +643,8 @@ import { Head, Link, router } from '@inertiajs/vue3'
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue'
 import StudyNav from '@/Components/Study/StudyNav.vue'
 import { nextStepAfter } from '@/Utils/streamOrder.js'
+import { restoreSeries } from '@/Utils/restoreSeries.js'
+import { studyMonthAt, operationStartIndex, beforeOperationTitle, studyTotalMonths, studyCalendarYears, studyMonthIndex, studyMonthsOfYear } from '@/Utils/studyCalendar.js'
 
 // ── Props ─────────────────────────────────────────────────────────────────────
 const props = defineProps({
@@ -655,6 +658,10 @@ const props = defineProps({
   cbeCorridor:      Array,
   cbeChanges:       Array,
 })
+
+// Round 2 (as Vero, whose pages show the operation months only): no portfolio is bought before the operation start, so
+// those months cannot be picked, and the server refuses them (App\Support\OperationStart)
+const operationStart = computed(() => operationStartIndex(props.study))
 
 // ── Flash ─────────────────────────────────────────────────────────────────────
 const flash = ref(null)
@@ -685,22 +692,25 @@ const statusLabel = computed(() => {
 const monthNames = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec']
 
 // ── Study calendar ────────────────────────────────────────────────────────────
-const totalMonths = computed(() => (parseInt(props.study?.duration_years) || 1) * 12)
-const studyYears  = computed(() => {
-  const y = new Date(props.study?.study_start_date ?? Date.now()).getFullYear()
-  return Array.from({ length: parseInt(props.study?.duration_years) || 1 }, (_, i) => y + i)
-})
-const startYear = computed(() => new Date(props.study?.study_start_date ?? Date.now()).getFullYear())
+const totalMonths = computed(() => studyTotalMonths(props.study))
+// Study months (round 3, as Vero): the study ends in December of its last year and the grids run in calendar years
+// (resources/js/Utils/studyCalendar.js); a January study is as before.
+const studyYears = computed(() => studyCalendarYears(props.study))
+// a month header cell: month `mn` of calendar year `yr` (the grids run in calendar years, round 3)
+function calMonth(yr, mn) {
+  return { name: mn, year: yr }   // the grids run in calendar years (round 3)
+}
+// the months of calendar year `yr` inside the study, [{ mn, mni, index }]
+function monthsOf(yr) { return studyMonthsOfYear(props.study, yr) }
 const monthIndexes = computed(() => Array.from({ length: totalMonths.value }, (_, i) => i))
 
-// Full month labels for the study e.g. ["Jan 2026", "Feb 2026", …]
-const monthLabels = computed(() => {
-  const labels = []
-  studyYears.value.forEach(yr => {
-    monthNames.forEach(mn => labels.push(`${mn} ${yr}`))
+// Full month labels for the study e.g. ["Jan 2026", "Feb 2026", …]: study month i is the start month + i
+const monthLabels = computed(() =>
+  Array.from({ length: totalMonths.value }, (_, i) => {
+    const { name, year } = studyMonthAt(props.study?.study_start_date, i)
+    return `${name} ${year}`
   })
-  return labels
-})
+)
 
 // ── Section toggles ───────────────────────────────────────────────────────────
 const sections = reactive({ schedule: true, adminFee: true, funding: true, results: true })
@@ -792,19 +802,17 @@ function blankRow() {
     total_face_value: 0,
     tenor_months:     60,
     spread_rate:      2,
-    purchase_month:   0,
+    purchase_month:   operationStart.value,   // nothing is bought before the operation start (round 2)
   }
 }
 
 function restoreRow(r) {
   // Restore funding from first saved row
   if (r === props.savedRows?.[0]) {
-    const equityPct = Array.isArray(r.funding_equity_pct) && r.funding_equity_pct.length === totalMonths.value
-      ? r.funding_equity_pct.map(v => parseFloat(v) || 20) : [...funding.equity_pct]
-    const loansPct = Array.isArray(r.funding_loans_pct) && r.funding_loans_pct.length === totalMonths.value
-      ? r.funding_loans_pct.map(v => parseFloat(v) || 80) : [...funding.loans_pct]
-    const loansRate = Array.isArray(r.funding_loans_rate) && r.funding_loans_rate.length === totalMonths.value
-      ? r.funding_loans_rate.map(v => parseFloat(v) || 22) : [...funding.loans_rate]
+    // Saved values are kept even when the study's length changed (resources/js/Utils/restoreSeries.js)
+    const equityPct = Array.isArray(r.funding_equity_pct) ? restoreSeries(r.funding_equity_pct, totalMonths.value, 20) : [...funding.equity_pct]
+    const loansPct = Array.isArray(r.funding_loans_pct) ? restoreSeries(r.funding_loans_pct, totalMonths.value, 80) : [...funding.loans_pct]
+    const loansRate = Array.isArray(r.funding_loans_rate) ? restoreSeries(r.funding_loans_rate, totalMonths.value, 22) : [...funding.loans_rate]
 
     funding.equity_pct.splice(0, totalMonths.value, ...equityPct)
     funding.loans_pct.splice(0,  totalMonths.value, ...loansPct)
@@ -812,10 +820,10 @@ function restoreRow(r) {
 
     // Restore global rates
     if (Array.isArray(r.admin_fee_monthly) && r.admin_fee_monthly.length) {
-      globalRates.admin_fee = [...r.admin_fee_monthly]
+      globalRates.admin_fee = restoreSeries(r.admin_fee_monthly, totalMonths.value, 1)
     }
     if (Array.isArray(r.ecl_rate_monthly) && r.ecl_rate_monthly.length) {
-      globalRates.ecl_rate = [...r.ecl_rate_monthly]
+      globalRates.ecl_rate = restoreSeries(r.ecl_rate_monthly, totalMonths.value, 1)
     }
   }
 
@@ -843,7 +851,7 @@ function removeRow(i) { rows.value.splice(i, 1) }
 // Returns the check face value that matures in a given study month for a row.
 // Checks start from purchase_month+1 and run for tenor_months.
 function checkAmount(row, yr, mni) {
-  const studyMonth = (yr - startYear.value) * 12 + mni
+  const studyMonth = studyMonthIndex(props.study, yr, mni)   // calendar month mni of yr (round 3)
   const checkValue = row.tenor_months > 0 ? row.total_face_value / row.tenor_months : 0
   // Check i matures at purchase_month + i + 1 (i is 0-indexed)
   // So studyMonth has a check if: studyMonth > purchase_month AND studyMonth <= purchase_month + tenor_months
@@ -858,7 +866,7 @@ function checkAmount(row, yr, mni) {
 
 function scheduleYearTotal(row, yr) {
   let sum = 0
-  for (let mni = 0; mni < 12; mni++) sum += checkAmount(row, yr, mni)
+  for (const { mni } of studyMonthsOfYear(props.study, yr)) sum += checkAmount(row, yr, mni)
   return sum
 }
 

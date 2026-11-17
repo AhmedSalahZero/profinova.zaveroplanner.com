@@ -2,6 +2,8 @@
 
 namespace App\Services\FinancialResults;
 
+use App\Support\OperationStart;
+use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -19,6 +21,9 @@ use Illuminate\Support\Facades\DB;
  *   2. Quarterly / Semi-Annual / Annual payment policy = ADVANCE payment at
  *      the start of each cycle (cash leads P&L). The difference sits in
  *      bs_other_debtors (prepaid expense asset) and unwinds as P&L is charged.
+ *      The policy pays the invoice: the charge with its VAT (3.3, round 2: see
+ *      apply() and paymentSchedule()); a deductible VAT is bs_vat_recoverable,
+ *      the withholding bs_withhold_tax_payable until it is paid quarterly.
  *   3. Cash payment policy — Monthly = same-month (cash = P&L, no BS delta).
  *      Custom tranches with days < 0 = advance → bs_other_debtors.
  *      Custom tranches with days > 0 = arrears → bs_other_creditors.
@@ -40,30 +45,39 @@ class ExpensesAggregator
         $totalStudyMonths = count($studyMonths);
         $expenseLines     = [];
 
-        // Headcount map for per_employee tab
-        $headcountMap = $this->buildHeadcountMap($study->id, $totalStudyMonths);
+        // The cost centre of each expense category: a cost-of-service expense is deducted above Gross Profit, like the
+        // cost-of-service salaries (phase 8, as Vero's "Cost Of Service" expenses)
+        $categoryCostCentres = DB::table('expense_categories')->where('company_id', $study->company_id)->pluck('cost_center', 'id')
+            ->map(fn ($cc) => strtolower(preg_replace('/[^a-zA-Z0-9]+/', '_', trim((string) $cc))))->all();
+
+        // Headcount by department / title and month, for the per_employee tab
+        $headcount = ManpowerHeadcount::forStudy($study->id, $totalStudyMonths, OperationStart::monthIndex($study, $studyMonths));
+
+        // The study's loan streams: "% of revenue" with no stream selected is on all of them (the page shows
+        // "All active streams")
+        $studyStreams = array_values(array_filter(
+            json_decode($study->products ?? '[]', true) ?? [],
+            fn ($sk) => $sk !== 'securitization'
+        ));
 
         // Contract count map for cost_per_contract basis:
         // [ym => [stream_key => count_of_rows_disbursed_that_month]]
-        $contractCountMap = $this->buildContractCountMap($study->id, $studyMonths);
+        $contractCountMap = $this->buildContractCountMap($study->id, $studyMonths, OperationStart::monthIndex($study, $studyMonths));
 
-        // We track the running BS delta per expense line across months.
-        // IMPORTANT: debtors and creditors are tracked SEPARATELY so arrears
-        // expenses never reduce the Other Debtors balance and prepaid expenses
-        // never reduce the Other Creditors balance.
-        // Structure (debtor combined):   [ym => positive_delta_total]
-        // Structure (creditor combined): [ym => negative_delta_total]
+        // We track the running BS delta per expense line across months: paid − invoiced (+ a one-time expense's
+        // prepaid part). Each expense's balance is a prepaid asset when positive and a payable when negative, so an
+        // arrears expense never reduces another expense's prepaid balance.
         // Structure (per-expense):       [idx][ym => delta] (signed: + = debtor, - = creditor)
-        $bsDebtorDeltaByMonth   = array_fill_keys($studyMonths, 0.0);  // only positive deltas
-        $bsCreditorDeltaByMonth = array_fill_keys($studyMonths, 0.0);  // only negative deltas (stored as negative)
         $bsDeltaPerExpense      = [];  // [idx => [ym => delta]] signed
+        $withheldByMonth        = [];  // withholding kept from the payments, by month
+        $vatRecoverableByMonth  = [];  // deductible VAT, by month
 
         foreach ($expensesData as $idx => $exp) {
             $tabType    = $exp['tab_type']           ?? 'fixed_recurring';
             $frequency  = $exp['frequency']          ?? 'monthly';
             $startYm    = substr($exp['start_date'] ?? ($studyMonths[0] ?? ''), 0, 7);
             $endYm      = substr($exp['end_date']   ?? ($studyMonths[$totalStudyMonths - 1] ?? ''), 0, 7);
-            $annualIncr = (float) ($exp['annual_increase_pct'] ?? 0) / 100;
+            $increase   = $this->increaseFactors($exp, $studyMonths, $startYm, $studyStartYear);
             $expKey     = "expense_{$idx}";
             $cfKey      = "cf_expense_{$idx}";
 
@@ -78,9 +92,11 @@ class ExpensesAggregator
             $appliedProducts  = $exp['applied_products']  ?? [];
             $pctBasis         = $exp['pct_basis']         ?? 'pct_revenue';
 
+            $isCostOfService = ($categoryCostCentres[(int) ($exp['expense_category_id'] ?? 0)] ?? '') === 'cost_of_service';
             $expenseLines[] = [
                 'key'          => $expKey,
                 'cf_key'       => $cfKey,
+                'cost_center'  => $isCostOfService ? 'cost_of_service' : 'opex',
                 'bs_deb_key'   => "bs_exp_debtor_{$idx}",
                 'bs_cred_key'  => "bs_exp_creditor_{$idx}",
                 'label'        => $label,
@@ -91,13 +107,26 @@ class ExpensesAggregator
             // Per-expense BS delta tracking (initialise for this expense)
             $bsDeltaPerExpense[$idx] = array_fill_keys($studyMonths, 0.0);
 
+            // VAT and withholding tax (3.3, round 2: Vero's fields, with Vero's deductible-VAT bugs fixed in both
+            // systems). B = the charge before VAT. Expense: B, or B × (1 + VAT) when the VAT is not deductible. Invoice
+            // (what the payment policy pays): B × (1 + VAT). A deductible VAT is recoverable: an asset. The withholding
+            // B × rate is kept from each payment and paid to the tax authority quarterly.
+            // Example: rent 1,000 a month, VAT 14 % deductible, withholding 1 %, cash → expense 1,000, supplier paid
+            // 1,130, recoverable VAT +140, withholding payable +10.
+            $vatRate       = max(0.0, (float) ($exp['vat_rate'] ?? 0)) / 100;
+            $isDeductible  = filter_var($exp['is_deductible'] ?? false, FILTER_VALIDATE_BOOLEAN);
+            $whtRate       = max(0.0, (float) ($exp['withhold_tax_rate'] ?? 0)) / 100;
+            $chargeFactor  = $isDeductible ? 1.0 : 1.0 + $vatRate;
+            $invoiceFactor = 1.0 + $vatRate;
+            $due           = array_fill_keys($studyMonths, 0.0);   // invoiced that month (with its VAT)
+            $vatAssetDelta = array_fill_keys($studyMonths, 0.0);   // deductible VAT recovered later
+            $deferral      = array_fill_keys($studyMonths, 0.0);   // one-time: prepaid expense created / released
+
             // ── P&L: compute monthly charge ───────────────────────────────
             foreach ($studyMonths as $miIdx => $ym) {
                 if ($ym < $startYm) continue;
 
-                $ymYear     = (int) substr($ym, 0, 4);
-                $yearOffset = $ymYear - $studyStartYear;
-                $incrFactor = pow(1 + $annualIncr, $yearOffset);
+                $incrFactor = $increase[$miIdx] ?? 1.0;
                 $monthNum   = (int) substr($ym, 5, 2);
 
                 $monthlyCharge = 0;
@@ -137,21 +166,19 @@ class ExpensesAggregator
                         $monthlyCharge = (float) ($exp['rate'] ?? 0) * $contractCount * $incrFactor;
                     } else {
                         // Pick the correct base from $m
-                        $base = $this->resolvePctBase($m, $ym, $pctBasis, $appliedStreams);
+                        $base = $this->resolvePctBase($m, $ym, $pctBasis, $appliedStreams, $studyStreams);
                         $monthlyCharge = $base * $rate * $incrFactor;
                     }
 
                 } elseif ($tabType === 'per_employee') {
                     if ($ym > $endYm) continue;
                     $amtPerEmp = (float) ($exp['amount'] ?? 0) * $incrFactor;
-                    $headcount = $this->resolveHeadcount(
-                        $headcountMap,
+                    $employees = $headcount->headcount(
                         $miIdx,
                         $exp['applied_departments'] ?? [],
-                        $exp['applied_titles']      ?? [],
-                        $study->company_id
+                        $exp['applied_titles']      ?? []
                     );
-                    $base = $amtPerEmp * $headcount;
+                    $base = $amtPerEmp * $employees;
                     if ($frequency === 'monthly') {
                         $monthlyCharge = $base;
                     } elseif ($frequency === 'quarterly') {
@@ -162,192 +189,89 @@ class ExpensesAggregator
                 }
 
                 if ($monthlyCharge != 0) {
-                    $m[$ym][$expKey]          = ($m[$ym][$expKey] ?? 0) + $monthlyCharge;
-                    $m[$ym]['total_expenses'] += $monthlyCharge;
+                    $charge = $monthlyCharge * $chargeFactor;
+                    $m[$ym][$expKey]          = ($m[$ym][$expKey] ?? 0) + $charge;
+                    $m[$ym]['total_expenses'] += $charge;
+                    if ($isCostOfService) {
+                        $m[$ym]['cos_expenses'] = ($m[$ym]['cos_expenses'] ?? 0) + $charge;
+                    }
+                    if ($tabType !== 'one_time') {
+                        $due[$ym]           += $monthlyCharge * $invoiceFactor;
+                        $vatAssetDelta[$ym] += $isDeductible ? $monthlyCharge * $vatRate : 0.0;
+                    }
                 }
             }
 
-            // ── Cash Flow + BS delta: apply payment policy ────────────────
-            // For one_time: cash = full amount in start month; P&L = amortised monthly.
-            // For all others: cash follows payment policy applied against the P&L charge.
-            //
-            // BS delta logic:
-            //   cash_out_month vs pl_charge_month:
-            //   If cash fires BEFORE P&L  → creates Other Debtors (prepaid asset, positive delta on cash month)
-            //                               then unwinds (negative delta) on each P&L charge month
-            //   If cash fires AFTER  P&L  → creates Other Creditors (accrued payable, negative delta on P&L month)
-            //                               then settles (positive delta) on cash month
-
-            if ($preset === 'cash') {
-                // For regular expenses: cash = P&L same month — no BS impact.
-                // For one_time: cash fires as lump-sum in start month only, but
-                // P&L is amortised over N months → Other Debtors (prepaid asset)
-                // created for full amount in startYm, unwound monthly as P&L charges.
-
-                // one_time BS: write full prepaid asset in startYm first
-                if ($tabType === 'one_time') {
-                    $fullAmount = (float) ($exp['amount'] ?? 0);
-                    if ($fullAmount > 0 && isset($bsDebtorDeltaByMonth[$startYm])) {
-                        $bsDebtorDeltaByMonth[$startYm]    += $fullAmount;
-                        $bsDeltaPerExpense[$idx][$startYm] += $fullAmount;
-                    }
-                }
-
-                foreach ($studyMonths as $miIdx => $ym) {
-                    $plCharge = $m[$ym][$expKey] ?? 0;
-                    if ($plCharge == 0) continue;
-                    $cashAmount = $this->resolveCashAmount($tabType, $exp, $ym, $startYm, $plCharge);
-                    if ($cashAmount > 0) {
-                        $m[$ym][$cfKey] = ($m[$ym][$cfKey] ?? 0) + $cashAmount;
-                    }
-                    // one_time: unwind the prepaid asset by P&L charge every amortization month
-                    if ($tabType === 'one_time') {
-                        $bsDebtorDeltaByMonth[$ym]    -= $plCharge;
-                        $bsDeltaPerExpense[$idx][$ym] -= $plCharge;
-                    }
-                    // fixed_recurring / percentage / per_employee with cash: no BS delta
-                }
-
-            } elseif ($preset === 'quarterly' || $preset === 'semi_annual' || $preset === 'annual') {
-                // ── ADVANCE payment at start of each cycle ────────────────
-                // Cycle lengths:
-                $cycleLen = match($preset) {
-                    'quarterly'   => 3,
-                    'semi_annual' => 6,
-                    'annual'      => 12,
-                };
-
-                // Find the first cash payment month: the first study month >= startYm
-                // that begins a cycle (relative to expense start month).
+            // ── Cash Flow + BS: the payment policy pays the invoice ───────
+            // A one-time expense is invoiced in full in its start month; the part that is not recoverable VAT is a
+            // prepaid expense (Other Debtors), released by each month's charge.
+            if ($tabType === 'one_time') {
                 $startIdx = array_search($startYm, $studyMonths);
-                if ($startIdx === false) {
-                    // startYm before study start — use month 0 as anchor
-                    $startIdx = 0;
-                }
-
-                // Group P&L charges into cycles of $cycleLen months.
-                // Cycle anchor = startIdx. Each cycle: months [anchor, anchor+1, ..., anchor+cycleLen-1]
-                // Cash fires in the FIRST month of each cycle that has any P&L charge.
-
-                $totalMonths = count($studyMonths);
-                $cycleStart  = $startIdx;
-
-                while ($cycleStart < $totalMonths) {
-                    $cycleEnd = min($cycleStart + $cycleLen - 1, $totalMonths - 1);
-
-                    // Sum P&L charges in this cycle
-                    $cyclePL = 0.0;
-                    for ($ci = $cycleStart; $ci <= $cycleEnd; $ci++) {
-                        $cyclePL += ($m[$studyMonths[$ci]][$expKey] ?? 0);
-                    }
-
-                    if ($cyclePL > 0) {
-                        // Determine cash amount: for one_time, full amount on start month cash
-                        $cashYm     = $studyMonths[$cycleStart];
-                        $cashAmount = ($tabType === 'one_time')
-                            ? (float) ($exp['amount'] ?? 0)
-                            : $cyclePL;
-
-                        if ($cashAmount > 0) {
-                            // Cash out in first month of cycle
-                            $m[$cashYm][$cfKey] = ($m[$cashYm][$cfKey] ?? 0) + $cashAmount;
-
-                            // BS: cash paid upfront → Other Debtors asset created in cash month
-                            // Then unwound month by month as P&L is charged
-                            $bsDebtorDeltaByMonth[$cashYm]    += $cashAmount;
-                            $bsDeltaPerExpense[$idx][$cashYm] += $cashAmount;
-
-                            // Delta in each P&L month within cycle = -plCharge (asset unwound)
-                            for ($ci = $cycleStart; $ci <= $cycleEnd; $ci++) {
-                                $plYm     = $studyMonths[$ci];
-                                $plCharge = $m[$plYm][$expKey] ?? 0;
-                                if ($plCharge != 0) {
-                                    $bsDebtorDeltaByMonth[$plYm]    -= $plCharge;
-                                    $bsDeltaPerExpense[$idx][$plYm] -= $plCharge;
-                                }
-                            }
-                        }
-                    }
-
-                    $cycleStart += $cycleLen;
-                }
-
-            } else {
-                // ── Custom tranches ───────────────────────────────────────
-                // days > 0  = paid after P&L (arrears) → Other Creditors
-                // days = 0  = same month as P&L → no BS impact
-                // days < 0  = paid before P&L (advance) → Other Debtors
-                // (Custom tranches currently use days >= 0 per the Vue,
-                //  but we handle all cases for correctness.)
-
-                foreach ($studyMonths as $miIdx => $ym) {
-                    $plCharge = $m[$ym][$expKey] ?? 0;
-                    if ($plCharge == 0) continue;
-
-                    $cashAmount = $this->resolveCashAmount($tabType, $exp, $ym, $startYm, $plCharge);
-                    if ($cashAmount == 0) continue;
-
-                    foreach ($tranches as $t) {
-                        $pct  = (float) ($t['pct']  ?? 0);
-                        $days = (int)   ($t['days'] ?? 0);
-                        if ($pct <= 0) continue;
-
-                        $trancheAmount = $cashAmount * $pct / 100;
-                        $offsetMonths  = (int) floor(abs($days) / 30);
-
-                        if ($days === 0) {
-                            // Same month — no BS impact
-                            $payIdx = $miIdx;
-                            $payYm  = $studyMonths[min($payIdx, count($studyMonths) - 1)];
-                            $m[$payYm][$cfKey] = ($m[$payYm][$cfKey] ?? 0) + $trancheAmount;
-
-                        } elseif ($days > 0) {
-                            // Arrears: P&L first, cash later → Other Creditors (never touches Debtors)
-                            $payIdx = min($miIdx + $offsetMonths, count($studyMonths) - 1);
-                            $payYm  = $studyMonths[$payIdx];
-                            $m[$payYm][$cfKey] = ($m[$payYm][$cfKey] ?? 0) + $trancheAmount;
-
-                            // P&L month: creditor created (negative on creditor track)
-                            $bsCreditorDeltaByMonth[$ym]      -= $trancheAmount;
-                            $bsDeltaPerExpense[$idx][$ym]     -= $trancheAmount;
-                            // Cash month: creditor settled (positive on creditor track)
-                            $bsCreditorDeltaByMonth[$payYm]   += $trancheAmount;
-                            $bsDeltaPerExpense[$idx][$payYm]  += $trancheAmount;
-
-                        } else {
-                            // Advance: cash before P&L → Other Debtors (never touches Creditors)
-                            $payIdx = max($miIdx - $offsetMonths, 0);
-                            $payYm  = $studyMonths[$payIdx];
-                            $m[$payYm][$cfKey] = ($m[$payYm][$cfKey] ?? 0) + $trancheAmount;
-
-                            // Cash month: debtor created (positive on debtor track)
-                            $bsDebtorDeltaByMonth[$payYm]     += $trancheAmount;
-                            $bsDeltaPerExpense[$idx][$payYm]  += $trancheAmount;
-                            // P&L month: debtor unwound (negative on debtor track)
-                            $bsDebtorDeltaByMonth[$ym]        -= $trancheAmount;
-                            $bsDeltaPerExpense[$idx][$ym]     -= $trancheAmount;
-                        }
+                $invoiceYm = $studyMonths[$startIdx === false ? 0 : $startIdx] ?? null;
+                $amount = (float) ($exp['amount'] ?? 0);
+                if ($invoiceYm !== null && $amount != 0) {
+                    $due[$invoiceYm]           += $amount * $invoiceFactor;
+                    $vatAssetDelta[$invoiceYm] += $isDeductible ? $amount * $vatRate : 0.0;
+                    $deferral[$invoiceYm]      += $amount * $chargeFactor;
+                    foreach ($studyMonths as $ym) {
+                        $deferral[$ym] -= (float) ($m[$ym][$expKey] ?? 0);
                     }
                 }
+            }
+
+            $cash = $this->paymentSchedule($preset, $tranches, $due, $studyMonths, $startYm);
+
+            // The supplier is paid the invoice less the withholding; the withholding waits for the tax authority.
+            // The expense's balance = paid − invoiced + prepaid: positive is prepaid (Other Debtors), negative is
+            // payable (Other Creditors).
+            $withheldShare = $whtRate / $invoiceFactor;
+            foreach ($studyMonths as $ym) {
+                $paid     = $cash[$ym];
+                $withheld = $paid * $withheldShare;
+                if ($paid - $withheld != 0) {
+                    $m[$ym][$cfKey] = ($m[$ym][$cfKey] ?? 0) + ($paid - $withheld);
+                }
+                $withheldByMonth[$ym]       = ($withheldByMonth[$ym] ?? 0.0) + $withheld;
+                $vatRecoverableByMonth[$ym] = ($vatRecoverableByMonth[$ym] ?? 0.0) + $vatAssetDelta[$ym];
+                $bsDeltaPerExpense[$idx][$ym] += $paid - $due[$ym] + $deferral[$ym];
             }
         }
 
-        // ── Convert combined BS deltas to running month-end balances ─────────
-        // Debtors and Creditors are accumulated SEPARATELY so they never net.
-        // runningDebtor  → Other Debtors  (asset,     always >= 0)
-        // runningCreditor → Other Creditors (liability, stored positive, always >= 0)
-        $runningDebtor   = 0.0;
-        $runningCreditor = 0.0;
+        // ── Other Debtors / Other Creditors: every expense's month-end balance ──
+        // Prepaid (positive) adds to Other Debtors, payable (negative) to Other Creditors.
+        $running = [];
         foreach ($studyMonths as $ym) {
-            $runningDebtor   += $bsDebtorDeltaByMonth[$ym];
-            $runningCreditor += $bsCreditorDeltaByMonth[$ym];  // stays <= 0 internally
+            $debtors = 0.0;
+            $creditors = 0.0;
+            foreach ($bsDeltaPerExpense as $idx => $deltas) {
+                $running[$idx] = ($running[$idx] ?? 0.0) + ($deltas[$ym] ?? 0.0);
+                if ($running[$idx] > 0.000001) {
+                    $debtors += $running[$idx];
+                } elseif ($running[$idx] < -0.000001) {
+                    $creditors -= $running[$idx];
+                }
+            }
+            if ($debtors > 0) {
+                $m[$ym]['bs_other_debtors'] = ($m[$ym]['bs_other_debtors'] ?? 0) + $debtors;
+            }
+            if ($creditors > 0) {
+                $m[$ym]['bs_other_creditors'] = ($m[$ym]['bs_other_creditors'] ?? 0) + $creditors;
+            }
+        }
 
-            if ($runningDebtor > 0) {
-                $m[$ym]['bs_other_debtors']  = ($m[$ym]['bs_other_debtors']  ?? 0) + $runningDebtor;
-            }
-            if ($runningCreditor < 0) {
-                $m[$ym]['bs_other_creditors'] = ($m[$ym]['bs_other_creditors'] ?? 0) + abs($runningCreditor);
-            }
+        // ── Recoverable VAT and withholding tax payable (3.3, round 2) ──
+        // The withholding is paid to the tax authority in January, April, July and October: the balance at the end of
+        // the month before (as Vero, HasCollectionOrPaymentStatement::calculateWithholdStatement). 10 withheld in
+        // February and 10 in March → 20 paid in April.
+        $vatRecoverable = 0.0;
+        $withholdPayable = 0.0;
+        foreach ($studyMonths as $ym) {
+            $settled = in_array((int) substr($ym, 5, 2), [1, 4, 7, 10], true) ? $withholdPayable : 0.0;
+            $withholdPayable += ($withheldByMonth[$ym] ?? 0.0) - $settled;
+            $vatRecoverable  += $vatRecoverableByMonth[$ym] ?? 0.0;
+            $m[$ym]['withhold_tax_paid']       = ($m[$ym]['withhold_tax_paid'] ?? 0) + $settled;
+            $m[$ym]['bs_withhold_tax_payable'] = ($m[$ym]['bs_withhold_tax_payable'] ?? 0) + $withholdPayable;
+            $m[$ym]['bs_vat_recoverable']      = ($m[$ym]['bs_vat_recoverable'] ?? 0) + $vatRecoverable;
         }
 
         // ── Per-expense running balances → individual BS sub-keys ─────────────
@@ -452,21 +376,109 @@ class ExpensesAggregator
     }
 
     // ─────────────────────────────────────────────────────────────────────
-    //  Resolve the cash amount for CF purposes
-    //  One-time: full amount in start month only (P&L is amortised but cash is lump-sum)
-    //  All others: cash = P&L charge
+    //  What is paid each month for what is invoiced each month ($due), by the payment policy
+    //   cash                        the month it is invoiced
+    //   quarterly / semi_annual /   in advance: from the expense's start month, every 3 / 6 / 12 months, the
+    //   annual                      invoices of the coming 3 / 6 / 12 months (as Vero, CollectionPolicyService::
+    //                               sumForInterval). A one-time expense is invoiced once, so it is paid once (it used
+    //                               to be paid again in every cycle of its amortization: 12,000 over 12 months paid
+    //                               quarterly = 48,000)
+    //   custom tranches             pct of each invoice, floor(|days| ÷ 30) months later (days > 0) or earlier (< 0)
     // ─────────────────────────────────────────────────────────────────────
-    private function resolveCashAmount(
-        string $tabType,
-        array  $exp,
-        string $ym,
-        string $startYm,
-        float  $plCharge
-    ): float {
-        if ($tabType === 'one_time') {
-            return ($ym === $startYm) ? (float) ($exp['amount'] ?? 0) : 0.0;
+    /**
+     * The increase factor of an expense in each study month (round 2, the user's decision: Vero's model,
+     * MonthlyFixedRepeatingAmountEquation). The amount rises every 3, 6 or 12 months counted from the expense's own start
+     * month (increase_interval: quarterly / semi_annual / annual), each time by the rate of the study year the rise
+     * falls in: increase_rates[0] for the second year, [1] for the third… (none in the first year). A row saved before
+     * has only annual_increase_pct: the same rate every year. It used to rise every January by one rate.
+     * Example (Vero study 132): 16,348,865 a month from January 2026, 45 % then 25 % → 23,705,854 from January 2027
+     * and 29,632,318 from January 2028 (it was × 1.45 × 1.45 = 34,373,489). An expense from March rises in March.
+     *
+     * @return array<int, float> study month index => factor
+     */
+    private function increaseFactors(array $exp, array $studyMonths, string $startYm, int $studyStartYear): array
+    {
+        $every = match ($exp['increase_interval'] ?? 'annual') {
+            'quarterly'   => 3,
+            'semi_annual' => 6,
+            default       => 12,
+        };
+        $rates = $exp['increase_rates'] ?? null;
+        if (! is_array($rates)) {
+            $years = (int) substr((string) end($studyMonths), 0, 4) - $studyStartYear + 1;
+            $rates = array_fill(0, max(0, $years - 1), (float) ($exp['annual_increase_pct'] ?? 0));
         }
-        return $plCharge;
+        $rates = array_values($rates);
+        $start = Carbon::createFromFormat('Y-m', $startYm)->startOfMonth();
+
+        $factor  = 1.0;
+        $factors = [];
+        foreach ($studyMonths as $mi => $ym) {
+            $sinceStart = (int) $start->diffInMonths(Carbon::createFromFormat('Y-m', $ym)->startOfMonth(), false);
+            if ($sinceStart > 0 && $sinceStart % $every === 0) {
+                $studyYear = (int) substr($ym, 0, 4) - $studyStartYear;   // 0 = the first year
+                $factor   *= 1 + (float) ($rates[$studyYear - 1] ?? 0) / 100;
+            }
+            $factors[$mi] = $factor;
+        }
+
+        return $factors;
+    }
+
+    /**
+     * @param array<string, float> $due 'YYYY-MM' => invoiced
+     * @return array<string, float> 'YYYY-MM' => paid
+     */
+    private function paymentSchedule(string $preset, array $tranches, array $due, array $studyMonths, string $startYm): array
+    {
+        $cash  = array_fill_keys($studyMonths, 0.0);
+        $count = count($studyMonths);
+
+        if ($preset === 'cash') {
+            foreach ($due as $ym => $amount) {
+                $cash[$ym] += $amount;
+            }
+
+            return $cash;
+        }
+
+        if (in_array($preset, ['quarterly', 'semi_annual', 'annual'], true)) {
+            $cycleLen = match ($preset) { 'quarterly' => 3, 'semi_annual' => 6, 'annual' => 12 };
+            $startIdx = array_search($startYm, $studyMonths);
+            $startIdx = $startIdx === false ? 0 : $startIdx;
+            for ($cycleStart = $startIdx; $cycleStart < $count; $cycleStart += $cycleLen) {
+                $sum = 0.0;
+                for ($ci = $cycleStart; $ci <= min($cycleStart + $cycleLen - 1, $count - 1); $ci++) {
+                    $sum += $due[$studyMonths[$ci]];
+                }
+                $cash[$studyMonths[$cycleStart]] += $sum;
+            }
+
+            return $cash;
+        }
+
+        foreach ($studyMonths as $mi => $ym) {
+            if ($due[$ym] == 0) {
+                continue;
+            }
+            foreach ($tranches as $tranche) {
+                $pct  = (float) ($tranche['pct']  ?? 0);
+                $days = (int)   ($tranche['days'] ?? 0);
+                if ($pct <= 0) {
+                    continue;
+                }
+                $offset = (int) floor(abs($days) / 30);
+                $payIdx = $days > 0 ? $mi + $offset : ($days < 0 ? max($mi - $offset, 0) : $mi);
+                // a share due after the study ends is not paid in it: it stays a payable at the end (round 2, as Vero;
+                // it was paid in the study's last month, before it was due)
+                if ($payIdx >= $count) {
+                    continue;
+                }
+                $cash[$studyMonths[$payIdx]] += $due[$ym] * $pct / 100;
+            }
+        }
+
+        return $cash;
     }
 
     // ─────────────────────────────────────────────────────────────────────
@@ -476,54 +488,58 @@ class ExpensesAggregator
         array  $m,
         string $ym,
         string $pctBasis,
-        array  $appliedStreams
+        array  $appliedStreams,
+        array  $studyStreams = []
     ): float {
         // If specific streams are selected, sum per-stream keys; otherwise use global key
         switch ($pctBasis) {
             case 'pct_revenue':
-                if (!empty($appliedStreams)) {
-                    $total = 0.0;
-                    foreach ($appliedStreams as $sk) {
-                        $total += (float) ($m[$ym]["{$sk}_interest_income"]  ?? 0);
-                        $total += (float) ($m[$ym]["{$sk}_admin_fee_income"] ?? 0);
+                // The interest revenue of the selected streams on the income statement (their accrued revenue: a loan
+                // paying its interest every quarter earns it every month) — all the study's streams when none is
+                // selected — without the admin and setup fees, the opening portfolio's interest and the surplus cash
+                // interest, as Vero (phase 6). It used to add each stream's admin fees to the interest collected, and
+                // with no stream selected it took the total revenue. Example: 1 % of 600,000 of leasing interest
+                // earned = 6,000, whatever the admin fees.
+                $total = 0.0;
+                foreach ($appliedStreams ?: $studyStreams as $sk) {
+                    $total += (float) ($m[$ym]["{$sk}_accrued_revenue"] ?? $m[$ym]["{$sk}_interest_income"] ?? 0);
+                    // a microfinance loan's first instalment carries its setup fee instead of the month's interest (Vero's
+                    // schedule), so Vero's "revenue" holds it (round 2, study 132: 1.5 % of 861,120 = 12,917 in January)
+                    if ($sk === 'micro_finance') {
+                        $total += (float) ($m[$ym]['micro_finance_setup_fee_income'] ?? 0);
                     }
-                    return $total;
                 }
-                return (float) ($m[$ym]['total_revenue'] ?? 0);
+                return $total;
 
+            // Round 2 (all production studies through the gate, study 110): with no stream selected the page means
+            // "All active streams", so the base is the study's streams, as for the revenue above and as Vero — not the
+            // global totals, which also hold the opening portfolio (its collections and interest). Example: 2 % of the
+            // microfinance collections of 11,677,418 = 233,548; on the global total with the opening portfolio it was
+            // 726,938.
             case 'pct_portfolio':
-                if (!empty($appliedStreams)) {
-                    $total = 0.0;
-                    foreach ($appliedStreams as $sk) {
-                        $total += (float) ($m[$ym]["{$sk}_outstanding_portfolio"] ?? 0);
-                    }
-                    return $total;
+                $total = 0.0;
+                foreach ($appliedStreams ?: $studyStreams as $sk) {
+                    $total += (float) ($m[$ym]["{$sk}_outstanding_portfolio"] ?? 0);
                 }
-                return (float) ($m[$ym]['outstanding_portfolio'] ?? 0);
-
+                return $total;
             case 'pct_collection':
-                if (!empty($appliedStreams)) {
-                    $total = 0.0;
-                    foreach ($appliedStreams as $sk) {
-                        // Full scheduled collection = principal + interest cash (P+I)
-                        $total += (float) ($m[$ym]["{$sk}_principal_collected"] ?? 0);
-                        $total += (float) ($m[$ym]["{$sk}_interest_income"]     ?? 0);
+                $total = 0.0;
+                foreach ($appliedStreams ?: $studyStreams as $sk) {
+                    // Full scheduled collection = principal + interest cash (P+I); a microfinance loan's first instalment
+                    // carries its setup fee instead of the month's interest (as Vero's schedule), so it is collected too
+                    $total += (float) ($m[$ym]["{$sk}_principal_collected"] ?? 0);
+                    $total += (float) ($m[$ym]["{$sk}_interest_income"]     ?? 0);
+                    if ($sk === 'micro_finance') {
+                        $total += (float) ($m[$ym]['micro_finance_setup_fee_income'] ?? 0);
                     }
-                    return $total;
                 }
-                // Global: principal_collected + interest_income (cash, not accrual)
-                return (float) ($m[$ym]['principal_collected'] ?? 0)
-                     + (float) ($m[$ym]['interest_income']     ?? 0);
-
+                return $total;
             case 'pct_disbursement':
-                if (!empty($appliedStreams)) {
-                    $total = 0.0;
-                    foreach ($appliedStreams as $sk) {
-                        $total += (float) ($m[$ym]["{$sk}_new_disbursements"] ?? 0);
-                    }
-                    return $total;
+                $total = 0.0;
+                foreach ($appliedStreams ?: $studyStreams as $sk) {
+                    $total += (float) ($m[$ym]["{$sk}_new_disbursements"] ?? 0);
                 }
-                return (float) ($m[$ym]['new_disbursements'] ?? 0);
+                return $total;
 
             default:
                 return (float) ($m[$ym]['total_revenue'] ?? 0);
@@ -562,46 +578,38 @@ class ExpensesAggregator
     //  Build contract count map — new contracts disbursed per month
     //
     //  Source strategy per stream:
-    //   leasing, reverse_factoring      → rows table: count rows where disbursement_month = ym
-    //   ijara_mortgage                  → rows table: count rows where disbursement_month = ym
-    //   direct_factoring                → rows table: count rows where disbursement_month = ym
+    //   leasing, reverse_factoring      → rows table: portfolio_by_year JSON, one per row and month with > 0
+    //   ijara_mortgage                  → rows table: portfolio_by_year JSON, one per row and month with > 0
+    //   direct_factoring                → rows table: face_value_monthly JSON, one per row and month with > 0
     //   portfolio_mortgage              → rows table: count rows where purchase_month index = ym
     //   consumer_finance                → rows table: one row per product, portfolio_by_year
     //                                     has monthly disbursement amounts — count months with > 0
     //                                     BUT: consumer_finance has no per-row disbursement_month.
     //                                     Use results table new_disbursements > 0 per month index.
     //   sukuk                           → rows table: monthly_amounts JSON, count months with > 0
-    //   micro_finance                   → results table: new_contracts column (stored directly)
+    //   micro_finance                   → results table: new_contracts (by product: new_contracts_by_product)
     //
     //  Structure: [stream_key][ym][stream::product_label] = new_contract_count
     // ─────────────────────────────────────────────────────────────────────
-    private function buildContractCountMap(int $studyId, array $studyMonths): array
+    private function buildContractCountMap(int $studyId, array $studyMonths, int $operationStart = 0): array
     {
         $map = [];
 
-        // ── Streams with disbursement_month on rows table ──────────────
-        // Only leasing and reverse_factoring have a disbursement_month column.
-        // ijara_mortgage and direct_factoring use JSON monthly arrays instead.
-        $rowsTableStreams = [
-            'leasing'          => ['table' => 'leasing_projection_rows',           'month_col' => 'disbursement_month', 'product_col' => 'investing_category'],
-            'reverse_factoring'=> ['table' => 'reverse_factoring_projection_rows', 'month_col' => 'disbursement_month', 'product_col' => 'investing_category'],
-        ];
-
-        foreach ($rowsTableStreams as $streamKey => $cfg) {
+        // ── Leasing and Reverse Factoring — portfolio_by_year JSON (the amount lent each month) ──
+        // One contract per row and month with an amount, like Ijara and Direct Factoring, under the product key the
+        // Expenses page sends (stream::investing category). They used to be read from a disbursement_month column
+        // the pages never fill in, so their contracts were never counted (fix M1).
+        foreach (['leasing' => 'leasing_projection_rows', 'reverse_factoring' => 'reverse_factoring_projection_rows'] as $streamKey => $table) {
             $map[$streamKey] = [];
-            $rows = DB::table($cfg['table'])
-                ->where('study_id', $studyId)
-                ->whereNotNull($cfg['month_col'])
-                ->get([$cfg['month_col'], $cfg['product_col'] ?? DB::raw("NULL as product_col")]);
-
+            $rows = DB::table($table)->where('study_id', $studyId)->get(['portfolio_by_year', 'investing_category']);
             foreach ($rows as $row) {
-                $ym          = $row->{$cfg['month_col']} ?? null;
-                if (!$ym || strlen($ym) < 7) continue;
-                $ym          = substr($ym, 0, 7);  // normalise to YYYY-MM
-                $productName = $cfg['product_col'] ? ($row->{$cfg['product_col']} ?? 'all') : 'all';
-                $productKey  = "{$streamKey}::{$productName}";
-                if (!isset($map[$streamKey][$ym])) $map[$streamKey][$ym] = [];
-                $map[$streamKey][$ym][$productKey] = ($map[$streamKey][$ym][$productKey] ?? 0) + 1;
+                $productKey = "{$streamKey}::" . ($row->investing_category ?? 'all');
+                foreach (json_decode($row->portfolio_by_year ?? '[]', true) ?? [] as $miIdx => $amount) {
+                    if ((float) $amount <= 0) continue;
+                    $ym = $studyMonths[$miIdx] ?? null;
+                    if (!$ym) continue;
+                    $map[$streamKey][$ym][$productKey] = ($map[$streamKey][$ym][$productKey] ?? 0) + 1;
+                }
             }
         }
 
@@ -696,81 +704,35 @@ class ExpensesAggregator
         }
 
         // ── Microfinance — results table has new_contracts column directly ──
+        // month_index is 0-based (0 = the first study month); it used to be read one month early, so the contracts
+        // of the first month were lost (fix M1). By product (micro_finance::product name, as the Expenses page sends
+        // it) when the calculation saved it; results calculated before keep one "all products" figure.
         $map['micro_finance'] = [];
         $mfRows = DB::table('microfinance_projection_results')
             ->where('study_id', $studyId)
             ->where('new_contracts', '>', 0)
-            ->get(['month_index', 'new_contracts']);
+            ->get(['month_index', 'new_contracts', 'new_contracts_by_product']);
 
         foreach ($mfRows as $row) {
-            $idx   = (int) ($row->month_index ?? 1) - 1;
+            $idx   = (int) ($row->month_index ?? 0);
             $ym    = $studyMonths[$idx] ?? null;
             if (!$ym) continue;
-            $productKey = 'micro_finance::all';
-            if (!isset($map['micro_finance'][$ym])) $map['micro_finance'][$ym] = [];
-            $map['micro_finance'][$ym][$productKey] = ($map['micro_finance'][$ym][$productKey] ?? 0) + (int) $row->new_contracts;
+            $byProduct = $row->new_contracts_by_product !== null ? (json_decode($row->new_contracts_by_product, true) ?? []) : null;
+            $counts = $byProduct ? $byProduct : ['all' => (int) $row->new_contracts];
+            foreach ($counts as $product => $count) {
+                $productKey = "micro_finance::{$product}";
+                $map['micro_finance'][$ym][$productKey] = ($map['micro_finance'][$ym][$productKey] ?? 0) + (int) $count;
+            }
         }
 
-        return $map;
-    }
-
-    // ─────────────────────────────────────────────────────────────────────
-    //  Build headcount map: [dept_id][title_id][month_index] = count
-    // ─────────────────────────────────────────────────────────────────────
-    private function buildHeadcountMap(int $studyId, int $totalMonths): array
-    {
-        $rows = DB::table('manpower_projection_rows')
-            ->where('study_id', $studyId)
-            ->get();
-
-        $map = [];
-
-        foreach ($rows as $row) {
-            $titleId = (int) ($row->manpower_title_id      ?? 0);
-            $deptId  = (int) ($row->manpower_department_id ?? 0);
-            $y1      = json_decode($row->y1_count    ?? '[]', true) ?? [];
-            $y2      = json_decode($row->y2_count    ?? '[]', true) ?? [];
-            $annual  = json_decode($row->annual_count ?? '[]', true) ?? [];
-
-            if (!isset($map[$deptId]))           $map[$deptId] = [];
-            if (!isset($map[$deptId][$titleId])) $map[$deptId][$titleId] = array_fill(0, $totalMonths, 0);
-
-            for ($mi = 0; $mi < $totalMonths; $mi++) {
-                $yearIndex = (int) floor($mi / 12);
-                if ($yearIndex === 0) {
-                    $count = (int) ($y1[$mi] ?? 0);
-                } elseif ($yearIndex === 1) {
-                    $count = (int) ($y2[$mi - 12] ?? 0);
-                } else {
-                    $count = (int) ($annual[$yearIndex - 2] ?? 0);
-                }
-                $map[$deptId][$titleId][$mi] = max($map[$deptId][$titleId][$mi], $count);
+        // Nothing is lent before the operation start (round 2): an amount stored in those months (the operation start was
+        // moved later) is not a contract, as the stream calculations ignore it (OperationStart::ignoreBefore)
+        if ($operationStart > 0 && isset($studyMonths[$operationStart])) {
+            foreach ($map as $streamKey => $months) {
+                $map[$streamKey] = array_filter($months, fn ($ym) => $ym >= $studyMonths[$operationStart], ARRAY_FILTER_USE_KEY);
             }
         }
 
         return $map;
-    }
-
-    // ─────────────────────────────────────────────────────────────────────
-    //  Resolve headcount for a per_employee expense at a given month
-    // ─────────────────────────────────────────────────────────────────────
-    private function resolveHeadcount(
-        array $headcountMap,
-        int   $monthIdx,
-        array $appliedDepts,
-        array $appliedTitles,
-        int   $companyId
-    ): int {
-        $total = 0;
-
-        foreach ($headcountMap as $deptId => $titleMap) {
-            if (!empty($appliedDepts) && !in_array($deptId, $appliedDepts)) continue;
-            foreach ($titleMap as $titleId => $monthCounts) {
-                if (!empty($appliedTitles) && !in_array($titleId, $appliedTitles)) continue;
-                $total += (int) ($monthCounts[$monthIdx] ?? 0);
-            }
-        }
-
-        return $total;
     }
 }

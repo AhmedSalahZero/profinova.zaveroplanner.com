@@ -199,7 +199,7 @@ class OpeningBalancePageTest extends TestCase
             'liabilities' => [],
             'equity'      => ['paid_up_capital' => 500000],
         ]))->assertOk();
-        $ga = ['credit_interest' => array_fill(0, 24, 0), 'legal_reserve_pct' => 0];
+        $ga = ['credit_interest' => array_fill(0, 24, 0), 'reserve' => ['legal_reserve_rate' => 0]];
         DB::table('financial_studies')->where('id', $study->id)->update(['corporate_tax_rate' => 0, 'general_assumptions' => json_encode($ga), 'products' => json_encode([])]);
 
         $m = FinancialResultsAggregator::build($study->id, $this->months(24), DB::table('financial_studies')->find($study->id), $ga, []);

@@ -32,7 +32,7 @@ class ConsumerFinanceStatementsTest extends TestCase
             'cbe_changes'       => array_fill(0, $totalMonths, 0),
             'margin_consumer'   => array_fill(0, $totalMonths, 3),
             'credit_interest'   => array_fill(0, $totalMonths, 0),
-            'legal_reserve_pct' => 0,
+            'reserve' => ['legal_reserve_rate' => 0],
         ];
         $products  = ['consumer_finance'];
         $companyId = DB::table('companies')->insertGetId(['name' => 'CF Test Co ' . uniqid()]);

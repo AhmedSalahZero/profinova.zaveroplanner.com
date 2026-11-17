@@ -158,4 +158,38 @@ class CodeGuardsTest extends TestCase
         $this->assertStringContainsString("->name('manual-input')", $line);
         $this->assertStringContainsString('function saveManualInput', $controller);
     }
+
+    // 6. Round 3 (the user's decision, as Vero): a study ends in December of its last year. Its months are counted in one
+    //    place, App\Support\StudyPeriod (and studyCalendar.js on the pages); a page or a calculation that counts
+    //    duration_years × 12 again would cut a study that does not start in January short (a July study of 1 year has
+    //    18 months, not 12). Dead code is left out: StudyResultsEngine.js (nothing imports it) and SalesProjection.vue
+    //    (never rendered).
+    public function test_nothing_counts_a_study_as_years_times_twelve_months_any_more(): void
+    {
+        $root = dirname(__DIR__, 3);
+        $found = [];
+        $files = new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator($root.'/app', \FilesystemIterator::SKIP_DOTS));
+        $paths = [];
+        foreach ($files as $file) {
+            $paths[] = $file->getPathname();
+        }
+        foreach (new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator($root.'/resources/js/Pages', \FilesystemIterator::SKIP_DOTS)) as $file) {
+            $paths[] = $file->getPathname();
+        }
+        foreach ($paths as $path) {
+            if (! preg_match('/\.(php|vue|js)$/', $path) || str_ends_with($path, 'SalesProjection.vue') || str_ends_with($path, 'StudyPeriod.php')) {
+                continue;
+            }
+            foreach (file($path) as $n => $line) {
+                if (preg_match('/^\s*(\/\/|\*|#)/', $line)) {
+                    continue;
+                }
+                if (preg_match('/duration_?[yY](ea)?rs?\b[^;\n]{0,30}\*\s*12\b|\b12\s*\*\s*[^;\n]{0,20}duration_?[yY](ea)?rs?\b|\$duration(Yrs|Years)\s*\*\s*12\b/', $line)) {
+                    $found[] = substr($path, strlen($root) + 1).':'.($n + 1);
+                }
+            }
+        }
+
+        $this->assertSame([], $found, 'Count the months with App\Support\StudyPeriod (or studyTotalMonths on a page)');
+    }
 }

@@ -703,14 +703,15 @@ function onEquityBlur(ym) {
 //
 // Per month the logic is:
 //   beginBal          = previous month's endingCash (or opening cash for month 1)
-//   pureBase          = beginBal + cf_net_change - backendEquity - backendODA
-//                       cf_net_change already includes backendEquity (inside cf_net_financing)
-//                       and backendODA (inside cf_net_operating). We strip both so the
-//                       user's live equity input replaces them cleanly.
+//   pureBase          = beginBal + cf_net_change - backendEquity - backendODA + settlement - interest
+//                       cf_net_change already includes backendEquity (inside cf_net_financing),
+//                       backendODA, the ODA settlement and the surplus interest (inside cf_net_operating).
+//                       We strip them so the user's live equity input replaces them cleanly.
 //   userEquity        = equityInjections[ym] (user-entered, reactive)
-//   shortfall         = max(0, minCash - (pureBase + userEquity))
+//   settlement        = min(max(0, pureBase + userEquity - minCash), ODA owed)
+//   shortfall         = max(0, minCash - (pureBase + userEquity - settlement + interest))
 //   liveODA           = shortfall  (ODA covers whatever equity didn't cover)
-//   endingCash        = pureBase + userEquity + liveODA
+//   endingCash        = pureBase + userEquity - settlement + interest + liveODA
 
 const liveChain = computed(() => {
   const cumulative   = {}   // ending cash per month
@@ -738,32 +739,40 @@ const liveChain = computed(() => {
     const backendODA    = r['cf_extra_oda_withdrawal']   ?? 0
     // Also strip backend ODA settlement outflow (it reduces netChange)
     const backendOdaSettlement = Math.abs(r['cf_oda_settlements'] ?? 0)  // stored negative
+    // and the surplus cash interest: the server works it out after the settlement (phase 5)
+    const backendInterest = r['cf_surplus_cash_interest'] ?? 0
     const netChange     = r['cf_net_change']             ?? 0
-    const pureBase      = beginBal + netChange - backendEquity - backendODA + backendOdaSettlement
+    const pureBase      = beginBal + netChange - backendEquity - backendODA + backendOdaSettlement - backendInterest
 
     // Policy — mirrors CashFlowBuilder logic exactly:
     //   1. Always add user equity
     //   2. Surplus above minCash → settles ODA (cash is clamped back to minCash)
-    //   3. Shortfall below minCash → extra ODA withdrawal covers the gap
+    //   3. The month's surplus cash interest (the server's figure: the page does not work it out again)
+    //   4. Shortfall below minCash → extra ODA withdrawal at the month end covers the gap
     const minCash       = r['cf_min_cash_balance'] ?? 0
-    const cumOdaBalance = r['bs_oda'] ?? 0   // ODA outstanding (from backend)
+    // What is owed on the ODA, as CashFlowBuilder settles it: the balance at the START of the month and this month's
+    // drawdowns for the ODA-funded disbursements (phase 5, as Vero). Before, the drawdowns of the month were kept.
+    const odaOwed = (r['oda_beginning_balance'] ?? 0)
+      + (r['direct_factoring_oda_received'] ?? 0)
+      + (r['consumer_finance_oda_received'] ?? 0)
+      + (r['micro_finance_oda_received'] ?? 0)
     const userEquity    = equityInjections[ym] || 0
     const netWithEquity = pureBase + userEquity
 
     let liveODA      = 0
     let endingCash   = netWithEquity
 
-    if (netWithEquity > minCash && cumOdaBalance > 0) {
+    if (netWithEquity > minCash && odaOwed > 0) {
       // Surplus → settle ODA, cash drops back toward minCash
       const surplus      = netWithEquity - minCash
-      const odaSettled   = Math.min(surplus, cumOdaBalance)
+      const odaSettled   = Math.min(surplus, odaOwed)
       endingCash         = netWithEquity - odaSettled
-      liveODA            = 0
-    } else if (netWithEquity < minCash) {
+    }
+    endingCash += backendInterest
+    if (endingCash < minCash) {
       // Shortfall → extra ODA covers the gap
-      const shortfall = minCash - netWithEquity
-      liveODA         = shortfall
-      endingCash      = netWithEquity + liveODA
+      liveODA    = minCash - endingCash
+      endingCash = minCash
     }
 
     extraODA[ym]   = liveODA
@@ -1211,13 +1220,16 @@ const incomeStatementRows = computed(() => {
   rows.push({ section: 'Cost of Service' })
   streamGroup('bank_funding_cost', 'bank_funding_cost', 'Bank MTL Funding Cost', sk => `${sk}_bank_funding_cost`)
   rows.push({ label: '  Opening Balance — Portfolio Loan Interest',  key: 'ob_portfolio_loan_interest' })
+  rows.push({ label: '  Opening Balance — Portfolio Loans Corridor Change (Gain) / Loss', key: 'ob_portfolio_loan_corridor_change' })
 
-  // ODA cost: now includes consumer_finance too
-  const odaStreams = streams.filter(s => ['direct_factoring','micro_finance','consumer_finance'].includes(s))
+  // ODA cost: the group shows whenever a stream draws on the study's ODA (consumer finance and sukuk too), but only
+  // direct factoring and microfinance have a line of their own. Round 3: consumer finance's line showed a schedule at
+  // the page's rate, which did not add up to the total (the ODA's interest), so it is not shown.
+  const odaStreams = streams.filter(s => ['direct_factoring','micro_finance','consumer_finance','sukuk'].includes(s))
   if (odaStreams.length > 0) {
     if (!('oda_funding_cost' in expandedGroups)) expandedGroups['oda_funding_cost'] = false
     rows.push({ groupHeader: true, groupKey: 'oda_funding_cost', label: 'ODA Funding Cost', totalKey: 'oda_funding_cost' })
-    for (const sk of odaStreams) {
+    for (const sk of odaStreams.filter(s => ['direct_factoring','micro_finance'].includes(s))) {
       rows.push({ streamDetail: true, groupKey: 'oda_funding_cost', label: STREAM_LABELS[sk] ?? sk, key: `${sk}_oda_funding_cost` })
     }
     rows.push({ spacer: true })
@@ -1227,12 +1239,17 @@ const incomeStatementRows = computed(() => {
     rows.push({ label: '  Securitization Expense',     key: 'securitization_expense' })
     rows.push({ label: '  MTL Early Settlement Exp.',  key: 'settlement_expense' })
   }
-
-  streamGroup('ecl_provision', 'ecl_provision', 'ECL Provision', sk => `${sk}_ecl_provision`)
+  if (streams.includes('sukuk')) {
+    rows.push({ label: '  Sukuk Custody Fee',          key: 'sukuk_custody_fee' })   // round 3: it was not booked
+  }
 
   const cosMpLines = (props.manpowerDeptLines ?? []).filter(l => ccKey(l.cost_center) === 'cost_of_service')
   for (const ml of cosMpLines) {
     rows.push({ label: '  Salaries — ' + ml.dept_name, key: ml.key })
+  }
+  // the expenses of a cost-of-service category (phase 8)
+  for (const el of (props.expenseLines ?? []).filter(l => l.cost_center === 'cost_of_service')) {
+    rows.push({ label: '  ' + el.label, key: el.key })
   }
 
   rows.push({ label: 'Gross Profit', key: 'gross_profit', isTotal: true })
@@ -1243,17 +1260,23 @@ const incomeStatementRows = computed(() => {
   for (const ml of opexMpLines) {
     rows.push({ label: '  Salaries — ' + ml.dept_name, key: ml.key })
   }
-  for (const el of (props.expenseLines ?? [])) {
+  for (const el of (props.expenseLines ?? []).filter(l => l.cost_center !== 'cost_of_service')) {
     rows.push({ label: '  ' + el.label, key: el.key })
   }
 
   rows.push({ label: 'EBITDA', key: 'ebitda', isTotal: true })
   rows.push({ spacer: true })
 
-  rows.push({ section: 'Depreciation' })
+  // ECL, depreciation and amortisation come after EBITDA (phase 8, the presentation both systems share)
+  rows.push({ section: 'ECL, Depreciation & Amortisation' })
+  streamGroup('ecl_provision', 'ecl_provision', 'ECL Provision', sk => `${sk}_ecl_provision`)
+  if (hasSec) {
+    rows.push({ label: '  ECL Release — Securitization', key: 'ecl_release_securitization' })
+  }
   rows.push({ label: '  Opening Balance FA Dep.', key: 'dep_existing_fa' })
   rows.push({ label: '  New Assets Dep.',          key: 'dep_new_fa' })
   rows.push({ label: '  Total Depreciation',       key: 'total_depreciation' })
+  rows.push({ label: '  Opening Balance — ROU Amortisation', key: 'ob_rou_amortisation' })
   rows.push({ label: 'EBIT',                       key: 'ebit', isTotal: true })
   rows.push({ spacer: true })
 
@@ -1364,6 +1387,7 @@ const balanceSheetRows = computed(() => {
     { label: '  Cash & Banks',              key: 'bs_cash' },
     // Other Debtors — collapsible with per-expense sub-rows
     ...otherDebtorRows,
+    { label: '  Recoverable VAT (Expenses)',  key: 'bs_vat_recoverable' },
     { spacer: true },
     { label: 'TOTAL ASSETS',               key: 'bs_total_assets',      isTotal: true },
     { spacer: true },
@@ -1381,6 +1405,7 @@ const balanceSheetRows = computed(() => {
     { label: '  Corporate Tax Payable',     key: 'bs_tax_payable' },
     { label: '  Salary Tax Payable',        key: 'bs_salary_tax_payable' },
     { label: '  Social Ins. Payable',       key: 'bs_social_ins_payable' },
+    { label: '  Withholding Tax Payable (Expenses)', key: 'bs_withhold_tax_payable' },
     { label: '  Employee Profit Share Payable',           key: 'bs_employee_profit_share_payable' },
     { label: '  Shareholders First Dividend Payable',     key: 'bs_shareholders_first_div_payable' },
     { label: '  Board of Directors Profit Share Payable', key: 'bs_board_profit_share_payable' },
@@ -1411,7 +1436,8 @@ const balanceSheetRows = computed(() => {
 const cashFlowRows = computed(() => {
   const loanStreams = (props.revenueStreams ?? []).filter(s => s !== 'securitization')
   const hasSec      = (props.revenueStreams ?? []).includes('securitization')
-  const odaStreams   = loanStreams.filter(s => ['direct_factoring','micro_finance','consumer_finance'].includes(s))
+  const odaStreams   = loanStreams.filter(s => ['direct_factoring','micro_finance','consumer_finance','sukuk'].includes(s))
+  const hasSukuk     = loanStreams.includes('sukuk')
 
   const rows = []
 
@@ -1432,7 +1458,9 @@ const cashFlowRows = computed(() => {
   for (const sk of loanStreams) {
     const label = sk === 'direct_factoring'
       ? '  Direct Factoring Collection (Face Value)'
-      : `  ${STREAM_LABELS[sk] ?? sk} Collection (Principal + Interest)`
+      : sk === 'sukuk'
+        ? '  Sukuk Distributions Received'   // round 3: the face value repaid is an investing cash flow
+        : `  ${STREAM_LABELS[sk] ?? sk} Collection (Principal + Interest)`
     rows.push({ label, key: `cf_collection_${sk}`, cfSection: 'operating' })
   }
   if (hasSec) {
@@ -1444,7 +1472,8 @@ const cashFlowRows = computed(() => {
 
   // Disbursements (stored negative)
   // Direct Factoring: disbursement = net amount paid to client (face value minus discount fee)
-  for (const sk of loanStreams) {
+  // (the sukuk bought is an investing cash flow, round 3)
+  for (const sk of loanStreams.filter(s => s !== 'sukuk')) {
     const label = sk === 'direct_factoring'
       ? '  Direct Factoring Disbursement (Net of Discount Fee)'
       : `  ${STREAM_LABELS[sk] ?? sk} Disbursements`
@@ -1471,6 +1500,9 @@ const cashFlowRows = computed(() => {
     rows.push({ label: '  MTL Early Settlement Expense Payment',     key: 'cf_securitization_settlement',    cfSection: 'operating' })
     rows.push({ label: '  Securitization Expense Paid',              key: 'cf_securitization_expense',       cfSection: 'operating' })
   }
+  if (hasSukuk) {
+    rows.push({ label: '  Sukuk Custody Fee Paid',                   key: 'cf_sukuk_custody_fee_paid',       cfSection: 'operating' })
+  }
 
   // Bank funding payment (stored negative)
   rows.push({ label: '  Bank Funding Payment (Principal + Interest)', key: 'cf_bank_funding_payment', cfSection: 'operating' })
@@ -1488,6 +1520,7 @@ const cashFlowRows = computed(() => {
   for (const el of (props.expenseLines ?? [])) {
     rows.push({ label: '  ' + el.label + ' (paid)', key: el.cf_key, cfSection: 'operating' })
   }
+  rows.push({ label: '  Withholding Tax Paid (Expenses)', key: 'cf_withhold_tax_paid', cfSection: 'operating' })
 
   rows.push({ label: '  Tax Paid', key: 'cf_tax_paid', cfSection: 'operating' })
   rows.push({ label: '  OB Other Debtors Collected',          key: 'cf_ob_other_deb_settled',              cfSection: 'operating' })
@@ -1504,6 +1537,11 @@ const cashFlowRows = computed(() => {
   // ── INVESTING ACTIVITIES ─────────────────────────────────────────────
   rows.push({ cfSectionHeader: true, cfSectionKey: 'investing', label: 'Investing Activities' })
   rows.push({ label: '  CAPEX — FA Supplier Pmts',            key: 'cf_capex',                  cfSection: 'investing' })
+  if (hasSukuk) {
+    // round 3 (the user's decision): the sukuk bought and repaid are investing cash flows
+    rows.push({ label: '  Sukuk Purchased',                     key: 'cf_sukuk_purchase',         cfSection: 'investing' })
+    rows.push({ label: '  Sukuk Matured (Face Value)',          key: 'cf_sukuk_matured',          cfSection: 'investing' })
+  }
   rows.push({ label: '  OB LT Investments Settled',           key: 'cf_ob_lt_invest_settled',   cfSection: 'investing' })
   rows.push({ label: '  Opening Balance — LT Investment Dividends', key: 'cf_ob_lt_invest_dividends', cfSection: 'investing' })
   rows.push({ label: '  OB Other LT Assets Settled',          key: 'cf_ob_other_lt_settled',    cfSection: 'investing' })

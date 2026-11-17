@@ -20,10 +20,13 @@ const open = (props = {}) => openPage(PAGE, { props: { company: { id: 4, name: '
 beforeEach(() => resetInertia())
 
 describe('the study timeline', () => {
+  // Rule changed (round 3, the user's decision, as Vero): a study ends in December of its last year. July 2026 for 3
+  // years runs to December 2029: 6 + 12 + 12 + 12 = 42 months over 4 calendar years (it was 36 months, to June 2029,
+  // shown as 3 study years [2026, 2027, 2028]).
   it('lists the calendar years of the study', async () => {
     const w = await open({ study: { ...STUDY, duration_years: 3, study_start_date: '2026-07-01' } })
-    expect(w.vm.studyYears).toEqual([2026, 2027, 2028])
-    expect(w.vm.totalMonths).toBe(36)
+    expect(w.vm.studyYears).toEqual([2026, 2027, 2028, 2029])
+    expect(w.vm.totalMonths).toBe(42)
   })
 
   it('labels the twelve months of a year', async () => {
@@ -32,6 +35,21 @@ describe('the study timeline', () => {
     expect(m).toHaveLength(12)
     expect(m[0]).toBe("Jan'2027")
     expect(m[11]).toBe("Dec'2027")
+  })
+
+  // Rule changed (round 3): the grid runs in calendar years, as Vero's. A July 2026 study of 2 years (to December
+  // 2028): 2026 shows July to December, 2027 January to December (study month 6 is still January 2027, as in the
+  // results). It used to show 12-month study years: Jul'2026 … Jun'2027 under 2026, Jul'2027 … under 2027.
+  it('labels a study that starts in July from July: month 6 is January of the next year, as in the results', async () => {
+    const w = await open({ study: { ...STUDY, study_start_date: '2026-07-01' } })
+    const m = w.vm.monthsForYear(2026)
+    expect(m).toHaveLength(6)
+    expect(m[0]).toBe("Jul'2026")
+    expect(m[5]).toBe("Dec'2026")
+    expect(w.vm.monthsForYear(2027)[0]).toBe("Jan'2027")
+    expect(w.vm.monthsForYear(2027)).toHaveLength(12)
+    expect(w.vm.idx(1, 0)).toBe(6)          // January 2027 is study month 6
+    expect(w.vm.totalMonths).toBe(30)       // July 2026 to December 2028
   })
 
   it('has one value per month for every monthly row', async () => {
@@ -66,10 +84,36 @@ describe('restoring a saved study', () => {
     expect(w.vm.form.cbe.cbe_corridor[23]).toBe(43)
   })
 
-  it('goes back to the standard when the saved list has the wrong length (the study was made longer)', async () => {
-    const w = await open({ existingAssumptions: { cbe_corridor: [30, 30, 30] } })
+  // Client complaint: "editing the CBE corridor does not keep the old data". The page used to throw a saved row
+  // away (back to 22%) whenever its length differed from the study's, e.g. after the study was made longer, and
+  // the next Save stored the standard values. Saved months are kept now; new months take the last saved rate.
+  it('keeps the saved months when the study was made longer, and fills the new months with the last saved rate', async () => {
+    const saved = Array.from({ length: 12 }, (_, i) => (i < 6 ? 27.25 : 26.25))   // a one-year study, now two years
+    const w = await open({ existingAssumptions: { cbe_corridor: saved, margin_leasing: [3, 3, 3] } })
     expect(w.vm.form.cbe.cbe_corridor).toHaveLength(24)
-    expect(w.vm.form.cbe.cbe_corridor[0]).toBe(22)
+    expect(w.vm.form.cbe.cbe_corridor[0]).toBe(27.25)
+    expect(w.vm.form.cbe.cbe_corridor[11]).toBe(26.25)
+    expect(w.vm.form.cbe.cbe_corridor[12]).toBe(26.25)
+    expect(w.vm.form.cbe.cbe_corridor[23]).toBe(26.25)
+    expect(w.vm.form.cbe.margin_leasing[23]).toBe(3)
+  })
+
+  it('keeps the first saved months when the study was made shorter', async () => {
+    const saved = Array.from({ length: 36 }, (_, i) => 20 + i)
+    const w = await open({ existingAssumptions: { cbe_corridor: saved } })
+    expect(w.vm.form.cbe.cbe_corridor).toEqual(saved.slice(0, 24))
+  })
+
+  it('keeps a saved 0 as 0 and uses the standard only for a row that was never saved', async () => {
+    const w = await open({ existingAssumptions: { credit_interest: Array.from({ length: 24 }, () => 0) } })
+    expect(w.vm.form.cbe.credit_interest[0]).toBe(0)
+    expect(w.vm.form.cbe.odas_margin[0]).toBe(2.75)
+  })
+
+  it('keeps the yearly rows when the study gained a year', async () => {
+    const w = await open({ existingAssumptions: { profit_employee_share: [10], profit_dividend_type: ['shares'] } })
+    expect(w.vm.form.profit.employee_share).toEqual([10, 10])
+    expect(w.vm.form.profit.dividend_type).toEqual(['shares', 'shares'])
   })
 
   it('reads saved text numbers as numbers', async () => {

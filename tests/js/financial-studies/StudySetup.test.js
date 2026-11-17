@@ -68,10 +68,12 @@ describe('the end date', () => {
     expect(w.vm.computedEndDate).toBe('December 2028')
   })
 
-  it('a study starting in July ends in June, two years later', async () => {
+  // Rule changed (round 3, the user's decision, as Vero): a study ends in December of its last year. July 2026 for 2
+  // years ends in December 2028 (30 months); it ended in June 2028 (24 months).
+  it('a study starting in July ends in December of its last year', async () => {
     const w = await open({ study_type: 'multiyear' })
     await set({ start_date: '2026-07', duration_years: 2 })
-    expect(w.vm.computedEndDate).toBe('June 2028')
+    expect(w.vm.computedEndDate).toBe('December 2028')
   })
 
   it('follows a change of duration', async () => {
@@ -81,10 +83,11 @@ describe('the end date', () => {
     expect(w.vm.computedEndDate).toBe('December 2030')
   })
 
-  it('a study that starts in December still counts whole years', async () => {
+  // Rule changed (round 3): December 2026 for 1 year runs to December 2027 (13 months); it ended in November 2027.
+  it('a study that starts in December runs to December of the next year', async () => {
     const w = await open({ study_type: 'multiyear' })
     await set({ start_date: '2026-12', duration_years: 1 })
-    expect(w.vm.computedEndDate).toBe('November 2027')
+    expect(w.vm.computedEndDate).toBe('December 2027')
   })
 })
 
