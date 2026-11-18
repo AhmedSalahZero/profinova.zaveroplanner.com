@@ -44,7 +44,12 @@ export const STREAM_LABEL = {
 
 export const streamUrl = (key) => `${BASE}/sales/${STREAM_SLUG[key]}`
 
-const Shell = defineComponent({ name: 'LayoutShell', render() { return h('div', this.$slots.default?.()) } })
+const Shell = defineComponent({
+  name: 'LayoutShell',
+  render() {
+    return h('div', [this.$slots.subnav?.(), this.$slots.default?.()])
+  },
+})
 const NavStub = defineComponent({ name: 'StudyNav', props: ['companyId', 'studyId', 'currentPage', 'streams', 'statuses'], render: () => h('nav') })
 
 // One bag of props that satisfies every screen. A screen takes what it needs.
@@ -66,7 +71,13 @@ export function mountPage(component, props = {}, options = {}) {
   return mount(component, {
     props: baseProps(props),
     global: {
-      stubs: { AuthenticatedLayout: Shell, StudyNav: NavStub, ...(options.stubs ?? {}) },
+      stubs: {
+        AuthenticatedLayout: Shell,
+        ZaveroLayout: Shell,
+        StudyNav: NavStub,
+        StudyBar: NavStub,
+        ...(options.stubs ?? {}),
+      },
       config: { warnHandler: () => {} },
     },
     attachTo: document.body,

@@ -1,0 +1,215 @@
+<script setup>
+import { computed, onBeforeMount, onBeforeUnmount, onMounted, ref } from 'vue'
+import { Link, usePage } from '@inertiajs/vue3'
+import { useI18n } from 'vue-i18n'
+import LangThemeSwitch from '@/Components/Zavero/LangThemeSwitch.vue'
+import SubscriptionNote from '@/Components/Zavero/SubscriptionNote.vue'
+import ZvIcon from '@/Components/Zavero/ZvIcon.vue'
+import { visibleAppMenuGroups } from '@/Utils/appMenu.js'
+import { enterZaveroScope, setZaveroSidebarCollapsed } from '@/Utils/zvScope.js'
+
+const props = defineProps({
+  accent: { type: String, default: 'violet' },
+})
+
+const page = usePage()
+const { t } = useI18n()
+const user = computed(() => page.props.auth?.user ?? {})
+const isSuperAdmin = computed(() => !!user.value?.is_super_admin)
+const companyId = computed(() => user.value?.company_id ?? null)
+const enabledFeatures = computed(() => page.props.enabledFeatures)
+const canSeeSettings = computed(() =>
+  !isSuperAdmin.value &&
+  companyId.value !== null &&
+  ['company_admin', 'manager'].includes(user.value?.role),
+)
+
+const activeCompanyId = computed(() => {
+  if (!isSuperAdmin.value) return companyId.value
+  const match = window.location.pathname.match(/\/companies\/(\d+)\//)
+  return match ? Number(match[1]) : null
+})
+const hasSidebar = computed(() => activeCompanyId.value !== null)
+const menuGroups = computed(() =>
+  visibleAppMenuGroups({
+    t,
+    isSuperAdmin: isSuperAdmin.value,
+    enabledFeatures: enabledFeatures.value,
+  }),
+)
+
+const taskBadge = ref(0)
+const dark = ref(true)
+const sidebarExpanded = ref(true)
+let leaveScope = () => {}
+
+function applyTheme(isDark) {
+  dark.value = isDark
+  const root = document.documentElement
+  root.setAttribute('data-theme', isDark ? 'dark' : 'light')
+  const values = isDark
+    ? {
+        '--fv-bg': '#0c203d',
+        '--fv-nav': '#0C1829',
+        '--fv-card': '#0C1829',
+        '--fv-border': 'rgba(162, 244, 253, 0.5)',
+        '--fv-text': '#E2E8F0',
+        '--fv-muted': '#ffffff',
+        '--fv-input': '#162032',
+        '--fv-sidebar': '#0B1A30',
+      }
+    : {
+        '--fv-bg': '#F0F4F8',
+        '--fv-nav': '#ffffff',
+        '--fv-card': '#ffffff',
+        '--fv-border': '#e2e8f0',
+        '--fv-text': '#0f172a',
+        '--fv-muted': '#64748b',
+        '--fv-input': '#f8fafc',
+        '--fv-sidebar': '#f1f5f9',
+      }
+  Object.entries(values).forEach(([key, value]) => root.style.setProperty(key, value))
+}
+
+function toggleTheme() {
+  applyTheme(!dark.value)
+  localStorage.setItem('fv_theme', dark.value ? 'dark' : 'light')
+}
+
+function toggleSidebar() {
+  sidebarExpanded.value = !sidebarExpanded.value
+  localStorage.setItem('fv_sidebar', sidebarExpanded.value ? 'expanded' : 'collapsed')
+  setZaveroSidebarCollapsed(!sidebarExpanded.value)
+}
+
+function menuHref(item) {
+  return item.companyScoped === false
+    ? route(item.route)
+    : route(item.route, activeCompanyId.value)
+}
+
+onBeforeMount(() => {
+  leaveScope = enterZaveroScope(props.accent)
+  const savedTheme = user.value?.theme || localStorage.getItem('fv_theme') || 'dark'
+  applyTheme(savedTheme !== 'light')
+  sidebarExpanded.value = localStorage.getItem('fv_sidebar') !== 'collapsed'
+  setZaveroSidebarCollapsed(!sidebarExpanded.value)
+})
+
+onMounted(() => {
+  fetch('/tasks/badge-count', { credentials: 'include' })
+    .then((response) => response.json())
+    .then((data) => { taskBadge.value = data.count || 0 })
+    .catch(() => {})
+})
+
+onBeforeUnmount(() => {
+  setZaveroSidebarCollapsed(false)
+  leaveScope()
+})
+</script>
+
+<template>
+  <div class="zv-shell">
+    <header class="top">
+      <div class="wrap">
+        <Link :href="route('dashboard')" class="brand" aria-label="ProFinova NBFS">
+          <span class="logo-pill"><img src="/images/pf-mark.png" alt="" /></span>
+          <span class="brand-t">ProFinova<small>NBFS</small></span>
+        </Link>
+
+        <nav class="tabbar" :aria-label="t('shell.mainNav')">
+          <Link :href="route('dashboard')" :class="{ on: route().current('dashboard') }">
+            <ZvIcon name="home" :size="15" />{{ t('nav.dashboard') }}
+          </Link>
+          <Link
+            v-if="isSuperAdmin"
+            :href="route('companies.index')"
+            :class="{ on: route().current('companies.*') }"
+          >
+            <ZvIcon name="companies" :size="15" />{{ t('nav.companies') }}
+          </Link>
+          <Link
+            v-if="isSuperAdmin || user.role === 'company_admin'"
+            :href="route('users.index')"
+            :class="{ on: route().current('users.*') }"
+          >
+            <ZvIcon name="users" :size="15" />{{ t('nav.users') }}
+          </Link>
+          <Link :href="route('tasks.index')" :class="{ on: route().current('tasks.*') }">
+            <ZvIcon name="tasks" :size="15" />{{ t('nav.myTasks') }}
+            <span v-if="taskBadge" class="tab-badge">{{ taskBadge }}</span>
+          </Link>
+        </nav>
+
+        <div class="topr">
+          <div class="vbadge"><b>{{ user.name }}</b>{{ user.email }}</div>
+          <LangThemeSwitch :dark="dark" @toggle-theme="toggleTheme" />
+          <details class="user-menu">
+            <summary class="user-trigger" :aria-label="t('shell.account')">
+              <span class="user-avatar">{{ user.name?.charAt(0)?.toUpperCase() || 'U' }}</span>
+              <ZvIcon name="chevronDown" :size="14" />
+            </summary>
+            <div class="user-pop">
+              <div class="user-meta">
+                <b>{{ user.name }}</b>
+                <span>{{ user.email }}</span>
+                <small v-if="isSuperAdmin">{{ t('shell.superAdmin') }}</small>
+              </div>
+              <Link :href="route('profile.edit')">{{ t('nav.profile') }}</Link>
+              <Link v-if="canSeeSettings" :href="route('company.settings.index', companyId)">
+                {{ t('shell.companySettings') }}
+              </Link>
+              <p v-if="isSuperAdmin" class="mute small user-hint">{{ t('shell.openCompanyHint') }}</p>
+              <Link :href="route('logout')" method="post" as="button">
+                <ZvIcon name="logout" :size="15" />{{ t('nav.logout') }}
+              </Link>
+            </div>
+          </details>
+        </div>
+      </div>
+    </header>
+
+    <slot name="subnav" />
+    <SubscriptionNote />
+
+    <div v-if="hasSidebar" class="page wrap">
+      <div class="split">
+        <aside class="sidenav" :aria-label="t('shell.mainNav')">
+          <div class="sn-main">
+            <button
+              type="button"
+              class="sn-toggle"
+              :title="sidebarExpanded ? t('shell.collapseMenu') : t('shell.expandMenu')"
+              @click="toggleSidebar"
+            >
+              <span class="sn-tg-t">{{ sidebarExpanded ? t('shell.collapseMenu') : t('shell.expandMenu') }}</span>
+              <span class="sn-tg-ic" aria-hidden="true" />
+            </button>
+
+            <template v-for="group in menuGroups" :key="group.key">
+              <p class="sn-group" :class="group.tone">{{ group.label }}</p>
+              <Link
+                v-for="item in group.items"
+                :key="item.route"
+                :href="menuHref(item)"
+                :class="[group.tone, { on: route().current(item.routeMatch) }]"
+                :title="sidebarExpanded ? '' : item.label"
+              >
+                <span class="sn-ico"><ZvIcon :name="item.icon" /></span>
+                <span class="sn-t">{{ item.label }}</span>
+              </Link>
+            </template>
+          </div>
+
+          <Link :href="route('company.settings.index', activeCompanyId)" :class="{ on: route().current('company.settings.*') }">
+            <span class="sn-ico"><ZvIcon name="settings" /></span>
+            <span class="sn-t">{{ t('menu.settings') }}</span>
+          </Link>
+        </aside>
+        <main class="main"><slot /></main>
+      </div>
+    </div>
+    <main v-else class="page wrap"><slot /></main>
+  </div>
+</template>

@@ -1,0 +1,25 @@
+@import '@fontsource/ibm-plex-sans/400.css';
+@import '@fontsource/ibm-plex-sans/500.css';
+@import '@fontsource/ibm-plex-sans/600.css';
+@import '@fontsource/ibm-plex-sans/700.css';
+@import '@fontsource/ibm-plex-sans-arabic/400.css';
+@import '@fontsource/ibm-plex-sans-arabic/500.css';
+@import '@fontsource/ibm-plex-sans-arabic/600.css';
+@import '@fontsource/ibm-plex-sans-arabic/700.css';
+
+@import './tokens.css';
+@import './base.css';
+@import './layout.css';
+@import './navigation.css';
+@import './controls.css';
+@import './tables.css';
+@import './cards.css';
+@import './charts.css';
+@import './dialogs.css';
+@import './widgets.css';
+@import './auth.css';
+@import './rtl.css';
+@import './helpers.css';
+@import './print.css';
+@import './utilities.css';
+@import './additions.css';

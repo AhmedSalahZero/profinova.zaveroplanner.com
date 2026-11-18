@@ -11,12 +11,14 @@
 //  (The server side of the same rule is tested in the PHP suite.)
 // ════════════════════════════════════════════════════════════════════
 import '../helpers/mocks.js'
-import { describe, it, expect, beforeEach } from 'vitest'
+import { describe, it, expect, beforeEach, afterEach } from 'vitest'
 import { mount, flushPromises } from '@vue/test-utils'
+import { createPinia } from 'pinia'
 import { defineComponent, h } from 'vue'
 import { inertia } from '../helpers/inertia.js'
 import i18n from '@/i18n/index.js'
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue'
+import ZaveroLayout from '@/Layouts/ZaveroLayout.vue'
 
 // feature key -> the menu entries it controls (as the screen prints them)
 const FEATURES = {
@@ -246,5 +248,79 @@ describe('collapsing the side menu and the colour theme', () => {
     await w.find('button[title="Switch to Light Mode"]').trigger('click')
     expect(document.documentElement.getAttribute('data-theme')).toBe('light')
     expect(localStorage.getItem('fv_theme')).toBe('light')
+  })
+})
+
+// Same feature table on the ZAVERO trial layout — menus must stay identical.
+const zaveroMounted = []
+
+function mountZaveroMenu({ enabledFeatures = null, userOverrides = {}, path = '/dashboard' } = {}) {
+  inertia.page.props = { auth: { user: user(userOverrides) }, enabledFeatures }
+  window.history.pushState({}, '', path)
+  const wrapper = mount(ZaveroLayout, {
+    global: {
+      plugins: [i18n, createPinia()],
+      stubs: { SubscriptionNote: true },
+      config: { warnHandler: () => {} },
+    },
+    slots: { default: () => h('div', 'page body') },
+    attachTo: document.body,
+  })
+  zaveroMounted.push(wrapper)
+  return wrapper
+}
+
+const zaveroLabels = (w) => w.findAll('.sidenav a .sn-t').map((a) => a.text().trim())
+const zaveroGroups = (w) => w.findAll('.sidenav .sn-group').map((g) => g.text().trim())
+
+afterEach(() => {
+  while (zaveroMounted.length) {
+    zaveroMounted.pop().unmount()
+  }
+  document.documentElement.classList.remove('zv', 'sn-min')
+})
+
+describe('ZAVERO layout follows the same feature table', () => {
+  it('shows all 14 module links, in three groups', () => {
+    const w = mountZaveroMenu({ enabledFeatures: ALL_KEYS })
+    expect(zaveroLabels(w)).toEqual([...ALL_ITEMS, 'Settings'])
+    expect(zaveroGroups(w)).toEqual(GROUPS)
+  })
+
+  it.each(ALL_KEYS)('with only "%s" switched on, only its links appear', (key) => {
+    const w = mountZaveroMenu({ enabledFeatures: [key] })
+    expect(zaveroLabels(w)).toEqual([...FEATURES[key].items, 'Settings'])
+  })
+
+  it.each(ALL_KEYS)('with only "%s" switched OFF, exactly its links disappear', (key) => {
+    const w = mountZaveroMenu({ enabledFeatures: ALL_KEYS.filter((k) => k !== key) })
+    const labels = zaveroLabels(w)
+    FEATURES[key].items.forEach((item) => expect(labels).not.toContain(item))
+    const others = ALL_ITEMS.filter((i) => !FEATURES[key].items.includes(i))
+    others.forEach((item) => expect(labels).toContain(item))
+  })
+
+  it.each(GROUPS)('the "%s" title disappears when every module of that group is off', (group) => {
+    const keep = ALL_KEYS.filter((k) => FEATURES[k].group !== group)
+    expect(zaveroGroups(mountZaveroMenu({ enabledFeatures: keep }))).not.toContain(group)
+  })
+
+  it('a company with everything off has no group titles and no module links, only Settings', () => {
+    const w = mountZaveroMenu({ enabledFeatures: [] })
+    expect(zaveroGroups(w)).toEqual([])
+    expect(zaveroLabels(w)).toEqual(['Settings'])
+  })
+
+  it('an old company with no saved choice sees every module', () => {
+    expect(zaveroLabels(mountZaveroMenu({ enabledFeatures: null }))).toEqual([...ALL_ITEMS, 'Settings'])
+  })
+
+  it('the super admin sees every module even when the company switched all off', () => {
+    const w = mountZaveroMenu({
+      enabledFeatures: [],
+      userOverrides: { is_super_admin: true, company_id: null, role: 'company_admin' },
+      path: '/companies/7/financial-studies',
+    })
+    expect(zaveroLabels(w)).toEqual([...ALL_ITEMS, 'Settings'])
   })
 })

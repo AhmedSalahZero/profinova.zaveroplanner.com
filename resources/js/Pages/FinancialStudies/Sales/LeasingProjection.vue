@@ -1,180 +1,98 @@
 <template>
   <Head :title="`Leasing Projection — ${study.name}`" />
-  <AuthenticatedLayout>
-    <div class="min-h-screen" style="background:#0c203d; color:#e2e8f0; position:relative; z-index:1;">
+  <ZaveroLayout accent="violet">
+    <template #subnav><StudyBar :company-id="company.id" :study-id="study.id" :study-name="study.name" current-page="leasing" :streams="revenueStreams" :statuses="sectionStatuses" /></template>
 
-      <!-- ── STUDY NAV ──────────────────────────────────────────────────────── -->
-      <StudyNav
-        :company-id="company.id"
-        :study-id="study.id"
-        current-page="leasing"
-        :streams="revenueStreams"
-        :statuses="sectionStatuses"
-      />
-
-      <!-- ── HEADER ─────────────────────────────────────────────────────────── -->
-      <div style="background:#0c203d; border-bottom:1px solid rgba(34, 211, 238, 0.5);">
-        <div class="w-full px-4 sm:px-6 lg:px-8 py-5">
-          <Link :href="`/companies/${company.id}/financial-studies`"
-            class="flex items-center gap-2 text-sm text-cyan-400 hover:text-white transition-colors mb-4 w-fit">
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/>
-            </svg>
-            Back to Studies
-          </Link>
-
-          <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
-            <div>
-              <div class="flex items-center gap-2 mb-1">
-                <span class="text-xs font-semibold uppercase tracking-widest text-blue-400">Leasing Revenue Stream</span>
-                <span :class="statusBadgeClass" class="text-xs px-2 py-0.5 rounded-full font-medium">{{ statusLabel }}</span>
-              </div>
-              <h1 class="text-2xl font-bold text-white">Leasing Sales Projection</h1>
-              <p class="text-sm mt-0.5 text-slate-300">{{ company.name }} · {{ study.name }}</p>
-            </div>
-
-            <div class="flex items-center gap-3 flex-wrap">
-              <button @click="writeupOpen = true"
-                class="flex items-center gap-2 text-xs font-semibold px-3 py-2 rounded-lg"
-                style="background:#1e3a5f; border:1px solid #3b82f6; color:#93c5fd;">
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                    d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414A1 1 0 0119 9.414V19a2 2 0 01-2 2z"/>
-                </svg>
-                Write-up
-              </button>
-
-              <button @click="saveRows" :disabled="saving || savingAndNext"
-                class="flex items-center gap-2 text-sm font-medium px-4 py-2 rounded-lg disabled:opacity-50"
-                style="background:#0C1829; border:1px solid #475569; color:#94a3b8;">
-                <svg v-if="saving" class="animate-spin w-4 h-4" fill="none" viewBox="0 0 24 24">
-                  <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/>
-                  <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z"/>
-                </svg>
-                {{ saving ? 'Saving…' : 'Save' }}
-              </button>
-
-              <button @click="calculate" :disabled="calculating || rows.length === 0"
-                class="flex items-center gap-2 text-white text-sm font-semibold px-5 py-2 rounded-lg disabled:opacity-50"
-                style="background:#1d4ed8;">
-                <svg v-if="calculating" class="animate-spin w-4 h-4" fill="none" viewBox="0 0 24 24">
-                  <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/>
-                  <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z"/>
-                </svg>
-                {{ calculating ? 'Calculating…' : 'Calculate' }}
-              </button>
-
-              <!-- Loan Report button — only shown after calculation -->
-              <button v-if="results.length > 0"
-                @click="openLoanReport"
-                :disabled="reportLoading"
-                class="flex items-center gap-2 text-sm font-semibold px-4 py-2 rounded-lg disabled:opacity-50"
-                style="background:#0f3a2a; border:1px solid #10b981; color:#34d399;">
-                <svg v-if="reportLoading" class="animate-spin w-4 h-4" fill="none" viewBox="0 0 24 24">
-                  <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/>
-                  <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z"/>
-                </svg>
-                <svg v-else class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                    d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414A1 1 0 0119 9.414V19a2 2 0 01-2 2z"/>
-                </svg>
-                {{ reportLoading ? 'Loading…' : 'Loan Report' }}
-              </button>
-
-              <!-- ── Save & Next ──────────────────────────────────────────────
-                   Only rendered when this study has at least one active stream
-                   after Leasing. The label and URL are derived dynamically from
-                   revenueStreams (the company's actual selected streams), so it
-                   always points to the correct next stream regardless of which
-                   services were enabled for this study.
-              ─────────────────────────────────────────────────────────────── -->
-              <button v-if="nextStream"
-                @click="saveAndNext"
-                :disabled="savingAndNext || saving"
-                class="flex items-center gap-1.5 text-sm font-semibold px-4 py-2 rounded-lg disabled:opacity-50"
-                style="background:#1e3a5f; border:1px solid #6366f1; color:#a5b4fc;">
-                <svg v-if="savingAndNext" class="animate-spin w-4 h-4" fill="none" viewBox="0 0 24 24">
-                  <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/>
-                  <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z"/>
-                </svg>
-                <template v-else>
-                  Save &amp; Next
-                  <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/>
-                  </svg>
-                </template>
-                <span class="text-xs font-normal opacity-60 ml-0.5">{{ nextStream.label }}</span>
-              </button>
-            </div>
-          </div>
+    <div class="pagehead">
+      <div>
+        <Link :href="`/companies/${company.id}/financial-studies`" class="backlink">← Back to Studies</Link>
+        <div class="row gap2 mt2">
+          <p class="eyebrow">Leasing Revenue Stream</p>
+          <span :class="statusBadgeClass">{{ statusLabel }}</span>
         </div>
+        <h2>Leasing Sales Projection</h2>
+        <p class="lead mb0">{{ company.name }} · {{ study.name }}</p>
       </div>
 
-      <!-- ── BODY ───────────────────────────────────────────────────────────── -->
-      <div class="w-full px-4 sm:px-6 lg:px-8 py-7 space-y-6">
+      <div class="actions">
+        <button type="button" class="btn btn-line sm" @click="writeupOpen = true">
+          <ZvIcon name="report" :size="15" /> Write-up
+        </button>
+        <button type="button" class="btn btn-line sm" :disabled="saving || savingAndNext" @click="saveRows">
+          {{ saving ? 'Saving…' : 'Save' }}
+        </button>
+        <button type="button" class="btn sm" :disabled="calculating || rows.length === 0" @click="calculate">
+          <ZvIcon name="calculator" :size="15" /> {{ calculating ? 'Calculating…' : 'Calculate' }}
+        </button>
+        <button
+          v-if="results.length > 0"
+          type="button"
+          class="btn btn-line sm"
+          :disabled="reportLoading"
+          @click="openLoanReport"
+        >
+          <ZvIcon name="report" :size="15" /> {{ reportLoading ? 'Loading…' : 'Loan Report' }}
+        </button>
+        <button
+          v-if="nextStream"
+          type="button"
+          class="btn sm"
+          :disabled="savingAndNext || saving"
+          @click="saveAndNext"
+        >
+          Save &amp; Next
+          <span class="small">{{ nextStream.label }}</span>
+        </button>
+      </div>
+    </div>
 
-        <!-- Flash -->
-        <div v-if="flash"
-          class="flex items-center gap-3 rounded-lg px-4 py-3 text-sm"
-          :style="flash.type === 'success'
-            ? 'background:rgba(16,185,129,0.1); border:1px solid rgba(16,185,129,0.25); color:#34d399;'
-            : 'background:rgba(239,68,68,0.1); border:1px solid rgba(239,68,68,0.25); color:#f87171;'">
-          {{ flash.message }}
-        </div>
+    <ZvToast :message="flash" @clear="flash = ''" />
+
+    <div class="leasing-page">
 
         <!-- ══════════════════════════════════════════════════════════════════
              SECTION 1 — LEASING REVENUE STREAM (row config)
         ═══════════════════════════════════════════════════════════════════ -->
-        <div class="rounded-xl overflow-hidden" style="background:#0C1829; border:1px solid rgba(34, 211, 238, 0.5);">
-          <div class="flex items-center justify-between px-6 py-4" style="border-bottom:1px solid #334155;">
+        <section class="card">
+          <div class="section-head">
             <div>
-              <p class="text-xs font-semibold uppercase tracking-widest text-blue-400">Leasing Revenue Stream</p>
-              <p class="text-xs text-slate-400 mt-0.5">Each row = one lease product type. Click <strong class="text-cyan-400">Portfolio ▾</strong> to enter monthly disbursement amounts.</p>
+              <h3>Leasing Revenue Stream</h3>
+              <p class="mute small">Each row = one lease product type. Click <strong>Portfolio ▾</strong> to enter monthly disbursement amounts.</p>
             </div>
-            <button @click="addRow"
-              class="flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-lg"
-              style="background:#1e3a5f; border:1px solid #3b82f6; color:#93c5fd;">
-              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/>
-              </svg>
-              Add Row
-            </button>
+            <button type="button" class="btn btn-line sm" @click="addRow">+ Add Row</button>
           </div>
 
-          <div class="p-4 overflow-x-auto">
-            <table class="w-full text-xs" style="min-width:1100px;">
+          <div class="tw nomax">
+            <table class="leasing-config-table">
               <thead>
-                <tr style="background:#0c1525;">
-                  <th class="w-7 px-2 py-2 text-cyan-300">#</th>
-                  <th class="px-2 py-2 text-left text-cyan-300 font-semibold" style="min-width:130px;">Investing<br>Category</th>
-                  <th class="px-2 py-2 text-left text-cyan-300 font-semibold" style="min-width:130px;">Loan<br>Nature</th>
-                  <th class="px-2 py-2 text-left text-cyan-300 font-semibold" style="min-width:110px;">Loan<br>Type</th>
-                  <th class="px-2 py-2 text-center text-cyan-300 font-semibold" style="min-width:70px;">Tenor<br>Months</th>
-                  <th class="px-2 py-2 text-center text-cyan-300 font-semibold" style="min-width:60px;">Grace<br>Period</th>
-                  <th class="px-2 py-2 text-center text-cyan-300 font-semibold" style="min-width:80px;">Spread<br>Rate (%)</th>
-                  <th class="px-2 py-2 text-center text-cyan-300 font-semibold" style="min-width:100px;">Installment<br>Interval</th>
-                  <th class="px-2 py-2 text-center text-cyan-300 font-semibold" style="min-width:80px;">Step<br>Rate (%)</th>
-                  <th class="px-2 py-2 text-center text-cyan-300 font-semibold" style="min-width:90px;">Step<br>Interval</th>
-                  <th class="px-2 py-2 text-right text-cyan-300 font-semibold" style="min-width:110px;">Actions</th>
+                <tr>
+                  <th class="index-col">#</th>
+                  <th>Investing<br>Category</th>
+                  <th>Loan<br>Nature</th>
+                  <th>Loan<br>Type</th>
+                  <th class="tc">Tenor<br>Months</th>
+                  <th class="tc">Grace<br>Period</th>
+                  <th class="tc">Spread<br>Rate (%)</th>
+                  <th class="tc">Installment<br>Interval</th>
+                  <th class="tc">Step<br>Rate (%)</th>
+                  <th class="tc">Step<br>Interval</th>
+                  <th class="right">Actions</th>
                 </tr>
               </thead>
               <tbody>
-                <tr v-for="(row, ri) in rows" :key="row._id"
-                  :style="ri % 2 === 0 ? 'background:#0f1d2e;' : 'background:#111827;'">
-
-                  <td class="px-2 py-2 text-center">
-                    <span class="inline-flex items-center justify-center w-5 h-5 rounded-full text-xs font-bold"
-                      style="background:#1e3a5f; color:#60a5fa;">{{ ri + 1 }}</span>
+                <tr v-for="(row, ri) in rows" :key="row._id">
+                  <td class="tc">
+                    <span class="chip row-chip">{{ ri + 1 }}</span>
                   </td>
 
-                  <td class="px-2 py-2">
-                    <select v-model="row.investing_category" class="cell-select w-full">
+                  <td>
+                    <select v-model="row.investing_category" class="in config-select">
                       <option v-for="opt in investingCategories" :key="opt" :value="opt">{{ opt }}</option>
                     </select>
                   </td>
 
-                  <td class="px-2 py-2">
-                    <select v-model="row.loan_nature" class="cell-select w-full">
+                  <td>
+                    <select v-model="row.loan_nature" class="in config-select">
                       <option value="fixed_at_end">Fixed Annuity (End)</option>
                       <option value="fixed_at_beginning">Fixed Annuity (Begin)</option>
                       <option value="variable">Variable</option>
@@ -182,8 +100,8 @@
                     </select>
                   </td>
 
-                  <td class="px-2 py-2">
-                    <select v-model="row.loan_type" class="cell-select w-full" @change="onLoanTypeChange(row)">
+                  <td>
+                    <select v-model="row.loan_type" class="in config-select" @change="onLoanTypeChange(row)">
                       <option value="normal">Normal</option>
                       <option value="step_up">Step Up</option>
                       <option value="step_down">Step Down</option>
@@ -196,47 +114,47 @@
                     </select>
                   </td>
 
-                  <td class="px-2 py-2 text-center">
+                  <td class="tc">
                     <input type="number" min="1" max="240" v-model.number="row.tenor_months"
-                      class="cell-input w-14 text-center" @focus="$event.target.select()" />
+                      class="in compact-number" @focus="$event.target.select()" />
                   </td>
 
-                  <td class="px-2 py-2 text-center">
+                  <td class="tc">
                     <!-- only the Grace loan types have a grace period (a normal or step loan cannot, phase 4) -->
                     <input type="number" min="0" max="60" v-model.number="row.grace_months"
-                      class="cell-input w-12 text-center" @focus="$event.target.select()"
-                      :disabled="!hasGrace(row)" :class="!hasGrace(row) ? 'opacity-30' : ''"
+                      class="in compact-number" @focus="$event.target.select()"
+                      :disabled="!hasGrace(row)"
                       :title="hasGrace(row) ? '' : 'Choose a Grace loan type to set a grace period'" />
                   </td>
 
-                  <td class="px-2 py-2 text-center">
-                    <div class="inline-flex items-center gap-0.5">
+                  <td class="tc">
+                    <div class="cin">
                       <input type="number" step="0.01" min="0" max="20" v-model.number="row.spread_rate"
-                        class="cell-input w-12 text-center" @focus="$event.target.select()" />
-                      <span class="text-slate-400">%</span>
+                        class="in compact-number" @focus="$event.target.select()" />
+                      <span class="cin-suffix">%</span>
                     </div>
                   </td>
 
-                  <td class="px-2 py-2 text-center">
-                    <select v-model="row.installment_interval" class="cell-select">
+                  <td class="tc">
+                    <select v-model="row.installment_interval" class="in">
                       <option value="monthly">Monthly</option>
                       <option value="quarterly">Quarterly</option>
                       <option value="semi_annual">Semi-Annual</option>
                     </select>
                   </td>
 
-                  <td class="px-2 py-2 text-center">
-                    <div class="inline-flex items-center gap-0.5" :class="!hasStep(row) ? 'opacity-30' : ''">
+                  <td class="tc">
+                    <div class="cin">
                       <input type="number" step="0.1" min="0" max="50" v-model.number="row.step_pct"
-                        class="cell-input w-12 text-center" :disabled="!hasStep(row)"
+                        class="in compact-number" :disabled="!hasStep(row)"
                         @focus="$event.target.select()" />
-                      <span class="text-slate-400">%</span>
+                      <span class="cin-suffix">%</span>
                     </div>
                   </td>
 
-                  <td class="px-2 py-2 text-center">
-                    <select v-model="row.installment_interval_step" class="cell-select"
-                      :disabled="!hasStep(row)" :class="!hasStep(row) ? 'opacity-30' : ''">
+                  <td class="tc">
+                    <select v-model="row.installment_interval_step" class="in"
+                      :disabled="!hasStep(row)">
                       <!-- round 3: as Vero, a step every quarter (not shorter than the installment period) -->
                       <option value="quarterly" :disabled="row.installment_interval === 'semi_annual'">Quarterly</option>
                       <option value="semi_annual">Semi-Annual</option>
@@ -244,94 +162,74 @@
                     </select>
                   </td>
 
-                  <td class="px-2 py-2 text-right">
-                    <div class="flex items-center justify-end gap-1.5">
-                      <button @click="togglePortfolio(ri)"
-                        class="text-xs px-2 py-1 rounded-md transition-all"
-                        :style="expandedRow === ri
-                          ? 'background:#1e3a5f; border:1px solid #3b82f6; color:#93c5fd;'
-                          : 'background:#0f1d2e; border:1px solid #334155; color:#64748b;'">
+                  <td class="right">
+                    <div class="row action-cell">
+                      <button
+                        type="button"
+                        class="btn btn-line sm"
+                        :class="{ active: expandedRow === ri }"
+                        @click="togglePortfolio(ri)"
+                      >
                         Portfolio ▾
                       </button>
-                      <button @click="removeRow(ri)"
-                        class="text-xs px-2 py-1 rounded-md"
-                        style="background:rgba(239,68,68,0.1); border:1px solid rgba(239,68,68,0.3); color:#f87171;">
-                        ✕
-                      </button>
+                      <button type="button" class="xbtn" title="Remove row" @click="removeRow(ri)">✕</button>
                     </div>
                   </td>
                 </tr>
               </tbody>
             </table>
-
-            <button @click="addRow"
-              class="mt-3 text-xs px-4 py-2 rounded-lg"
-              style="background:#0c1525; border:1px dashed #334155; color:#64748b;">
-              + Add another row
-            </button>
           </div>
-        </div>
+          <button type="button" class="addrow mt3" @click="addRow">+ Add another row</button>
+        </section>
 
         <!-- ══════════════════════════════════════════════════════════════════
              SECTION 2 — LEASING LOANS MONTHLY PROJECTION AMOUNTS
              All rows visible, one row per leasing product
         ═══════════════════════════════════════════════════════════════════ -->
-        <div id="monthly-projection" class="rounded-xl overflow-hidden"
-          style="background:#0C1829; border:1px solid #3b82f6;">
-
-          <div class="flex items-center justify-between px-6 py-4" style="border-bottom:1px solid #334155;">
+        <section id="monthly-projection" class="card">
+          <div class="section-head">
             <div>
-              <p class="text-xs font-semibold uppercase tracking-widest text-blue-400">
-                Leasing Loans Monthly Projection Amounts
-              </p>
-              <p class="text-xs text-slate-400 mt-0.5">
-                Monthly new loan disbursements (EGP) per product. Numbers format automatically on exit. Use <strong class="text-cyan-400">•••</strong> to repeat across the rest of the year.
+              <h3>Leasing Loans Monthly Projection Amounts</h3>
+              <p class="mute small">
+                Monthly new loan disbursements (EGP) per product. Numbers format automatically on exit. Use <strong>•••</strong> to repeat across the rest of the year.
               </p>
             </div>
           </div>
 
-          <div class="p-4 overflow-x-auto">
-            <table class="w-full text-xs" style="min-width:1000px;">
+          <div class="tw nomax">
+            <table class="projection-table">
               <thead>
                 <!-- Header row: month columns + Year Total after each 12 months -->
-                <tr style="background:#0c1525;">
-                  <th class="text-left px-3 py-2 text-cyan-300 font-semibold sticky left-0 z-10"
-                    style="background:#0c1525; min-width:180px;">Leasing Product</th>
+                <tr>
+                  <th class="product-col">Leasing Product</th>
                   <template v-for="yr in studyYears" :key="yr">
                     <th v-for="{ mn } in monthsOf(yr)" :key="`h-${yr}-${mn}`"
-                      class="text-center px-1 py-2 text-cyan-300 font-semibold"
-                      style="min-width:110px;">
-                      {{ calMonth(yr, mn).name }}<br><span class="text-slate-500 font-normal">{{ calMonth(yr, mn).year }}</span>
+                      class="tc month-col">
+                      {{ calMonth(yr, mn).name }}<br><span class="mute">{{ calMonth(yr, mn).year }}</span>
                     </th>
                     <!-- Year total column -->
-                    <th class="text-center px-2 py-2 font-semibold"
-                      style="min-width:100px; color:#34d399; background:#0a1f12; border-left:1px solid #1e4060;">
-                      {{ yr }}<br><span class="font-normal" style="color:#6ee7b7;">Total</span>
+                    <th class="tc yt total-col">
+                      {{ yr }}<br><span>Total</span>
                     </th>
                   </template>
                   <!-- Grand total -->
-                  <th class="text-center px-2 py-2 font-semibold"
-                    style="min-width:110px; color:#f59e0b; background:#1a1400; border-left:1px solid #3b3000;">
-                    Grand<br><span class="font-normal" style="color:#fbbf24;">Total</span>
+                  <th class="tc gt total-col">
+                    Grand<br><span>Total</span>
                   </th>
                 </tr>
               </thead>
               <tbody>
                 <!-- One row per leasing product row -->
-                <tr v-for="(row, ri) in rows" :key="row._id"
-                  :style="ri % 2 === 0 ? 'background:#0f1d2e;' : 'background:#111827;'">
+                <tr v-for="(row, ri) in rows" :key="row._id">
 
                   <!-- Row label: number + category + nature + tenor -->
-                  <td class="px-2 py-3 text-left font-medium sticky left-0 z-10"
-                    style="min-width:180px; max-width:200px; vertical-align:middle;"
-                    :style="ri % 2 === 0 ? 'background:#0f1d2e;' : 'background:#111827;'">
-                    <div class="flex items-start gap-2">
-                      <span class="inline-flex items-center justify-center w-5 h-5 rounded-full text-xs font-bold flex-shrink-0 mt-0.5"
-                        style="background:#1e3a5f; color:#60a5fa;">{{ ri + 1 }}</span>
-                      <div class="text-xs leading-tight">
-                        <p class="text-white font-semibold">{{ row.investing_category }}</p>
-                        <p class="text-slate-400">{{ loanNatureLabel(row.loan_nature) }}</p>
-                        <p class="text-slate-500">{{ row.tenor_months }}M / {{ row.installment_interval }}</p>
+                  <td class="product-col">
+                    <div class="row product-label">
+                      <span class="chip row-chip">{{ ri + 1 }}</span>
+                      <div class="small">
+                        <p><strong>{{ row.investing_category }}</strong></p>
+                        <p class="mute">{{ loanNatureLabel(row.loan_nature) }}</p>
+                        <p class="dim">{{ row.tenor_months }}M / {{ row.installment_interval }}</p>
                       </div>
                     </div>
                   </td>
@@ -339,194 +237,183 @@
                   <!-- Month cells -->
                   <template v-for="yr in studyYears" :key="yr">
                     <td v-for="{ mn, mni } in monthsOf(yr)" :key="`c-${ri}-${yr}-${mn}`"
-                      class="px-1 py-2 text-center align-top">
-                      <div class="flex flex-col items-center gap-1">
+                      class="tc month-cell">
+                      <div class="amount-cell">
                         <input
                           type="text"
-                          :value="getAmtDisplay(ri, yr, mni)" :disabled="beforeOperation(yr, mni)" :title="beforeOperation(yr, mni) ? beforeOperationTitle(study) : undefined" :class="{ 'opacity-30 cursor-not-allowed': beforeOperation(yr, mni) }"
+                          :value="getAmtDisplay(ri, yr, mni)"
+                          :disabled="beforeOperation(yr, mni)"
+                          :title="beforeOperation(yr, mni) ? beforeOperationTitle(study) : undefined"
                           @focus="onAmtFocus($event, ri, yr, mni)"
                           @blur="onAmtBlur($event, ri, yr, mni)"
                           @keydown.enter="$event.target.blur()"
-                          class="amt-input"
+                          class="amt-input in wide"
                           placeholder="0"
                         />
                         <button
-                          v-if="!beforeOperation(yr, mni)" @click="repeatInYear(ri, yr, mni)"
-                          class="text-cyan-500 hover:text-cyan-300 font-bold"
-                          style="font-size:1rem; line-height:1.2;"
-                          title="Repeat this value for the rest of the year">
+                          v-if="!beforeOperation(yr, mni)"
+                          type="button"
+                          class="cin-dots"
+                          title="Repeat this value for the rest of the year"
+                          @click="repeatInYear(ri, yr, mni)"
+                        >
                           •••
                         </button>
                       </div>
                     </td>
                     <!-- Year total cell -->
-                    <td class="px-2 py-2 text-center font-mono font-semibold"
-                      style="background:#0a1f12; border-left:1px solid #1e4060; color:#34d399; vertical-align:middle;">
+                    <td class="tc num yt">
                       {{ fmtNum(yearTotal(ri, yr)) }}
                     </td>
                   </template>
 
                   <!-- Grand total cell -->
-                  <td class="px-2 py-2 text-center font-mono font-bold"
-                    style="background:#1a1400; border-left:1px solid #3b3000; color:#f59e0b; vertical-align:middle;">
+                  <td class="tc num gt">
                     {{ fmtNum(row.monthly_amounts.reduce((s, v) => s + (v || 0), 0)) }}
                   </td>
                 </tr>
               </tbody>
             </table>
           </div>
-        </div>
+        </section>
 
         <!-- ══════════════════════════════════════════════════════════════════
              SECTION 3 — ADMINISTRATION FEE RATE & ECL RATE
         ═══════════════════════════════════════════════════════════════════ -->
-        <div class="rounded-xl overflow-hidden" style="background:#0C1829; border:1px solid rgba(34, 211, 238, 0.5);">
-          <div class="flex items-center justify-between px-6 py-4" style="border-bottom:1px solid #334155;">
+        <section class="card">
+          <div class="section-head">
             <div>
-              <p class="text-xs font-semibold uppercase tracking-widest text-blue-400">Administration Fee Rate &amp; ECL Rate</p>
-              <p class="text-xs text-slate-400 mt-0.5">Applied monthly across all leasing rows. Use <strong class="text-cyan-400">•••</strong> to repeat across the rest of the year.</p>
+              <h3>Administration Fee Rate &amp; ECL Rate</h3>
+              <p class="mute small">Applied monthly across all leasing rows. Use <strong>•••</strong> to repeat across the rest of the year.</p>
             </div>
-            <button @click="sections.adminFee = !sections.adminFee"
-              class="text-xs px-3 py-1.5 rounded-lg"
-              style="background:#0c1525; border:1px solid #1e4060; color:#e2e8f0;">
+            <button type="button" class="btn btn-line sm" @click="sections.adminFee = !sections.adminFee">
               {{ sections.adminFee ? 'Hide' : 'Show' }}
             </button>
           </div>
 
-          <div v-show="sections.adminFee" class="p-4 overflow-x-auto">
-            <table class="w-full text-xs" style="min-width:900px;">
+          <div v-show="sections.adminFee" class="tw nomax">
+            <table class="rates-table">
               <thead>
-                <tr style="background:#0c1525;">
-                  <th class="text-left px-3 py-2 text-cyan-300 font-semibold w-56">Item</th>
+                <tr>
+                  <th class="item-col">Item</th>
                   <template v-for="yr in studyYears" :key="yr">
                     <th v-for="{ mn } in monthsOf(yr)" :key="`ra-${yr}-${mn}`"
-                      class="text-center px-1 py-2 text-cyan-300 font-semibold min-w-[64px] text-xs">
-                      {{ calMonth(yr, mn).name }}<br><span class="text-slate-500">{{ calMonth(yr, mn).year }}</span>
+                      class="tc rate-col">
+                      {{ calMonth(yr, mn).name }}<br><span class="mute">{{ calMonth(yr, mn).year }}</span>
                     </th>
                   </template>
                 </tr>
               </thead>
               <tbody>
-                <tr v-for="(gRow, ri) in globalRateRows" :key="ri"
-                  :style="ri % 2 === 0 ? 'background:#0f1d2e;' : 'background:#111827;'">
-                  <td class="px-3 py-2 text-slate-300 font-medium">{{ gRow.label }}</td>
-                  <td v-for="mi in monthIndexes" :key="mi" class="px-1 py-1 text-center">
-                    <div class="flex flex-col items-center gap-1">
-                      <div class="relative inline-flex items-center">
+                <tr v-for="(gRow, ri) in globalRateRows" :key="ri">
+                  <td>{{ gRow.label }}</td>
+                  <td v-for="mi in monthIndexes" :key="mi" class="tc">
+                    <div class="amount-cell">
+                      <div class="cin">
                         <input type="number" step="0.01" min="0" max="100"
                           v-model.number="globalRates[gRow.key][mi]"
-                          class="w-12 text-center text-xs rounded px-1 py-1"
-                          style="background:#1e3a5f; border:1px solid #1e4060; color:#e2e8f0; outline:none;"
+                          class="in compact-number"
                           @focus="$event.target.select()" />
-                        <span class="ml-0.5 text-slate-500 text-xs">%</span>
+                        <span class="cin-suffix">%</span>
                       </div>
-                      <button @click="fillGlobalFrom(gRow.key, mi)"
-                        class="text-cyan-500 hover:text-cyan-300 font-bold"
-                        style="font-size:0.9rem; line-height:1.2;"
-                        title="Repeat to end of study">•••</button>
+                      <button type="button" class="cin-dots" title="Repeat to end of study" @click="fillGlobalFrom(gRow.key, mi)">•••</button>
                     </div>
                   </td>
                 </tr>
               </tbody>
             </table>
           </div>
-        </div>
+        </section>
 
         <!-- ══════════════════════════════════════════════════════════════════
              SECTION 4 — LEASING NEW PORTFOLIO FUNDING STRUCTURE
         ═══════════════════════════════════════════════════════════════════ -->
-        <div class="rounded-xl overflow-hidden" style="background:#0C1829; border:1px solid rgba(34, 211, 238, 0.5);">
-          <div class="flex items-center justify-between px-6 py-4" style="border-bottom:1px solid #334155;">
+        <section class="card">
+          <div class="section-head">
             <div>
-              <p class="text-xs font-semibold uppercase tracking-widest text-blue-400">Leasing New Portfolio Funding Structure</p>
-              <p class="text-xs text-slate-400 mt-0.5">Equity vs. borrowed funds split for monthly new disbursements. Use <strong class="text-cyan-400">•••</strong> to repeat across the rest of the year.</p>
+              <h3>Leasing New Portfolio Funding Structure</h3>
+              <p class="mute small">Equity vs. borrowed funds split for monthly new disbursements. Use <strong>•••</strong> to repeat across the rest of the year.</p>
             </div>
-            <button @click="sections.funding = !sections.funding"
-              class="text-xs px-3 py-1.5 rounded-lg"
-              style="background:#0c1525; border:1px solid #1e4060; color:#e2e8f0;">
+            <button type="button" class="btn btn-line sm" @click="sections.funding = !sections.funding">
               {{ sections.funding ? 'Hide' : 'Show' }}
             </button>
           </div>
 
-          <div v-show="sections.funding" class="p-4 overflow-x-auto">
-            <table class="w-full text-xs" style="min-width:900px;">
+          <div v-show="sections.funding" class="tw nomax">
+            <table class="rates-table">
               <thead>
-                <tr style="background:#0c1525;">
-                  <th class="text-left px-3 py-2 text-cyan-300 font-semibold w-56">Item</th>
+                <tr>
+                  <th class="item-col">Item</th>
                   <template v-for="yr in studyYears" :key="yr">
                     <th v-for="{ mn } in monthsOf(yr)" :key="`rf-${yr}-${mn}`"
-                      class="text-center px-1 py-2 text-cyan-300 font-semibold min-w-[72px] text-xs">
-                      {{ calMonth(yr, mn).name }}<br><span class="text-slate-500">{{ calMonth(yr, mn).year }}</span>
+                      class="tc rate-col">
+                      {{ calMonth(yr, mn).name }}<br><span class="mute">{{ calMonth(yr, mn).year }}</span>
                     </th>
                   </template>
                 </tr>
               </thead>
               <tbody>
                 <!-- Equity Funding Rate % -->
-                <tr style="background:#0f1d2e;">
-                  <td class="px-3 py-2 text-slate-300 font-medium">Equity Funding Rate (%)</td>
-                  <td v-for="mi in monthIndexes" :key="mi" class="px-1 py-1 text-center">
-                    <div class="flex flex-col items-center gap-1">
-                      <div class="relative inline-flex items-center">
+                <tr>
+                  <td>Equity Funding Rate (%)</td>
+                  <td v-for="mi in monthIndexes" :key="mi" class="tc">
+                    <div class="amount-cell">
+                      <div class="cin">
                         <input type="number" step="0.1" min="0" max="100"
                           v-model.number="funding.equity_pct[mi]"
-                          class="w-12 text-center text-xs rounded px-1 py-1"
-                          style="background:#1e3a5f; border:1px solid #1e4060; color:#e2e8f0; outline:none;"
+                          class="in compact-number"
                           @focus="$event.target.select()" />
-                        <span class="ml-0.5 text-slate-500 text-xs">%</span>
+                        <span class="cin-suffix">%</span>
                       </div>
-                      <button @click="fillFundingFrom('equity_pct', mi)"
-                        class="text-cyan-500 hover:text-cyan-300 font-bold"
-                        style="font-size:0.9rem; line-height:1.2;" title="Repeat to end">•••</button>
+                      <button type="button" class="cin-dots" title="Repeat to end" @click="fillFundingFrom('equity_pct', mi)">•••</button>
                     </div>
                   </td>
                 </tr>
                 <!-- Equity Funding Value (read-only, auto-calculated) -->
-                <tr style="background:#111827;">
-                  <td class="px-3 py-2 text-slate-300 font-medium">Equity Funding Value</td>
-                  <td v-for="mi in monthIndexes" :key="mi" class="px-1 py-1 text-center">
-                    <span class="text-cyan-400 font-mono text-xs">
+                <tr>
+                  <td>Equity Funding Value</td>
+                  <td v-for="mi in monthIndexes" :key="mi" class="tc">
+                    <span class="num">
                       {{ fmtNum(totalDisbursement(mi) * (funding.equity_pct[mi] || 0) / 100) }}
                     </span>
                   </td>
                 </tr>
                 <!-- New Loans Funding Rate % — auto-calculated as 100 − Equity % -->
-                <tr style="background:#0f1d2e;">
-                  <td class="px-3 py-2 text-slate-300 font-medium">
+                <tr>
+                  <td>
                     New Loans Funding Rate (%)
-                    <span class="ml-1 text-xs text-slate-500">(= 100 − Equity %)</span>
+                    <span class="mute small">(= 100 − Equity %)</span>
                   </td>
-                  <td v-for="mi in monthIndexes" :key="mi" class="px-1 py-1 text-center">
-                    <span class="text-cyan-400 font-mono text-xs font-semibold">
+                  <td v-for="mi in monthIndexes" :key="mi" class="tc">
+                    <span class="num output-value">
                       {{ parseFloat((100 - (funding.equity_pct[mi] || 0)).toFixed(2)) }}%
                     </span>
                   </td>
                 </tr>
                 <!-- New Loans Funding Value (read-only, auto-calculated) -->
-                <tr style="background:#111827;">
-                  <td class="px-3 py-2 text-slate-300 font-medium">New Loans Funding Value</td>
-                  <td v-for="mi in monthIndexes" :key="mi" class="px-1 py-1 text-center">
-                    <span class="text-cyan-400 font-mono text-xs">
+                <tr>
+                  <td>New Loans Funding Value</td>
+                  <td v-for="mi in monthIndexes" :key="mi" class="tc">
+                    <span class="num">
                       {{ fmtNum(totalDisbursement(mi) * (100 - (funding.equity_pct[mi] || 0)) / 100) }}
                     </span>
                   </td>
                 </tr>
                 <!-- Leasing Bank MTL Lending Rate — auto = Net Corridor + Leasing Margin (from GA) -->
-                <tr style="background:#0f1d2e;">
-                  <td class="px-3 py-2 text-slate-300 font-medium">
+                <tr>
+                  <td>
                     Leasing Bank MTL Lending Rate (% pa)
-                    <span class="ml-1 text-xs text-slate-500">(Net Corridor Rate + Leasing Margin)</span>
+                    <span class="mute small">(Net Corridor Rate + Leasing Margin)</span>
                   </td>
-                  <td v-for="mi in monthIndexes" :key="mi" class="px-1 py-1 text-center">
-                    <div class="flex flex-col items-center gap-0.5">
-                      <div class="inline-flex items-center justify-center gap-0.5 rounded px-2 py-1"
-                        style="background:#1a1535; border:1px solid #2e2060;">
-                        <span class="font-mono text-xs font-semibold" style="color:#a78bfa;">
+                  <td v-for="mi in monthIndexes" :key="mi" class="tc">
+                    <div class="output-stack">
+                      <div class="chip">
+                        <span class="num">
                           {{ totalLendingRate[mi].toFixed(2) }}
                         </span>
-                        <span class="text-slate-500 text-xs">%</span>
+                        <span class="mute small">%</span>
                       </div>
-                      <div class="text-xs" style="color:#64748b; font-size:0.6rem; white-space:nowrap;">
+                      <div class="dim small nowrap">
                         {{ netCorridorRate[mi].toFixed(2) }}% + {{ (parseFloat(props.gaMarginLeasing?.[mi] ?? 0)).toFixed(2) }}%
                       </div>
                     </div>
@@ -535,51 +422,44 @@
               </tbody>
             </table>
           </div>
-        </div>
+        </section>
 
         <!-- ══════════════════════════════════════════════════════════════════
              SECTION 5 — LEASING REVENUE PROJECTION BY CATEGORY (Results)
         ═══════════════════════════════════════════════════════════════════ -->
-        <div v-if="results.length > 0" class="rounded-xl overflow-hidden"
-          style="background:#0C1829; border:1px solid rgba(34, 211, 238, 0.5);">
-
-          <div class="flex items-center justify-between px-6 py-4" style="border-bottom:1px solid #334155;">
+        <section v-if="results.length > 0" class="card">
+          <div class="section-head">
             <div>
-              <p class="text-xs font-semibold uppercase tracking-widest text-blue-400">
-                Leasing Revenue Projection By Category
-              </p>
-              <p class="text-xs text-slate-400 mt-0.5">Aggregated monthly output from LoanEngine calculation.</p>
+              <h3>Leasing Revenue Projection By Category</h3>
+              <p class="mute small">Aggregated monthly output from LoanEngine calculation.</p>
             </div>
-            <button @click="sections.results = !sections.results"
-              class="text-xs px-3 py-1.5 rounded-lg"
-              style="background:#0c1525; border:1px solid #1e4060; color:#e2e8f0;">
+            <button type="button" class="btn btn-line sm" @click="sections.results = !sections.results">
               {{ sections.results ? 'Hide' : 'Show' }}
             </button>
           </div>
 
-          <div v-show="sections.results" class="p-4 overflow-x-auto">
-            <table class="w-full text-xs" style="min-width:900px;">
+          <div v-show="sections.results" class="tw nomax">
+            <table class="results-table">
               <thead>
-                <tr style="background:#0c1525;">
-                  <th class="text-left px-3 py-2 text-cyan-300 font-semibold w-52">Item</th>
+                <tr>
+                  <th class="item-col">Item</th>
                   <template v-for="yr in studyYears" :key="yr">
                     <th v-for="{ mn } in monthsOf(yr)" :key="`rr-${yr}-${mn}`"
-                      class="text-center px-1 py-2 text-cyan-300 font-semibold min-w-[68px] text-xs">
-                      {{ calMonth(yr, mn).name }}<br><span class="text-slate-500">{{ calMonth(yr, mn).year }}</span>
+                      class="tc result-col">
+                      {{ calMonth(yr, mn).name }}<br><span class="mute">{{ calMonth(yr, mn).year }}</span>
                     </th>
                   </template>
-                  <th class="text-center px-3 py-2 text-cyan-300 font-semibold min-w-[90px]">Total</th>
+                  <th class="tc total-col">Total</th>
                 </tr>
               </thead>
               <tbody>
-                <tr v-for="(metric, mi) in resultMetrics" :key="mi"
-                  :style="mi % 2 === 0 ? 'background:#0f1d2e;' : 'background:#111827;'">
-                  <td class="px-3 py-2 text-white font-medium">{{ metric.label }}</td>
-                  <td v-for="(result, ri) in results" :key="ri" class="px-1 py-1 text-center">
-                    <span class="text-white text-xs font-mono">{{ fmtNum(result[metric.key]) }}</span>
+                <tr v-for="(metric, mi) in resultMetrics" :key="mi">
+                  <td>{{ metric.label }}</td>
+                  <td v-for="(result, ri) in results" :key="ri" class="tc">
+                    <span class="num">{{ fmtNum(result[metric.key]) }}</span>
                   </td>
-                  <td class="px-3 py-1 text-center">
-                    <span class="text-cyan-400 text-xs font-mono font-semibold">
+                  <td class="tc">
+                    <span class="num output-value">
                       {{ fmtNum(results.reduce((s, r) => s + (parseFloat(r[metric.key]) || 0), 0)) }}
                     </span>
                   </td>
@@ -587,304 +467,233 @@
               </tbody>
             </table>
           </div>
+        </section>
+
+        <div v-if="results.length > 0" class="tiles">
+          <div v-for="metric in resultMetrics" :key="metric.key" class="tile">
+            <span>{{ metric.label }}</span>
+            <b class="num">{{ fmtNum(aggregateMetric(metric)) }}</b>
+          </div>
         </div>
 
       </div><!-- /body -->
 
-      <!-- ══ LOAN REPORT SLIDE PANEL ═════════════════════════════════════════════ -->
-      <transition name="slide">
-        <div v-if="reportOpen" class="fixed inset-0 z-50 flex justify-end"
-          style="background:rgba(0,0,0,0.65);">
+      <!-- ══ LOAN REPORT DRAWER ════════════════════════════════════════════════ -->
+      <ZvDrawer
+        :open="reportOpen"
+        title="All Disbursements — Client Loan & Bank Funding Loan"
+        :subtitle="`${reportLoans.length} loan(s) · Click a row to expand its full schedule`"
+        eyebrow="Leasing Loan Report"
+        wide
+        @close="reportOpen = false"
+      >
+        <template #actions>
+          <a
+            :href="`/companies/${company.id}/financial-studies/${study.id}/sales/leasing/report/export`"
+            target="_blank"
+            class="btn btn-line sm"
+          >
+            <ZvIcon name="download" :size="15" /> Export to Excel
+          </a>
+        </template>
 
-          <!-- Clickable backdrop to close -->
-          <div class="absolute inset-0" @click="reportOpen = false"></div>
+        <div class="legend report-legend">
+          <span><i class="sw report-client"></i>Client Loan (Full disbursement → Lessee)</span>
+          <span><i class="sw report-bank"></i>Bank Loan (Bank → Company)</span>
+          <span><i class="sw k2"></i>Grace period</span>
+          <span><i class="sw k3"></i>Disbursement</span>
+        </div>
 
-          <!-- Panel — sits on top of backdrop -->
-          <div class="relative h-full flex flex-col" style="width:min(98vw,1280px); background:#0b1120; border-left:2px solid #1e3a5a; z-index:1;">
-
-            <!-- Panel header — always visible, never scrolls -->
-            <div class="flex items-center justify-between px-6 py-3 flex-shrink-0"
-              style="background:#111827; border-bottom:1px solid #1e3a5a;">
-              <div>
-                <p class="text-xs text-emerald-400 font-semibold uppercase tracking-widest">Leasing Loan Report</p>
-                <p class="text-sm font-bold text-white mt-0.5">All Disbursements — Client Loan &amp; Bank Funding Loan</p>
-                <p class="text-xs text-slate-400 mt-0.5">
-                  {{ reportLoans.length }} loan(s) · Click a row to expand its full schedule
-                </p>
-              </div>
-              <div class="flex items-center gap-3">
-                <!-- Excel Export -->
-                <a :href="`/companies/${company.id}/financial-studies/${study.id}/sales/leasing/report/export`"
-                  target="_blank"
-                  class="flex items-center gap-2 text-xs font-semibold px-4 py-2 rounded-lg"
-                  style="background:#14532d; border:1px solid #16a34a; color:#4ade80;">
-                  <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                      d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414A1 1 0 0119 9.414V19a2 2 0 01-2 2z"/>
-                  </svg>
-                  Export to Excel
-                </a>
-                <!-- Close button — always works -->
-                <button @click="reportOpen = false"
-                  class="flex items-center justify-center w-9 h-9 rounded-lg text-slate-300 hover:text-white hover:bg-slate-700 transition-colors"
-                  title="Close report">
-                  <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
-                  </svg>
-                </button>
-              </div>
-            </div>
-
-            <!-- Legend -->
-            <div class="flex items-center gap-6 px-6 py-2 flex-shrink-0"
-              style="background:#0d1520; border-bottom:1px solid #1e3a5a;">
-              <div class="flex items-center gap-2">
-                <div class="w-3 h-3 rounded" style="background:#1E3A5F;"></div>
-                <span class="text-xs text-slate-400">Client Loan (Full disbursement → Lessee)</span>
-              </div>
-              <div class="flex items-center gap-2">
-                <div class="w-3 h-3 rounded" style="background:#0f3a2a;"></div>
-                <span class="text-xs text-slate-400">Bank Loan (Bank → Company)</span>
-              </div>
-              <div class="flex items-center gap-2">
-                <div class="w-2 h-2 rounded-full bg-amber-400"></div>
-                <span class="text-xs text-slate-400">Grace period</span>
-              </div>
-              <div class="flex items-center gap-2">
-                <div class="w-2 h-2 rounded-full bg-emerald-400"></div>
-                <span class="text-xs text-slate-400">Disbursement</span>
-              </div>
-            </div>
-
-            <!-- Scrollable table body -->
-            <div class="flex-1 overflow-y-auto overflow-x-auto">
-              <table class="w-full text-xs" style="min-width:900px; border-collapse:collapse;">
-                <thead class="sticky top-0 z-10">
-                  <tr style="background:#0c1a2e;">
-                    <th class="text-left px-3 py-2.5 text-cyan-300 font-semibold whitespace-nowrap w-8"></th>
-                    <th class="text-left px-3 py-2.5 text-cyan-300 font-semibold whitespace-nowrap">Category</th>
-                    <th class="text-center px-2 py-2.5 text-cyan-300 font-semibold whitespace-nowrap">Disb. Month</th>
-                    <th class="text-center px-2 py-2.5 text-cyan-300 font-semibold whitespace-nowrap">Tenor</th>
-                    <th class="text-center px-2 py-2.5 text-cyan-300 font-semibold whitespace-nowrap">Grace</th>
+        <div class="tw nomax report-table-wrap">
+          <table class="report-table">
+            <thead>
+              <tr>
+                <th class="toggle-col"></th>
+                <th>Category</th>
+                <th class="tc">Disb. Month</th>
+                <th class="tc">Tenor</th>
+                <th class="tc">Grace</th>
                     <!-- Full disbursement column -->
-                    <th class="text-right px-3 py-2.5 font-semibold whitespace-nowrap"
-                      style="color:#94a3b8; background:#0c1525;">Full Disbursement</th>
+                <th class="num">Full Disbursement</th>
                     <!-- Client columns -->
-                    <th class="text-center px-2 py-2.5 font-semibold whitespace-nowrap"
-                      style="color:#fcd34d; background:#1a1200;">Equity %</th>
-                    <th class="text-right px-3 py-2.5 font-semibold whitespace-nowrap"
-                      style="color:#fcd34d; background:#1a1200;">Client Principal</th>
-                    <th class="text-center px-2 py-2.5 font-semibold whitespace-nowrap"
-                      style="color:#fcd34d; background:#1a1200;">Rate %</th>
-                    <th class="text-right px-2 py-2.5 font-semibold whitespace-nowrap"
-                      style="color:#fcd34d; background:#1a1200;">Total Interest</th>
-                    <th class="text-right px-2 py-2.5 font-semibold whitespace-nowrap"
-                      style="color:#fcd34d; background:#1a1200;">Total Paid</th>
+                <th class="tc client-col">Equity %</th>
+                <th class="num client-col">Client Principal</th>
+                <th class="tc client-col">Rate %</th>
+                <th class="num client-col">Total Interest</th>
+                <th class="num client-col">Total Paid</th>
                     <!-- Bank columns -->
-                    <th class="text-center px-2 py-2.5 font-semibold whitespace-nowrap"
-                      style="color:#6ee7b7; background:#0d1e16;">Bank %</th>
-                    <th class="text-right px-3 py-2.5 font-semibold whitespace-nowrap"
-                      style="color:#6ee7b7; background:#0d1e16;">Bank Principal</th>
-                    <th class="text-center px-2 py-2.5 font-semibold whitespace-nowrap"
-                      style="color:#6ee7b7; background:#0d1e16;">Rate %</th>
-                    <th class="text-right px-2 py-2.5 font-semibold whitespace-nowrap"
-                      style="color:#6ee7b7; background:#0d1e16;">Bank Interest</th>
-                  </tr>
-                </thead>
-                <tbody>
+                <th class="tc bank-col">Bank %</th>
+                <th class="num bank-col">Bank Principal</th>
+                <th class="tc bank-col">Rate %</th>
+                <th class="num bank-col">Bank Interest</th>
+              </tr>
+            </thead>
+            <tbody>
                   <template v-for="(loan, li) in reportLoans" :key="li">
 
                     <!-- ── Summary Row (clickable to expand) ── -->
-                    <tr @click="toggleReportRow(li)"
-                      class="cursor-pointer transition-colors"
-                      :style="expandedReportRows.has(li)
-                        ? 'background:#0f2240; border-left:3px solid #3b82f6;'
-                        : (li % 2 === 0 ? 'background:#0f1a2e;' : 'background:#0b1520;')"
-                      style="border-bottom:1px solid #1e3a5a;">
+                    <tr
+                      class="report-summary"
+                      :class="{ expanded: expandedReportRows.has(li) }"
+                      @click="toggleReportRow(li)"
+                    >
 
                       <!-- Expand toggle -->
-                      <td class="px-3 py-2 text-center text-slate-400">
-                        <svg class="w-3.5 h-3.5 inline transition-transform duration-200"
-                          :style="expandedReportRows.has(li) ? 'transform:rotate(90deg)' : ''"
-                          fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/>
-                        </svg>
+                      <td class="tc dim">
+                        <span class="report-caret" :class="{ open: expandedReportRows.has(li) }">›</span>
                       </td>
 
-                      <td class="px-3 py-2 font-medium text-white whitespace-nowrap">{{ loan.investing_category }}</td>
-                      <td class="px-2 py-2 text-center text-slate-300 whitespace-nowrap">{{ loan.disb_month_label }}</td>
-                      <td class="px-2 py-2 text-center text-slate-400">{{ loan.tenor_months }}m</td>
-                      <td class="px-2 py-2 text-center text-slate-400">{{ loan.grace_months > 0 ? loan.grace_months + 'm' : '—' }}</td>
+                      <td><strong>{{ loan.investing_category }}</strong></td>
+                      <td class="tc">{{ loan.disb_month_label }}</td>
+                      <td class="tc mute">{{ loan.tenor_months }}m</td>
+                      <td class="tc mute">{{ loan.grace_months > 0 ? loan.grace_months + 'm' : '—' }}</td>
 
                       <!-- Full disbursement -->
-                      <td class="px-3 py-2 text-right font-mono text-slate-300 whitespace-nowrap"
-                        style="background:rgba(15,25,40,0.5);">
+                      <td class="num">
                         {{ fmtNum(loan.full_disbursement) }}
                       </td>
                       <!-- Equity -->
-                      <td class="px-2 py-2 text-center font-mono whitespace-nowrap"
-                        style="background:rgba(26,18,0,0.5); color:#fcd34d;">
+                      <td class="tc num client-col">
                         {{ loan.equity_pct?.toFixed(0) }}%
                       </td>
-                      <td class="px-3 py-2 text-right font-mono whitespace-nowrap"
-                        style="background:rgba(26,18,0,0.5); color:#fde68a;">
+                      <td class="num client-col">
                         {{ fmtNum(loan.client_principal) }}
                       </td>
-                      <td class="px-2 py-2 text-center font-mono whitespace-nowrap"
-                        style="background:rgba(26,18,0,0.5);">
-                        <span style="color:#fcd34d;">{{ loan.client_rate_pct?.toFixed(2) }}%</span>
-                        <span class="text-slate-500 ml-1 text-xs">({{ loan.client_cbe_pct?.toFixed(2) }}+{{ loan.client_spread_pct?.toFixed(2) }})</span>
+                      <td class="tc num client-col">
+                        <span>{{ loan.client_rate_pct?.toFixed(2) }}%</span>
+                        <span class="dim small">({{ loan.client_cbe_pct?.toFixed(2) }}+{{ loan.client_spread_pct?.toFixed(2) }})</span>
                       </td>
-                      <td class="px-2 py-2 text-right font-mono whitespace-nowrap"
-                        style="background:rgba(26,18,0,0.5); color:#fde68a;">
+                      <td class="num client-col">
                         {{ fmtNum(loan.client_summary?.total_interest) }}
                       </td>
-                      <td class="px-2 py-2 text-right font-mono whitespace-nowrap"
-                        style="background:rgba(26,18,0,0.5); color:#fde68a;">
+                      <td class="num client-col">
                         {{ fmtNum(loan.client_summary?.total_paid) }}
                       </td>
                       <!-- Bank -->
-                      <td class="px-2 py-2 text-center text-emerald-400 font-mono whitespace-nowrap"
-                        style="background:rgba(26,48,32,0.4);">
+                      <td class="tc num bank-col">
                         {{ loan.bank_loans_pct?.toFixed(0) }}%
                       </td>
-                      <td class="px-3 py-2 text-right font-mono text-emerald-200 whitespace-nowrap"
-                        style="background:rgba(26,48,32,0.4);">
+                      <td class="num bank-col">
                         {{ fmtNum(loan.bank_principal) }}
                       </td>
-                      <td class="px-2 py-2 text-center font-mono whitespace-nowrap"
-                        style="background:rgba(26,48,32,0.4);">
-                        <span class="text-emerald-300">{{ loan.bank_rate_pct?.toFixed(2) }}%</span>
-                        <span class="text-slate-500 ml-1 text-xs">(CBE+{{ loan.bank_margin_pct?.toFixed(2) }})</span>
+                      <td class="tc num bank-col">
+                        <span>{{ loan.bank_rate_pct?.toFixed(2) }}%</span>
+                        <span class="dim small">(CBE+{{ loan.bank_margin_pct?.toFixed(2) }})</span>
                       </td>
-                      <td class="px-2 py-2 text-right font-mono text-emerald-200 whitespace-nowrap"
-                        style="background:rgba(26,48,32,0.4);">
+                      <td class="num bank-col">
                         {{ fmtNum(loan.bank_summary?.total_interest) }}
                       </td>
                     </tr>
 
                     <!-- ── Expanded: Side-by-Side Schedules ── -->
-                    <tr v-if="expandedReportRows.has(li)"
-                      style="background:#070e1a; border-bottom:2px solid #1e3a5a;">
-                      <td colspan="16" class="p-0">
-                        <div class="overflow-x-auto">
-                          <table class="w-full text-xs" style="min-width:1100px; border-collapse:collapse;">
+                    <tr v-if="expandedReportRows.has(li)" class="schedule-detail">
+                      <td colspan="16" class="schedule-shell">
+                        <div class="schedule-scroll">
+                          <table class="schedule-table">
 
                             <!-- Sub-header: Client -->
                             <thead>
                               <tr>
-                                <td colspan="7" class="px-3 py-1.5 font-semibold text-blue-300 text-xs uppercase tracking-wider"
-                                  style="background:#0d1e38; border-bottom:1px solid #1e3a5a;">
+                                <td colspan="7" class="schedule-title client">
                                   🏢 CLIENT LOAN (Full Disbursement → Lessee) — {{ fmtNum(loan.client_principal) }} {{ reportData?.currency }} @ {{ loan.client_rate_pct?.toFixed(2) }}%
                                   (CBE {{ loan.client_cbe_pct?.toFixed(2) }}% + Spread {{ loan.client_spread_pct?.toFixed(2) }}%)
                                 </td>
-                                <td class="px-2 py-1.5" style="background:#050a12; width:24px;"></td>
-                                <td colspan="7" class="px-3 py-1.5 font-semibold text-emerald-300 text-xs uppercase tracking-wider"
-                                  style="background:#0d1e16; border-bottom:1px solid #1e3a5a;">
+                                <td class="schedule-gap"></td>
+                                <td colspan="7" class="schedule-title bank">
                                   🏦 BANK LOAN — {{ fmtNum(loan.bank_principal) }} {{ reportData?.currency }} @ {{ loan.bank_rate_pct?.toFixed(2) }}%
                                   (Net CBE {{ loan.client_cbe_pct?.toFixed(2) }}% + MTLs Margin {{ loan.bank_margin_pct?.toFixed(2) }}%)
                                   · {{ loan.bank_loans_pct?.toFixed(0) }}% of disbursement
                                 </td>
                               </tr>
-                              <tr style="background:#0c1a2e;">
+                              <tr>
                                 <!-- Client columns -->
-                                <th class="px-2 py-1.5 text-left text-slate-400 font-medium w-16">Period</th>
-                                <th class="px-2 py-1.5 text-center text-slate-400 font-medium w-24">Date</th>
-                                <th class="px-2 py-1.5 text-right text-slate-400 font-medium">Opening Bal</th>
-                                <th class="px-2 py-1.5 text-right text-blue-300 font-medium">Interest</th>
-                                <th class="px-2 py-1.5 text-right text-cyan-300 font-medium">Principal</th>
-                                <th class="px-2 py-1.5 text-right text-slate-400 font-medium">Installment</th>
-                                <th class="px-2 py-1.5 text-right text-slate-400 font-medium">Closing Bal</th>
+                                <th>Period</th>
+                                <th class="tc">Date</th>
+                                <th class="num">Opening Bal</th>
+                                <th class="num client-col">Interest</th>
+                                <th class="num client-col">Principal</th>
+                                <th class="num">Installment</th>
+                                <th class="num">Closing Bal</th>
                                 <!-- Gap -->
-                                <th style="background:#050a12; width:24px;"></th>
+                                <th class="schedule-gap"></th>
                                 <!-- Bank columns -->
-                                <th class="px-2 py-1.5 text-left text-slate-400 font-medium w-16">Period</th>
-                                <th class="px-2 py-1.5 text-center text-slate-400 font-medium w-24">Date</th>
-                                <th class="px-2 py-1.5 text-right text-slate-400 font-medium">Opening Bal</th>
-                                <th class="px-2 py-1.5 text-right text-emerald-300 font-medium">Interest</th>
-                                <th class="px-2 py-1.5 text-right text-cyan-300 font-medium">Principal</th>
-                                <th class="px-2 py-1.5 text-right text-slate-400 font-medium">Installment</th>
-                                <th class="px-2 py-1.5 text-right text-slate-400 font-medium">Closing Bal</th>
+                                <th>Period</th>
+                                <th class="tc">Date</th>
+                                <th class="num">Opening Bal</th>
+                                <th class="num bank-col">Interest</th>
+                                <th class="num bank-col">Principal</th>
+                                <th class="num">Installment</th>
+                                <th class="num">Closing Bal</th>
                               </tr>
                             </thead>
 
                             <tbody>
                               <tr v-for="(_, si) in Array(Math.max(loan.client_schedule?.length ?? 0, loan.bank_schedule?.length ?? 0))" :key="si"
-                                :style="scheduleRowStyle(loan, si)">
+                                :class="scheduleRowStyle(loan, si)">
 
                                 <!-- Client row -->
                                 <template v-if="loan.client_schedule?.[si]">
-                                  <td class="px-2 py-1 font-mono" :style="schedCellStyle(loan.client_schedule[si], 'client')">
+                                  <td class="num" :class="schedCellStyle(loan.client_schedule[si], 'client')">
                                     {{ loan.client_schedule[si].period ?? 'D' }}
                                   </td>
-                                  <td class="px-2 py-1 text-center font-mono text-slate-400"
-                                    style="background:rgba(13,30,56,0.4);">
+                                  <td class="tc num schedule-cell client">
                                     {{ (loan.client_schedule[si].date ?? loan.client_schedule[si].period_end ?? '').slice(0,7) }}
                                   </td>
-                                  <td class="px-2 py-1 text-right font-mono text-slate-300"
-                                    style="background:rgba(13,30,56,0.4);">
+                                  <td class="num schedule-cell client">
                                     {{ fmtNum(loan.client_schedule[si].opening_balance) }}
                                   </td>
-                                  <td class="px-2 py-1 text-right font-mono font-semibold"
-                                    style="color:#93c5fd; background:rgba(13,30,56,0.4);">
+                                  <td class="num schedule-cell client emphasis">
                                     {{ fmtNum(loan.client_schedule[si].monthly_interest ?? loan.client_schedule[si].interest ?? loan.client_schedule[si].interest_payment) }}
                                   </td>
-                                  <td class="px-2 py-1 text-right font-mono"
-                                    style="color:#67e8f9; background:rgba(13,30,56,0.4);">
+                                  <td class="num schedule-cell client emphasis">
                                     {{ fmtNum(loan.client_schedule[si].principal) }}
                                   </td>
-                                  <td class="px-2 py-1 text-right font-mono text-slate-300"
-                                    style="background:rgba(13,30,56,0.4);">
+                                  <td class="num schedule-cell client">
                                     {{ fmtNum(loan.client_schedule[si].installment) }}
                                   </td>
-                                  <td class="px-2 py-1 text-right font-mono"
-                                    :style="(loan.client_schedule[si].closing_balance ?? 0) < 1
-                                      ? 'color:#4ade80; background:rgba(13,30,56,0.4);'
-                                      : 'color:#e2e8f0; background:rgba(13,30,56,0.4);'">
+                                  <td
+                                    class="num schedule-cell client"
+                                    :class="{ paid: (loan.client_schedule[si].closing_balance ?? 0) < 1 }"
+                                  >
                                     {{ fmtNum(loan.client_schedule[si].closing_balance) }}
                                   </td>
                                 </template>
                                 <template v-else>
-                                  <td colspan="7" style="background:rgba(13,30,56,0.2);"></td>
+                                  <td colspan="7" class="schedule-cell client empty"></td>
                                 </template>
 
                                 <!-- Gap column -->
-                                <td style="background:#050a12;"></td>
+                                <td class="schedule-gap"></td>
 
                                 <!-- Bank row -->
                                 <template v-if="loan.bank_schedule?.[si]">
-                                  <td class="px-2 py-1 font-mono" :style="schedCellStyle(loan.bank_schedule[si], 'bank')">
+                                  <td class="num" :class="schedCellStyle(loan.bank_schedule[si], 'bank')">
                                     {{ loan.bank_schedule[si].period ?? 'D' }}
                                   </td>
-                                  <td class="px-2 py-1 text-center font-mono text-slate-400"
-                                    style="background:rgba(13,30,32,0.4);">
+                                  <td class="tc num schedule-cell bank">
                                     {{ (loan.bank_schedule[si].date ?? loan.bank_schedule[si].period_end ?? '').slice(0,7) }}
                                   </td>
-                                  <td class="px-2 py-1 text-right font-mono text-slate-300"
-                                    style="background:rgba(13,30,32,0.4);">
+                                  <td class="num schedule-cell bank">
                                     {{ fmtNum(loan.bank_schedule[si].opening_balance) }}
                                   </td>
-                                  <td class="px-2 py-1 text-right font-mono font-semibold"
-                                    style="color:#6ee7b7; background:rgba(13,30,32,0.4);">
+                                  <td class="num schedule-cell bank emphasis">
                                     {{ fmtNum(loan.bank_schedule[si].monthly_interest ?? loan.bank_schedule[si].interest ?? loan.bank_schedule[si].interest_payment) }}
                                   </td>
-                                  <td class="px-2 py-1 text-right font-mono"
-                                    style="color:#67e8f9; background:rgba(13,30,32,0.4);">
+                                  <td class="num schedule-cell bank emphasis">
                                     {{ fmtNum(loan.bank_schedule[si].principal) }}
                                   </td>
-                                  <td class="px-2 py-1 text-right font-mono text-slate-300"
-                                    style="background:rgba(13,30,32,0.4);">
+                                  <td class="num schedule-cell bank">
                                     {{ fmtNum(loan.bank_schedule[si].installment) }}
                                   </td>
-                                  <td class="px-2 py-1 text-right font-mono"
-                                    :style="(loan.bank_schedule[si].closing_balance ?? 0) < 1
-                                      ? 'color:#4ade80; background:rgba(13,30,32,0.4);'
-                                      : 'color:#e2e8f0; background:rgba(13,30,32,0.4);'">
+                                  <td
+                                    class="num schedule-cell bank"
+                                    :class="{ paid: (loan.bank_schedule[si].closing_balance ?? 0) < 1 }"
+                                  >
                                     {{ fmtNum(loan.bank_schedule[si].closing_balance) }}
                                   </td>
                                 </template>
                                 <template v-else>
-                                  <td colspan="7" style="background:rgba(13,30,32,0.2);"></td>
+                                  <td colspan="7" class="schedule-cell bank empty"></td>
                                 </template>
 
                               </tr>
@@ -898,99 +707,82 @@
 
                   <!-- Empty state -->
                   <tr v-if="reportLoans.length === 0">
-                    <td colspan="17" class="px-6 py-12 text-center text-slate-500">
+                    <td colspan="17" class="empty-state">
                       No disbursements found. Please save and calculate first.
                     </td>
                   </tr>
-                </tbody>
-              </table>
-          </div><!-- /scrollable -->
+            </tbody>
+          </table>
+        </div>
+      </ZvDrawer>
 
-          </div><!-- /panel -->
-        </div><!-- /transition outer -->
-      </transition>
-
-      <!-- ══ WRITE-UP SLIDE PANEL ══════════════════════════════════════════════ -->
-      <transition name="slide">
-        <div v-if="writeupOpen" class="fixed inset-0 z-50 flex justify-end"
-          style="background:rgba(0,0,0,0.5);" @click.self="writeupOpen = false">
-          <div class="h-full w-full max-w-lg flex flex-col" style="background:#0C1829; border-left:1px solid #334155;">
-
-            <div class="flex items-center justify-between px-6 py-4" style="border-bottom:1px solid #334155;">
-              <div>
-                <p class="text-xs text-blue-400 font-semibold uppercase tracking-widest">Write-up</p>
-                <p class="text-sm font-bold text-white mt-0.5">Leasing Sales Projection</p>
-              </div>
-              <button @click="writeupOpen = false" class="text-slate-400 hover:text-white">
-                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
-                </svg>
-              </button>
-            </div>
-
-            <div class="px-6 pt-5 pb-3 overflow-y-auto flex-1">
-              <p class="text-xs font-semibold uppercase tracking-widest text-blue-400 mb-3">Loan Rows Summary</p>
-              <table class="w-full text-xs mb-5">
+      <!-- ══ WRITE-UP DRAWER ══════════════════════════════════════════════════ -->
+      <ZvDrawer
+        :open="writeupOpen"
+        title="Leasing Sales Projection"
+        eyebrow="Write-up"
+        @close="writeupOpen = false"
+      >
+        <h4>Loan Rows Summary</h4>
+        <div class="tw nomax mb3">
+              <table class="writeup-table">
                 <thead>
-                  <tr style="background:#0c1525;">
-                    <th class="text-left px-3 py-2 text-cyan-300">Row</th>
-                    <th class="text-center px-2 py-2 text-cyan-300">Tenor</th>
-                    <th class="text-center px-2 py-2 text-cyan-300">Spread</th>
-                    <th class="text-right px-3 py-2 text-cyan-300">Total Portfolio</th>
+                  <tr>
+                    <th>Row</th>
+                    <th class="tc">Tenor</th>
+                    <th class="tc">Spread</th>
+                    <th class="num">Total Portfolio</th>
                   </tr>
                 </thead>
                 <tbody>
-                  <tr v-for="(row, ri) in rows" :key="ri"
-                    :style="ri % 2 === 0 ? 'background:#0f1d2e;' : 'background:#111827;'">
-                    <td class="px-3 py-2 text-white">{{ row.investing_category }}</td>
-                    <td class="px-2 py-2 text-center text-slate-300">{{ row.tenor_months }}m</td>
-                    <td class="px-2 py-2 text-center text-slate-300">{{ row.spread_rate }}%</td>
-                    <td class="px-3 py-2 text-right text-cyan-400 font-semibold">
+                  <tr v-for="(row, ri) in rows" :key="ri">
+                    <td>{{ row.investing_category }}</td>
+                    <td class="tc">{{ row.tenor_months }}m</td>
+                    <td class="tc">{{ row.spread_rate }}%</td>
+                    <td class="num output-value">
                       {{ fmtNum(row.monthly_amounts.reduce((s, v) => s + (v || 0), 0)) }}
                     </td>
                   </tr>
                 </tbody>
               </table>
+        </div>
 
-              <div v-if="results.length > 0" class="mb-5">
-                <p class="text-xs font-semibold uppercase tracking-widest text-blue-400 mb-3">Key Totals</p>
-                <div class="grid grid-cols-2 gap-3">
-                  <div v-for="m in resultMetrics" :key="m.key"
-                    class="rounded-lg p-3" style="background:#0c1525; border:1px solid #1e4060;">
-                    <p class="text-xs text-slate-400 mb-1">{{ m.label }}</p>
-                    <p class="text-sm font-bold text-white">
+        <div v-if="results.length > 0" class="mb3">
+          <h4>Key Totals</h4>
+          <div class="tiles writeup-tiles">
+                  <div v-for="m in resultMetrics" :key="m.key" class="tile">
+                    <span>{{ m.label }}</span>
+                    <b class="num">
                       {{ fmtNum(aggregateMetric(m)) }}
-                    </p>
+                    </b>
                   </div>
-                </div>
-              </div>
-
-              <p class="text-xs font-semibold uppercase tracking-widest text-blue-400 mb-2">Narrative Notes</p>
-              <textarea v-model="writeupText" rows="8"
-                placeholder="Add commentary about assumptions, concentrations, and expected performance…"
-                class="w-full rounded-lg px-3 py-2 text-sm resize-y"
-                style="background:#0c1525; border:1px solid #334155; color:#e2e8f0; outline:none;">
-              </textarea>
-            </div>
-
-            <div class="px-6 py-4" style="border-top:1px solid #334155;">
-              <button @click="writeupOpen = false"
-                class="w-full text-white text-sm font-semibold py-2 rounded-lg"
-                style="background:#1d4ed8;">Done</button>
-            </div>
           </div>
         </div>
-      </transition>
 
-    </div>
-  </AuthenticatedLayout>
+        <h4>Narrative Notes</h4>
+        <textarea
+          v-model="writeupText"
+          rows="8"
+          placeholder="Add commentary about assumptions, concentrations, and expected performance…"
+          class="pin writeup-notes"
+        ></textarea>
+
+        <template #footer>
+          <button type="button" class="btn" @click="writeupOpen = false">Done</button>
+        </template>
+      </ZvDrawer>
+
+  </ZaveroLayout>
 </template>
 
 <script setup>
 import { ref, reactive, computed, watch } from 'vue'
 import { Head, Link, router } from '@inertiajs/vue3'
-import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue'
-import StudyNav from '@/Components/Study/StudyNav.vue'
+import ZaveroLayout from '@/Layouts/ZaveroLayout.vue'
+import StudyBar from '@/Components/Zavero/StudyBar.vue'
+import ZvDrawer from '@/Components/Zavero/ZvDrawer.vue'
+import ZvIcon from '@/Components/Zavero/ZvIcon.vue'
+import ZvToast from '@/Components/Zavero/ZvToast.vue'
 import { nextStepAfter } from '@/Utils/streamOrder.js'
 import { restoreSeries, restoreMonthlyAmounts } from '@/Utils/restoreSeries.js'
 import { studyMonthAt, operationStartIndex, beforeOperationTitle, studyTotalMonths, studyCalendarYears, studyMonthIndex, studyMonthsOfYear } from '@/Utils/studyCalendar.js'
@@ -1009,20 +801,18 @@ const props = defineProps({
 })
 
 // ── Flash ─────────────────────────────────────────────────────────────────────
-const flash = ref(null)
+const flash = ref('')
 function showFlash(message, type = 'success') {
   flash.value = { message, type }
-  setTimeout(() => { flash.value = null }, 5000)
+  setTimeout(() => { flash.value = '' }, 5000)
 }
 
 // ── Status badge ──────────────────────────────────────────────────────────────
 const statusBadgeClass = computed(() => {
   const s = props.sectionStatuses?.leasing
-  if (!s)                                        return 'bg-slate-700 text-slate-400'
-  if (s.is_calculated && !s.needs_recalculation) return 'bg-emerald-900 text-emerald-300'
-  if (s.needs_recalculation)                     return 'bg-amber-900 text-amber-300'
-  if (s.is_saved)                                return 'bg-blue-900 text-blue-300'
-  return 'bg-slate-700 text-slate-400'
+  if (s?.is_calculated && !s.needs_recalculation) return 'badge b-green'
+  if (s?.needs_recalculation)                     return 'badge b-amber'
+  return 'badge'
 })
 const statusLabel = computed(() => {
   const s = props.sectionStatuses?.leasing
@@ -1352,25 +1142,18 @@ function scheduleRowStyle(loan, si) {
   const b = loan.bank_schedule?.[si]
   const type = c?.type ?? b?.type ?? ''
   const rowType = c?.row_type ?? b?.row_type ?? ''
-  if (type === 'disbursement') return 'background:#0a1f0a; border-bottom:1px solid #1e3a5a;'
-  if (type === 'grace' || rowType === 'grace') return 'background:#1a180a; border-bottom:1px solid #1e3a5a;'
-  if (c?.is_adjusted || b?.is_adjusted) return 'background:#0a1f14; border-bottom:1px solid #1e3a5a;'
-  return si % 2 === 0
-    ? 'background:#0b1323; border-bottom:1px solid #0f2040;'
-    : 'background:#08101c; border-bottom:1px solid #0f2040;'
+  if (type === 'disbursement') return 'schedule-row is-disbursement'
+  if (type === 'grace' || rowType === 'grace') return 'schedule-row is-grace'
+  if (c?.is_adjusted || b?.is_adjusted) return 'schedule-row is-adjusted'
+  return si % 2 === 0 ? 'schedule-row' : 'schedule-row alternate'
 }
 
 function schedCellStyle(row, side) {
   const type = row?.type ?? ''
-  if (type === 'disbursement') return side === 'client'
-    ? 'color:#4ade80; font-weight:600; background:rgba(13,30,56,0.4);'
-    : 'color:#4ade80; font-weight:600; background:rgba(13,30,32,0.4);'
-  if (type === 'grace' || row?.row_type === 'grace') return side === 'client'
-    ? 'color:#fbbf24; background:rgba(13,30,56,0.4);'
-    : 'color:#fbbf24; background:rgba(13,30,32,0.4);'
-  return side === 'client'
-    ? 'color:#94a3b8; background:rgba(13,30,56,0.4);'
-    : 'color:#94a3b8; background:rgba(13,30,32,0.4);'
+  const state = type === 'disbursement'
+    ? 'is-disbursement'
+    : (type === 'grace' || row?.row_type === 'grace' ? 'is-grace' : '')
+  return ['schedule-cell', side, state]
 }
 
 
@@ -1502,53 +1285,319 @@ function calculate() {
 </script>
 
 <style scoped>
-.cell-select {
-  background: #1e3a5f;
-  border: 1px solid #1e4060;
-  color: #e2e8f0;
-  border-radius: 6px;
-  padding: 3px 6px;
-  font-size: 0.7rem;
-  outline: none;
-  cursor: pointer;
+.leasing-page {
+  display: grid;
+  gap: var(--s4);
 }
-.cell-select:focus    { border-color: #3b82f6; }
-.cell-select:disabled { opacity: 0.35; cursor: not-allowed; }
 
-.cell-input {
-  background: #1e3a5f;
-  border: 1px solid #1e4060;
-  color: #e2e8f0;
-  border-radius: 6px;
-  padding: 3px 6px;
-  font-size: 0.7rem;
-  outline: none;
+.leasing-page > .card,
+.leasing-page > .tiles {
+  margin-bottom: 0;
 }
-.cell-input:focus    { border-color: #3b82f6; }
-.cell-input:disabled { opacity: 0.35; cursor: not-allowed; }
 
-/* Monthly amount input — expands on focus so full number is visible */
+.backlink {
+  color: var(--sec-ink);
+  font-size: 12.5px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.backlink:hover {
+  text-decoration: underline;
+}
+
+.section-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--s3);
+  margin-bottom: var(--s3);
+}
+
+.section-head > div {
+  min-width: 0;
+}
+
+.row-chip {
+  justify-content: center;
+  min-width: 26px;
+  margin: 0;
+  padding: 3px 7px;
+}
+
+.index-col,
+.toggle-col {
+  width: 42px;
+  min-width: 42px;
+}
+
+.item-col {
+  min-width: 230px;
+}
+
+.product-col {
+  min-width: 190px;
+  max-width: 220px;
+}
+
+.month-col {
+  min-width: 156px;
+}
+
+.rate-col {
+  min-width: 110px;
+}
+
+.result-col {
+  min-width: 84px;
+}
+
+.total-col {
+  min-width: 110px;
+}
+
+.leasing-config-table {
+  min-width: 1180px;
+}
+
+.projection-table,
+.rates-table,
+.results-table {
+  min-width: 100%;
+}
+
+.config-select {
+  width: 100%;
+  min-width: 136px;
+}
+
+input.in.compact-number {
+  width: 68px;
+}
+
+.cin {
+  justify-content: center;
+}
+
+.action-cell {
+  justify-content: flex-end;
+  flex-wrap: nowrap;
+}
+
+.btn.active {
+  border-color: var(--sec);
+  background: var(--sec-soft);
+  color: var(--sec-ink);
+}
+
+.product-label {
+  align-items: flex-start;
+  flex-wrap: nowrap;
+}
+
+.month-cell {
+  vertical-align: top;
+}
+
+.amount-cell,
+.output-stack {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--s1);
+}
+
 .amt-input {
-  background: #1e3a5f;
-  border: 1px solid #1e4060;
-  color: #e2e8f0;
-  border-radius: 6px;
-  padding: 4px 6px;
-  font-size: 0.72rem;
-  outline: none;
-  text-align: right;
-  width: 88px;
-  transition: width 0.15s ease, border-color 0.15s ease;
   -moz-appearance: textfield;
 }
-.amt-input:focus {
-  border-color: #3b82f6;
-  width: 130px;
-}
-.amt-input::placeholder { color: #475569; }
-.amt-input::-webkit-outer-spin-button,
-.amt-input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
 
-.slide-enter-active, .slide-leave-active { transition: transform 0.3s ease; }
-.slide-enter-from, .slide-leave-to       { transform: translateX(100%); }
+.amt-input::-webkit-outer-spin-button,
+.amt-input::-webkit-inner-spin-button {
+  margin: 0;
+  -webkit-appearance: none;
+}
+
+.output-value {
+  color: var(--sec-ink);
+  font-weight: 700;
+}
+
+.report-legend {
+  margin-bottom: var(--s3);
+}
+
+.report-client {
+  --sw: var(--k1);
+}
+
+.report-bank {
+  --sw: var(--k3);
+}
+
+.report-table-wrap {
+  border-radius: var(--r-sm);
+}
+
+.report-table {
+  min-width: 1200px;
+}
+
+.client-col {
+  background: color-mix(in srgb, var(--k1) 10%, var(--row-bg, var(--card)));
+  color: color-mix(in srgb, var(--k1) 72%, var(--ink));
+}
+
+.bank-col {
+  background: color-mix(in srgb, var(--k3) 10%, var(--row-bg, var(--card)));
+  color: color-mix(in srgb, var(--k3) 72%, var(--ink));
+}
+
+.report-summary {
+  cursor: pointer;
+}
+
+.report-summary.expanded {
+  --row-bg: color-mix(in srgb, var(--sec) 13%, var(--card));
+}
+
+.report-caret {
+  display: inline-block;
+  font-size: 20px;
+  line-height: 1;
+  transition: transform .15s ease;
+}
+
+.report-caret.open {
+  transform: rotate(90deg);
+}
+
+.schedule-detail {
+  --row-bg: var(--surface-2);
+}
+
+.schedule-shell {
+  padding: 0;
+}
+
+.schedule-scroll {
+  overflow-x: auto;
+}
+
+.schedule-table {
+  min-width: 1120px;
+  font-size: 12px;
+}
+
+.schedule-title {
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--line);
+  font-weight: 700;
+  letter-spacing: .03em;
+  white-space: normal;
+}
+
+.schedule-title.client,
+.schedule-cell.client {
+  background: color-mix(in srgb, var(--k1) 8%, var(--card));
+}
+
+.schedule-title.bank,
+.schedule-cell.bank {
+  background: color-mix(in srgb, var(--k3) 8%, var(--card));
+}
+
+.schedule-title.client,
+.schedule-cell.client.emphasis {
+  color: color-mix(in srgb, var(--k1) 72%, var(--ink));
+}
+
+.schedule-title.bank,
+.schedule-cell.bank.emphasis {
+  color: color-mix(in srgb, var(--k3) 72%, var(--ink));
+}
+
+.schedule-gap {
+  width: 24px;
+  min-width: 24px;
+  background: var(--surface-3);
+}
+
+.schedule-row {
+  --row-bg: var(--card);
+}
+
+.schedule-row.alternate {
+  --row-bg: var(--surface-2);
+}
+
+.schedule-row.is-disbursement {
+  --row-bg: var(--green-soft);
+}
+
+.schedule-row.is-grace {
+  --row-bg: var(--amber-soft);
+}
+
+.schedule-row.is-adjusted {
+  --row-bg: var(--cyan-soft);
+}
+
+.schedule-cell.is-disbursement {
+  color: var(--green-ink);
+  font-weight: 700;
+}
+
+.schedule-cell.is-grace {
+  color: var(--amber-ink);
+  font-weight: 700;
+}
+
+.schedule-cell.paid {
+  color: var(--green-ink);
+  font-weight: 700;
+}
+
+.schedule-cell.empty {
+  opacity: .55;
+}
+
+.empty-state {
+  padding: var(--s6);
+  color: var(--mute);
+  text-align: center;
+}
+
+.writeup-table {
+  min-width: 520px;
+}
+
+.writeup-tiles {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.writeup-tiles .tile {
+  padding: 12px 14px;
+}
+
+.writeup-tiles .tile b {
+  font-size: 18px;
+}
+
+.writeup-notes {
+  width: 100%;
+  min-height: 180px;
+  text-align: start;
+  resize: vertical;
+}
+
+@media (max-width: 700px) {
+  .section-head {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .writeup-tiles {
+    grid-template-columns: 1fr;
+  }
+}
 </style>

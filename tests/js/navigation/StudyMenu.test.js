@@ -10,6 +10,7 @@ import '../helpers/mocks.js'
 import { describe, it, expect } from 'vitest'
 import { mount } from '@vue/test-utils'
 import StudyNav from '@/Components/Study/StudyNav.vue'
+import StudyBar from '@/Components/Zavero/StudyBar.vue'
 import { knownIssue } from '../helpers/known-issue.js'
 import { mountPage, STREAM_ORDER, STREAM_SLUG, STREAM_LABEL, BASE } from '../helpers/pages.js'
 
@@ -141,7 +142,7 @@ const MENU_WORDS = new Set([
   'opening_balance', 'results',
 ])
 const declared = Object.entries(sources).flatMap(([path, text]) => {
-  const m = text.match(/<StudyNav[\s\S]*?current-page="([^"]*)"/)
+  const m = text.match(/<(?:StudyNav|StudyBar)[\s\S]*?current-page="([^"]*)"/)
   return m ? [[path.split('/FinancialStudies/')[1], m[1]]] : []
 })
 
@@ -161,23 +162,25 @@ describe('every screen with the study menu names its own place correctly', () =>
 })
 
 describe('with the real menu in place, a stream screen highlights Sales Projections', () => {
-  const REAL = StudyNav
   const SCREENS = {
-    leasing: () => import('@/Pages/FinancialStudies/Sales/LeasingProjection.vue'),
-    direct_factoring: () => import('@/Pages/FinancialStudies/Sales/DirectFactoringProjection.vue'),
-    reverse_factoring: () => import('@/Pages/FinancialStudies/Sales/ReverseFactoringProjection.vue'),
-    ijara_mortgage: () => import('@/Pages/FinancialStudies/Sales/IjaraProjection.vue'),
-    portfolio_mortgage: () => import('@/Pages/FinancialStudies/Sales/PortfolioMortgageProjection.vue'),
-    consumer_finance: () => import('@/Pages/FinancialStudies/Sales/ConsumerFinanceProjection.vue'),
-    sukuk: () => import('@/Pages/FinancialStudies/Sales/SukukProjection.vue'),
-    securitization: () => import('@/Pages/FinancialStudies/Sales/SecuritizationProjection.vue'),
+    leasing: { load: () => import('@/Pages/FinancialStudies/Sales/LeasingProjection.vue'), zavero: true },
+    direct_factoring: { load: () => import('@/Pages/FinancialStudies/Sales/DirectFactoringProjection.vue') },
+    reverse_factoring: { load: () => import('@/Pages/FinancialStudies/Sales/ReverseFactoringProjection.vue') },
+    ijara_mortgage: { load: () => import('@/Pages/FinancialStudies/Sales/IjaraProjection.vue') },
+    portfolio_mortgage: { load: () => import('@/Pages/FinancialStudies/Sales/PortfolioMortgageProjection.vue') },
+    consumer_finance: { load: () => import('@/Pages/FinancialStudies/Sales/ConsumerFinanceProjection.vue') },
+    sukuk: { load: () => import('@/Pages/FinancialStudies/Sales/SukukProjection.vue') },
+    securitization: { load: () => import('@/Pages/FinancialStudies/Sales/SecuritizationProjection.vue') },
   }
 
   it.for(Object.keys(SCREENS))('%s screen', async (key, ctx) => {
-    const component = (await SCREENS[key]()).default
-    const w = mountPage(component, { revenueStreams: STREAM_ORDER }, { stubs: { StudyNav: REAL } })
-    const salesTab = w.findAll('button.nav-tab').find((b) => b.text().trim().startsWith('Sales Projections'))
-    const lit = salesTab.classes().includes('nav-tab--active')
+    const screen = SCREENS[key]
+    const component = (await screen.load()).default
+    const stubs = screen.zavero ? { StudyBar } : { StudyNav }
+    const w = mountPage(component, { revenueStreams: STREAM_ORDER }, { stubs })
+    const lit = screen.zavero
+      ? w.find('[data-nav="sales"]').classes().includes('on')
+      : w.findAll('button.nav-tab').find((b) => b.text().trim().startsWith('Sales Projections')).classes().includes('nav-tab--active')
     if (!lit) {
       knownIssue(ctx, `${STREAM_LABEL[key]} screen: "Sales Projections" is not highlighted in the menu`, () => {
         expect(lit).toBe(true)

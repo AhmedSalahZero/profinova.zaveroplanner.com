@@ -32,7 +32,11 @@ HTMLCanvasElement.prototype.getContext = () => drawing
 const loaders = import.meta.glob('../../../resources/js/Pages/**/*.vue')
 const PAGES = Object.keys(loaders).map((p) => p.split('/resources/js/Pages/')[1]).sort()
 
-const Shell = defineComponent({ render() { return h('div', this.$slots.default?.()) } })
+const Shell = defineComponent({
+  render() {
+    return h('div', [this.$slots.subnav?.(), this.$slots.default?.()])
+  },
+})
 
 // Give the page the data it declares, the way the server would.
 function propsFor(name, component) {
@@ -58,7 +62,7 @@ async function openPage(name, locale) {
     global: {
       plugins: [i18n, createPinia()],
       mocks: { route: globalThis.route, $page: inertia.page },
-      stubs: { AuthenticatedLayout: Shell, GuestLayout: Shell },
+      stubs: { AuthenticatedLayout: Shell, ZaveroLayout: Shell, GuestLayout: Shell, StudyBar: true },
       config: { warnHandler: () => {}, errorHandler: (e) => problems.push(e?.stack ?? String(e)) },
     },
   })

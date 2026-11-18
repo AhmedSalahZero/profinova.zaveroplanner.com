@@ -26,7 +26,11 @@ export const serverRefuses = (data, status = 422) => Promise.reject({ response: 
 
 // ── opening a page ──────────────────────────────────────────────────────────
 const loaders = import.meta.glob('../../../resources/js/Pages/**/*.vue')
-const Shell = defineComponent({ render() { return h('div', this.$slots.default?.()) } })
+const Shell = defineComponent({
+  render() {
+    return h('div', [this.$slots.subnav?.(), this.$slots.default?.()])
+  },
+})
 
 function defaultProps(name, component) {
   const declared = component.props ?? {}
@@ -55,7 +59,7 @@ export async function openPage(name, { props = {}, locale = 'en', page = {} } = 
     global: {
       plugins: [i18n, createPinia()],
       mocks: { route: globalThis.route, $page: inertia.page },
-      stubs: { AuthenticatedLayout: Shell, GuestLayout: Shell },
+      stubs: { AuthenticatedLayout: Shell, ZaveroLayout: Shell, GuestLayout: Shell, StudyBar: true },
       config: { warnHandler: () => {}, errorHandler: (e) => problems.push(e?.stack ?? String(e)) },
     },
   })

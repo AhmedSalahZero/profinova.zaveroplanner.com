@@ -9,6 +9,24 @@ export default {
     logout:      'تسجيل الخروج',
   },
 
+  shell: {
+    language:        'اللغة',
+    lightMode:       'التبديل إلى الوضع الفاتح',
+    darkMode:        'التبديل إلى الوضع الداكن',
+    collapseMenu:    'تصغير القائمة',
+    expandMenu:      'توسيع القائمة',
+    companySettings: 'إعدادات الشركة',
+    superAdmin:      'المشرف العام',
+    openCompanyHint: 'افتح شركة للوصول إلى إعداداتها.',
+    account:         'قائمة الحساب',
+    close:           'إغلاق',
+    done:            'تم',
+    scrollLeft:      'التمرير إلى اليسار',
+    scrollRight:     'التمرير إلى اليمين',
+    mainNav:         'التنقل الرئيسي',
+    studyNav:        'التنقل داخل الدراسة',
+  },
+
   // ── Common ───────────────────────────────────────────────────────────────────
   common: {
     save:        'حفظ',

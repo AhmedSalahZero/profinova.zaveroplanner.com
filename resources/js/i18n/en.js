@@ -9,6 +9,24 @@ export default {
     logout:      'Log Out',
   },
 
+  shell: {
+    language:        'Language',
+    lightMode:       'Switch to light mode',
+    darkMode:        'Switch to dark mode',
+    collapseMenu:    'Collapse menu',
+    expandMenu:      'Expand menu',
+    companySettings: 'Company Settings',
+    superAdmin:      'Super Admin',
+    openCompanyHint: 'Open a company to access its settings.',
+    account:         'Account menu',
+    close:           'Close',
+    done:            'Done',
+    scrollLeft:      'Scroll left',
+    scrollRight:     'Scroll right',
+    mainNav:         'Main navigation',
+    studyNav:        'Study navigation',
+  },
+
   // ── Common ───────────────────────────────────────────────────────────────────
   common: {
     save:        'Save',
