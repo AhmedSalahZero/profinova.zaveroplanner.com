@@ -20,7 +20,7 @@
             :href="branch
               ? `/companies/${company.id}/financial-studies/${study.id}/sales/microfinance/branches`
               : `/companies/${company.id}/financial-studies`"
-            class="back-link">
+            class="backlink">
             <span class="flip" aria-hidden="true">←</span>
             {{ branch ? 'Back to Branch Status' : 'Back to Studies' }}
           </Link>
@@ -30,32 +30,10 @@
             <span :class="statusBadgeClass">{{ statusLabel }}</span>
           </div>
           <h2>{{ branch ? branch.name : 'All Branches' }} — Existing Branch Planning</h2>
-          <p class="lead">{{ company.name }} · {{ study.name }}</p>
-        </div>
-
-        <div class="actions">
-          <button type="button" class="btn btn-line" @click="saveData" :disabled="saving">
-            {{ saving ? 'Saving…' : 'Save' }}
-          </button>
-
-          <button type="button" class="btn" @click="calculate" :disabled="calculating || rows.length === 0">
-            <ZvIcon name="calculator" :size="16" />
-            {{ calculating ? 'Calculating…' : 'Calculate' }}
-          </button>
-
-          <!-- Loan Report button — only shown after calculation -->
-          <button v-if="results.length > 0" type="button"
-            class="btn btn-line"
-            @click="openLoanReport"
-            :disabled="reportLoading">
-            <ZvIcon name="report" :size="16" />
-            {{ reportLoading ? 'Loading…' : 'Loan Report' }}
-          </button>
-
-          <!-- Navigate to New Branches page -->
+          <p class="lead mb0">{{ company.name }} · {{ study.name }}</p>
           <Link
             :href="`/companies/${company.id}/financial-studies/${study.id}/sales/microfinance/new-branches`"
-            class="btn btn-line">
+            class="btn btn-line sm mt2">
             New Branches →
           </Link>
         </div>
@@ -68,27 +46,20 @@
              SECTION 1 — PRODUCT MIX CONFIG
         ═══════════════════════════════════════════════════════════════════ -->
         <section class="card product-card">
-          <div class="row section-head">
-            <div>
-              <p class="eyebrow">
-                Section 1 — Branches Product Mix Configuration
-              </p>
-              <p class="mute small">
-                One row per microfinance product. Select product from settings. Contribution rates per column must total 100%.
-              </p>
-            </div>
-            <div class="actions">
-              <!-- Existing branches count (all_branches mode only) -->
-              <label v-if="!branch" class="cin branch-count">
-                <span class="small">Existing Branches Count:</span>
-                <input type="number" min="0" v-model.number="existingBranchesCount"
-                  class="in" @focus="$event.target.select()" />
-                <span class="mute small">(auto-filled from settings, editable)</span>
-              </label>
-              <button type="button" class="addrow" @click="addRow">
-                Add Product Row
-              </button>
-            </div>
+          <h3>Branches Product Mix Configuration</h3>
+          <p class="mute small">
+            One row per microfinance product. Select product from settings. Contribution rates per column must total 100%.
+          </p>
+          <div class="actions mt2 mb3">
+            <label v-if="!branch" class="fld branch-count">
+              <span>Existing Branches Count</span>
+              <input type="number" min="0" v-model.number="existingBranchesCount"
+                class="inp" @focus="$event.target.select()" />
+              <span class="mute small">(auto-filled from settings, editable)</span>
+            </label>
+            <button type="button" class="btn btn-line sm" @click="addRow">
+              + Add Product Row
+            </button>
           </div>
 
           <div class="tw nomax">
@@ -120,25 +91,25 @@
                       <span class="badge">{{ ri + 1 }}</span>
                     </td>
                     <td rowspan="3">
-                      <select v-model="row.product_name" class="in product-select">
+                      <select v-model="row.product_name" class="sel product-select">
                         <option value="">— Select Product —</option>
                         <option v-for="p in mfProducts" :key="p.id" :value="p.name">{{ p.name }}</option>
                       </select>
                     </td>
                     <td class="num" rowspan="3">
                       <input type="number" min="1" max="120" v-model.number="row.tenor_months"
-                        class="in compact" @focus="$event.target.select()" @change="autoFundedBy(row)" />
+                        class="inp compact" @focus="$event.target.select()" @change="autoFundedBy(row)" />
                     </td>
                     <td class="num" rowspan="3">
                       <input type="number" min="0" v-model.number="row.early_payment_installments_count"
-                        class="in compact" @focus="$event.target.select()" />
+                        class="inp compact" @focus="$event.target.select()" />
                     </td>
                     <td class="num" rowspan="3">
-                      <input type="text" :value="fmtAvg(row)" class="in amount-input"
+                      <input type="text" :value="fmtAvg(row)" class="inp amount-input"
                         @focus="onAvgFocus($event, row)" @blur="onAvgBlur($event, row)" />
                     </td>
                     <td rowspan="3">
-                      <select v-model="row.funded_by" class="in">
+                      <select v-model="row.funded_by" class="sel">
                         <option value="by_odas">By ODAs</option>
                         <option value="by_bank">By MTLs</option>
                       </select>
@@ -158,7 +129,7 @@
                           <div class="cin">
                             <input type="number" step="0.1" min="0" max="100"
                               v-model.number="row.product_mix_monthly[flatIdx(yr, mni)]"
-                              class="in compact"
+                              class="inp compact"
                               @focus="$event.target.select()" />
                             <span class="cin-suffix">%</span>
                           </div>
@@ -167,12 +138,12 @@
                             Σ {{ colMixTotal(yr, mni).toFixed(0) }}%
                           </span>
                           <button type="button" class="cin-dots"
-                            @click="repeatMixRate(ri, yr, mni)" title="Repeat to end of year">•••</button>
+                            @click="repeatMixRate(ri, yr, mni)" title="Repeat to end of year">⋯</button>
                         </div>
                       </td>
                     </template>
                     <td class="right">
-                      <button type="button" class="xbtn" @click="removeRow(ri)" aria-label="Remove product">
+                      <button type="button" class="xbtn" @click="askRemoveProduct(ri)" aria-label="Remove product">
                         ✕
                       </button>
                     </td>
@@ -193,7 +164,7 @@
                           <div class="cin">
                             <input type="number" step="0.01" min="0" max="100"
                               v-model.number="row.flat_rate_monthly[flatIdx(yr, mni)]"
-                              class="in compact"
+                              class="inp compact"
                               @focus="$event.target.select()" />
                             <span class="cin-suffix">%</span>
                             <!-- ℹ decreasing rate button -->
@@ -202,7 +173,7 @@
                               @mouseleave="decRateTooltip = null">ℹ</button>
                           </div>
                           <button type="button" class="cin-dots"
-                            @click="repeatFlatRate(ri, yr, mni)" title="Repeat to end of year">•••</button>
+                            @click="repeatFlatRate(ri, yr, mni)" title="Repeat to end of year">⋯</button>
                         </div>
                       </td>
                     </template>
@@ -220,11 +191,11 @@
                           <div class="cin">
                             <input type="number" step="0.01" min="0"
                               v-model.number="row.setup_fee_rate_monthly[flatIdx(yr, mni)]"
-                              class="in compact" @focus="$event.target.select()" />
+                              class="inp compact" @focus="$event.target.select()" />
                             <span class="cin-suffix">%</span>
                           </div>
                           <button type="button" class="cin-dots"
-                            @click="repeatSetupFeeRate(ri, yr, mni)">•••</button>
+                            @click="repeatSetupFeeRate(ri, yr, mni)">⋯</button>
                         </div>
                       </td>
                     </template>
@@ -241,11 +212,11 @@
                           <div class="cin">
                             <input type="number" min="1" max="60"
                               v-model.number="row.setup_fee_duration_monthly[flatIdx(yr, mni)]"
-                              class="in compact" @focus="$event.target.select()" />
+                              class="inp compact" @focus="$event.target.select()" />
                             <span class="cin-suffix">m</span>
                           </div>
                           <button type="button" class="cin-dots"
-                            @click="repeatSetupFeeDur(ri, yr, mni)">•••</button>
+                            @click="repeatSetupFeeDur(ri, yr, mni)">⋯</button>
                         </div>
                       </td>
                     </template>
@@ -286,9 +257,7 @@
           @toggle="sections.manpower = $event.currentTarget.open">
           <summary>
             <div>
-              <p class="eyebrow">
-                Section 2 — Existing Branch Manpower Hiring
-              </p>
+              <h3>Existing Branch Manpower Hiring</h3>
               <p class="mute small">
                 Staff titles from Settings → Manpower. Enter initial head count and monthly hirings.
               </p>
@@ -317,11 +286,11 @@
                 <tr v-for="(pos, pi) in manpowerPositions" :key="pi">
                   <td class="num">
                     <input type="number" min="0" v-model.number="pos.initial_count"
-                      class="in compact" @focus="$event.target.select()" />
+                      class="inp compact" @focus="$event.target.select()" />
                   </td>
                   <td class="num">
                     <input type="number" min="0" v-model.number="pos.net_salary"
-                      class="in salary-input" @focus="$event.target.select()"
+                      class="inp salary-input" @focus="$event.target.select()"
                       placeholder="0" />
                   </td>
                   <td>
@@ -333,9 +302,9 @@
                       <div class="month-input-stack">
                         <input type="number" min="0"
                           v-model.number="pos.hiring[flatIdx(yr, mni)]" :disabled="beforeOperation(yr, mni)" :title="beforeOperation(yr, mni) ? beforeOperationTitle(study) : undefined"
-                          class="in compact" @focus="$event.target.select()" />
+                          class="inp compact" @focus="$event.target.select()" />
                         <button type="button" class="cin-dots"
-                          v-if="!beforeOperation(yr, mni)" @click="repeatHiring(pos, yr, mni)">•••</button>
+                          v-if="!beforeOperation(yr, mni)" @click="repeatHiring(pos, yr, mni)">⋯</button>
                       </div>
                     </td>
                   </template>
@@ -358,9 +327,7 @@
           @toggle="sections.loanOfficers = $event.currentTarget.open">
           <summary>
             <div>
-              <p class="eyebrow">
-                Section 3 — Loan Officers & Cases Projection
-              </p>
+              <h3>Loan Officers & Cases Projection</h3>
               <p class="mute small">
                 Loan cases drive monthly disbursements: Officer Count × Cases/Officer × Product Mix → Disbursements per product.
               </p>
@@ -373,9 +340,7 @@
             <!-- Sub-table A: Existing Loan Officers Hiring -->
             <section class="report-group tone-green">
               <div class="report-group-head">
-              <p class="eyebrow">
-                Existing Loan Officers Hiring
-              </p>
+                <h3>Existing Loan Officers Hiring</h3>
               </div>
               <div class="report-group-body">
               <div class="tw nomax">
@@ -398,11 +363,11 @@
                     <tr v-for="(pos, pi) in loanOfficerPositions" :key="pi">
                       <td class="num">
                         <input type="number" min="0" v-model.number="pos.initial_count"
-                          class="in compact" @focus="$event.target.select()" />
+                          class="inp compact" @focus="$event.target.select()" />
                       </td>
                       <td class="num">
                         <input type="number" min="0" v-model.number="pos.net_salary"
-                          class="in salary-input" @focus="$event.target.select()"
+                          class="inp salary-input" @focus="$event.target.select()"
                           placeholder="0" />
                       </td>
                       <td>
@@ -414,9 +379,9 @@
                           <div class="month-input-stack">
                             <input type="number" min="0"
                               v-model.number="pos.hiring[flatIdx(yr, mni)]" :disabled="beforeOperation(yr, mni)" :title="beforeOperation(yr, mni) ? beforeOperationTitle(study) : undefined"
-                              class="in compact" @focus="$event.target.select()" />
+                              class="inp compact" @focus="$event.target.select()" />
                             <button type="button" class="cin-dots"
-                              v-if="!beforeOperation(yr, mni)" @click="repeatLOHiring(pos, yr, mni)">•••</button>
+                              v-if="!beforeOperation(yr, mni)" @click="repeatLOHiring(pos, yr, mni)">⋯</button>
                           </div>
                         </td>
                       </template>
@@ -430,9 +395,8 @@
             <!-- Sub-table B: Existing Loan Officers Cases Projection -->
             <section class="report-group tone-green">
               <div class="report-group-head">
-              <p class="eyebrow">
-                Existing Loan Officers Cases Projection (Cases Per Officer Per Month)
-              </p>
+                <h3>Existing Loan Officers Cases Projection</h3>
+                <p class="mute small">Cases per officer per month.</p>
               </div>
               <div class="report-group-body">
               <div class="tw nomax">
@@ -460,9 +424,9 @@
                           <div class="month-input-stack">
                             <input type="number" min="0"
                               v-model.number="pos.cases[flatIdx(yr, mni)]" :disabled="beforeOperation(yr, mni)" :title="beforeOperation(yr, mni) ? beforeOperationTitle(study) : undefined"
-                              class="in compact" @focus="$event.target.select()" />
+                              class="inp compact" @focus="$event.target.select()" />
                             <button type="button" class="cin-dots"
-                              v-if="!beforeOperation(yr, mni)" @click="repeatLOCases(pos, yr, mni)">•••</button>
+                              v-if="!beforeOperation(yr, mni)" @click="repeatLOCases(pos, yr, mni)">⋯</button>
                           </div>
                         </td>
                       </template>
@@ -481,9 +445,8 @@
             <!-- Sub-table C: Computed Total Officer Count (read-only display) -->
             <section class="report-group tone-blue">
               <div class="report-group-head">
-              <p class="eyebrow">
-                Cumulative Officer Count Per Month (Initial + Cumulative Hiring)
-              </p>
+                <h3>Cumulative Officer Count Per Month</h3>
+                <p class="mute small">Initial + cumulative hiring.</p>
               </div>
               <div class="report-group-body">
               <div class="tw nomax">
@@ -540,9 +503,7 @@
           @toggle="sections.adminFee = $event.currentTarget.open">
           <summary>
             <div>
-              <p class="eyebrow">
-                Section 4 — Administration Fee Rate &amp; ECL Rate
-              </p>
+              <h3>Administration Fee Rate &amp; ECL Rate</h3>
               <p class="mute small">Global rates applied to the entire Microfinance book.</p>
             </div>
             <span class="badge">{{ sections.adminFee ? 'Hide' : 'Show' }}</span>
@@ -572,11 +533,11 @@
                         <div class="cin">
                           <input type="number" step="0.01" min="0"
                             v-model.number="globalRates[grRow.key][flatIdx(yr, mni)]"
-                            class="in compact" @focus="$event.target.select()" />
+                            class="inp compact" @focus="$event.target.select()" />
                           <span class="cin-suffix">%</span>
                         </div>
                         <button type="button" class="cin-dots"
-                          @click="fillGlobalFrom(grRow.key, flatIdx(yr, mni))">•••</button>
+                          @click="fillGlobalFrom(grRow.key, flatIdx(yr, mni))">⋯</button>
                       </div>
                     </td>
                   </template>
@@ -594,13 +555,11 @@
           @toggle="sections.expenses = $event.currentTarget.open">
           <summary>
             <div>
-              <p class="eyebrow">
-                Section 5 — Existing Branch Expenses
-              </p>
+              <h3>Existing Branch Expenses</h3>
               <p class="mute small">Recurring expenses for existing branches. Salaries are handled in the manpower section.</p>
             </div>
             <div class="actions">
-              <button type="button" class="addrow" @click.stop.prevent="addExpense">
+              <button type="button" class="btn btn-line sm" @click.stop.prevent="addExpense">
                 + Add Expense
               </button>
               <span class="badge">{{ sections.expenses ? 'Hide' : 'Show' }}</span>
@@ -626,12 +585,12 @@
               <tbody>
                 <tr v-for="(exp, ei) in branchExpenses" :key="ei">
                   <td>
-                    <button type="button" class="xbtn" @click="removeExpense(ei)" aria-label="Remove expense">✕</button>
+                    <button type="button" class="xbtn" @click="askRemoveExpense(ei)" aria-label="Remove expense">✕</button>
                   </td>
                   <td>
                     <select v-model="exp.expense_category_id"
                       @change="onExpenseCategoryChange(exp)"
-                      class="in expense-select">
+                      class="sel expense-select">
                       <option :value="null" disabled>— Select Category —</option>
                       <option v-for="cat in branchExpenseCategories" :key="cat.id" :value="cat.id">
                         {{ cat.name }}
@@ -641,7 +600,7 @@
                   <td>
                     <select v-model="exp.expense_item_id"
                       @change="onExpenseItemChange(exp)"
-                      class="in expense-select"
+                      class="sel expense-select"
                       :disabled="!exp.expense_category_id">
                       <option :value="null" disabled>— Select Expense —</option>
                       <option v-for="item in expenseItemsForCategory(exp.expense_category_id)"
@@ -651,14 +610,14 @@
                     </select>
                   </td>
                   <td class="num">
-                    <input type="month" v-model="exp.start_date" class="in date-input" />
+                    <input type="month" v-model="exp.start_date" class="inp date-input" />
                   </td>
                   <td class="num">
-                    <input type="month" v-model="exp.end_date" class="in date-input" />
+                    <input type="month" v-model="exp.end_date" class="inp date-input" />
                   </td>
                   <td class="num">
                     <input type="number" min="0" v-model.number="exp.monthly_amount"
-                      class="in amount-input" @focus="$event.target.select()" />
+                      class="inp amount-input" @focus="$event.target.select()" />
                   </td>
                   <td>
                     <button type="button" class="btn btn-line sm policy-button" @click="openPolicyModal(exp)">
@@ -666,18 +625,10 @@
                     </button>
                   </td>
                   <td class="num">
-                    <div class="cin">
-                      <input type="number" step="0.01" min="0" v-model.number="exp.vat_rate"
-                        class="in compact" @focus="$event.target.select()" />
-                      <span class="cin-suffix">%</span>
-                    </div>
+                    <CopyInput v-model="exp.vat_rate"  input-class="compact" :min="0" step="0.01" suffix="%" :copy="false" />
                   </td>
                   <td class="num">
-                    <div class="cin">
-                      <input type="number" step="0.01" min="0" v-model.number="exp.withhold_rate"
-                        class="in compact" @focus="$event.target.select()" />
-                      <span class="cin-suffix">%</span>
-                    </div>
+                    <CopyInput v-model="exp.withhold_rate"  input-class="compact" :min="0" step="0.01" suffix="%" :copy="false" />
                   </td>
                 </tr>
                 <tr v-if="branchExpenses.length === 0">
@@ -703,9 +654,7 @@
           @toggle="sections.results = $event.currentTarget.open">
           <summary>
             <div>
-              <p class="eyebrow">
-                Microfinance Revenue Projection By Category
-              </p>
+              <h3>Microfinance Revenue Projection By Category</h3>
               <p class="mute small">Aggregated monthly output from calculation engine.</p>
             </div>
             <span class="badge">{{ sections.results ? 'Hide' : 'Show' }}</span>
@@ -764,26 +713,51 @@
           </article>
         </div>
 
-        <!-- Bottom navigation -->
-        <div class="row bottom-nav">
+        <div class="toolbar">
+          <button type="button" class="btn btn-line" @click="saveData" :disabled="saving">
+            {{ saving ? 'Saving…' : 'Save' }}
+          </button>
+          <button type="button" class="btn" @click="calculate" :disabled="calculating || rows.length === 0">
+            <ZvIcon name="calculator" :size="16" />
+            {{ calculating ? 'Calculating…' : 'Calculate' }}
+          </button>
+          <button
+            v-if="results.length > 0"
+            type="button"
+            class="btn btn-line"
+            @click="openLoanReport"
+            :disabled="reportLoading"
+          >
+            <ZvIcon name="report" :size="16" />
+            {{ reportLoading ? 'Loading…' : 'Loan Report' }}
+          </button>
           <Link
             v-if="branch"
             :href="`/companies/${company.id}/financial-studies/${study.id}/sales/microfinance/branches`"
-            class="btn btn-line">
+            class="btn btn-line"
+          >
             ← Back to Branch Status
           </Link>
-          <div v-else></div>
-          <div class="actions">
-            <Link
-              :href="`/companies/${company.id}/financial-studies/${study.id}/sales/microfinance/new-branches`"
-              class="btn">
-              Next: New Branches →
-            </Link>
-          </div>
+          <Link
+            :href="`/companies/${company.id}/financial-studies/${study.id}/sales/microfinance/new-branches`"
+            class="btn"
+          >
+            Next: New Branches →
+          </Link>
         </div>
 
       </div><!-- /body -->
     </section>
+
+    <ZvModal :open="pendingRemove !== null" title="Remove row" @close="pendingRemove = null">
+      <p class="mute">
+        {{ pendingRemove?.type === 'expense' ? 'Remove this expense row?' : 'Remove this product row and its monthly rates?' }}
+      </p>
+      <template #footer>
+        <button type="button" class="btn btn-line" @click="pendingRemove = null">Cancel</button>
+        <button type="button" class="btn" @click="confirmPendingRemove">Remove</button>
+      </template>
+    </ZvModal>
 
     <!-- ── PAYMENT POLICY MODAL ──────────────────────────────────────────────── -->
     <ZvModal
@@ -820,7 +794,7 @@
                   <span class="cin">
                     <input type="number" min="0" max="100" step="1"
                       v-model.number="t.pct"
-                      class="in wide"/>
+                      class="inp wide"/>
                     <span class="cin-suffix">%</span>
                   </span>
                 </label>
@@ -828,7 +802,7 @@
                   <span>Due in (days)</span>
                   <input type="number" min="0" step="1"
                     v-model.number="t.days"
-                    class="in wide"/>
+                    class="inp wide"/>
                 </label>
               </div>
             </div>
@@ -1060,7 +1034,6 @@
       </div>
     </ZvDrawer>
 
-    <ZvToast :message="flash" @clear="flash = null" />
   </ZaveroLayout>
 </template>
 
@@ -1071,8 +1044,9 @@ import ZaveroLayout from '@/Layouts/ZaveroLayout.vue'
 import StudyBar from '@/Components/Zavero/StudyBar.vue'
 import ZvDrawer from '@/Components/Zavero/ZvDrawer.vue'
 import ZvIcon from '@/Components/Zavero/ZvIcon.vue'
+import CopyInput from '@/Components/Zavero/CopyInput.vue'
 import ZvModal from '@/Components/Zavero/ZvModal.vue'
-import ZvToast from '@/Components/Zavero/ZvToast.vue'
+import { useZvToast } from '@/Utils/zvToast.js'
 import { restoreSeries } from '@/Utils/restoreSeries.js'
 import { studyMonthAt, operationStartIndex, beforeOperationTitle, studyTotalMonths, studyCalendarYears, studyMonthIndex, studyMonthsOfYear } from '@/Utils/studyCalendar.js'
 
@@ -1102,10 +1076,20 @@ const props = defineProps({
 })
 
 // ── Flash ─────────────────────────────────────────────────────────────────────
-const flash = ref(null)
+const { showToast } = useZvToast()
 function showFlash(msg, type = 'success') {
-  flash.value = { message: msg, type }
-  setTimeout(() => { flash.value = null }, 5000)
+  showToast({ message: msg, type })
+}
+
+const pendingRemove = ref(null) // { type: 'product'|'expense', index }
+function askRemoveProduct(i) { pendingRemove.value = { type: 'product', index: i } }
+function askRemoveExpense(i) { pendingRemove.value = { type: 'expense', index: i } }
+function confirmPendingRemove() {
+  if (!pendingRemove.value) return
+  const { type, index } = pendingRemove.value
+  if (type === 'product') rows.value.splice(index, 1)
+  else if (type === 'expense') branchExpenses.splice(index, 1)
+  pendingRemove.value = null
 }
 
 // ── Status badge ──────────────────────────────────────────────────────────────
@@ -1202,7 +1186,7 @@ function restoreRow(r) {
 const rows = ref(props.savedRows?.length ? props.savedRows.map(restoreRow) : [blankRow()])
 
 function addRow() { rows.value.push(blankRow()) }
-function removeRow(i) { rows.value.splice(i, 1) }
+function removeRow(i) { askRemoveProduct(i) }
 
 // Auto-set funded by based on tenor rule: >12 months = MTLs, else ODAs
 function autoFundedBy(row) {
@@ -1672,7 +1656,6 @@ function rptCellStyle(row, side) {
 }
 
 .page-title-row,
-.section-head,
 .bottom-nav {
   justify-content: space-between;
 }
@@ -1683,19 +1666,23 @@ function rptCellStyle(row, side) {
 }
 
 .page-title-row .eyebrow,
-.policy-section .eyebrow,
-.report-group-head .eyebrow {
+.policy-section .eyebrow {
   margin: 0;
 }
 
-.section-head {
-  gap: var(--s3);
-  margin-bottom: var(--s3);
-}
-
-.section-head > div:first-child,
 details.fold summary > div:first-child {
   flex: 1 1 380px;
+}
+
+details.fold summary h3,
+.report-group-head h3,
+.product-card > h3 {
+  margin: 0;
+  font-size: 15px;
+}
+
+.report-group-head .mute {
+  margin: 2px 0 0;
 }
 
 .product-card {
@@ -1706,7 +1693,7 @@ details.fold summary > div:first-child {
   flex-wrap: wrap;
 }
 
-.branch-count input.in {
+.branch-count .inp {
   width: 72px;
 }
 
@@ -1733,7 +1720,7 @@ details.fold > .fold-body {
   overflow: hidden;
 }
 
-.report-group-head .eyebrow {
+.report-group-head h3 {
   color: color-mix(in srgb, var(--tone) 72%, var(--ink));
 }
 
@@ -1822,19 +1809,19 @@ details.fold > .fold-body {
   width: 100%;
 }
 
-input.in.compact {
+input.inp.compact {
   width: 62px;
 }
 
-input.in.salary-input {
+input.inp.salary-input {
   width: 104px;
 }
 
-input.in.amount-input {
+input.inp.amount-input {
   width: 112px;
 }
 
-input.in.date-input {
+input.inp.date-input {
   width: 136px;
   text-align: center;
 }

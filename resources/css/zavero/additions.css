@@ -38,7 +38,7 @@
   .cin-dots:focus-visible {
     border-color: var(--blue);
     color: var(--blue);
-    background: var(--blue-soft);
+    background: transparent;
   }
 
   .xbtn {
@@ -173,13 +173,19 @@
     font-weight: 700;
   }
 
+  /* Locked cells keep yellow chrome (source has no grey disabled skin). */
   input.in:disabled,
-  select.in:disabled {
-    border-color: var(--line);
-    background: var(--surface-3);
-    color: var(--faint);
+  select.in:disabled,
+  input.inp:disabled,
+  select.sel:disabled,
+  select.inp:disabled {
     cursor: not-allowed;
-    opacity: .78;
+    opacity: .72;
+  }
+
+  input.inp:readonly,
+  .pin:readonly {
+    cursor: default;
   }
 
   /* Navigation and status dots. */

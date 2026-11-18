@@ -12,41 +12,11 @@
         </div>
         <h2>Leasing Sales Projection</h2>
         <p class="lead mb0">{{ company.name }} · {{ study.name }}</p>
-      </div>
-
-      <div class="actions">
-        <button type="button" class="btn btn-line sm" @click="writeupOpen = true">
+        <button type="button" class="btn btn-line sm mt2" @click="writeupOpen = true">
           <ZvIcon name="report" :size="15" /> Write-up
-        </button>
-        <button type="button" class="btn btn-line sm" :disabled="saving || savingAndNext" @click="saveRows">
-          {{ saving ? 'Saving…' : 'Save' }}
-        </button>
-        <button type="button" class="btn sm" :disabled="calculating || rows.length === 0" @click="calculate">
-          <ZvIcon name="calculator" :size="15" /> {{ calculating ? 'Calculating…' : 'Calculate' }}
-        </button>
-        <button
-          v-if="results.length > 0"
-          type="button"
-          class="btn btn-line sm"
-          :disabled="reportLoading"
-          @click="openLoanReport"
-        >
-          <ZvIcon name="report" :size="15" /> {{ reportLoading ? 'Loading…' : 'Loan Report' }}
-        </button>
-        <button
-          v-if="nextStream"
-          type="button"
-          class="btn sm"
-          :disabled="savingAndNext || saving"
-          @click="saveAndNext"
-        >
-          Save &amp; Next
-          <span class="small">{{ nextStream.label }}</span>
         </button>
       </div>
     </div>
-
-    <ZvToast :message="flash" @clear="flash = ''" />
 
     <div class="leasing-page">
 
@@ -54,15 +24,10 @@
              SECTION 1 — LEASING REVENUE STREAM (row config)
         ═══════════════════════════════════════════════════════════════════ -->
         <section class="card">
-          <div class="section-head">
-            <div>
-              <h3>Leasing Revenue Stream</h3>
-              <p class="mute small">Each row = one lease product type. Click <strong>Portfolio ▾</strong> to enter monthly disbursement amounts.</p>
-            </div>
-            <button type="button" class="btn btn-line sm" @click="addRow">+ Add Row</button>
-          </div>
+          <h3>Leasing Revenue Stream</h3>
+          <p class="mute small">Each row = one lease product type. Click <strong>Portfolio ▾</strong> to enter monthly disbursement amounts.</p>
 
-          <div class="tw nomax">
+          <div class="tw nomax mt3">
             <table class="leasing-config-table">
               <thead>
                 <tr>
@@ -86,13 +51,13 @@
                   </td>
 
                   <td>
-                    <select v-model="row.investing_category" class="in config-select">
+                    <select v-model="row.investing_category" class="sel config-select">
                       <option v-for="opt in investingCategories" :key="opt" :value="opt">{{ opt }}</option>
                     </select>
                   </td>
 
                   <td>
-                    <select v-model="row.loan_nature" class="in config-select">
+                    <select v-model="row.loan_nature" class="sel config-select">
                       <option value="fixed_at_end">Fixed Annuity (End)</option>
                       <option value="fixed_at_beginning">Fixed Annuity (Begin)</option>
                       <option value="variable">Variable</option>
@@ -101,7 +66,7 @@
                   </td>
 
                   <td>
-                    <select v-model="row.loan_type" class="in config-select" @change="onLoanTypeChange(row)">
+                    <select v-model="row.loan_type" class="sel config-select" @change="onLoanTypeChange(row)">
                       <option value="normal">Normal</option>
                       <option value="step_up">Step Up</option>
                       <option value="step_down">Step Down</option>
@@ -116,27 +81,23 @@
 
                   <td class="tc">
                     <input type="number" min="1" max="240" v-model.number="row.tenor_months"
-                      class="in compact-number" @focus="$event.target.select()" />
+                      class="inp compact-number" @focus="$event.target.select()" />
                   </td>
 
                   <td class="tc">
                     <!-- only the Grace loan types have a grace period (a normal or step loan cannot, phase 4) -->
                     <input type="number" min="0" max="60" v-model.number="row.grace_months"
-                      class="in compact-number" @focus="$event.target.select()"
+                      class="inp compact-number" @focus="$event.target.select()"
                       :disabled="!hasGrace(row)"
                       :title="hasGrace(row) ? '' : 'Choose a Grace loan type to set a grace period'" />
                   </td>
 
                   <td class="tc">
-                    <div class="cin">
-                      <input type="number" step="0.01" min="0" max="20" v-model.number="row.spread_rate"
-                        class="in compact-number" @focus="$event.target.select()" />
-                      <span class="cin-suffix">%</span>
-                    </div>
+                    <CopyInput v-model="row.spread_rate" input-class="compact-number" :min="0" :max="20" step="0.01" suffix="%" :copy="false" />
                   </td>
 
                   <td class="tc">
-                    <select v-model="row.installment_interval" class="in">
+                    <select v-model="row.installment_interval" class="sel">
                       <option value="monthly">Monthly</option>
                       <option value="quarterly">Quarterly</option>
                       <option value="semi_annual">Semi-Annual</option>
@@ -144,16 +105,11 @@
                   </td>
 
                   <td class="tc">
-                    <div class="cin">
-                      <input type="number" step="0.1" min="0" max="50" v-model.number="row.step_pct"
-                        class="in compact-number" :disabled="!hasStep(row)"
-                        @focus="$event.target.select()" />
-                      <span class="cin-suffix">%</span>
-                    </div>
+                    <CopyInput v-model="row.step_pct" input-class="compact-number" :min="0" :max="50" step="0.1" suffix="%" :copy="false" :disabled="!hasStep(row)" />
                   </td>
 
                   <td class="tc">
-                    <select v-model="row.installment_interval_step" class="in"
+                    <select v-model="row.installment_interval_step" class="sel"
                       :disabled="!hasStep(row)">
                       <!-- round 3: as Vero, a step every quarter (not shorter than the installment period) -->
                       <option value="quarterly" :disabled="row.installment_interval === 'semi_annual'">Quarterly</option>
@@ -172,14 +128,14 @@
                       >
                         Portfolio ▾
                       </button>
-                      <button type="button" class="xbtn" title="Remove row" @click="removeRow(ri)">✕</button>
+                      <button type="button" class="xbtn" title="Remove row" @click="askRemoveRow(ri)">✕</button>
                     </div>
                   </td>
                 </tr>
               </tbody>
             </table>
           </div>
-          <button type="button" class="addrow mt3" @click="addRow">+ Add another row</button>
+          <button type="button" class="btn btn-line sm mt3" @click="addRow">+ Add another row</button>
         </section>
 
         <!-- ══════════════════════════════════════════════════════════════════
@@ -187,14 +143,10 @@
              All rows visible, one row per leasing product
         ═══════════════════════════════════════════════════════════════════ -->
         <section id="monthly-projection" class="card">
-          <div class="section-head">
-            <div>
-              <h3>Leasing Loans Monthly Projection Amounts</h3>
-              <p class="mute small">
-                Monthly new loan disbursements (EGP) per product. Numbers format automatically on exit. Use <strong>•••</strong> to repeat across the rest of the year.
-              </p>
-            </div>
-          </div>
+          <h3>Leasing Loans Monthly Projection Amounts</h3>
+          <p class="mute small">
+            Monthly new loan disbursements (EGP) per product. Numbers format automatically on exit. Use <strong>⋯</strong> to repeat across the rest of the year.
+          </p>
 
           <div class="tw nomax">
             <table class="projection-table">
@@ -238,7 +190,7 @@
                   <template v-for="yr in studyYears" :key="yr">
                     <td v-for="{ mn, mni } in monthsOf(yr)" :key="`c-${ri}-${yr}-${mn}`"
                       class="tc month-cell">
-                      <div class="amount-cell">
+                      <div class="cin amount-cell">
                         <input
                           type="text"
                           :value="getAmtDisplay(ri, yr, mni)"
@@ -247,7 +199,7 @@
                           @focus="onAmtFocus($event, ri, yr, mni)"
                           @blur="onAmtBlur($event, ri, yr, mni)"
                           @keydown.enter="$event.target.blur()"
-                          class="amt-input in wide"
+                          class="amt-input inp wide"
                           placeholder="0"
                         />
                         <button
@@ -255,9 +207,10 @@
                           type="button"
                           class="cin-dots"
                           title="Repeat this value for the rest of the year"
+                          aria-label="Repeat this value for the rest of the year"
                           @click="repeatInYear(ri, yr, mni)"
                         >
-                          •••
+                          ⋯
                         </button>
                       </div>
                     </td>
@@ -281,17 +234,13 @@
              SECTION 3 — ADMINISTRATION FEE RATE & ECL RATE
         ═══════════════════════════════════════════════════════════════════ -->
         <section class="card">
-          <div class="section-head">
-            <div>
-              <h3>Administration Fee Rate &amp; ECL Rate</h3>
-              <p class="mute small">Applied monthly across all leasing rows. Use <strong>•••</strong> to repeat across the rest of the year.</p>
-            </div>
-            <button type="button" class="btn btn-line sm" @click="sections.adminFee = !sections.adminFee">
-              {{ sections.adminFee ? 'Hide' : 'Show' }}
-            </button>
-          </div>
+          <h3>Administration Fee Rate &amp; ECL Rate</h3>
+          <p class="mute small">Applied monthly across all leasing rows. Use <strong>⋯</strong> to repeat across the rest of the year.</p>
+          <button type="button" class="btn btn-line sm mt2" @click="sections.adminFee = !sections.adminFee">
+            {{ sections.adminFee ? 'Hide' : 'Show' }}
+          </button>
 
-          <div v-show="sections.adminFee" class="tw nomax">
+          <div v-show="sections.adminFee" class="tw nomax mt3">
             <table class="rates-table">
               <thead>
                 <tr>
@@ -308,16 +257,15 @@
                 <tr v-for="(gRow, ri) in globalRateRows" :key="ri">
                   <td>{{ gRow.label }}</td>
                   <td v-for="mi in monthIndexes" :key="mi" class="tc">
-                    <div class="amount-cell">
-                      <div class="cin">
-                        <input type="number" step="0.01" min="0" max="100"
-                          v-model.number="globalRates[gRow.key][mi]"
-                          class="in compact-number"
-                          @focus="$event.target.select()" />
-                        <span class="cin-suffix">%</span>
-                      </div>
-                      <button type="button" class="cin-dots" title="Repeat to end of study" @click="fillGlobalFrom(gRow.key, mi)">•••</button>
-                    </div>
+                    <CopyInput
+                      v-model="globalRates[gRow.key][mi]"
+                      input-class="compact-number"
+                      :min="0"
+                      :max="100"
+                      step="0.01"
+                      suffix="%"
+                      @copy="fillGlobalFrom(gRow.key, mi)"
+                    />
                   </td>
                 </tr>
               </tbody>
@@ -329,17 +277,13 @@
              SECTION 4 — LEASING NEW PORTFOLIO FUNDING STRUCTURE
         ═══════════════════════════════════════════════════════════════════ -->
         <section class="card">
-          <div class="section-head">
-            <div>
-              <h3>Leasing New Portfolio Funding Structure</h3>
-              <p class="mute small">Equity vs. borrowed funds split for monthly new disbursements. Use <strong>•••</strong> to repeat across the rest of the year.</p>
-            </div>
-            <button type="button" class="btn btn-line sm" @click="sections.funding = !sections.funding">
-              {{ sections.funding ? 'Hide' : 'Show' }}
-            </button>
-          </div>
+          <h3>Leasing New Portfolio Funding Structure</h3>
+          <p class="mute small">Equity vs. borrowed funds split for monthly new disbursements. Use <strong>⋯</strong> to repeat across the rest of the year.</p>
+          <button type="button" class="btn btn-line sm mt2" @click="sections.funding = !sections.funding">
+            {{ sections.funding ? 'Hide' : 'Show' }}
+          </button>
 
-          <div v-show="sections.funding" class="tw nomax">
+          <div v-show="sections.funding" class="tw nomax mt3">
             <table class="rates-table">
               <thead>
                 <tr>
@@ -357,16 +301,15 @@
                 <tr>
                   <td>Equity Funding Rate (%)</td>
                   <td v-for="mi in monthIndexes" :key="mi" class="tc">
-                    <div class="amount-cell">
-                      <div class="cin">
-                        <input type="number" step="0.1" min="0" max="100"
-                          v-model.number="funding.equity_pct[mi]"
-                          class="in compact-number"
-                          @focus="$event.target.select()" />
-                        <span class="cin-suffix">%</span>
-                      </div>
-                      <button type="button" class="cin-dots" title="Repeat to end" @click="fillFundingFrom('equity_pct', mi)">•••</button>
-                    </div>
+                    <CopyInput
+                      v-model="funding.equity_pct[mi]"
+                      input-class="compact-number"
+                      :min="0"
+                      :max="100"
+                      step="0.1"
+                      suffix="%"
+                      @copy="fillFundingFrom('equity_pct', mi)"
+                    />
                   </td>
                 </tr>
                 <!-- Equity Funding Value (read-only, auto-calculated) -->
@@ -428,17 +371,13 @@
              SECTION 5 — LEASING REVENUE PROJECTION BY CATEGORY (Results)
         ═══════════════════════════════════════════════════════════════════ -->
         <section v-if="results.length > 0" class="card">
-          <div class="section-head">
-            <div>
-              <h3>Leasing Revenue Projection By Category</h3>
-              <p class="mute small">Aggregated monthly output from LoanEngine calculation.</p>
-            </div>
-            <button type="button" class="btn btn-line sm" @click="sections.results = !sections.results">
-              {{ sections.results ? 'Hide' : 'Show' }}
-            </button>
-          </div>
+          <h3>Leasing Revenue Projection By Category</h3>
+          <p class="mute small">Aggregated monthly output from LoanEngine calculation.</p>
+          <button type="button" class="btn btn-line sm mt2" @click="sections.results = !sections.results">
+            {{ sections.results ? 'Hide' : 'Show' }}
+          </button>
 
-          <div v-show="sections.results" class="tw nomax">
+          <div v-show="sections.results" class="tw nomax mt3">
             <table class="results-table">
               <thead>
                 <tr>
@@ -476,9 +415,45 @@
           </div>
         </div>
 
+        <div class="toolbar">
+          <button type="button" class="btn btn-line" :disabled="saving || savingAndNext" @click="saveRows">
+            {{ saving ? 'Saving…' : 'Save' }}
+          </button>
+          <button type="button" class="btn" :disabled="calculating || rows.length === 0" @click="calculate">
+            <ZvIcon name="calculator" :size="15" /> {{ calculating ? 'Calculating…' : 'Calculate' }}
+          </button>
+          <button
+            v-if="results.length > 0"
+            type="button"
+            class="btn btn-line"
+            :disabled="reportLoading"
+            @click="openLoanReport"
+          >
+            <ZvIcon name="report" :size="15" /> {{ reportLoading ? 'Loading…' : 'Loan Report' }}
+          </button>
+          <button
+            v-if="nextStream"
+            type="button"
+            class="btn"
+            :disabled="savingAndNext || saving"
+            @click="saveAndNext"
+          >
+            Save &amp; Next
+            <span class="small">{{ nextStream.label }}</span>
+          </button>
+        </div>
+
       </div><!-- /body -->
 
       <!-- ══ LOAN REPORT DRAWER ════════════════════════════════════════════════ -->
+      <ZvModal :open="removeIndex !== null" title="Remove row" @close="removeIndex = null">
+        <p class="mute">Remove this leasing product row and its monthly amounts?</p>
+        <template #footer>
+          <button type="button" class="btn btn-line" @click="removeIndex = null">Cancel</button>
+          <button type="button" class="btn" @click="confirmRemoveRow">Remove</button>
+        </template>
+      </ZvModal>
+
       <ZvDrawer
         :open="reportOpen"
         title="All Disbursements — Client Loan & Bank Funding Loan"
@@ -780,9 +755,11 @@ import { ref, reactive, computed, watch } from 'vue'
 import { Head, Link, router } from '@inertiajs/vue3'
 import ZaveroLayout from '@/Layouts/ZaveroLayout.vue'
 import StudyBar from '@/Components/Zavero/StudyBar.vue'
+import CopyInput from '@/Components/Zavero/CopyInput.vue'
 import ZvDrawer from '@/Components/Zavero/ZvDrawer.vue'
 import ZvIcon from '@/Components/Zavero/ZvIcon.vue'
-import ZvToast from '@/Components/Zavero/ZvToast.vue'
+import ZvModal from '@/Components/Zavero/ZvModal.vue'
+import { useZvToast } from '@/Utils/zvToast.js'
 import { nextStepAfter } from '@/Utils/streamOrder.js'
 import { restoreSeries, restoreMonthlyAmounts } from '@/Utils/restoreSeries.js'
 import { studyMonthAt, operationStartIndex, beforeOperationTitle, studyTotalMonths, studyCalendarYears, studyMonthIndex, studyMonthsOfYear } from '@/Utils/studyCalendar.js'
@@ -800,11 +777,18 @@ const props = defineProps({
   cbeChanges:       Array,
 })
 
-// ── Flash ─────────────────────────────────────────────────────────────────────
-const flash = ref('')
+// ── Flash (layout-level toast) ────────────────────────────────────────────────
+const { showToast } = useZvToast()
 function showFlash(message, type = 'success') {
-  flash.value = { message, type }
-  setTimeout(() => { flash.value = '' }, 5000)
+  showToast({ message, type })
+}
+
+const removeIndex = ref(null)
+function askRemoveRow(i) { removeIndex.value = i }
+function confirmRemoveRow() {
+  if (removeIndex.value === null) return
+  rows.value.splice(removeIndex.value, 1)
+  removeIndex.value = null
 }
 
 // ── Status badge ──────────────────────────────────────────────────────────────
@@ -988,7 +972,7 @@ if (props.savedRows?.length && props.savedRows[0].admin_fee_monthly?.length) {
 }
 
 function addRow()     { rows.value.push(blankRow()) }
-function removeRow(i) { rows.value.splice(i, 1) }
+function removeRow(i) { askRemoveRow(i) }
 function hasStep(row) {
   return ['step_up','step_down','step_up_grace','step_down_grace','step_up_grace_no_cap','step_down_grace_no_cap'].includes(row.loan_type)
 }
@@ -1371,7 +1355,7 @@ function calculate() {
   min-width: 136px;
 }
 
-input.in.compact-number {
+input.inp.compact-number {
   width: 68px;
 }
 

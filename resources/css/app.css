@@ -3,6 +3,11 @@
 @import './zavero/index.css';
 @import 'tailwindcss/utilities';
 
+/* ZAVERO pages: use design-system font (imported in zavero/index.css) for Tailwind utilities. */
+html.zv {
+  --font-sans: var(--font);
+}
+
 /* ══════════════════════════════════════════════════════════════════
    FinVero NBFS — Global Theme Variables
    Dark Mode  : Deep Navy #0B1120 + Electric Blue #3B82F6
@@ -58,13 +63,24 @@ html.light {
 }
 
 /* ══════════════════════════════════════════════════════════════════
-   Global Base Styles
+   Global Base Styles (legacy FinVero pages only — not ZAVERO trial)
 ══════════════════════════════════════════════════════════════════ */
 
-body {
+html:not(.zv) body {
   background-color: var(--fv-bg);
   color: var(--fv-text-primary);
   transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+/* Real specificity (not :where) so ZAVERO body wins over any leftover globals. */
+html.zv body {
+  font-family: var(--font);
+  color: var(--ink);
+  background:
+    radial-gradient(900px 420px at 100% -8%, color-mix(in srgb, var(--sec) 11%, transparent), transparent 70%),
+    radial-gradient(700px 380px at -5% 12%, color-mix(in srgb, var(--k5) 6%, transparent), transparent 70%),
+    var(--bg);
+  background-attachment: fixed;
 }
 
 /* ══════════════════════════════════════════════════════════════════

@@ -5,7 +5,9 @@ import { useI18n } from 'vue-i18n'
 import LangThemeSwitch from '@/Components/Zavero/LangThemeSwitch.vue'
 import SubscriptionNote from '@/Components/Zavero/SubscriptionNote.vue'
 import ZvIcon from '@/Components/Zavero/ZvIcon.vue'
+import ZvToast from '@/Components/Zavero/ZvToast.vue'
 import { visibleAppMenuGroups } from '@/Utils/appMenu.js'
+import { provideZvToast } from '@/Utils/zvToast.js'
 import { enterZaveroScope, setZaveroSidebarCollapsed } from '@/Utils/zvScope.js'
 
 const props = defineProps({
@@ -42,33 +44,29 @@ const taskBadge = ref(0)
 const dark = ref(true)
 const sidebarExpanded = ref(true)
 let leaveScope = () => {}
+const { message: toastMessage, clearToast } = provideZvToast()
+
+const FV_INLINE_VARS = [
+  '--fv-bg',
+  '--fv-nav',
+  '--fv-card',
+  '--fv-border',
+  '--fv-text',
+  '--fv-muted',
+  '--fv-input',
+  '--fv-sidebar',
+]
+
+function clearFinveroInlineVars() {
+  const root = document.documentElement
+  FV_INLINE_VARS.forEach((key) => root.style.removeProperty(key))
+}
 
 function applyTheme(isDark) {
   dark.value = isDark
-  const root = document.documentElement
-  root.setAttribute('data-theme', isDark ? 'dark' : 'light')
-  const values = isDark
-    ? {
-        '--fv-bg': '#0c203d',
-        '--fv-nav': '#0C1829',
-        '--fv-card': '#0C1829',
-        '--fv-border': 'rgba(162, 244, 253, 0.5)',
-        '--fv-text': '#E2E8F0',
-        '--fv-muted': '#ffffff',
-        '--fv-input': '#162032',
-        '--fv-sidebar': '#0B1A30',
-      }
-    : {
-        '--fv-bg': '#F0F4F8',
-        '--fv-nav': '#ffffff',
-        '--fv-card': '#ffffff',
-        '--fv-border': '#e2e8f0',
-        '--fv-text': '#0f172a',
-        '--fv-muted': '#64748b',
-        '--fv-input': '#f8fafc',
-        '--fv-sidebar': '#f1f5f9',
-      }
-  Object.entries(values).forEach(([key, value]) => root.style.setProperty(key, value))
+  document.documentElement.setAttribute('data-theme', isDark ? 'dark' : 'light')
+  // ZAVERO tokens come from css/zavero — do not paint FinVero --fv-* onto :root.
+  clearFinveroInlineVars()
 }
 
 function toggleTheme() {
@@ -105,6 +103,7 @@ onMounted(() => {
 
 onBeforeUnmount(() => {
   setZaveroSidebarCollapsed(false)
+  clearFinveroInlineVars()
   leaveScope()
 })
 </script>
@@ -172,6 +171,7 @@ onBeforeUnmount(() => {
 
     <slot name="subnav" />
     <SubscriptionNote />
+    <ZvToast :message="toastMessage" @clear="clearToast" />
 
     <div v-if="hasSidebar" class="page wrap">
       <div class="split">
