@@ -1,745 +1,416 @@
 <template>
   <Head :title="`Manpower — ${study.name}`" />
-  <ZaveroLayout legacy>
-    <template #subnav>
-      <StudyBar :company-id="company.id" :study-id="study.id" :study-name="study.name" current-page="manpower" :streams="revenueStreams" :statuses="sectionStatuses" />
-    </template>
-    <div class="min-h-screen" style="background:var(--bg); color:var(--ink); position:relative; z-index:1;">
+  <ZaveroLayout accent="violet">
+    <template #subnav><StudyBar :company-id="company.id" :study-id="study.id" :study-name="study.name" current-page="manpower" :streams="revenueStreams" :statuses="sectionStatuses" /></template>
 
-
-      <!-- ── HEADER ─────────────────────────────────────────────────────────── -->
-      <div style="background:var(--bg); border-bottom:1px solid var(--line);">
-        <div class="w-full px-4 sm:px-6 lg:px-8 py-5">
-          <Link :href="`/companies/${company.id}/financial-studies`"
-            class="flex items-center gap-2 text-sm text-cyan-400 hover:text-white transition-colors mb-4 w-fit">
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/>
-            </svg>
-            Back to Studies
-          </Link>
-
-          <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
-            <div>
-              <div class="flex items-center gap-2 mb-1">
-                <span class="text-xs font-semibold uppercase tracking-widest" style="color:var(--blue-ink);">Manpower Plan</span>
-                <span :class="statusBadgeClass" class="text-xs px-2 py-0.5 rounded-full font-medium">{{ statusLabel }}</span>
-              </div>
-              <h1 class="text-2xl font-bold text-white">Department Manpower Projection</h1>
-              <p class="text-sm mt-0.5" style="color:var(--mute);">{{ company.name }} · {{ study.name }}</p>
-            </div>
-
-            <div class="flex items-center gap-3 flex-wrap">
-
-              <!-- Summary pill -->
-              <div v-if="rows.length > 0"
-                class="hidden md:flex items-center gap-2 rounded-lg px-4 py-2 text-xs"
-                style="background:var(--surface-2); border:1px solid var(--line);">
-                <span style="color:var(--ink);">Total Positions: <span class="font-semibold text-cyan-400">{{ rows.length }}</span></span>
-                <span style="color:var(--ink);">Monthly Cost (Y1 avg): <span class="font-semibold" style="color:var(--green-ink);">{{ fmt(totalMonthlyCostY1) }}</span></span>
-              </div>
-
-              <!-- Write-up -->
-              <button @click="writeupOpen = true"
-                class="flex items-center gap-2 text-xs font-semibold px-3 py-2 rounded-lg"
-                style="background:var(--blue-soft); border:1px solid #3b82f6; color:var(--blue-ink);">
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                    d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414A1 1 0 0119 9.414V19a2 2 0 01-2 2z"/>
-                </svg>
-                Write-up
-              </button>
-
-              <!-- Save -->
-              <button @click="saveRows" :disabled="saving || calculating"
-                class="flex items-center gap-2 text-sm font-medium px-4 py-2 rounded-lg disabled:opacity-50"
-                style="background:var(--card); border:1px solid var(--line); color:var(--mute);">
-                <svg v-if="saving" class="animate-spin w-4 h-4" fill="none" viewBox="0 0 24 24">
-                  <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/>
-                  <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z"/>
-                </svg>
-                {{ saving ? 'Saving…' : 'Save' }}
-              </button>
-
-              <!-- Calculate -->
-              <button @click="calculate" :disabled="calculating || saving || rows.length === 0"
-                class="flex items-center gap-2 text-white text-sm font-semibold px-5 py-2 rounded-lg disabled:opacity-50"
-                style="background:#1d4ed8;">
-                <svg v-if="calculating" class="animate-spin w-4 h-4" fill="none" viewBox="0 0 24 24">
-                  <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/>
-                  <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z"/>
-                </svg>
-                {{ calculating ? 'Calculating…' : 'Calculate' }}
-              </button>
-
-              <!-- Save & Next -->
-              <button v-if="nextStep" @click="saveAndNext" :disabled="saving || calculating"
-                class="flex items-center gap-1.5 text-sm font-semibold px-4 py-2 rounded-lg disabled:opacity-50"
-                style="background:var(--blue-soft); border:1px solid #6366f1; color:var(--blue-ink);">
-                Save & Next → {{ nextStep.label }}
-              </button>
-
-            </div>
-          </div>
+    <div class="pagehead">
+      <div>
+        <Link :href="`/companies/${company.id}/financial-studies`" class="backlink">← Back to Studies</Link>
+        <div class="row gap2 mt2">
+          <p class="eyebrow">Manpower Plan</p>
+          <span :class="statusBadgeClass">{{ statusLabel }}</span>
         </div>
+        <h2>Department Manpower Projection</h2>
+        <p class="lead mb0">{{ company.name }} · {{ study.name }}</p>
+        <p v-if="rows.length > 0" class="small mute mt2 mb0">
+          Total Positions: <b class="num">{{ rows.length }}</b>
+          · Monthly Cost (Y1 avg): <b class="num">{{ fmt(totalMonthlyCostY1) }}</b>
+        </p>
+        <button type="button" class="btn btn-line sm mt2" @click="writeupOpen = true">
+          <ZvIcon name="report" :size="15" /> Write-up
+        </button>
       </div>
+    </div>
 
-      <!-- Flash -->
-      <div v-if="flashMsg"
-        class="mx-4 sm:mx-6 lg:mx-8 mt-4 px-4 py-3 rounded-lg text-sm font-medium flex items-center gap-2"
-        :style="flashMsg.type === 'success'
-          ? 'background:var(--green-soft); border:1px solid #10b981; color:var(--green-ink);'
-          : 'background:var(--red-soft); border:1px solid #ef4444; color:var(--red-ink);'">
-        <svg class="w-4 h-4 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path v-if="flashMsg.type === 'success'" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-            d="M5 13l4 4L19 7"/>
-          <path v-else stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-            d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
-        </svg>
-        {{ flashMsg.text }}
-      </div>
+    <div class="mp-page">
 
-      <!-- ── INFO BANNER — no department titles set up ──────────────────── -->
-      <div v-if="allTitles.length === 0"
-        class="mx-4 sm:mx-6 lg:mx-8 mt-6 p-5 rounded-xl"
-        style="background:var(--card); border:1px solid color-mix(in srgb, var(--amber-ink) 35%, var(--line));">
-        <div class="flex items-start gap-3">
-          <svg class="w-5 h-5 mt-0.5 flex-shrink-0" style="color:var(--amber-ink);" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-              d="M12 9v2m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/>
-          </svg>
-          <div>
-            <p class="font-semibold" style="color:var(--amber-ink);">No Department Titles Configured</p>
-            <p class="text-sm mt-1" style="color:var(--amber-ink);">
-              Go to <strong>Company Settings → Manpower</strong> and add department titles (non-branch) first.
-              Branch staff (Loan Officers, Branch Managers) are planned in the Microfinance Branches section.
-            </p>
-          </div>
+        <!-- ── no department titles set up ── -->
+        <div v-if="allTitles.length === 0" class="note">
+          <strong>No Department Titles Configured</strong><br>
+          Go to <strong>Company Settings → Manpower</strong> and add department titles (non-branch) first.
+          Branch staff (Loan Officers, Branch Managers) are planned in the Microfinance Branches section.
         </div>
-      </div>
 
-      <!-- ── CONTENT ─────────────────────────────────────────────────────── -->
-      <div class="w-full px-4 sm:px-6 lg:px-8 py-6 space-y-6">
-
-        <!-- ══════════════════════════════════════════════════════════════════ -->
-        <!-- SECTION 1 — Department Titles Grid                                -->
-        <!-- ══════════════════════════════════════════════════════════════════ -->
-        <div v-if="allTitles.length > 0" class="rounded-xl overflow-hidden" style="border:1px solid var(--line);">
-
-          <!-- Section header -->
-          <div class="flex items-center justify-between px-6 py-4" style="background:var(--surface-2); border-bottom:1px solid var(--line);">
-            <div>
-              <p class="text-xs font-semibold uppercase tracking-widest" style="color:var(--blue-ink);">Section 1</p>
-              <p class="text-base font-bold text-white mt-0.5">Position Configuration</p>
-              <p class="text-xs mt-0.5" style="color:var(--mute);">
-                Titles from Company Settings — headcount entered per month below.
-                Salary Tax ({{ defaultTaxRate }}%) &amp; Social Insurance ({{ defaultSocInsRate }}%) pre-filled from study assumptions, editable per row.
-              </p>
-            </div>
-          </div>
+        <!-- ══ SECTION 1 — Department Titles Grid ══════════════════════════════ -->
+        <section v-if="allTitles.length > 0" class="card">
+          <p class="eyebrow">Section 1</p>
+          <h3>Position Configuration</h3>
+          <p class="mute small">
+            Titles from Company Settings — headcount entered per month below.
+            Salary Tax ({{ defaultTaxRate }}%) &amp; Social Insurance ({{ defaultSocInsRate }}%) pre-filled from study assumptions, editable per row.
+          </p>
 
           <!-- Department tabs -->
-          <div class="flex items-center gap-2 px-6 py-3 overflow-x-auto" style="background:var(--surface-2); border-bottom:1px solid var(--line);">
-            <button v-for="dept in departmentData" :key="dept.id"
-              @click="activeDept = dept.id"
-              :class="activeDept === dept.id ? 'active-dept-tab' : 'inactive-dept-tab'"
-              class="flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium whitespace-nowrap transition-colors flex-shrink-0">
+          <div class="subtabs mt3" role="tablist" aria-label="Departments">
+            <button v-for="dept in departmentData" :key="dept.id" type="button" role="tab"
+              :class="{ on: activeDept === dept.id }" :aria-selected="activeDept === dept.id"
+              @click="activeDept = dept.id">
               {{ dept.name }}
-              <span class="px-1.5 py-0.5 rounded-full text-xs font-bold"
-                :style="activeDept === dept.id
-                  ? 'background:rgba(255,255,255,0.2);'
-                  : 'background:var(--card); color:var(--mute);'">
-                {{ rowsByDept(dept.id).length }}
-              </span>
+              <span class="tab-count">{{ rowsByDept(dept.id).length }}</span>
             </button>
-            <!-- All departments tab -->
-            <button @click="activeDept = null"
-              :class="activeDept === null ? 'active-dept-tab' : 'inactive-dept-tab'"
-              class="flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium whitespace-nowrap transition-colors flex-shrink-0">
+            <button type="button" role="tab" :class="{ on: activeDept === null }" :aria-selected="activeDept === null"
+              @click="activeDept = null">
               All Departments
-              <span class="px-1.5 py-0.5 rounded-full text-xs font-bold"
-                :style="activeDept === null
-                  ? 'background:rgba(255,255,255,0.2);'
-                  : 'background:var(--card); color:var(--mute);'">
-                {{ rows.length }}
-              </span>
+              <span class="tab-count">{{ rows.length }}</span>
             </button>
           </div>
 
           <!-- Config table — only non-branch titles from settings -->
-          <div class="overflow-x-auto">
-            <table class="w-full text-sm">
-              <thead style="background:var(--surface-2); border-bottom:1px solid var(--line);">
+          <div class="tw nomax">
+            <table class="mp-table">
+              <thead>
                 <tr>
-                  <th class="text-left py-3 px-4 text-xs font-semibold uppercase tracking-widest" style="color:var(--blue-ink); min-width:60px;">#</th>
-                  <th class="text-left py-3 px-4 text-xs font-semibold uppercase tracking-widest" style="color:var(--blue-ink); min-width:160px;">Department</th>
-                  <th class="text-left py-3 px-4 text-xs font-semibold uppercase tracking-widest" style="color:var(--blue-ink); min-width:200px;">Job Title</th>
-                  <th class="text-center py-3 px-3 text-xs font-semibold uppercase tracking-widest" style="color:var(--blue-ink); min-width:120px;">Net Salary ({{ study.study_currency }})</th>
-                  <th class="text-center py-3 px-3 text-xs font-semibold uppercase tracking-widest" style="color:var(--blue-ink); min-width:100px;">Salary Tax %</th>
-                  <th class="text-center py-3 px-3 text-xs font-semibold uppercase tracking-widest" style="color:var(--blue-ink); min-width:100px;">Social Ins. %</th>
-                  <th class="text-center py-3 px-3 text-xs font-semibold uppercase tracking-widest" style="color:var(--blue-ink); min-width:100px;">Annual Incr. %</th>
-                  <th class="text-center py-3 px-3 text-xs font-semibold uppercase tracking-widest" style="color:var(--blue-ink); min-width:110px;"
+                  <th class="index-col">#</th>
+                  <th class="dept-col">Department</th>
+                  <th class="title-col">Job Title</th>
+                  <th class="tc num-col">Net Salary ({{ study.study_currency }})</th>
+                  <th class="tc num-col">Salary Tax %</th>
+                  <th class="tc num-col">Social Ins. %</th>
+                  <th class="tc num-col">Annual Incr. %</th>
+                  <th class="tc num-col"
                     title="Of the first month's headcount, how many were already employed when the study starts (they already have their per-employee assets). Empty: everyone for an existing company, nobody for a new one.">Employed at Start</th>
-                  <th class="text-center py-3 px-3 text-xs font-semibold uppercase tracking-widest" style="color:var(--green-ink); min-width:120px;">Gross/month (auto)</th>
+                  <th class="num num-col">Gross/month (auto)</th>
                 </tr>
               </thead>
               <tbody>
-                <template v-for="(row, ri) in visibleRows" :key="row._id">
-                  <tr style="border-bottom:1px solid var(--line);"
-                    class="transition-colors"
-                    :style="ri % 2 === 0 ? 'background:var(--surface-2);' : 'background:var(--surface-2);'">
-
-                    <!-- Row number -->
-                    <td class="py-3 px-4">
-                      <span class="w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold"
-                        style="background:var(--blue-soft); color:var(--blue-ink);">{{ ri + 1 }}</span>
-                    </td>
-
-                    <!-- Department -->
-                    <td class="py-3 px-4">
-                      <span class="text-xs font-medium px-2 py-1 rounded" style="background:var(--card); color:var(--mute);">
-                        {{ row.department_name }}
-                      </span>
-                    </td>
-
-                    <!-- Title -->
-                    <td class="py-3 px-4">
-                      <span class="text-sm font-medium text-white">{{ row.title_name }}</span>
-                    </td>
-
-                    <!-- Net Salary -->
-                    <td class="py-3 px-3">
-                      <input type="number" min="0" step="1" v-model.number="row.net_salary"
-                        class="cell-input text-center w-full"
-                        placeholder="0"/>
-                    </td>
-
-                    <!-- Salary Tax % -->
-                    <td class="py-3 px-3">
-                      <div class="flex items-center gap-1">
-                        <input type="number" min="0" max="100" step="0.01" v-model.number="row.salary_taxes_pct"
-                          class="cell-input text-center w-full"/>
-                        <span class="text-xs" style="color:var(--mute);">%</span>
-                      </div>
-                    </td>
-
-                    <!-- Social Insurance % -->
-                    <td class="py-3 px-3">
-                      <div class="flex items-center gap-1">
-                        <input type="number" min="0" max="100" step="0.01" v-model.number="row.social_insurance_pct"
-                          class="cell-input text-center w-full"/>
-                        <span class="text-xs" style="color:var(--mute);">%</span>
-                      </div>
-                    </td>
-
-                    <!-- Annual Increase % -->
-                    <td class="py-3 px-3">
-                      <div class="flex items-center gap-1">
-                        <input type="number" min="0" max="100" step="0.01" v-model.number="row.annual_increase_pct"
-                          class="cell-input text-center w-full"/>
-                        <span class="text-xs" style="color:var(--mute);">%</span>
-                      </div>
-                    </td>
-
-                    <!-- Employed at the start (phase 6: per-employee assets are bought for new hires only) -->
-                    <td class="py-3 px-3">
-                      <input type="number" min="0" step="1" :max="row.y1_count[0] || 0" v-model.number="row.existing_count"
-                        :disabled="operationStart > 0" :title="operationStart > 0 ? beforeOperationTitle(study) + ': the staff at the start are the first month' : undefined"
-                        data-test="existing-count" class="cell-input text-center w-full" placeholder="—"/>
-                    </td>
-
-                    <!-- Gross/month auto -->
-                    <td class="py-3 px-3 text-center">
-                      <span class="font-semibold text-sm" style="color:var(--green-ink);">{{ fmt(grossPerMonth(row)) }}</span>
-                    </td>
-                  </tr>
-                </template>
+                <tr v-for="(row, ri) in visibleRows" :key="row._id">
+                  <td class="index-col"><span class="chip row-chip">{{ ri + 1 }}</span></td>
+                  <td><span class="mute">{{ row.department_name }}</span></td>
+                  <td><strong>{{ row.title_name }}</strong></td>
+                  <td class="tc">
+                    <input type="number" min="0" step="1" v-model.number="row.net_salary" class="inp num-input" placeholder="0" />
+                  </td>
+                  <td class="tc">
+                    <span class="cin">
+                      <input type="number" min="0" max="100" step="0.01" v-model.number="row.salary_taxes_pct" class="inp pct-input" />
+                      <span class="cin-suffix">%</span>
+                    </span>
+                  </td>
+                  <td class="tc">
+                    <span class="cin">
+                      <input type="number" min="0" max="100" step="0.01" v-model.number="row.social_insurance_pct" class="inp pct-input" />
+                      <span class="cin-suffix">%</span>
+                    </span>
+                  </td>
+                  <td class="tc">
+                    <span class="cin">
+                      <input type="number" min="0" max="100" step="0.01" v-model.number="row.annual_increase_pct" class="inp pct-input" />
+                      <span class="cin-suffix">%</span>
+                    </span>
+                  </td>
+                  <!-- Employed at the start (phase 6: per-employee assets are bought for new hires only) -->
+                  <td class="tc">
+                    <input type="number" min="0" step="1" :max="row.y1_count[0] || 0" v-model.number="row.existing_count"
+                      :disabled="operationStart > 0" :title="operationStart > 0 ? beforeOperationTitle(study) + ': the staff at the start are the first month' : undefined"
+                      data-test="existing-count" class="inp num-input" placeholder="—" />
+                  </td>
+                  <td class="num"><strong class="gross-value">{{ fmt(grossPerMonth(row)) }}</strong></td>
+                </tr>
 
                 <!-- Empty state -->
                 <tr v-if="visibleRows.length === 0">
-                  <td colspan="9" class="py-10 text-center text-sm" style="color:var(--mute);">
+                  <td colspan="9" class="tc mute wide-cell">
                     No titles in this department. Add them in Company Settings → Manpower.
                   </td>
                 </tr>
               </tbody>
             </table>
           </div>
-        </div>
+        </section>
 
-        <!-- ══════════════════════════════════════════════════════════════════ -->
-        <!-- SECTION 2 — Monthly Headcount Grid                                -->
-        <!-- ══════════════════════════════════════════════════════════════════ -->
-        <div v-if="rows.length > 0" class="rounded-xl overflow-hidden" style="border:1px solid var(--line);">
+        <!-- ══ SECTION 2 — Monthly Headcount Grid ══════════════════════════════ -->
+        <section v-if="rows.length > 0" class="card">
+          <p class="eyebrow">Section 2</p>
+          <h3>Headcount Plan</h3>
+          <p class="mute small">
+            Enter number of employees per position per month.
+            Y1 &amp; Y2 are monthly. Y3+ are annual averages.
+          </p>
 
-          <div class="flex items-center justify-between px-6 py-4" style="background:var(--surface-2); border-bottom:1px solid var(--line);">
-            <div>
-              <p class="text-xs font-semibold uppercase tracking-widest" style="color:var(--blue-ink);">Section 2</p>
-              <p class="text-base font-bold text-white mt-0.5">Headcount Plan</p>
-              <p class="text-xs mt-0.5" style="color:var(--mute);">
-                Enter number of employees per position per month.
-                Y1 &amp; Y2 are monthly. Y3+ are annual averages.
-              </p>
-            </div>
-          </div>
-
-          <div class="overflow-x-auto">
-            <table class="w-full text-sm">
-              <thead style="background:var(--surface-2); border-bottom:1px solid var(--line);">
+          <div class="tw nomax mt3">
+            <table class="mp-table">
+              <thead>
                 <tr>
-                  <th class="text-left py-3 px-4 text-xs font-semibold uppercase tracking-widest sticky left-0 z-10"
-                    style="color:var(--blue-ink); min-width:220px; background:var(--surface-2);">Position</th>
-
-                  <!-- Y1 months -->
-                  <th v-for="(lbl, mi) in allMonthLabels.y1" :key="'h-y1-'+mi"
-                    class="text-center py-3 px-2 text-xs font-medium whitespace-nowrap"
-                    style="color:var(--blue-ink); min-width:60px;">{{ lbl }}</th>
-
-                  <!-- Y1 total -->
-                  <th class="text-center py-3 px-2 text-xs font-semibold whitespace-nowrap"
-                    style="color:var(--green-ink); min-width:80px; background:var(--green-soft);">Y1 Total</th>
-
-                  <!-- Y2 months -->
-                  <th v-for="(lbl, mi) in allMonthLabels.y2" :key="'h-y2-'+mi"
-                    class="text-center py-3 px-2 text-xs font-medium whitespace-nowrap"
-                    style="color:var(--k4); min-width:60px;">{{ lbl }}</th>
-
-                  <!-- Y2 total if exists -->
-                  <th v-if="allMonthLabels.y2.length > 0"
-                    class="text-center py-3 px-2 text-xs font-semibold whitespace-nowrap"
-                    style="color:var(--green-ink); min-width:80px; background:var(--green-soft);">Y2 Total</th>
-
-                  <!-- Y3+ annual -->
-                  <th v-for="(yr, yi) in allMonthLabels.annual" :key="'h-ya-'+yi"
-                    class="text-center py-3 px-2 text-xs font-semibold whitespace-nowrap"
-                    style="color:var(--green-ink); min-width:80px;">{{ yr }}</th>
-
-                  <!-- Grand total -->
-                  <th class="text-center py-3 px-2 text-xs font-semibold whitespace-nowrap"
-                    style="color:var(--amber-ink); min-width:100px; background:var(--card);">Grand Total</th>
+                  <th class="label-col">Position</th>
+                  <th v-for="(lbl, mi) in allMonthLabels.y1" :key="'h-y1-'+mi" class="tc hc-col">{{ lbl }}</th>
+                  <th class="tc yt tot-col">Y1 Total</th>
+                  <th v-for="(lbl, mi) in allMonthLabels.y2" :key="'h-y2-'+mi" class="tc hc-col">{{ lbl }}</th>
+                  <th v-if="allMonthLabels.y2.length > 0" class="tc yt tot-col">Y2 Total</th>
+                  <th v-for="(yr, yi) in allMonthLabels.annual" :key="'h-ya-'+yi" class="tc hc-col">{{ yr }}</th>
+                  <th class="tc gt tot-col">Grand Total</th>
                 </tr>
               </thead>
               <tbody>
-                <template v-for="(row, ri) in rows" :key="row._id">
-                  <tr style="border-bottom:1px solid var(--line);"
-                    :style="ri % 2 === 0 ? 'background:var(--surface-2);' : 'background:var(--surface-2);'">
+                <tr v-for="row in rows" :key="row._id">
+                  <td class="label-col">
+                    <div class="pos-name">{{ row.title_name }}</div>
+                    <div class="small mute">{{ row.department_name }}</div>
+                  </td>
 
-                    <!-- Position name sticky -->
-                    <td class="py-2 px-4 sticky left-0 z-10" :style="ri % 2 === 0 ? 'background:var(--surface-2);' : 'background:var(--surface-2);'">
-                      <div class="text-sm font-medium text-white truncate" style="max-width:200px;">{{ row.title_name }}</div>
-                      <div class="text-xs mt-0.5" style="color:var(--mute);">{{ row.department_name }}</div>
-                    </td>
+                  <!-- Y1 monthly headcount -->
+                  <td v-for="(lbl, mi) in allMonthLabels.y1" :key="'r-y1-'+mi" class="tc">
+                    <div class="cell-stack">
+                      <input type="number" min="0" step="1" v-model.number="row.y1_count[mi]" :data-test="`y1-${mi}`"
+                        :disabled="beforeOperation('y1', mi)" :title="beforeOperation('y1', mi) ? beforeOperationTitle(study) : undefined"
+                        @change="mi === 0 && syncBeforeOperation(row)"
+                        class="inp hc-input" />
+                      <button v-if="mi < allMonthLabels.y1.length - 1" type="button" class="cin-dots"
+                        title="Copy to all months →" aria-label="Copy to all months" @click="copyRight(row.y1_count, mi)">⋯</button>
+                      <span v-else class="dots-gap" aria-hidden="true"></span>
+                    </div>
+                  </td>
+                  <td class="tc num yt">{{ rowY1Total(row) }}</td>
 
-                    <!-- Y1 monthly headcount -->
-                    <td v-for="(lbl, mi) in allMonthLabels.y1" :key="'r-y1-'+mi" class="py-2 px-1">
-                      <input type="number" min="0" step="1" v-model.number="row.y1_count[mi]" :data-test="`y1-${mi}`" :disabled="beforeOperation('y1', mi)" :title="beforeOperation('y1', mi) ? beforeOperationTitle(study) : undefined" :class="{ 'opacity-30 cursor-not-allowed': beforeOperation('y1', mi) }" @change="mi === 0 && syncBeforeOperation(row)"
-                        class="cell-input text-center w-full" style="min-width:56px;"/>
-                      <button v-if="mi < allMonthLabels.y1.length - 1"
-                        type="button" @click="copyRight(row.y1_count, mi)"
-                        class="w-full flex items-center justify-center mt-0.5 transition-colors opacity-50 hover:opacity-100"
-                        style="color:color-mix(in srgb, var(--cyan) 72%, var(--ink));" title="Copy to all months →">
-                        <span class="text-xs leading-none tracking-tighter">···</span>
-                      </button>
-                      <div v-else class="mt-0.5 h-4"></div>
-                    </td>
+                  <!-- Y2 monthly headcount -->
+                  <td v-for="(lbl, mi) in allMonthLabels.y2" :key="'r-y2-'+mi" class="tc">
+                    <div class="cell-stack">
+                      <input type="number" min="0" step="1" v-model.number="row.y2_count[mi]"
+                        :disabled="beforeOperation('y2', mi)" :title="beforeOperation('y2', mi) ? beforeOperationTitle(study) : undefined"
+                        class="inp hc-input" />
+                      <button v-if="mi < allMonthLabels.y2.length - 1" type="button" class="cin-dots"
+                        title="Copy to all months →" aria-label="Copy to all months" @click="copyRight(row.y2_count, mi)">⋯</button>
+                      <span v-else class="dots-gap" aria-hidden="true"></span>
+                    </div>
+                  </td>
+                  <td v-if="allMonthLabels.y2.length > 0" class="tc num yt">{{ rowY2Total(row) }}</td>
 
-                    <!-- Y1 total -->
-                    <td class="py-2 px-2 text-center" style="background:var(--green-soft);">
-                      <span class="text-xs font-semibold" style="color:var(--green-ink);">{{ rowY1Total(row) }}</span>
-                    </td>
+                  <!-- Y3+ annual headcount -->
+                  <td v-for="(yr, yi) in allMonthLabels.annual" :key="'r-ya-'+yi" class="tc">
+                    <div class="cell-stack">
+                      <input type="number" min="0" step="1" v-model.number="row.annual_count[yi]"
+                        :disabled="beforeOperation('annual', yi)" :title="beforeOperation('annual', yi) ? beforeOperationTitle(study) : undefined"
+                        class="inp hc-input wide-hc" />
+                      <button v-if="yi < allMonthLabels.annual.length - 1" type="button" class="cin-dots"
+                        title="Copy to all years →" aria-label="Copy to all years" @click="copyRight(row.annual_count, yi)">⋯</button>
+                      <span v-else class="dots-gap" aria-hidden="true"></span>
+                    </div>
+                  </td>
 
-                    <!-- Y2 monthly headcount -->
-                    <td v-for="(lbl, mi) in allMonthLabels.y2" :key="'r-y2-'+mi" class="py-2 px-1">
-                      <input type="number" min="0" step="1" v-model.number="row.y2_count[mi]" :disabled="beforeOperation('y2', mi)" :title="beforeOperation('y2', mi) ? beforeOperationTitle(study) : undefined" :class="{ 'opacity-30 cursor-not-allowed': beforeOperation('y2', mi) }"
-                        class="cell-input text-center w-full" style="min-width:56px;"/>
-                      <button v-if="mi < allMonthLabels.y2.length - 1"
-                        type="button" @click="copyRight(row.y2_count, mi)"
-                        class="w-full flex items-center justify-center mt-0.5 transition-colors opacity-50 hover:opacity-100"
-                        style="color:color-mix(in srgb, var(--cyan) 72%, var(--ink));" title="Copy to all months →">
-                        <span class="text-xs leading-none tracking-tighter">···</span>
-                      </button>
-                      <div v-else class="mt-0.5 h-4"></div>
-                    </td>
-
-                    <!-- Y2 total if exists -->
-                    <td v-if="allMonthLabels.y2.length > 0" class="py-2 px-2 text-center" style="background:var(--green-soft);">
-                      <span class="text-xs font-semibold" style="color:var(--green-ink);">{{ rowY2Total(row) }}</span>
-                    </td>
-
-                    <!-- Y3+ annual headcount -->
-                    <td v-for="(yr, yi) in allMonthLabels.annual" :key="'r-ya-'+yi" class="py-2 px-1">
-                      <input type="number" min="0" step="1" v-model.number="row.annual_count[yi]" :disabled="beforeOperation('annual', yi)" :title="beforeOperation('annual', yi) ? beforeOperationTitle(study) : undefined" :class="{ 'opacity-30 cursor-not-allowed': beforeOperation('annual', yi) }"
-                        class="cell-input text-center w-full" style="min-width:72px;"/>
-                      <button v-if="yi < allMonthLabels.annual.length - 1"
-                        type="button" @click="copyRight(row.annual_count, yi)"
-                        class="w-full flex items-center justify-center mt-0.5 transition-colors opacity-50 hover:opacity-100"
-                        style="color:color-mix(in srgb, var(--cyan) 72%, var(--ink));" title="Copy to all years →">
-                        <span class="text-xs leading-none tracking-tighter">···</span>
-                      </button>
-                      <div v-else class="mt-0.5 h-4"></div>
-                    </td>
-
-                    <!-- Grand total headcount -->
-                    <td class="py-2 px-2 text-center" style="background:var(--card);">
-                      <span class="text-xs font-semibold" style="color:var(--amber-ink);">{{ rowGrandTotal(row) }}</span>
-                    </td>
-                  </tr>
-                </template>
+                  <td class="tc num gt">{{ rowGrandTotal(row) }}</td>
+                </tr>
 
                 <!-- Totals row -->
-                <tr style="background:var(--surface-2); border-top:2px solid var(--line);">
-                  <td class="py-3 px-4 text-xs font-bold uppercase tracking-widest sticky left-0 z-10" style="color:var(--blue-ink); background:var(--surface-2);">
-                    Total Headcount
-                  </td>
-                  <td v-for="(lbl, mi) in allMonthLabels.y1" :key="'tot-y1-'+mi"
-                    class="py-3 px-1 text-center text-xs font-bold" style="color:var(--blue-ink);">
-                    {{ colTotalY1(mi) }}
-                  </td>
-                  <td class="py-3 px-2 text-center" style="background:var(--green-soft);">
-                    <span class="text-xs font-bold" style="color:var(--green-ink);">{{ grandColTotalY1 }}</span>
-                  </td>
-                  <td v-for="(lbl, mi) in allMonthLabels.y2" :key="'tot-y2-'+mi"
-                    class="py-3 px-1 text-center text-xs font-bold" style="color:var(--k4);">
-                    {{ colTotalY2(mi) }}
-                  </td>
-                  <td v-if="allMonthLabels.y2.length > 0" class="py-3 px-2 text-center" style="background:var(--green-soft);">
-                    <span class="text-xs font-bold" style="color:var(--green-ink);">{{ grandColTotalY2 }}</span>
-                  </td>
-                  <td v-for="(yr, yi) in allMonthLabels.annual" :key="'tot-ya-'+yi"
-                    class="py-3 px-1 text-center text-xs font-bold" style="color:var(--green-ink);">
-                    {{ colTotalAnnual(yi) }}
-                  </td>
-                  <td class="py-3 px-2 text-center" style="background:var(--card);">
-                    <span class="text-xs font-bold" style="color:var(--amber-ink);">{{ grandTotal }}</span>
-                  </td>
+                <tr class="tot">
+                  <td class="label-col">Total Headcount</td>
+                  <td v-for="(lbl, mi) in allMonthLabels.y1" :key="'tot-y1-'+mi" class="tc num">{{ colTotalY1(mi) }}</td>
+                  <td class="tc num yt">{{ grandColTotalY1 }}</td>
+                  <td v-for="(lbl, mi) in allMonthLabels.y2" :key="'tot-y2-'+mi" class="tc num">{{ colTotalY2(mi) }}</td>
+                  <td v-if="allMonthLabels.y2.length > 0" class="tc num yt">{{ grandColTotalY2 }}</td>
+                  <td v-for="(yr, yi) in allMonthLabels.annual" :key="'tot-ya-'+yi" class="tc num">{{ colTotalAnnual(yi) }}</td>
+                  <td class="tc num gt">{{ grandTotal }}</td>
                 </tr>
               </tbody>
             </table>
           </div>
+        </section>
+
+        <div class="toolbar">
+          <button type="button" class="btn btn-line" :disabled="saving || calculating" @click="saveRows">
+            {{ saving ? 'Saving…' : 'Save' }}
+          </button>
+          <button type="button" class="btn" :disabled="calculating || saving || rows.length === 0" @click="calculate">
+            <ZvIcon name="calculator" :size="15" /> {{ calculating ? 'Calculating…' : 'Calculate' }}
+          </button>
+          <button v-if="nextStep" type="button" class="btn" :disabled="saving || calculating" @click="saveAndNext">
+            Save &amp; Next → {{ nextStep.label }}
+          </button>
         </div>
 
-        <!-- ══════════════════════════════════════════════════════════════════ -->
-        <!-- SECTION 3 — Results: Monthly Cost Schedule                        -->
-        <!-- ══════════════════════════════════════════════════════════════════ -->
-        <div v-if="results.length > 0" class="rounded-xl overflow-hidden" style="border:1px solid var(--line);">
-
-          <div class="flex items-center justify-between px-6 py-4" style="background:var(--surface-2); border-bottom:1px solid var(--line);">
+        <!-- ══ SECTION 3 — Results: Monthly Cost Schedule ══════════════════════ -->
+        <section v-if="results.length > 0" class="card">
+          <div class="section-head">
             <div>
-              <p class="text-xs font-semibold uppercase tracking-widest" style="color:var(--blue-ink);">Section 3</p>
-              <p class="text-base font-bold text-white mt-0.5">Manpower Cost Schedule — Calculated Results</p>
-              <p class="text-xs mt-0.5" style="color:var(--mute);">
-                Salary taxes &amp; social insurance for month M are <strong style="color:var(--amber-ink);">payable in month M+1</strong> (one-month lag).
+              <p class="eyebrow">Section 3</p>
+              <h3>Manpower Cost Schedule — Calculated Results</h3>
+              <p class="mute small mb0">
+                Salary taxes &amp; social insurance for month M are <strong class="lag-note">payable in month M+1</strong> (one-month lag).
               </p>
             </div>
-            <button @click="resultsExpanded = !resultsExpanded"
-              class="text-xs px-3 py-1.5 rounded-lg transition-colors"
-              style="background:var(--card); border:1px solid rgba(34, 211, 238, 0.5); color:var(--mute);">
+            <button type="button" class="btn btn-line sm" @click="resultsExpanded = !resultsExpanded">
               {{ resultsExpanded ? 'Hide' : 'Show' }}
             </button>
           </div>
 
-          <div v-if="resultsExpanded" class="overflow-x-auto">
-
+          <template v-if="resultsExpanded">
             <!-- Department breakdown toggle -->
-            <div class="flex items-center gap-3 px-6 py-3" style="background:var(--surface-2); border-bottom:1px solid var(--line);">
-              <span class="text-xs font-medium" style="color:var(--mute);">Breakdown by:</span>
-              <button @click="resultView = 'total'"
-                class="text-xs px-3 py-1.5 rounded-lg transition-colors"
-                :style="resultView === 'total'
-                  ? 'background:#1d4ed8; color:#fff;'
-                  : 'background:var(--card); border:1px solid var(--line); color:var(--mute);'">
-                Total
-              </button>
-              <button @click="resultView = 'dept'"
-                class="text-xs px-3 py-1.5 rounded-lg transition-colors"
-                :style="resultView === 'dept'
-                  ? 'background:#1d4ed8; color:#fff;'
-                  : 'background:var(--card); border:1px solid var(--line); color:var(--mute);'">
-                By Department
-              </button>
+            <div class="row gap2 mb3">
+              <span class="small mute">Breakdown by:</span>
+              <div class="seg" role="group" aria-label="Breakdown">
+                <button type="button" class="btn sm" :class="{ 'btn-line': resultView !== 'total' }" :aria-pressed="resultView === 'total'" @click="resultView = 'total'">Total</button>
+                <button type="button" class="btn sm" :class="{ 'btn-line': resultView !== 'dept' }" :aria-pressed="resultView === 'dept'" @click="resultView = 'dept'">By Department</button>
+              </div>
             </div>
 
             <!-- Total view -->
-            <table v-if="resultView === 'total'" class="w-full text-sm">
-              <thead style="background:var(--surface-2); border-bottom:1px solid var(--line);">
-                <tr>
-                  <th class="text-left py-3 px-4 text-xs font-semibold uppercase tracking-widest sticky left-0 z-10"
-                    style="color:var(--blue-ink); min-width:240px; background:var(--surface-2);">Row</th>
-                  <th v-for="r in results" :key="r.month_index"
-                    class="text-center py-3 px-2 text-xs font-medium whitespace-nowrap"
-                    style="color:var(--blue-ink); min-width:90px;">
-                    {{ fmtMonth(r.month) }}
-                  </th>
-                  <th class="text-center py-3 px-3 text-xs font-semibold whitespace-nowrap"
-                    style="color:var(--amber-ink); min-width:110px; background:var(--card);">Total</th>
-                </tr>
-              </thead>
-              <tbody>
-                <!-- Net Salary Cost -->
-                <tr style="border-bottom:1px solid var(--line); background:var(--surface-2);">
-                  <td class="py-3 px-4 text-sm font-medium text-white sticky left-0 z-10" style="background:var(--surface-2);">
-                    Net Salary Cost
-                    <div class="text-xs mt-0.5" style="color:var(--mute);">Total take-home pay</div>
-                  </td>
-                  <td v-for="r in results" :key="r.month_index" class="py-3 px-2 text-center text-xs text-white whitespace-nowrap">
-                    {{ fmt(r.net_salary_cost) }}
-                  </td>
-                  <td class="py-3 px-3 text-center text-xs font-bold whitespace-nowrap" style="color:var(--amber-ink); background:var(--card);">
-                    {{ fmt(sumResults('net_salary_cost')) }}
-                  </td>
-                </tr>
-
-                <!-- Salary Taxes Expense -->
-                <tr style="border-bottom:1px solid var(--line); background:var(--surface-2);">
-                  <td class="py-3 px-4 text-sm font-medium text-white sticky left-0 z-10" style="background:var(--surface-2);">
-                    Salary Taxes (P&L)
-                    <div class="text-xs mt-0.5" style="color:var(--mute);">Accrued this month → paid next month</div>
-                  </td>
-                  <td v-for="r in results" :key="r.month_index" class="py-3 px-2 text-center text-xs text-white whitespace-nowrap">
-                    {{ fmt(r.salary_taxes_expense) }}
-                  </td>
-                  <td class="py-3 px-3 text-center text-xs font-bold whitespace-nowrap" style="color:var(--amber-ink); background:var(--card);">
-                    {{ fmt(sumResults('salary_taxes_expense')) }}
-                  </td>
-                </tr>
-
-                <!-- Salary Taxes Payable (B/S) -->
-                <tr style="border-bottom:1px solid var(--line); background:var(--surface-2);">
-                  <td class="py-3 px-4 sticky left-0 z-10" style="background:var(--surface-2);">
-                    <div class="flex items-center gap-2">
-                      <span class="w-2 h-2 rounded-full flex-shrink-0" style="background:#fbbf24;"></span>
-                      <div>
-                        <div class="text-sm font-medium" style="color:var(--amber-ink);">Salary Taxes Payable (B/S)</div>
-                        <div class="text-xs mt-0.5" style="color:var(--mute);">Balance sheet liability — cleared next month</div>
-                      </div>
-                    </div>
-                  </td>
-                  <td v-for="r in results" :key="r.month_index" class="py-3 px-2 text-center text-xs whitespace-nowrap" style="color:var(--amber-ink);">
-                    {{ fmt(r.salary_taxes_payable) }}
-                  </td>
-                  <td class="py-3 px-3 text-center text-xs font-bold whitespace-nowrap" style="color:var(--amber-ink); background:var(--card);">
-                    —
-                  </td>
-                </tr>
-
-                <!-- Social Insurance Expense -->
-                <tr style="border-bottom:1px solid var(--line); background:var(--surface-2);">
-                  <td class="py-3 px-4 text-sm font-medium text-white sticky left-0 z-10" style="background:var(--surface-2);">
-                    Social Insurance (P&L)
-                    <div class="text-xs mt-0.5" style="color:var(--mute);">Accrued this month → paid next month</div>
-                  </td>
-                  <td v-for="r in results" :key="r.month_index" class="py-3 px-2 text-center text-xs text-white whitespace-nowrap">
-                    {{ fmt(r.social_ins_expense) }}
-                  </td>
-                  <td class="py-3 px-3 text-center text-xs font-bold whitespace-nowrap" style="color:var(--amber-ink); background:var(--card);">
-                    {{ fmt(sumResults('social_ins_expense')) }}
-                  </td>
-                </tr>
-
-                <!-- Social Insurance Payable (B/S) -->
-                <tr style="border-bottom:1px solid var(--line); background:var(--surface-2);">
-                  <td class="py-3 px-4 sticky left-0 z-10" style="background:var(--surface-2);">
-                    <div class="flex items-center gap-2">
-                      <span class="w-2 h-2 rounded-full flex-shrink-0" style="background:#fbbf24;"></span>
-                      <div>
-                        <div class="text-sm font-medium" style="color:var(--amber-ink);">Social Insurance Payable (B/S)</div>
-                        <div class="text-xs mt-0.5" style="color:var(--mute);">Balance sheet liability — cleared next month</div>
-                      </div>
-                    </div>
-                  </td>
-                  <td v-for="r in results" :key="r.month_index" class="py-3 px-2 text-center text-xs whitespace-nowrap" style="color:var(--amber-ink);">
-                    {{ fmt(r.social_ins_payable) }}
-                  </td>
-                  <td class="py-3 px-3 text-center text-xs font-bold whitespace-nowrap" style="color:var(--amber-ink); background:var(--card);">
-                    —
-                  </td>
-                </tr>
-
-                <!-- Gross Salary Cost (total) -->
-                <tr style="background:var(--surface-2); border-top:2px solid var(--line);">
-                  <td class="py-3 px-4 text-sm font-bold text-white sticky left-0 z-10" style="background:var(--surface-2);">
-                    Total Gross Cost
-                    <div class="text-xs mt-0.5" style="color:var(--mute);">Net + Tax + Social Insurance</div>
-                  </td>
-                  <td v-for="r in results" :key="r.month_index" class="py-3 px-2 text-center text-xs font-bold whitespace-nowrap" style="color:var(--green-ink);">
-                    {{ fmt(r.gross_salary_cost) }}
-                  </td>
-                  <td class="py-3 px-3 text-center text-xs font-bold whitespace-nowrap" style="color:var(--green-ink); background:var(--green-soft);">
-                    {{ fmt(sumResults('gross_salary_cost')) }}
-                  </td>
-                </tr>
-              </tbody>
-            </table>
-
-            <!-- Department breakdown view -->
-            <div v-if="resultView === 'dept'">
-              <template v-for="deptName in uniqueResultDepts" :key="deptName">
-                <div class="px-6 py-3" style="background:var(--surface-2); border-bottom:1px solid var(--line);">
-                  <span class="text-xs font-bold uppercase tracking-widest" style="color:var(--blue-ink);">{{ deptName }}</span>
-                </div>
-                <table class="w-full text-sm">
-                  <tbody>
-                    <tr style="border-bottom:1px solid var(--line); background:var(--surface-2);">
-                      <td class="py-2 px-4 text-xs text-white sticky left-0 z-10" style="background:var(--surface-2); min-width:200px;">Net Salary</td>
-                      <td v-for="r in results" :key="r.month_index"
-                        class="py-2 px-2 text-center text-xs text-white whitespace-nowrap">
-                        {{ fmt(r.department_breakdown?.[deptName]?.net ?? 0) }}
-                      </td>
-                      <td class="py-2 px-3 text-center text-xs font-bold" style="color:var(--amber-ink); background:var(--card); min-width:110px;">
-                        {{ fmt(sumDeptResults(deptName, 'net')) }}
-                      </td>
-                    </tr>
-                    <tr style="border-bottom:1px solid var(--line); background:var(--surface-2);">
-                      <td class="py-2 px-4 text-xs sticky left-0 z-10" style="color:var(--amber-ink); background:var(--surface-2);">Taxes + Social Ins.</td>
-                      <td v-for="r in results" :key="r.month_index"
-                        class="py-2 px-2 text-center text-xs whitespace-nowrap" style="color:var(--amber-ink);">
-                        {{ fmt((r.department_breakdown?.[deptName]?.taxes ?? 0) + (r.department_breakdown?.[deptName]?.soc_ins ?? 0)) }}
-                      </td>
-                      <td class="py-2 px-3 text-center text-xs font-bold" style="color:var(--amber-ink); background:var(--card);">
-                        {{ fmt(sumDeptResults(deptName, 'taxes') + sumDeptResults(deptName, 'soc_ins')) }}
-                      </td>
-                    </tr>
-                    <tr style="border-bottom:2px solid var(--line); background:var(--surface-2);">
-                      <td class="py-2 px-4 text-xs font-bold sticky left-0 z-10" style="color:var(--green-ink); background:var(--surface-2);">Gross Cost</td>
-                      <td v-for="r in results" :key="r.month_index"
-                        class="py-2 px-2 text-center text-xs font-bold whitespace-nowrap" style="color:var(--green-ink);">
-                        {{ fmt(r.department_breakdown?.[deptName]?.gross ?? 0) }}
-                      </td>
-                      <td class="py-2 px-3 text-center text-xs font-bold" style="color:var(--green-ink); background:var(--green-soft);">
-                        {{ fmt(sumDeptResults(deptName, 'gross')) }}
-                      </td>
-                    </tr>
-                  </tbody>
-                </table>
-              </template>
-            </div>
-
-          </div>
-        </div>
-
-        <!-- ── No titles warning ──────────────────────────────────────────── -->
-        <div v-if="rows.length === 0 && allTitles.length === 0" class="py-20 text-center">
-          <svg class="w-12 h-12 mx-auto mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" style="color:var(--faint);">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"
-              d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/>
-          </svg>
-          <p class="text-base font-semibold mb-2" style="color:var(--mute);">No Department Manpower Titles Found</p>
-          <p class="text-sm" style="color:var(--faint);">Add titles in Company Settings → Manpower (non-branch positions)</p>
-        </div>
-
-      </div><!-- end content -->
-    </div>
-
-      <!-- ══════════════════════════════════════════════════════════════════ -->
-      <!-- WRITE-UP SLIDE-OVER PANEL                                         -->
-      <!-- ══════════════════════════════════════════════════════════════════ -->
-      <div v-if="writeupOpen" class="fixed inset-0 z-50 flex justify-end"
-        style="background:rgba(0,0,0,0.55);" @click.self="writeupOpen = false">
-        <div class="h-full w-full max-w-lg flex flex-col" style="background:var(--card); border-left:1px solid var(--line);">
-
-          <!-- Panel header -->
-          <div class="flex items-center justify-between px-6 py-4" style="border-bottom:1px solid var(--line);">
-            <div>
-              <p class="text-xs font-semibold uppercase tracking-widest" style="color:var(--blue-ink);">Write-up</p>
-              <p class="text-sm font-bold text-white mt-0.5">Department Manpower Plan</p>
-            </div>
-            <button @click="writeupOpen = false" class="text-white hover:text-white transition-colors">
-              <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
-              </svg>
-            </button>
-          </div>
-
-          <div class="px-6 pt-5 pb-3 overflow-y-auto flex-1 space-y-5">
-
-            <!-- Department summary table -->
-            <div>
-              <p class="text-xs font-semibold uppercase tracking-widest mb-3" style="color:var(--blue-ink);">Positions by Department</p>
-              <table class="w-full text-xs">
+            <div v-if="resultView === 'total'" class="tw nomax">
+              <table class="mp-table">
                 <thead>
-                  <tr style="background:var(--surface-2);">
-                    <th class="text-left px-3 py-2" style="color:var(--blue-ink);">Department</th>
-                    <th class="text-center px-2 py-2" style="color:var(--blue-ink);">Positions</th>
-                    <th class="text-right px-3 py-2" style="color:var(--blue-ink);">Monthly Cost (Y1 avg)</th>
+                  <tr>
+                    <th class="label-col">Row</th>
+                    <th v-for="r in results" :key="r.month_index" class="num res-col">{{ fmtMonth(r.month) }}</th>
+                    <th class="num gt tot-col">Total</th>
                   </tr>
                 </thead>
                 <tbody>
-                  <tr v-for="(dept, di) in departmentData" :key="dept.id"
-                    :style="di % 2 === 0 ? 'background:var(--surface-2);' : 'background:var(--surface-2);'">
-                    <td class="px-3 py-2 text-white">{{ dept.name }}</td>
-                    <td class="px-2 py-2 text-center" style="color:var(--mute);">{{ rowsByDept(dept.id).length }}</td>
-                    <td class="px-3 py-2 text-right font-semibold" style="color:var(--green-ink);">
-                      {{ fmt(deptMonthlyCostY1(dept.id)) }}
+                  <tr>
+                    <td class="label-col">
+                      Net Salary Cost
+                      <div class="small mute">Total take-home pay</div>
                     </td>
+                    <td v-for="r in results" :key="r.month_index" class="num">{{ fmt(r.net_salary_cost) }}</td>
+                    <td class="num gt">{{ fmt(sumResults('net_salary_cost')) }}</td>
                   </tr>
-                  <tr style="background:var(--surface-2); border-top:1px solid var(--line);">
-                    <td class="px-3 py-2 font-bold text-white">Total</td>
-                    <td class="px-2 py-2 text-center font-bold text-white">{{ rows.length }}</td>
-                    <td class="px-3 py-2 text-right font-bold" style="color:var(--green-ink);">{{ fmt(totalMonthlyCostY1) }}</td>
+                  <tr>
+                    <td class="label-col">
+                      Salary Taxes (P&amp;L)
+                      <div class="small mute">Accrued this month → paid next month</div>
+                    </td>
+                    <td v-for="r in results" :key="r.month_index" class="num">{{ fmt(r.salary_taxes_expense) }}</td>
+                    <td class="num gt">{{ fmt(sumResults('salary_taxes_expense')) }}</td>
+                  </tr>
+                  <tr class="payable-row">
+                    <td class="label-col">
+                      <span class="pay-dot" aria-hidden="true"></span>Salary Taxes Payable (B/S)
+                      <div class="small mute">Balance sheet liability — cleared next month</div>
+                    </td>
+                    <td v-for="r in results" :key="r.month_index" class="num">{{ fmt(r.salary_taxes_payable) }}</td>
+                    <td class="num gt">—</td>
+                  </tr>
+                  <tr>
+                    <td class="label-col">
+                      Social Insurance (P&amp;L)
+                      <div class="small mute">Accrued this month → paid next month</div>
+                    </td>
+                    <td v-for="r in results" :key="r.month_index" class="num">{{ fmt(r.social_ins_expense) }}</td>
+                    <td class="num gt">{{ fmt(sumResults('social_ins_expense')) }}</td>
+                  </tr>
+                  <tr class="payable-row">
+                    <td class="label-col">
+                      <span class="pay-dot" aria-hidden="true"></span>Social Insurance Payable (B/S)
+                      <div class="small mute">Balance sheet liability — cleared next month</div>
+                    </td>
+                    <td v-for="r in results" :key="r.month_index" class="num">{{ fmt(r.social_ins_payable) }}</td>
+                    <td class="num gt">—</td>
+                  </tr>
+                  <tr class="tot">
+                    <td class="label-col">
+                      Total Gross Cost
+                      <div class="small mute">Net + Tax + Social Insurance</div>
+                    </td>
+                    <td v-for="r in results" :key="r.month_index" class="num">{{ fmt(r.gross_salary_cost) }}</td>
+                    <td class="num gt">{{ fmt(sumResults('gross_salary_cost')) }}</td>
                   </tr>
                 </tbody>
               </table>
             </div>
 
-            <!-- Calculated totals — shown only after Calculate -->
-            <div v-if="results.length > 0">
-              <p class="text-xs font-semibold uppercase tracking-widest mb-3" style="color:var(--blue-ink);">Calculated Totals (Full Study)</p>
-              <div class="grid grid-cols-2 gap-3">
-                <div class="rounded-lg p-3" style="background:var(--surface-2); border:1px solid var(--line);">
-                  <p class="text-xs mb-1" style="color:var(--mute);">Total Gross Cost</p>
-                  <p class="text-sm font-bold text-white">{{ fmt(sumResults('gross_salary_cost')) }}</p>
-                </div>
-                <div class="rounded-lg p-3" style="background:var(--surface-2); border:1px solid var(--line);">
-                  <p class="text-xs mb-1" style="color:var(--mute);">Total Net Salary</p>
-                  <p class="text-sm font-bold text-white">{{ fmt(sumResults('net_salary_cost')) }}</p>
-                </div>
-                <div class="rounded-lg p-3" style="background:var(--surface-2); border:1px solid var(--line);">
-                  <p class="text-xs mb-1" style="color:var(--amber-ink);">Total Salary Taxes (P&L)</p>
-                  <p class="text-sm font-bold" style="color:var(--amber-ink);">{{ fmt(sumResults('salary_taxes_expense')) }}</p>
-                </div>
-                <div class="rounded-lg p-3" style="background:var(--surface-2); border:1px solid var(--line);">
-                  <p class="text-xs mb-1" style="color:var(--amber-ink);">Total Social Insurance (P&L)</p>
-                  <p class="text-sm font-bold" style="color:var(--amber-ink);">{{ fmt(sumResults('social_ins_expense')) }}</p>
-                </div>
-              </div>
+            <!-- Department breakdown view -->
+            <div v-else class="tw nomax">
+              <table class="mp-table">
+                <tbody>
+                  <template v-for="deptName in uniqueResultDepts" :key="deptName">
+                    <tr class="sub">
+                      <td :colspan="results.length + 2" class="wide-cell">{{ deptName }}</td>
+                    </tr>
+                    <tr>
+                      <td class="label-col">Net Salary</td>
+                      <td v-for="r in results" :key="r.month_index" class="num res-col">
+                        {{ fmt(r.department_breakdown?.[deptName]?.net ?? 0) }}
+                      </td>
+                      <td class="num gt tot-col">{{ fmt(sumDeptResults(deptName, 'net')) }}</td>
+                    </tr>
+                    <tr class="payable-row">
+                      <td class="label-col">Taxes + Social Ins.</td>
+                      <td v-for="r in results" :key="r.month_index" class="num">
+                        {{ fmt((r.department_breakdown?.[deptName]?.taxes ?? 0) + (r.department_breakdown?.[deptName]?.soc_ins ?? 0)) }}
+                      </td>
+                      <td class="num gt">{{ fmt(sumDeptResults(deptName, 'taxes') + sumDeptResults(deptName, 'soc_ins')) }}</td>
+                    </tr>
+                    <tr class="tot">
+                      <td class="label-col">Gross Cost</td>
+                      <td v-for="r in results" :key="r.month_index" class="num">
+                        {{ fmt(r.department_breakdown?.[deptName]?.gross ?? 0) }}
+                      </td>
+                      <td class="num gt">{{ fmt(sumDeptResults(deptName, 'gross')) }}</td>
+                    </tr>
+                  </template>
+                </tbody>
+              </table>
             </div>
+          </template>
+        </section>
 
-            <!-- Narrative textarea -->
-            <div>
-              <p class="text-xs font-semibold uppercase tracking-widest mb-2" style="color:var(--blue-ink);">Narrative Notes</p>
-              <textarea v-model="writeupText" rows="8"
-                placeholder="Add commentary about staffing assumptions, hiring plan, cost drivers…"
-                class="w-full rounded-lg px-3 py-2 text-sm resize-y"
-                style="background:var(--surface-2); border:1px solid var(--line); color:var(--ink); outline:none;">
-              </textarea>
-            </div>
-
-          </div>
-
-          <!-- Panel footer -->
-          <div class="px-6 py-4 flex items-center gap-3" style="border-top:1px solid var(--line);">
-            <button @click="saveWriteup" :disabled="savingWriteup"
-              class="flex-1 text-white text-sm font-semibold py-2 rounded-lg disabled:opacity-50 transition-colors"
-              style="background:#1d4ed8;">
-              {{ savingWriteup ? 'Saving…' : 'Save Write-up' }}
-            </button>
-            <button @click="writeupOpen = false"
-              class="px-4 py-2 text-sm rounded-lg transition-colors"
-              style="background:var(--card); border:1px solid rgba(34, 211, 238, 0.5); color:var(--mute);">
-              Close
-            </button>
-          </div>
-
+        <!-- ── No titles warning ── -->
+        <div v-if="rows.length === 0 && allTitles.length === 0" class="empty">
+          <h3 class="mb0">No Department Manpower Titles Found</h3>
+          <p class="mute small mb0">Add titles in Company Settings → Manpower (non-branch positions)</p>
         </div>
+
+    </div>
+
+    <!-- ══ WRITE-UP DRAWER ══════════════════════════════════════════════════ -->
+    <ZvDrawer :open="writeupOpen" title="Department Manpower Plan" eyebrow="Write-up" @close="writeupOpen = false">
+      <h4>Positions by Department</h4>
+      <div class="tw nomax mb3">
+        <table class="writeup-table">
+          <thead>
+            <tr>
+              <th>Department</th>
+              <th class="tc">Positions</th>
+              <th class="num">Monthly Cost (Y1 avg)</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr v-for="dept in departmentData" :key="dept.id">
+              <td>{{ dept.name }}</td>
+              <td class="tc">{{ rowsByDept(dept.id).length }}</td>
+              <td class="num">{{ fmt(deptMonthlyCostY1(dept.id)) }}</td>
+            </tr>
+            <tr class="tot">
+              <td>Total</td>
+              <td class="tc">{{ rows.length }}</td>
+              <td class="num">{{ fmt(totalMonthlyCostY1) }}</td>
+            </tr>
+          </tbody>
+        </table>
       </div>
+
+      <!-- Calculated totals — shown only after Calculate -->
+      <template v-if="results.length > 0">
+        <h4>Calculated Totals (Full Study)</h4>
+        <div class="tiles">
+          <div class="tile"><span>Total Gross Cost</span><b class="num t-sm">{{ fmt(sumResults('gross_salary_cost')) }}</b></div>
+          <div class="tile"><span>Total Net Salary</span><b class="num t-sm">{{ fmt(sumResults('net_salary_cost')) }}</b></div>
+          <div class="tile"><span>Total Salary Taxes (P&amp;L)</span><b class="num t-sm">{{ fmt(sumResults('salary_taxes_expense')) }}</b></div>
+          <div class="tile"><span>Total Social Insurance (P&amp;L)</span><b class="num t-sm">{{ fmt(sumResults('social_ins_expense')) }}</b></div>
+        </div>
+      </template>
+
+      <h4>Narrative Notes</h4>
+      <textarea v-model="writeupText" rows="8"
+        placeholder="Add commentary about staffing assumptions, hiring plan, cost drivers…"
+        class="pin writeup-notes"></textarea>
+
+      <template #footer>
+        <button type="button" class="btn btn-line" @click="writeupOpen = false">Close</button>
+        <button type="button" class="btn" :disabled="savingWriteup" @click="saveWriteup">
+          {{ savingWriteup ? 'Saving…' : 'Save Write-up' }}
+        </button>
+      </template>
+    </ZvDrawer>
   </ZaveroLayout>
 </template>
 
 <script setup>
-import { ref, reactive, computed } from 'vue'
+import { ref, reactive, computed, onBeforeUnmount } from 'vue'
 import { operationStartIndex, beforeOperationTitle, studyTotalMonths } from '@/Utils/studyCalendar.js'
 import { restoreSeries } from '@/Utils/restoreSeries.js'
 import { Head, Link, router } from '@inertiajs/vue3'
 import ZaveroLayout from '@/Layouts/ZaveroLayout.vue'
 import StudyBar from '@/Components/Zavero/StudyBar.vue'
+import ZvDrawer from '@/Components/Zavero/ZvDrawer.vue'
+import ZvIcon from '@/Components/Zavero/ZvIcon.vue'
+import { useZvToast } from '@/Utils/zvToast.js'
 import { grossSalary } from '@/Utils/salaryGrossUp.js'
 
 // ── Props ──────────────────────────────────────────────────────────────────
@@ -759,11 +430,9 @@ const props = defineProps({
 // ── Status badge ───────────────────────────────────────────────────────────
 const statusBadgeClass = computed(() => {
   const s = props.sectionStatuses?.manpower
-  if (!s) return 'text-gray-400 bg-[#0C1829]'
-  if (s.is_calculated && !s.needs_recalculation) return 'text-green-300 bg-green-900/40'
-  if (s.needs_recalculation) return 'text-amber-300 bg-amber-900/40'
-  if (s.is_saved) return 'text-blue-300 bg-blue-900/40'
-  return 'text-gray-400 bg-[#0C1829]'
+  if (s?.is_calculated && !s.needs_recalculation) return 'badge b-green'
+  if (s?.needs_recalculation)                     return 'badge b-amber'
+  return 'badge'
 })
 const statusLabel = computed(() => {
   const s = props.sectionStatuses?.manpower
@@ -934,13 +603,15 @@ function sumDeptResults(deptName, key) {
   return results.value.reduce((s, r) => s + (r.department_breakdown?.[deptName]?.[key] ?? 0), 0)
 }
 
-// ── Flash message ──────────────────────────────────────────────────────────
-const flashMsg = ref(null)
-let flashTimer = null
+// ── Flash message (the layout's toast) ─────────────────────────────────────
+// The toast is shared by the whole app, and a save or calculate is a plain fetch that leaving the page does not
+// cancel: an answer that comes after the user left must not show its message on the next page.
+const { showToast } = useZvToast()
+let pageLeft = false
+onBeforeUnmount(() => { pageLeft = true })
 function flash(text, type = 'success') {
-  clearTimeout(flashTimer)
-  flashMsg.value = { text, type }
-  flashTimer = setTimeout(() => flashMsg.value = null, 4000)
+  if (pageLeft) return
+  showToast({ message: text, type })
 }
 
 // ── API helper ─────────────────────────────────────────────────────────────
@@ -1084,42 +755,178 @@ function fmtMonth(str) {
 </script>
 
 <style scoped>
-.cell-input {
-  background: var(--card);
-  border: 1px solid var(--line);
-  border-radius: 6px;
-  padding: 4px 8px;
-  color: var(--ink);
-  font-size: 0.75rem;
-  outline: none;
-  transition: border-color 0.15s;
-}
-.cell-input:focus {
-  border-color: #3b82f6;
-  box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.15);
+.mp-page {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);   /* a wide table scrolls inside its .tw instead of widening the page */
+  gap: var(--s4);
 }
 
-.cell-select {
-  background: var(--card);
-  border: 1px solid var(--line);
-  border-radius: 6px;
-  padding: 4px 8px;
-  color: var(--ink);
-  font-size: 0.75rem;
-  outline: none;
+.mp-page > .card,
+.mp-page > .note,
+.mp-page > .toolbar {
+  margin-bottom: 0;
 }
 
-.active-dept-tab {
-  background: #1d4ed8;
-  color: #ffffff;
+.backlink {
+  color: var(--sec-ink);
+  font-size: 12.5px;
+  font-weight: 600;
+  text-decoration: none;
 }
-.inactive-dept-tab {
-  background: var(--card);
-  border: 1px solid var(--line);
-  color: var(--mute);
+
+.backlink:hover {
+  text-decoration: underline;
 }
-.inactive-dept-tab:hover {
-  background: var(--surface-2);
+
+.section-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--s3);
+  margin-bottom: var(--s3);
+}
+
+.section-head > div {
+  min-width: 0;
+}
+
+.tab-count {
+  display: inline-block;
+  min-width: 20px;
+  margin-inline-start: 6px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--surface-3);
   color: var(--ink);
+  font-size: 11.5px;
+  font-weight: 700;
+  text-align: center;
+}
+
+/* on the selected (filled) tab: a white bubble, the count in the section colour */
+.subtabs button.on .tab-count {
+  background: var(--card);
+  color: var(--sec-ink);
+}
+
+.mp-table {
+  min-width: 100%;
+}
+
+.row-chip {
+  justify-content: center;
+  min-width: 26px;
+  margin: 0;
+  padding: 3px 7px;
+}
+
+.index-col {
+  width: 52px;
+  min-width: 52px;
+}
+
+.dept-col {
+  min-width: 160px;
+}
+
+.title-col {
+  min-width: 200px;
+}
+
+.num-col {
+  min-width: 110px;
+}
+
+.hc-col {
+  min-width: 72px;
+}
+
+.tot-col,
+.res-col {
+  min-width: 96px;
+}
+
+/* the first column names a row: it may wrap instead of being cut (the ZAVERO table cuts a first cell at 150px) */
+.mp-table td.label-col,
+.mp-table th.label-col {
+  min-width: 220px;
+  max-width: 280px;
+  white-space: normal;
+}
+
+/* a cell across the whole row: its text is not cut either */
+.mp-table td.wide-cell {
+  max-width: none;
+  white-space: normal;
+}
+
+.pos-name {
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+input.inp.num-input {
+  width: 110px;
+  text-align: end;
+}
+
+input.inp.pct-input {
+  width: 76px;
+}
+
+input.inp.hc-input {
+  width: 60px;
+  padding: 0 6px;
+  text-align: center;
+}
+
+input.inp.hc-input.wide-hc {
+  width: 76px;
+}
+
+.cell-stack {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+
+/* keeps the last input of a row level with the others, which have a ⋯ button under them */
+.dots-gap {
+  display: block;
+  height: 27px;
+}
+
+.gross-value {
+  color: var(--green-ink);
+}
+
+.lag-note {
+  color: var(--amber-ink);
+}
+
+/* the balance sheet payables: a liability cleared the next month */
+.payable-row td {
+  color: var(--amber-ink);
+}
+
+.pay-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-inline-end: 8px;
+  border-radius: 50%;
+  background: var(--amber);
+  vertical-align: middle;
+}
+
+.writeup-table {
+  min-width: 100%;
+}
+
+.writeup-notes {
+  min-height: 180px;
 }
 </style>
