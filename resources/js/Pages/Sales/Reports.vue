@@ -1,580 +1,411 @@
 <template>
   <Head :title="`Portfolio Reports — ${company.name}`" />
-  <ZaveroLayout legacy>
-    <div class="min-h-screen bg-[#0c203d] text-white">
+  <ZaveroLayout accent="blue">
 
-      <!-- HEADER -->
-      <div class="bg-[#0c203d] border-b border-[#1490A8]">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
-          <Link :href="`/portfolio-companies/${company.id}`"
-            class="flex items-center gap-2 text-sm text-white hover:text-white transition-colors mb-2 w-fit">
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7" />
-            </svg>
-            Back to {{ company.name }}
-          </Link>
-          <div class="flex items-center justify-between">
-            <div>
-              <h1 class="text-2xl font-bold text-white">Portfolio Reports</h1>
-              <p class="text-white text-sm mt-1">Build and run analytical reports on your loan portfolio data</p>
-            </div>
-            <Link :href="`/companies/${company.id}/sales/upload`"
-              class="flex items-center gap-2 bg-[#0C1829] hover:bg-blue-700 text-cyan-300 text-sm font-medium px-4 py-2 rounded-lg border border-[#1490A8] transition-colors">
-              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
-              </svg>
-              Upload Data
-            </Link>
-          </div>
-        </div>
+    <div class="pagehead">
+      <div>
+        <Link :href="`/portfolio-companies/${company.id}`" class="backlink">← Back to {{ company.name }}</Link>
+        <h2 class="mt2">Portfolio Reports</h2>
+        <p class="lead mb0">Build and run analytical reports on your loan portfolio data</p>
       </div>
-
-      <!-- No data -->
-      <div v-if="!hasData" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        <div class="bg-yellow-950/30 border border-yellow-800/50 rounded-xl p-6 text-center">
-          <svg class="w-10 h-10 text-yellow-500 mx-auto mb-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
-          </svg>
-          <p class="text-yellow-400 font-medium mb-1">No Loan Data Yet</p>
-          <p class="text-yellow-600 text-sm mb-4">Upload your loan data first before running reports</p>
-          <Link :href="`/companies/${company.id}/sales/upload`"
-            class="bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium px-6 py-2.5 rounded-lg transition-colors inline-block">
-            Upload Data Now
-          </Link>
-        </div>
-      </div>
-
-      <div v-else class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
-
-        <!-- REPORT BUILDER -->
-        <div class="bg-[#0C1829] rounded-xl border border-[#1490A8] p-6">
-          <p class="text-xs font-normal text-blue-400 uppercase tracking-widest mb-6">Report Builder</p>
-
-          <div class="space-y-5">
-
-            <!-- Report Type -->
-            <div>
-              <label class="block text-xs font-normal text-blue-400 uppercase tracking-widest mb-3">Report Type</label>
-              <div class="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-7 gap-2">
-                <button v-for="rt in reportTypes" :key="rt.key"
-                  type="button" @click="params.report_type = rt.key"
-                  :class="params.report_type === rt.key
-                    ? 'border-blue-500 bg-blue-600/20 text-white'
-                    : 'border-[#1490A8] bg-[#0C1829] text-white hover:border-blue-600'"
-                  class="flex flex-col items-center gap-1.5 p-3 rounded-xl border-2 transition-all cursor-pointer text-center">
-                  <span class="text-xs font-normal leading-tight">{{ rt.label }}</span>
-                </button>
-              </div>
-            </div>
-
-            <!-- Dates + Period -->
-            <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
-              <div>
-                <label class="block text-xs font-normal text-blue-400 uppercase tracking-widest mb-2">Date From</label>
-                <input v-model="params.date_from" type="date"
-                  class="w-full bg-[#0C1829] border border-[#1490A8] rounded-lg px-3 py-2.5 text-white text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
-              </div>
-              <div>
-                <label class="block text-xs font-normal text-blue-400 uppercase tracking-widest mb-2">Date To</label>
-                <input v-model="params.date_to" type="date"
-                  class="w-full bg-[#0C1829] border border-[#1490A8] rounded-lg px-3 py-2.5 text-white text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
-              </div>
-              <div v-if="showPeriodSelector">
-                <label class="block text-xs font-normal text-blue-400 uppercase tracking-widest mb-2">Period Group</label>
-                <select v-model="params.period"
-                  class="w-full bg-[#0C1829] border border-[#1490A8] rounded-lg px-3 py-2.5 text-white text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
-                  <option value="monthly">Monthly</option>
-                  <option value="quarterly">Quarterly (Q1-Q4)</option>
-                  <option value="semi_annually">Semi-Annually (H1-H2)</option>
-                  <option value="annually">Annually</option>
-                </select>
-              </div>
-              <div>
-                <label class="block text-xs font-normal text-blue-400 uppercase tracking-widest mb-2">Metric</label>
-                <select v-model="params.metric"
-                  class="w-full bg-[#0C1829] border border-[#1490A8] rounded-lg px-3 py-2.5 text-white text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
-                  <option v-for="(label, key) in metricFields" :key="key" :value="key">{{ label }}</option>
-                </select>
-              </div>
-            </div>
-
-            <!-- Dimension selectors (context-sensitive) -->
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-4" v-if="showDimension1">
-              <div>
-                <label class="block text-xs font-normal text-blue-400 uppercase tracking-widest mb-2">
-                  {{ dimension1Label }}
-                </label>
-                <select v-model="params.dimension1"
-                  class="w-full bg-[#0C1829] border border-[#1490A8] rounded-lg px-3 py-2.5 text-white text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
-                  <template v-if="params.report_type === 'ranking'">
-                    <option v-for="(label, key) in rankByFields" :key="key" :value="key">{{ label }}</option>
-                  </template>
-                  <template v-else>
-                    <option v-for="(label, key) in dimensionFields" :key="key" :value="key">{{ label }}</option>
-                  </template>
-                </select>
-              </div>
-              <div v-if="showDimension2">
-                <label class="block text-xs font-normal text-blue-400 uppercase tracking-widest mb-2">
-                  {{ dimension2Label }}
-                </label>
-                <select v-model="params.dimension2"
-                  class="w-full bg-[#0C1829] border border-[#1490A8] rounded-lg px-3 py-2.5 text-white text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
-                  <option v-for="(label, key) in dimensionFields" :key="key" :value="key">{{ label }}</option>
-                </select>
-              </div>
-            </div>
-
-            <!-- Period Comparison extra dates -->
-            <div v-if="params.report_type === 'period_comparison'" class="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div>
-                <label class="block text-xs font-normal text-blue-400 uppercase tracking-widest mb-2">Compare Period From</label>
-                <input v-model="params.compare_from" type="date"
-                  class="w-full bg-[#0C1829] border border-[#1490A8] rounded-lg px-3 py-2.5 text-white text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
-              </div>
-              <div>
-                <label class="block text-xs font-normal text-blue-400 uppercase tracking-widest mb-2">Compare Period To</label>
-                <input v-model="params.compare_to" type="date"
-                  class="w-full bg-[#0C1829] border border-[#1490A8] rounded-lg px-3 py-2.5 text-white text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
-              </div>
-            </div>
-
-            <!-- Run button -->
-            <div class="flex items-center gap-3 pt-2">
-              <button @click="runReport"
-                :disabled="running || !params.report_type || !params.date_from || !params.date_to"
-                class="flex items-center gap-2 bg-blue-600 hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed text-white text-sm font-medium px-8 py-3 rounded-lg transition-colors">
-                <svg v-if="running" class="animate-spin w-4 h-4" fill="none" viewBox="0 0 24 24">
-                  <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/>
-                  <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z"/>
-                </svg>
-                <svg v-else class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z" />
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-                </svg>
-                {{ running ? 'Running...' : 'Run Report' }}
-              </button>
-              <button v-if="result" @click="result = null" class="text-sm text-cyan-400 hover:text-cyan-300 transition-colors">
-                Clear Results
-              </button>
-            </div>
-
-          </div>
-        </div>
-
-        <!-- ── RESULTS ── -->
-        <div v-if="result" class="bg-[#0C1829] rounded-xl border border-[#1490A8] overflow-hidden">
-
-          <div class="flex items-center justify-between px-6 py-4 border-b border-[#1490A8]">
-            <div>
-              <p class="text-white font-normal">{{ resultTitle }}</p>
-              <p class="text-cyan-400 text-xs mt-0.5">{{ params.date_from }} → {{ params.date_to }}</p>
-            </div>
-            <!-- Export to Excel button -->
-            <button @click="exportToExcel"
-              :disabled="exporting"
-              class="flex items-center gap-2 bg-green-700 hover:bg-green-600 disabled:opacity-50 disabled:cursor-not-allowed text-white text-sm font-medium px-4 py-2 rounded-lg transition-colors">
-              <svg v-if="exporting" class="animate-spin w-4 h-4" fill="none" viewBox="0 0 24 24">
-                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/>
-                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z"/>
-              </svg>
-              <svg v-else class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
-              </svg>
-              {{ exporting ? 'Exporting...' : 'Export to Excel' }}
-            </button>
-          </div>
-
-          <!-- Single Dimension -->
-          <div v-if="result.type === 'single_dimension'">
-            <div class="overflow-x-auto">
-              <table class="w-full text-sm">
-                <thead>
-                  <tr class="border-b border-[#1490A8]">
-                    <th class="text-left text-xs font-normal text-blue-400 uppercase tracking-widest px-6 py-3">#</th>
-                    <th class="text-left text-xs font-normal text-blue-400 uppercase tracking-widest px-6 py-3">{{ fields[result.dimension] || result.dimension }}</th>
-                    <th class="text-right text-xs font-normal text-blue-400 uppercase tracking-widest px-6 py-3">{{ metricFields[result.metric] || result.metric }}</th>
-                    <th class="text-right text-xs font-normal text-blue-400 uppercase tracking-widest px-6 py-3">Transactions</th>
-                    <th class="text-right text-xs font-normal text-blue-400 uppercase tracking-widest px-6 py-3">% Share</th>
-                  </tr>
-                </thead>
-                <tbody class="divide-y divide-blue-800/50">
-                  <tr v-for="(row, i) in result.rows" :key="i" class="hover:bg-[#0C1829]/50 transition-colors">
-                    <td class="px-6 py-3 text-cyan-400 text-xs">{{ i + 1 }}</td>
-                    <td class="px-6 py-3 text-white font-medium">{{ row.label }}</td>
-                    <td class="px-6 py-3 text-right text-green-400 font-normal">{{ fmt(row.value) }}</td>
-                    <td class="px-6 py-3 text-right text-white">{{ row.transactions }}</td>
-                    <td class="px-6 py-3 text-right">
-                      <div class="flex items-center justify-end gap-2">
-                        <div class="w-16 h-1.5 bg-[#0C1829] rounded-full overflow-hidden">
-                          <div class="h-full bg-blue-500 rounded-full" :style="`width:${getShare(row.value, result.rows)}%`"></div>
-                        </div>
-                        <span class="text-white text-xs w-10 text-right">{{ getShare(row.value, result.rows).toFixed(1) }}%</span>
-                      </div>
-                    </td>
-                  </tr>
-                </tbody>
-                <tfoot>
-                  <tr class="border-t-2 border-[#1490A8] bg-[#0C1829]/50">
-                    <td colspan="2" class="px-6 py-3 text-white font-bold">Total</td>
-                    <td class="px-6 py-3 text-right text-white font-bold">{{ fmt(result.rows.reduce((s,r) => s + parseFloat(r.value||0), 0)) }}</td>
-                    <td class="px-6 py-3 text-right text-white font-bold">{{ result.rows.reduce((s,r) => s + parseInt(r.transactions||0), 0) }}</td>
-                    <td class="px-6 py-3 text-right text-white">100%</td>
-                  </tr>
-                </tfoot>
-              </table>
-            </div>
-            <!-- Chart -->
-            <div class="px-6 py-6 border-t border-[#1490A8]">
-              <p class="text-xs font-normal text-blue-400 uppercase tracking-widest mb-4">Chart View</p>
-              <div class="bg-[#0C1829] rounded-xl p-4" style="height:400px">
-                <canvas ref="chartCanvas"></canvas>
-              </div>
-            </div>
-          </div>
-
-          <!-- Matrix -->
-          <div v-else-if="result.type === 'matrix'">
-            <div class="overflow-x-auto">
-              <table class="w-full text-sm">
-                <thead>
-                  <tr class="border-b border-[#1490A8]">
-                    <th class="text-left text-xs font-normal text-blue-400 uppercase px-4 py-3 sticky left-0 bg-[#0C1829] min-w-32">{{ dimensionFields[result.dim1] || result.dim1 }}</th>
-                    <th v-for="col in result.columns" :key="col" class="text-right text-xs font-normal text-blue-400 uppercase px-4 py-3 whitespace-nowrap">{{ col }}</th>
-                    <th class="text-right text-xs font-normal text-blue-400 uppercase px-4 py-3">Total</th>
-                  </tr>
-                </thead>
-                <tbody class="divide-y divide-blue-800/50">
-                  <tr v-for="row in result.rows" :key="row.label" class="hover:bg-[#0C1829]/50">
-                    <td class="px-4 py-3 text-white font-medium sticky left-0 bg-[#0C1829]">{{ row.label }}</td>
-                    <td v-for="col in result.columns" :key="col" class="px-4 py-3 text-right"
-                      :class="row[col] > 0 ? 'text-green-400' : 'text-cyan-400'">
-                      {{ row[col] > 0 ? fmt(row[col]) : '—' }}
-                    </td>
-                    <td class="px-4 py-3 text-right text-white font-bold">
-                      {{ fmt(result.columns.reduce((s,c) => s + (row[c] || 0), 0)) }}
-                    </td>
-                  </tr>
-                </tbody>
-              </table>
-            </div>
-            <!-- Chart -->
-            <div class="px-6 py-6 border-t border-[#1490A8]">
-              <p class="text-xs font-normal text-blue-400 uppercase tracking-widest mb-4">Chart View — Stacked Bar</p>
-              <div class="bg-[#0C1829] rounded-xl p-4" style="height:420px">
-                <canvas ref="chartCanvas"></canvas>
-              </div>
-            </div>
-          </div>
-
-          <!-- Branch Product Ranking -->
-          <div v-else-if="result.type === 'ranking'" class="overflow-x-auto">
-            <table class="w-full text-sm">
-              <thead>
-                <tr class="border-b border-[#1490A8]">
-                  <th class="text-left text-xs font-normal text-blue-400 uppercase px-6 py-3 sticky left-0 bg-[#0C1829]">Branch</th>
-                  <th v-for="r in result.num_ranks" :key="r"
-                    class="text-center text-xs font-normal text-blue-400 uppercase px-4 py-3 whitespace-nowrap">
-                    Rank {{ r }}
-                  </th>
-                </tr>
-              </thead>
-              <tbody class="divide-y divide-blue-800/50">
-                <tr v-for="row in result.rows" :key="row.branch" class="hover:bg-[#0C1829]/50">
-                  <td class="px-6 py-3 text-white font-medium sticky left-0 bg-[#0C1829]">{{ row.branch }}</td>
-                  <td v-for="r in result.num_ranks" :key="r" class="px-4 py-3 text-center">
-                    <button v-if="row.ranks[r] && row.ranks[r].count > 0"
-                      @click="openRankPopup(row.branch, r, row.ranks[r])"
-                      class="bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold px-3 py-1.5 rounded-lg transition-colors">
-                      {{ row.ranks[r].count }}
-                    </button>
-                    <span v-else class="text-cyan-400">—</span>
-                  </td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-
-          <!-- Customer Nature -->
-          <div v-else-if="result.type === 'customer_nature'">
-            <div class="p-6">
-              <div class="grid grid-cols-2 md:grid-cols-3 gap-4">
-                <div v-for="(cat, key) in result.categories" :key="key"
-                  :class="natureBg(cat.label)"
-                  class="rounded-xl border p-4 cursor-pointer hover:opacity-90 transition-opacity"
-                  @click="openNaturePopup(cat)">
-                  <p class="text-xs font-normal uppercase tracking-widest mb-1" :class="natureText(cat.label)">
-                    {{ natureLabel(cat.label) }}
-                  </p>
-                  <p class="text-4xl font-bold text-white">{{ cat.count }}</p>
-                  <p class="text-xs mt-2" :class="natureText(cat.label)">
-                    {{ fmt(cat.total_sales) }}
-                  </p>
-                  <p class="text-xs text-cyan-400 mt-1">Click to view details</p>
-                </div>
-              </div>
-            </div>
-            <!-- Donut Chart -->
-            <div class="px-6 py-6 border-t border-[#1490A8]">
-              <p class="text-xs font-normal text-blue-400 uppercase tracking-widest mb-4">Customer Distribution Chart</p>
-              <div class="bg-[#0C1829] rounded-xl p-4 flex items-center justify-center" style="height:380px">
-                <canvas ref="chartCanvas"></canvas>
-              </div>
-            </div>
-          </div>
-
-          <!-- Period Comparison -->
-          <div v-else-if="result.type === 'period_comparison'">
-            <div class="overflow-x-auto">
-              <table class="w-full text-sm">
-                <thead>
-                  <tr class="border-b border-[#1490A8]">
-                    <th class="text-left text-xs font-normal text-blue-400 uppercase px-6 py-3">Label</th>
-                    <th class="text-right text-xs font-normal text-blue-400 uppercase px-6 py-3">Period 1<br><span class="font-normal text-cyan-400">{{ result.period1.from }} → {{ result.period1.to }}</span></th>
-                    <th class="text-right text-xs font-normal text-blue-400 uppercase px-6 py-3">Period 2<br><span class="font-normal text-cyan-400">{{ result.period2.from }} → {{ result.period2.to }}</span></th>
-                    <th class="text-right text-xs font-normal text-blue-400 uppercase px-6 py-3">Change %</th>
-                  </tr>
-                </thead>
-                <tbody class="divide-y divide-blue-800/50">
-                  <tr v-for="row in result.rows" :key="row.label" class="hover:bg-[#0C1829]/50">
-                    <td class="px-6 py-3 text-white font-medium">{{ row.label }}</td>
-                    <td class="px-6 py-3 text-right text-cyan-300">{{ fmt(row.period1) }}</td>
-                    <td class="px-6 py-3 text-right text-cyan-300">{{ fmt(row.period2) }}</td>
-                    <td class="px-6 py-3 text-right">
-                      <span v-if="row.change !== null" :class="row.change >= 0 ? 'text-green-400' : 'text-red-400'" class="font-normal">
-                        {{ row.change >= 0 ? '+' : '' }}{{ row.change }}%
-                      </span>
-                      <span v-else class="text-white">N/A</span>
-                    </td>
-                  </tr>
-                </tbody>
-              </table>
-            </div>
-            <!-- Chart -->
-            <div class="px-6 py-6 border-t border-[#1490A8]">
-              <p class="text-xs font-normal text-blue-400 uppercase tracking-widest mb-4">Period Comparison Chart</p>
-              <div class="bg-[#0C1829] rounded-xl p-4" style="height:420px">
-                <canvas ref="chartCanvas"></canvas>
-              </div>
-            </div>
-          </div>
-
-          <!-- Trend -->
-          <div v-else-if="result.type === 'trend'">
-            <div class="overflow-x-auto">
-              <table class="w-full text-sm">
-                <thead>
-                  <tr class="border-b border-[#1490A8]">
-                    <th class="text-left text-xs font-normal text-blue-400 uppercase px-6 py-3">Period</th>
-                    <th class="text-right text-xs font-normal text-blue-400 uppercase px-6 py-3">{{ metricFields[result.metric] || result.metric }}</th>
-                    <th class="text-right text-xs font-normal text-blue-400 uppercase px-6 py-3">vs Previous</th>
-                  </tr>
-                </thead>
-                <tbody class="divide-y divide-blue-800/50">
-                  <tr v-for="(row, i) in result.rows" :key="i" class="hover:bg-[#0C1829]/50">
-                    <td class="px-6 py-3 text-white font-medium">{{ row.period }}</td>
-                    <td class="px-6 py-3 text-right text-green-400 font-normal">{{ fmt(row.value) }}</td>
-                    <td class="px-6 py-3 text-right">
-                      <span v-if="i > 0 && getTrendChange(result.rows, i) !== null"
-                        :class="getTrendChange(result.rows, i) >= 0 ? 'text-green-400' : 'text-red-400'" class="font-normal">
-                        {{ getTrendChange(result.rows, i) >= 0 ? '+' : '' }}{{ getTrendChange(result.rows, i) }}%
-                      </span>
-                      <span v-else class="text-white">—</span>
-                    </td>
-                  </tr>
-                </tbody>
-              </table>
-            </div>
-            <!-- Line Chart -->
-            <div class="px-6 py-6 border-t border-[#1490A8]">
-              <p class="text-xs font-normal text-blue-400 uppercase tracking-widest mb-4">Trend Chart</p>
-              <div class="bg-[#0C1829] rounded-xl p-4" style="height:380px">
-                <canvas ref="chartCanvas"></canvas>
-              </div>
-            </div>
-          </div>
-
-          <!-- Two Factors Trend -->
-          <div v-else-if="result.type === 'two_factors_trend'">
-            <div class="overflow-x-auto">
-              <table class="w-full text-sm border-collapse">
-                <thead>
-                  <tr class="border-b border-[#1490A8] bg-[#0C1829]/50">
-                    <th class="text-left text-xs font-normal text-white uppercase px-4 py-3 sticky left-0 bg-[#0C1829] min-w-48">
-                      {{ dimensionFields[result.dim1] }} / {{ dimensionFields[result.dim2] }}
-                    </th>
-                    <th v-for="p in result.periods" :key="p"
-                      class="text-center text-xs font-normal text-white uppercase px-3 py-3 whitespace-nowrap min-w-28">
-                      {{ p }}
-                    </th>
-                    <th class="text-right text-xs font-normal text-white uppercase px-4 py-3">Total</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  <template v-for="row in result.rows" :key="row.label">
-                    <!-- Parent row (collapsible) -->
-                    <tr class="border-b border-[#1490A8] bg-[#0c203d] cursor-pointer hover:bg-blue-950/50 transition-colors"
-                      @click="toggleExpand(row.label)">
-                      <td class="px-4 py-2.5 sticky left-0 bg-[#0c203d]">
-                        <div class="flex items-center gap-2">
-                          <svg class="w-3 h-3 text-blue-400 transition-transform flex-shrink-0"
-                            :class="expanded.has(row.label) ? 'rotate-90' : ''"
-                            fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" />
-                          </svg>
-                          <span class="text-white font-normal text-xs">{{ row.label }}</span>
-                        </div>
-                      </td>
-                      <td v-for="p in result.periods" :key="p" class="px-3 py-2.5 text-center">
-                        <div class="text-white text-xs font-normal">{{ fmt(row.cells[p]?.value || 0) }}</div>
-                        <div class="text-xs mt-0.5" :class="(row.cells[p]?.gr || 0) >= 0 ? 'text-green-400' : 'text-red-400'">
-                          [GR {{ (row.cells[p]?.gr || 0) >= 0 ? '+' : '' }}{{ row.cells[p]?.gr || 0 }}%]
-                        </div>
-                      </td>
-                      <td class="px-4 py-2.5 text-right text-white font-bold text-xs">{{ fmt(row.total) }}</td>
-                    </tr>
-
-                    <!-- Child rows (expanded) -->
-                    <template v-if="expanded.has(row.label)">
-                      <tr v-for="child in row.children" :key="child.label"
-                        class="border-b border-[#1490A8] hover:bg-[#0C1829]/30 transition-colors">
-                        <td class="px-4 py-2 pl-10 sticky left-0 bg-[#0C1829] text-cyan-300 text-xs">{{ child.label }}</td>
-                        <td v-for="p in result.periods" :key="p" class="px-3 py-2 text-center">
-                          <div class="text-cyan-300 text-xs">{{ child.cells[p]?.value > 0 ? fmt(child.cells[p].value) : '—' }}</div>
-                          <div v-if="child.cells[p]?.value > 0" class="text-xs mt-0.5"
-                            :class="(child.cells[p]?.gr || 0) >= 0 ? 'text-green-500' : 'text-red-500'">
-                            [{{ (child.cells[p]?.gr || 0) >= 0 ? '+' : '' }}{{ child.cells[p]?.gr || 0 }}%]
-                          </div>
-                        </td>
-                        <td class="px-4 py-2 text-right text-cyan-300 text-xs font-normal">{{ fmt(child.total) }}</td>
-                      </tr>
-                    </template>
-                  </template>
-                </tbody>
-              </table>
-            </div>
-            <!-- Line chart per parent -->
-            <div class="px-6 py-6 border-t border-[#1490A8]">
-              <p class="text-xs font-normal text-white uppercase tracking-widest mb-4">Trend Chart — Parent Rows</p>
-              <div class="bg-[#0C1829] rounded-xl p-4" style="height:420px">
-                <canvas ref="chartCanvas"></canvas>
-              </div>
-            </div>
-          </div>
-
-        </div>
-
-      </div>
+      <Link :href="`/companies/${company.id}/sales/upload`" class="btn btn-line">Upload Data</Link>
     </div>
 
-    <!-- ── Ranking Popup Modal ── -->
-    <Teleport to="body">
-      <div v-if="rankPopup" class="fixed inset-0 bg-black/70 flex items-center justify-center z-50 p-4" @click.self="rankPopup = null">
-        <div class="bg-[#0C1829] border border-[#1490A8] rounded-2xl w-full max-w-lg shadow-2xl">
-          <div class="flex items-center justify-between px-6 py-4 border-b border-[#1490A8]">
-            <div>
-              <p class="text-white font-normal">{{ rankPopup.branch }}</p>
-              <p class="text-blue-400 text-xs">Rank {{ rankPopup.rank }} — {{ rankPopup.count }} product(s)</p>
-            </div>
-            <button @click="rankPopup = null" class="w-8 h-8 flex items-center justify-center rounded-lg bg-[#0C1829] hover:bg-gray-700 text-white transition-colors">
-              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
-              </svg>
-            </button>
-          </div>
-          <div class="overflow-y-auto max-h-96">
-            <table class="w-full text-sm">
-              <thead>
-                <tr class="border-b border-[#1490A8]">
-                  <th class="text-left text-xs font-normal text-blue-400 uppercase px-6 py-3">Product</th>
-                  <th class="text-right text-xs font-normal text-blue-400 uppercase px-6 py-3">Sales Value</th>
-                </tr>
-              </thead>
-              <tbody class="divide-y divide-blue-800/50">
-                <tr v-for="(item, i) in rankPopup.products" :key="i" class="hover:bg-[#0C1829]/50">
-                  <td class="px-6 py-3 text-white">{{ item.product }}</td>
-                  <td class="px-6 py-3 text-right text-green-400 font-normal">{{ fmt(item.value) }}</td>
-                </tr>
-              </tbody>
-              <tfoot>
-                <tr class="border-t-2 border-[#1490A8] bg-[#0C1829]/50">
-                  <td class="px-6 py-3 text-white font-bold">Total</td>
-                  <td class="px-6 py-3 text-right text-white font-bold">{{ fmt(rankPopup.total) }}</td>
-                </tr>
-              </tfoot>
-            </table>
-          </div>
-        </div>
-      </div>
-    </Teleport>
+    <!-- no data yet -->
+    <div v-if="!hasData" class="empty">
+      <h3 class="mb0">No Loan Data Yet</h3>
+      <p class="mute mb0">Upload your loan data first before running reports</p>
+      <Link :href="`/companies/${company.id}/sales/upload`" class="btn">Upload Data Now</Link>
+    </div>
 
-    <!-- ── Customer Nature Popup Modal ── -->
-    <Teleport to="body">
-      <div v-if="naturePopup" class="fixed inset-0 bg-black/70 flex items-center justify-center z-50 p-4" @click.self="naturePopup = null">
-        <div class="bg-[#0C1829] border border-[#1490A8] rounded-2xl w-full max-w-2xl shadow-2xl flex flex-col max-h-[80vh]">
-          <!-- Header -->
-          <div class="flex items-center justify-between px-6 py-4 border-b border-[#1490A8] flex-shrink-0">
-            <div>
-              <p class="text-white font-normal text-lg">{{ natureLabel(naturePopup.label) }}</p>
-              <p class="text-xs mt-0.5" :class="natureText(naturePopup.label)">
-                {{ naturePopup.count }} customer(s) — Total: {{ fmt(naturePopup.total_sales) }}
-              </p>
-            </div>
-            <button @click="naturePopup = null"
-              class="w-8 h-8 flex items-center justify-center rounded-lg bg-[#0C1829] hover:bg-gray-700 text-white transition-colors">
-              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
-              </svg>
-            </button>
+    <template v-else>
+
+      <!-- the report builder -->
+      <section class="card">
+        <p class="eyebrow">Report Builder</p>
+
+        <p class="fld-label mb2">Report Type</p>
+        <div class="rp-types" role="group" aria-label="Report Type">
+          <button v-for="rt in reportTypes" :key="rt.key" type="button" class="rp-type" :class="{ on: params.report_type === rt.key }"
+            :aria-pressed="String(params.report_type === rt.key)" @click="params.report_type = rt.key">
+            <strong>{{ rt.label }}</strong>
+          </button>
+        </div>
+
+        <div class="rp-grid mt3">
+          <label class="fld">
+            <span class="fld-label">Date From</span>
+            <input v-model="params.date_from" type="date" class="inp" />
+          </label>
+          <label class="fld">
+            <span class="fld-label">Date To</span>
+            <input v-model="params.date_to" type="date" class="inp" />
+          </label>
+          <label v-if="showPeriodSelector" class="fld">
+            <span class="fld-label">Period Group</span>
+            <select v-model="params.period" class="sel">
+              <option value="monthly">Monthly</option>
+              <option value="quarterly">Quarterly (Q1-Q4)</option>
+              <option value="semi_annually">Semi-Annually (H1-H2)</option>
+              <option value="annually">Annually</option>
+            </select>
+          </label>
+          <label class="fld">
+            <span class="fld-label">Metric</span>
+            <select v-model="params.metric" class="sel">
+              <option v-for="(label, key) in metricFields" :key="key" :value="key">{{ label }}</option>
+            </select>
+          </label>
+        </div>
+
+        <div v-if="showDimension1" class="rp-grid mt3">
+          <label class="fld">
+            <span class="fld-label">{{ dimension1Label }}</span>
+            <select v-model="params.dimension1" class="sel">
+              <template v-if="params.report_type === 'ranking'">
+                <option v-for="(label, key) in rankByFields" :key="key" :value="key">{{ label }}</option>
+              </template>
+              <template v-else>
+                <option v-for="(label, key) in dimensionFields" :key="key" :value="key">{{ label }}</option>
+              </template>
+            </select>
+          </label>
+          <label v-if="showDimension2" class="fld">
+            <span class="fld-label">{{ dimension2Label }}</span>
+            <select v-model="params.dimension2" class="sel">
+              <option v-for="(label, key) in dimensionFields" :key="key" :value="key">{{ label }}</option>
+            </select>
+          </label>
+        </div>
+
+        <div v-if="params.report_type === 'period_comparison'" class="rp-grid mt3">
+          <label class="fld">
+            <span class="fld-label">Compare Period From</span>
+            <input v-model="params.compare_from" type="date" class="inp" />
+          </label>
+          <label class="fld">
+            <span class="fld-label">Compare Period To</span>
+            <input v-model="params.compare_to" type="date" class="inp" />
+          </label>
+        </div>
+
+        <div class="row mt3">
+          <button type="button" class="btn" :disabled="running || !params.report_type || !params.date_from || !params.date_to" @click="runReport">
+            {{ running ? 'Running...' : 'Run Report' }}
+          </button>
+          <button v-if="result" type="button" class="btn btn-line" @click="result = null">Clear Results</button>
+        </div>
+      </section>
+
+      <!-- the result -->
+      <section v-if="result" class="card">
+        <div class="row rp-head">
+          <div>
+            <h3 class="mb0">{{ resultTitle }}</h3>
+            <p class="mute small mb0">{{ params.date_from }} → {{ params.date_to }}</p>
           </div>
-          <!-- Table -->
-          <div class="overflow-y-auto flex-1">
-            <table class="w-full text-sm">
-              <thead class="sticky top-0 bg-[#0C1829]">
-                <tr class="border-b border-[#1490A8]">
-                  <th class="text-left text-xs font-normal text-blue-400 uppercase px-6 py-3">#</th>
-                  <th class="text-left text-xs font-normal text-blue-400 uppercase px-6 py-3">Customer Name</th>
-                  <th class="text-right text-xs font-normal text-blue-400 uppercase px-6 py-3">Loan Amount</th>
-                  <th class="text-right text-xs font-normal text-blue-400 uppercase px-6 py-3">% of Total</th>
+          <button type="button" class="btn btn-line" :disabled="exporting" @click="exportToExcel">
+            <ZvIcon name="download" :size="16" />
+            {{ exporting ? 'Exporting...' : 'Export to Excel' }}
+          </button>
+        </div>
+
+        <!-- single dimension -->
+        <template v-if="result.type === 'single_dimension'">
+          <div class="tw nomax mt3">
+            <table class="sn">
+              <thead>
+                <tr>
+                  <th>#</th>
+                  <th>{{ fields[result.dimension] || result.dimension }}</th>
+                  <th class="num">{{ metricFields[result.metric] || result.metric }}</th>
+                  <th class="num">Transactions</th>
+                  <th class="num">% Share</th>
                 </tr>
               </thead>
-              <tbody class="divide-y divide-blue-800/50">
-                <tr v-for="(customer, i) in naturePopup.customers" :key="customer.name" class="hover:bg-[#0C1829]/50">
-                  <td class="px-6 py-3 text-cyan-400 text-xs">{{ i + 1 }}</td>
-                  <td class="px-6 py-3 text-white">{{ customer.name }}</td>
-                  <td class="px-6 py-3 text-right text-green-400 font-normal">{{ fmt(customer.sales) }}</td>
-                  <td class="px-6 py-3 text-right">
-                    <div class="flex items-center justify-end gap-2">
-                      <div class="w-12 h-1.5 bg-[#0C1829] rounded-full overflow-hidden">
-                        <div class="h-full bg-blue-500 rounded-full" :style="`width:${customer.percentage}%`"></div>
-                      </div>
-                      <span class="text-white text-xs w-12 text-right">{{ customer.percentage }}%</span>
-                    </div>
+              <tbody>
+                <tr v-for="(row, i) in result.rows" :key="i">
+                  <td>{{ i + 1 }}</td>
+                  <td>{{ row.label }}</td>
+                  <td class="num">{{ fmt(row.value) }}</td>
+                  <td class="num">{{ row.transactions }}</td>
+                  <td class="num">
+                    <span class="rp-share">
+                      <span class="rp-bar"><i :style="{ width: `${getShare(row.value, result.rows)}%` }"></i></span>
+                      {{ getShare(row.value, result.rows).toFixed(1) }}%
+                    </span>
                   </td>
                 </tr>
               </tbody>
               <tfoot>
-                <tr class="border-t-2 border-[#1490A8] bg-[#0C1829]/60">
-                  <td colspan="2" class="px-6 py-3 text-white font-bold">Total</td>
-                  <td class="px-6 py-3 text-right text-white font-bold">{{ fmt(naturePopup.total_sales) }}</td>
-                  <td class="px-6 py-3 text-right text-white font-normal">
-                    {{ naturePopup.customers.reduce((s, c) => s + c.percentage, 0).toFixed(2) }}%
-                  </td>
+                <tr class="tot">
+                  <td colspan="2">Total</td>
+                  <td class="num">{{ fmt(result.rows.reduce((s,r) => s + parseFloat(r.value||0), 0)) }}</td>
+                  <td class="num">{{ result.rows.reduce((s,r) => s + parseInt(r.transactions||0), 0) }}</td>
+                  <td class="num">100%</td>
                 </tr>
               </tfoot>
             </table>
           </div>
+          <div class="chart mt3">
+            <p class="eyebrow">Chart View</p>
+            <div class="rp-canvas rp-tall"><canvas ref="chartCanvas"></canvas></div>
+          </div>
+        </template>
+
+        <!-- matrix -->
+        <template v-else-if="result.type === 'matrix'">
+          <div class="tw nomax mt3">
+            <table>
+              <thead>
+                <tr>
+                  <th>{{ dimensionFields[result.dim1] || result.dim1 }}</th>
+                  <th v-for="col in result.columns" :key="col" class="num">{{ col }}</th>
+                  <th class="num">Total</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr v-for="row in result.rows" :key="row.label">
+                  <td>{{ row.label }}</td>
+                  <td v-for="col in result.columns" :key="col" class="num" :class="{ dim: !(row[col] > 0) }">
+                    {{ row[col] > 0 ? fmt(row[col]) : '—' }}
+                  </td>
+                  <td class="num rp-total">{{ fmt(result.columns.reduce((s,c) => s + (row[c] || 0), 0)) }}</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="chart mt3">
+            <p class="eyebrow">Chart View — Stacked Bar</p>
+            <div class="rp-canvas rp-tall"><canvas ref="chartCanvas"></canvas></div>
+          </div>
+        </template>
+
+        <!-- branch product ranking -->
+        <div v-else-if="result.type === 'ranking'" class="tw nomax mt3">
+          <table>
+            <thead>
+              <tr>
+                <th>Branch</th>
+                <th v-for="r in result.num_ranks" :key="r" class="tc">Rank {{ r }}</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-for="row in result.rows" :key="row.branch">
+                <td>{{ row.branch }}</td>
+                <td v-for="r in result.num_ranks" :key="r" class="tc">
+                  <button v-if="row.ranks[r] && row.ranks[r].count > 0" type="button" class="btn sm" @click="openRankPopup(row.branch, r, row.ranks[r])">
+                    {{ row.ranks[r].count }}
+                  </button>
+                  <span v-else class="dim">—</span>
+                </td>
+              </tr>
+            </tbody>
+          </table>
         </div>
+
+        <!-- customer nature -->
+        <template v-else-if="result.type === 'customer_nature'">
+          <div class="nat-grid mt3">
+            <button v-for="(cat, key) in result.categories" :key="key" type="button" class="nat-card" :class="natureBg(cat.label)" @click="openNaturePopup(cat)">
+              <span class="nat-label">{{ natureLabel(cat.label) }}</span>
+              <b>{{ cat.count }}</b>
+              <span class="nat-label">{{ fmt(cat.total_sales) }}</span>
+              <span class="mute small">Click to view details</span>
+            </button>
+          </div>
+          <div class="chart mt3">
+            <p class="eyebrow">Customer Distribution Chart</p>
+            <div class="rp-canvas rp-tall"><canvas ref="chartCanvas"></canvas></div>
+          </div>
+        </template>
+
+        <!-- period comparison -->
+        <template v-else-if="result.type === 'period_comparison'">
+          <div class="tw nomax mt3">
+            <table>
+              <thead>
+                <tr>
+                  <th>Label</th>
+                  <th class="num">Period 1<br><span class="rp-th-sub">{{ result.period1.from }} → {{ result.period1.to }}</span></th>
+                  <th class="num">Period 2<br><span class="rp-th-sub">{{ result.period2.from }} → {{ result.period2.to }}</span></th>
+                  <th class="num">Change %</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr v-for="row in result.rows" :key="row.label">
+                  <td>{{ row.label }}</td>
+                  <td class="num">{{ fmt(row.period1) }}</td>
+                  <td class="num">{{ fmt(row.period2) }}</td>
+                  <td v-if="row.change !== null" class="num" :class="row.change >= 0 ? 'pos' : 'neg'">
+                    {{ row.change >= 0 ? '+' : '' }}{{ row.change }}%
+                  </td>
+                  <td v-else class="num dim">N/A</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="chart mt3">
+            <p class="eyebrow">Period Comparison Chart</p>
+            <div class="rp-canvas rp-tall"><canvas ref="chartCanvas"></canvas></div>
+          </div>
+        </template>
+
+        <!-- trend -->
+        <template v-else-if="result.type === 'trend'">
+          <div class="tw nomax mt3">
+            <table>
+              <thead>
+                <tr>
+                  <th>Period</th>
+                  <th class="num">{{ metricFields[result.metric] || result.metric }}</th>
+                  <th class="num">vs Previous</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr v-for="(row, i) in result.rows" :key="i">
+                  <td>{{ row.period }}</td>
+                  <td class="num">{{ fmt(row.value) }}</td>
+                  <td v-if="i > 0 && getTrendChange(result.rows, i) !== null" class="num" :class="getTrendChange(result.rows, i) >= 0 ? 'pos' : 'neg'">
+                    {{ getTrendChange(result.rows, i) >= 0 ? '+' : '' }}{{ getTrendChange(result.rows, i) }}%
+                  </td>
+                  <td v-else class="num dim">—</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="chart mt3">
+            <p class="eyebrow">Trend Chart</p>
+            <div class="rp-canvas rp-tall"><canvas ref="chartCanvas"></canvas></div>
+          </div>
+        </template>
+
+        <!-- two factors trend -->
+        <template v-else-if="result.type === 'two_factors_trend'">
+          <div class="tw nomax mt3">
+            <table>
+              <thead>
+                <tr>
+                  <th>{{ dimensionFields[result.dim1] }} / {{ dimensionFields[result.dim2] }}</th>
+                  <th v-for="p in result.periods" :key="p" class="num">{{ p }}</th>
+                  <th class="num">Total</th>
+                </tr>
+              </thead>
+              <tbody>
+                <template v-for="row in result.rows" :key="row.label">
+                  <tr class="sub rp-parent" @click="toggleExpand(row.label)">
+                    <td>
+                      <button type="button" class="rp-toggle" :aria-expanded="String(expanded.has(row.label))" @click.stop="toggleExpand(row.label)">
+                        <span aria-hidden="true">{{ expanded.has(row.label) ? '▾' : '▸' }}</span> {{ row.label }}
+                      </button>
+                    </td>
+                    <td v-for="p in result.periods" :key="p" class="num">
+                      {{ fmt(row.cells[p]?.value || 0) }}
+                      <small class="rp-gr" :class="(row.cells[p]?.gr || 0) >= 0 ? 'pos' : 'neg'">
+                        [GR {{ (row.cells[p]?.gr || 0) >= 0 ? '+' : '' }}{{ row.cells[p]?.gr || 0 }}%]
+                      </small>
+                    </td>
+                    <td class="num">{{ fmt(row.total) }}</td>
+                  </tr>
+                  <template v-if="expanded.has(row.label)">
+                    <tr v-for="child in row.children" :key="child.label">
+                      <td class="rp-child">{{ child.label }}</td>
+                      <td v-for="p in result.periods" :key="p" class="num">
+                        <span :class="{ dim: !(child.cells[p]?.value > 0) }">{{ child.cells[p]?.value > 0 ? fmt(child.cells[p].value) : '—' }}</span>
+                        <small v-if="child.cells[p]?.value > 0" class="rp-gr" :class="(child.cells[p]?.gr || 0) >= 0 ? 'pos' : 'neg'">
+                          [{{ (child.cells[p]?.gr || 0) >= 0 ? '+' : '' }}{{ child.cells[p]?.gr || 0 }}%]
+                        </small>
+                      </td>
+                      <td class="num">{{ fmt(child.total) }}</td>
+                    </tr>
+                  </template>
+                </template>
+              </tbody>
+            </table>
+          </div>
+          <div class="chart mt3">
+            <p class="eyebrow">Trend Chart — Parent Rows</p>
+            <div class="rp-canvas rp-tall"><canvas ref="chartCanvas"></canvas></div>
+          </div>
+        </template>
+      </section>
+
+    </template>
+
+    <!-- the products of a branch rank -->
+    <ZvModal :open="!!rankPopup" :title="rankPopup?.branch ?? ''"
+      :subtitle="rankPopup ? `Rank ${rankPopup.rank} — ${rankPopup.count} product(s)` : ''" @close="rankPopup = null">
+      <div v-if="rankPopup" class="tw nomax">
+        <table>
+          <thead>
+            <tr>
+              <th>Product</th>
+              <th class="num">Sales Value</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr v-for="(item, i) in rankPopup.products" :key="i">
+              <td>{{ item.product }}</td>
+              <td class="num">{{ fmt(item.value) }}</td>
+            </tr>
+          </tbody>
+          <tfoot>
+            <tr class="tot">
+              <td>Total</td>
+              <td class="num">{{ fmt(rankPopup.total) }}</td>
+            </tr>
+          </tfoot>
+        </table>
       </div>
-    </Teleport>
+    </ZvModal>
+
+    <!-- the customers of a nature -->
+    <ZvModal :open="!!naturePopup" wide :title="naturePopup ? natureLabel(naturePopup.label) : ''"
+      :subtitle="naturePopup ? `${naturePopup.count} customer(s) — Total: ${fmt(naturePopup.total_sales)}` : ''" @close="naturePopup = null">
+      <div v-if="naturePopup" class="tw nomax">
+        <table class="sn">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Customer Name</th>
+              <th class="num">Loan Amount</th>
+              <th class="num">% of Total</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr v-for="(customer, i) in naturePopup.customers" :key="customer.name">
+              <td>{{ i + 1 }}</td>
+              <td>{{ customer.name }}</td>
+              <td class="num">{{ fmt(customer.sales) }}</td>
+              <td class="num">
+                <span class="rp-share">
+                  <span class="rp-bar"><i :style="{ width: `${customer.percentage}%` }"></i></span>
+                  {{ customer.percentage }}%
+                </span>
+              </td>
+            </tr>
+          </tbody>
+          <tfoot>
+            <tr class="tot">
+              <td colspan="2">Total</td>
+              <td class="num">{{ fmt(naturePopup.total_sales) }}</td>
+              <td class="num">{{ naturePopup.customers.reduce((s, c) => s + c.percentage, 0).toFixed(2) }}%</td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+    </ZvModal>
 
   </ZaveroLayout>
 </template>
 
 <script setup>
-import { ref, computed, watch, nextTick } from 'vue'
+import { ref, computed, watch, nextTick, onMounted, onBeforeUnmount } from 'vue'
 import { Head, Link } from '@inertiajs/vue3'
 import ZaveroLayout from '@/Layouts/ZaveroLayout.vue'
+import ZvIcon from '@/Components/Zavero/ZvIcon.vue'
+import ZvModal from '@/Components/Zavero/ZvModal.vue'
+import { chartColours, seriesColour, withAlpha, onThemeChange } from '@/Utils/zvChartColors.js'
 import axios from 'axios'
 
 const props = defineProps({
@@ -610,19 +441,6 @@ async function loadChart() {
   return Chart
 }
 
-// ── Palette ──
-const COLORS = [
-  '#3b82f6','#10b981','#f59e0b','#ef4444','#8b5cf6',
-  '#06b6d4','#ec4899','#84cc16','#f97316','#6366f1',
-  '#14b8a6','#a855f7','#fb923c','#22d3ee','#e879f9',
-]
-function alpha(hex, a) {
-  const r = parseInt(hex.slice(1,3),16)
-  const g = parseInt(hex.slice(3,5),16)
-  const b = parseInt(hex.slice(5,7),16)
-  return `rgba(${r},${g},${b},${a})`
-}
-
 // ── Render chart after result loads ──
 watch(result, async (val) => {
   if (!val) { destroyChart(); return }
@@ -636,12 +454,18 @@ function destroyChart() {
   if (chartInstance) { chartInstance.destroy(); chartInstance = null }
 }
 
-function chartDefaults() {
+// the chart follows a switch between the light and the dark theme
+let stopThemeWatch = () => {}
+onMounted(() => { stopThemeWatch = onThemeChange(() => { if (result.value && chartInstance) renderChart(result.value) }) })
+onBeforeUnmount(() => stopThemeWatch())
+
+// c = the colours of the ZAVERO tokens (zvChartColors.js)
+function chartDefaults(c) {
   return {
     responsive: true,
     maintainAspectRatio: false,
     plugins: {
-      legend: { labels: { color: '#9ca3af', font: { size: 11 } } },
+      legend: { labels: { color: c.text, font: { size: 11 } } },
       tooltip: {
         callbacks: {
           label: ctx => ' ' + Number(ctx.raw).toLocaleString('en-US', { maximumFractionDigits: 2 })
@@ -649,13 +473,13 @@ function chartDefaults() {
       }
     },
     scales: {
-      x: { ticks: { color: '#ffffff', font: { size: 12 } }, grid: { color: '#1f2937' } },
+      x: { ticks: { color: c.text, font: { size: 12 } }, grid: { color: c.grid } },
       y: {
         ticks: {
-          color: '#ffffff', font: { size: 12 },
+          color: c.text, font: { size: 12 },
           callback: v => Number(v).toLocaleString('en-US', { maximumFractionDigits: 0 })
         },
-        grid: { color: '#1f2937' }
+        grid: { color: c.grid }
       }
     }
   }
@@ -665,6 +489,8 @@ function renderChart(data) {
   destroyChart()
   if (!chartCanvas.value) return
   const ctx = chartCanvas.value.getContext('2d')
+  const c = chartColours()
+  const col = (i) => seriesColour(c, i)
 
   if (data.type === 'single_dimension') {
     // Top 20 horizontal bar
@@ -676,17 +502,17 @@ function renderChart(data) {
         datasets: [{
           label: props.metricFields[data.metric] || data.metric,
           data: rows.map(r => parseFloat(r.value) || 0),
-          backgroundColor: rows.map((_, i) => alpha(COLORS[i % COLORS.length], 0.85)),
-          borderColor: rows.map((_, i) => COLORS[i % COLORS.length]),
+          backgroundColor: rows.map((_, i) => withAlpha(col(i), 0.85)),
+          borderColor: rows.map((_, i) => col(i)),
           borderWidth: 1,
           borderRadius: 4,
         }]
       },
       options: {
-        ...chartDefaults(),
+        ...chartDefaults(c),
         indexAxis: 'y',
         plugins: {
-          ...chartDefaults().plugins,
+          ...chartDefaults(c).plugins,
           legend: { display: false },
         }
       }
@@ -695,11 +521,11 @@ function renderChart(data) {
   } else if (data.type === 'matrix') {
     // Stacked bar: rows = dim1, stacks = dim2 columns
     const labels = data.rows.map(r => r.label)
-    const datasets = (data.columns || []).map((col, i) => ({
-      label: col,
-      data: data.rows.map(r => r[col] || 0),
-      backgroundColor: alpha(COLORS[i % COLORS.length], 0.8),
-      borderColor: COLORS[i % COLORS.length],
+    const datasets = (data.columns || []).map((column, i) => ({
+      label: column,
+      data: data.rows.map(r => r[column] || 0),
+      backgroundColor: withAlpha(col(i), 0.8),
+      borderColor: col(i),
       borderWidth: 1,
       borderRadius: 2,
     }))
@@ -707,10 +533,10 @@ function renderChart(data) {
       type: 'bar',
       data: { labels, datasets },
       options: {
-        ...chartDefaults(),
+        ...chartDefaults(c),
         scales: {
-          x: { stacked: true, ticks: { color: '#ffffff', font: { size: 12 } }, grid: { color: '#1f2937' } },
-          y: { stacked: true, ticks: { color: '#ffffff', font: { size: 12 }, callback: v => Number(v).toLocaleString('en-US') }, grid: { color: '#1f2937' } }
+          x: { stacked: true, ticks: { color: c.text, font: { size: 12 } }, grid: { color: c.grid } },
+          y: { stacked: true, ticks: { color: c.text, font: { size: 12 }, callback: v => Number(v).toLocaleString('en-US') }, grid: { color: c.grid } }
         }
       }
     })
@@ -725,17 +551,17 @@ function renderChart(data) {
         datasets: [{
           label: props.metricFields[data.metric] || data.metric,
           data: values,
-          borderColor: '#3b82f6',
-          backgroundColor: alpha('#3b82f6', 0.1),
-          pointBackgroundColor: '#3b82f6',
-          pointBorderColor: '#fff',
+          borderColor: c.tone.blue,
+          backgroundColor: withAlpha(c.tone.blue, 0.1),
+          pointBackgroundColor: c.tone.blue,
+          pointBorderColor: c.card,
           pointRadius: 5,
           pointHoverRadius: 7,
           fill: true,
           tension: 0.3,
         }]
       },
-      options: chartDefaults()
+      options: chartDefaults(c)
     })
 
   } else if (data.type === 'two_factors_trend') {
@@ -744,10 +570,10 @@ function renderChart(data) {
     const datasets = (data.rows || []).map((row, i) => ({
       label: row.label,
       data: labels.map(p => row.cells[p]?.value || 0),
-      borderColor: COLORS[i % COLORS.length],
-      backgroundColor: alpha(COLORS[i % COLORS.length], 0.08),
-      pointBackgroundColor: COLORS[i % COLORS.length],
-      pointBorderColor: '#fff',
+      borderColor: col(i),
+      backgroundColor: withAlpha(col(i), 0.08),
+      pointBackgroundColor: col(i),
+      pointBorderColor: c.card,
       pointRadius: 4,
       fill: false,
       tension: 0.3,
@@ -755,7 +581,7 @@ function renderChart(data) {
     chartInstance = new Chart(ctx, {
       type: 'line',
       data: { labels, datasets },
-      options: chartDefaults()
+      options: chartDefaults(c)
     })
 
   } else if (data.type === 'period_comparison') {
@@ -769,38 +595,36 @@ function renderChart(data) {
           {
             label: `Period 1 (${data.period1.from} → ${data.period1.to})`,
             data: rows.map(r => parseFloat(r.period1) || 0),
-            backgroundColor: alpha('#3b82f6', 0.8),
-            borderColor: '#3b82f6',
+            backgroundColor: withAlpha(c.tone.blue, 0.8),
+            borderColor: c.tone.blue,
             borderWidth: 1,
             borderRadius: 3,
           },
           {
             label: `Period 2 (${data.period2.from} → ${data.period2.to})`,
             data: rows.map(r => parseFloat(r.period2) || 0),
-            backgroundColor: alpha('#10b981', 0.8),
-            borderColor: '#10b981',
+            backgroundColor: withAlpha(c.tone.green, 0.8),
+            borderColor: c.tone.green,
             borderWidth: 1,
             borderRadius: 3,
           }
         ]
       },
-      options: chartDefaults()
+      options: chartDefaults(c)
     })
 
   } else if (data.type === 'customer_nature') {
     const cats = Object.values(data.categories || {})
-    const natureColors = {
-      new: '#3b82f6', repeating: '#10b981', active: '#34d399',
-      stop: '#f59e0b', dead: '#ef4444', stop_reactivated: '#a855f7'
-    }
+    // each nature in the tone of its card (NATURE_TONE below); an unknown one in the text colour
+    const natureColour = (label) => c.tone[natureBg(label).slice('tone-'.length)] ?? c.text
     chartInstance = new Chart(ctx, {
       type: 'doughnut',
       data: {
         labels: cats.map(c => natureLabel(c.label)),
         datasets: [{
           data: cats.map(c => c.count),
-          backgroundColor: cats.map(c => alpha(natureColors[c.label] || '#ffffff', 0.85)),
-          borderColor: cats.map(c => natureColors[c.label] || '#ffffff'),
+          backgroundColor: cats.map(cat => withAlpha(natureColour(cat.label), 0.85)),
+          borderColor: cats.map(cat => natureColour(cat.label)),
           borderWidth: 2,
           hoverOffset: 8,
         }]
@@ -809,7 +633,7 @@ function renderChart(data) {
         responsive: true,
         maintainAspectRatio: false,
         plugins: {
-          legend: { position: 'right', labels: { color: '#9ca3af', font: { size: 11 }, padding: 16 } },
+          legend: { position: 'right', labels: { color: c.text, font: { size: 11 }, padding: 16 } },
           tooltip: {
             callbacks: {
               label: ctx => ` ${ctx.label}: ${ctx.raw} customers`
@@ -966,16 +790,165 @@ function getTrendChange(rows, i) {
   return parseFloat(((curr - prev) / prev * 100).toFixed(2))
 }
 
+// the ZAVERO tone of each customer nature: its card, its text and its slice of the chart; an unknown one has none
+const NATURE_TONE = { new: 'tone-blue', repeating: 'tone-green', active: 'tone-cyan', stop: 'tone-amber', dead: 'tone-red', stop_reactivated: 'tone-violet' }
 function natureBg(label) {
-  const map = { new: 'bg-blue-950/30 border-blue-800', repeating: 'bg-green-950/30 border-green-800', active: 'bg-emerald-950/30 border-emerald-800', stop: 'bg-yellow-950/30 border-yellow-800', dead: 'bg-red-950/30 border-red-800', stop_reactivated: 'bg-purple-950/30 border-purple-800' }
-  return map[label] || 'bg-[#0C1829] border-[#1490A8]'
+  return NATURE_TONE[label] || ''
 }
 function natureText(label) {
-  const map = { new: 'text-blue-400', repeating: 'text-green-400', active: 'text-emerald-400', stop: 'text-yellow-400', dead: 'text-red-400', stop_reactivated: 'text-purple-400' }
-  return map[label] || 'text-white'
+  return NATURE_TONE[label] || ''
 }
 function natureLabel(label) {
   const map = { new: 'New Customers', repeating: 'Repeating', active: 'Active (3+ yrs)', stop: 'Stop', dead: 'Dead', stop_reactivated: 'Stop Reactivated' }
   return map[label] || label
 }
 </script>
+
+<style scoped>
+.rp-types {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 140px), 1fr));
+  gap: var(--s2);
+}
+
+.rp-type {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 10px 12px;
+  border: 1.5px solid var(--line-2);
+  border-radius: var(--r-sm);
+  background: var(--card);
+  color: var(--ink);
+  font: inherit;
+  font-size: 12.5px;
+  text-align: center;
+  cursor: pointer;
+  transition: border-color .12s, background-color .12s;
+}
+
+.rp-type:hover {
+  border-color: var(--sec);
+}
+
+.rp-type.on {
+  border-color: var(--sec);
+  background: var(--sec-soft);
+  color: var(--sec-ink);
+}
+
+.rp-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr));
+  gap: var(--s3);
+}
+
+.rp-head {
+  justify-content: space-between;
+}
+
+.rp-canvas {
+  position: relative;
+  height: 380px;
+}
+
+.rp-tall {
+  height: 400px;
+}
+
+.rp-share {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* the share of a row as a small bar */
+.rp-bar {
+  display: block;
+  width: 64px;
+  height: 6px;
+  border-radius: 99px;
+  background: var(--surface-3);
+  overflow: hidden;
+}
+
+.rp-bar i {
+  display: block;
+  height: 100%;
+  border-radius: 99px;
+  background: var(--sec);
+}
+
+.rp-total {
+  font-weight: 700;
+}
+
+.rp-th-sub {
+  font-weight: 400;
+  font-size: 11px;
+}
+
+.rp-parent {
+  cursor: pointer;
+}
+
+.rp-toggle {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.rp-gr {
+  display: block;
+  font-size: 11px;
+}
+
+.rp-child {
+  padding-inline-start: 30px;
+}
+
+/* the customer natures: a card in the tone of each */
+.nat-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr));
+  gap: var(--s3);
+}
+
+.nat-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  padding: 14px 16px;
+  border: 1px solid color-mix(in srgb, var(--tone, var(--faint)) 35%, var(--line));
+  border-top: 4px solid var(--tone, var(--faint));
+  border-radius: var(--r-md);
+  background: color-mix(in srgb, var(--tone, var(--faint)) 8%, var(--card));
+  color: var(--ink);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.nat-card:hover {
+  background: color-mix(in srgb, var(--tone, var(--faint)) 14%, var(--card));
+}
+
+.nat-card b {
+  font-size: 30px;
+  line-height: 1.1;
+}
+
+.nat-label {
+  color: color-mix(in srgb, var(--tone, var(--faint)) 72%, var(--ink));
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+}
+</style>

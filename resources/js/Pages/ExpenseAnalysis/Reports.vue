@@ -1,474 +1,340 @@
 <template>
   <Head title="Expense Reports" />
-  <ZaveroLayout legacy>
-    <div class="min-h-screen bg-[#0c203d] text-white">
+  <ZaveroLayout accent="blue">
 
-      <!-- HEADER -->
-      <div class="bg-[#0c203d] border-b border-[#1490A8]">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
-          <div class="flex items-center justify-between">
-            <div>
-              <!-- <Link :href="`/portfolio-companies/${company.id}`"
-                class="flex items-center gap-2 text-sm text-gray-400 hover:text-white transition-colors mb-2 w-fit">
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/>
-                </svg>
-                Back to {{ company.name }}
-              </Link> -->
-              <h1 class="text-2xl font-bold text-white">Expense Reports</h1>
-              <p class="text-gray-400 text-sm mt-1">{{ company.name }}</p>
-            </div>
-            <div class="flex gap-2">
-              <a :href="`/companies/${company.id}/expenses/dashboard`"
-                class="px-4 py-2 rounded-lg text-sm text-gray-400 hover:text-white hover:bg-[#0C1829] transition-colors">Dashboard</a>
-              <a :href="`/companies/${company.id}/expenses`"
-                class="px-4 py-2 rounded-lg text-sm text-gray-400 hover:text-white hover:bg-[#0C1829] transition-colors">Upload</a>
-              <span class="px-4 py-2 rounded-lg text-sm bg-blue-600 text-white font-medium">Reports</span>
-              <a :href="`/companies/${company.id}/expenses/breakeven`"
-                class="px-4 py-2 rounded-lg text-sm bg-amber-700 hover:bg-amber-600 text-white font-medium transition-colors">
-                📊 Breakeven
-              </a>
-            </div>
-          </div>
-        </div>
+    <div class="pagehead">
+      <div>
+        <h2>Expense Reports</h2>
+        <p class="lead mb0">{{ company.name }}</p>
       </div>
+      <div class="actions">
+        <nav class="seg" aria-label="Expense Analysis">
+          <a :href="`/companies/${company.id}/expenses/dashboard`" class="btn btn-line sm">Dashboard</a>
+          <a :href="`/companies/${company.id}/expenses`" class="btn btn-line sm">Upload</a>
+          <span class="btn sm" aria-current="page">Reports</span>
+        </nav>
+        <a :href="`/companies/${company.id}/expenses/breakeven`" class="btn btn-amber sm">📊 Breakeven</a>
+      </div>
+    </div>
 
-      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        <div class="grid grid-cols-1 lg:grid-cols-4 gap-6">
+    <div class="ex-layout">
 
-          <!-- ── LEFT SIDEBAR: CONTROLS ── -->
-          <div class="lg:col-span-1 space-y-4">
-
-            <!-- Report Type -->
-            <div class="bg-[#0C1829] rounded-xl border border-[#1490A8] p-5">
-              <p class="text-xs font-semibold text-blue-400 uppercase tracking-widest mb-4">Report Type</p>
-              <div class="space-y-2">
-                <button v-for="rt in reportTypes" :key="rt.value"
-                  @click="form.report_type = rt.value"
-                  :class="[
-                    'w-full text-left px-4 py-3 rounded-lg text-sm transition-colors',
-                    form.report_type === rt.value
-                      ? 'bg-blue-600 text-white font-medium'
-                      : 'bg-[#0c203d] text-gray-300 hover:bg-gray-700'
-                  ]">
-                  {{ rt.label }}
-                </button>
-              </div>
-            </div>
-
-            <!-- Date Range -->
-            <div class="bg-[#0C1829] rounded-xl border border-[#1490A8] p-5">
-              <p class="text-xs font-semibold text-blue-400 uppercase tracking-widest mb-4">
-                {{ form.report_type === 'period_comparison' ? 'Period 1' : 'Date Range' }}
-              </p>
-              <div class="space-y-3">
-                <div>
-                  <label class="block text-xs text-gray-400 mb-1">From</label>
-                  <input type="date" v-model="form.date_from" :min="minDate" :max="maxDate"
-                    class="w-full bg-[#0C1829] border border-[#1490A8] rounded-lg px-3 py-2 text-white text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"/>
-                </div>
-                <div>
-                  <label class="block text-xs text-gray-400 mb-1">To</label>
-                  <input type="date" v-model="form.date_to" :min="minDate" :max="maxDate"
-                    class="w-full bg-[#0C1829] border border-[#1490A8] rounded-lg px-3 py-2 text-white text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"/>
-                </div>
-              </div>
-            </div>
-
-            <!-- Period 2 (only for Period Comparison) -->
-            <div v-if="form.report_type === 'period_comparison'" class="bg-[#0C1829] rounded-xl border border-[#1490A8] p-5">
-              <p class="text-xs font-semibold text-blue-400 uppercase tracking-widest mb-4">Period 2</p>
-              <div class="space-y-3">
-                <div>
-                  <label class="block text-xs text-gray-400 mb-1">Compare From</label>
-                  <input type="date" v-model="form.compare_from" :min="minDate" :max="maxDate"
-                    class="w-full bg-[#0C1829] border border-[#1490A8] rounded-lg px-3 py-2 text-white text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"/>
-                </div>
-                <div>
-                  <label class="block text-xs text-gray-400 mb-1">Compare To</label>
-                  <input type="date" v-model="form.compare_to" :min="minDate" :max="maxDate"
-                    class="w-full bg-[#0C1829] border border-[#1490A8] rounded-lg px-3 py-2 text-white text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"/>
-                </div>
-              </div>
-            </div>
-
-            <!-- Compare By (Period Comparison) -->
-            <div v-if="form.report_type === 'period_comparison'" class="bg-[#0C1829] rounded-xl border border-[#1490A8] p-5">
-              <p class="text-xs font-semibold text-blue-400 uppercase tracking-widest mb-3">Compare By</p>
-              <select v-model="form.compare_by"
-                class="w-full bg-[#0C1829] border border-[#1490A8] rounded-lg px-3 py-2 text-white text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
-                <option value="category">Expense Category</option>
-                <option value="sub_category">Sub Category</option>
-                <option value="item">Expense Item</option>
-              </select>
-            </div>
-
-            <!-- Period Group (Trend only) -->
-            <div v-if="form.report_type === 'trend'" class="bg-[#0C1829] rounded-xl border border-[#1490A8] p-5">
-              <p class="text-xs font-semibold text-blue-400 uppercase tracking-widest mb-3">Period Group</p>
-              <select v-model="form.period"
-                class="w-full bg-[#0C1829] border border-[#1490A8] rounded-lg px-3 py-2 text-white text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
-                <option value="monthly">Monthly</option>
-                <option value="quarterly">Quarterly (Q1-Q4)</option>
-                <option value="semi_annually">Semi-Annually (H1-H2)</option>
-                <option value="annually">Annually</option>
-              </select>
-            </div>
-
-            <!-- Category Filter (item_breakdown, trend, min_avg_max) -->
-            <div v-if="showCategoryFilter" class="bg-[#0C1829] rounded-xl border border-[#1490A8] p-5">
-              <p class="text-xs font-semibold text-blue-400 uppercase tracking-widest mb-4">Filter by Category</p>
-              <select v-model="form.category"
-                class="w-full bg-[#0C1829] border border-[#1490A8] rounded-lg px-3 py-2 text-white text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
-                <option value="">All Categories</option>
-                <option v-for="cat in categories" :key="cat" :value="cat">{{ cat }}</option>
-              </select>
-            </div>
-
-            <!-- Run Button -->
-            <button @click="runReport" :disabled="loading"
-              class="w-full bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-white text-sm font-medium py-3 rounded-lg transition-colors flex items-center justify-center gap-2">
-              <svg v-if="loading" class="animate-spin w-4 h-4" fill="none" viewBox="0 0 24 24">
-                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/>
-                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z"/>
-              </svg>
-              {{ loading ? 'Running...' : 'Run Report' }}
-            </button>
-
+      <!-- the choices -->
+      <aside class="ex-side">
+        <section class="card">
+          <p class="eyebrow">Report Type</p>
+          <div class="ex-types" role="group" aria-label="Report Type">
+            <button v-for="rt in reportTypes" :key="rt.value" type="button" class="rp-type" :class="{ on: form.report_type === rt.value }"
+              :aria-pressed="String(form.report_type === rt.value)" @click="form.report_type = rt.value">{{ rt.label }}</button>
           </div>
+        </section>
 
-          <!-- ── RIGHT: RESULTS ── -->
-          <div class="lg:col-span-3">
+        <section class="card">
+          <p class="eyebrow">{{ form.report_type === 'period_comparison' ? 'Period 1' : 'Date Range' }}</p>
+          <label class="fld">
+            <span class="fld-label">From</span>
+            <input v-model="form.date_from" type="date" :min="minDate" :max="maxDate" class="inp" />
+          </label>
+          <label class="fld mt2">
+            <span class="fld-label">To</span>
+            <input v-model="form.date_to" type="date" :min="minDate" :max="maxDate" class="inp" />
+          </label>
+        </section>
 
-            <div v-if="!result" class="bg-[#0C1829] rounded-xl border border-[#1490A8] border-dashed p-16 text-center">
-              <svg class="w-10 h-10 text-gray-700 mx-auto mb-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
-              </svg>
-              <p class="text-gray-500">Select a report type and click Run Report</p>
-            </div>
+        <section v-if="form.report_type === 'period_comparison'" class="card">
+          <p class="eyebrow">Period 2</p>
+          <label class="fld">
+            <span class="fld-label">Compare From</span>
+            <input v-model="form.compare_from" type="date" :min="minDate" :max="maxDate" class="inp" />
+          </label>
+          <label class="fld mt2">
+            <span class="fld-label">Compare To</span>
+            <input v-model="form.compare_to" type="date" :min="minDate" :max="maxDate" class="inp" />
+          </label>
+        </section>
 
-            <div v-else>
+        <section v-if="form.report_type === 'period_comparison'" class="card">
+          <label class="fld">
+            <span class="eyebrow">Compare By</span>
+            <select v-model="form.compare_by" class="sel">
+              <option value="category">Expense Category</option>
+              <option value="sub_category">Sub Category</option>
+              <option value="item">Expense Item</option>
+            </select>
+          </label>
+        </section>
 
-              <!-- Result Header -->
-              <div class="flex items-center justify-between mb-4">
-                <div>
-                  <h2 class="text-lg font-bold text-white">{{ currentReportLabel }}</h2>
-                  <p class="text-xs text-gray-400 mt-0.5">
-                    {{ form.date_from }} → {{ form.date_to }} ·
-                    Total Expense: <span class="text-white font-medium">{{ fmt(totalExpense) }}</span>
-                    <template v-if="totalRevenue > 0"> · Revenue: <span class="text-white font-medium">{{ fmt(totalRevenue) }}</span></template>
-                  </p>
-                </div>
-                <button @click="exportReport"
-                  class="flex items-center gap-2 bg-green-700 hover:bg-green-600 text-white text-sm font-medium px-4 py-2 rounded-lg transition-colors">
-                  <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
-                  </svg>
-                  Export Excel
-                </button>
-              </div>
+        <section v-if="form.report_type === 'trend'" class="card">
+          <label class="fld">
+            <span class="eyebrow">Period Group</span>
+            <select v-model="form.period" class="sel">
+              <option value="monthly">Monthly</option>
+              <option value="quarterly">Quarterly (Q1-Q4)</option>
+              <option value="semi_annually">Semi-Annually (H1-H2)</option>
+              <option value="annually">Annually</option>
+            </select>
+          </label>
+        </section>
 
-              <!-- ── Category Breakdown ── -->
-              <div v-if="form.report_type === 'category_breakdown'" class="space-y-4">
-                <div class="bg-[#0C1829] rounded-xl border border-[#1490A8] overflow-hidden">
-                  <table class="w-full text-sm">
-                    <thead>
-                      <tr class="bg-blue-950/40 border-b border-[#1490A8]">
-                        <th class="text-left text-xs font-semibold text-blue-400 uppercase tracking-widest px-5 py-3">Category</th>
-                        <th class="text-right text-xs font-semibold text-blue-400 uppercase tracking-widest px-5 py-3">Total Amount</th>
-                        <th class="text-right text-xs font-semibold text-blue-400 uppercase tracking-widest px-5 py-3">% of Expense</th>
-                        <th class="text-right text-xs font-semibold text-blue-400 uppercase tracking-widest px-5 py-3">% of Revenue</th>
-                      </tr>
-                    </thead>
-                    <tbody class="divide-y divide-gray-800">
-                      <tr v-for="(row, i) in result" :key="i"
-                        :class="i % 2 === 0 ? 'bg-[#0C1829]' : 'bg-[#0C1829]'"
-                        class="hover:bg-blue-950/20 transition-colors">
-                        <td class="px-5 py-3 font-medium text-white">{{ row.category }}</td>
-                        <td class="px-5 py-3 text-right text-gray-200">{{ fmt(row.total) }}</td>
-                        <td class="px-5 py-3 text-right">
-                          <div class="flex items-center justify-end gap-2">
-                            <div class="w-16 bg-gray-700 rounded-full h-1.5">
-                              <div class="bg-blue-500 h-1.5 rounded-full" :style="`width:${Math.min(row.pct_of_expense,100)}%`"></div>
-                            </div>
-                            <span class="text-gray-200 w-12 text-right">{{ row.pct_of_expense }}%</span>
-                          </div>
-                        </td>
-                        <td class="px-5 py-3 text-right text-gray-200">{{ row.pct_of_revenue }}%</td>
-                      </tr>
-                    </tbody>
-                  </table>
-                </div>
-                <!-- Bar chart -->
-                <div class="bg-[#0C1829] rounded-xl border border-[#1490A8] p-5">
-                  <p class="text-xs font-semibold text-blue-400 uppercase tracking-widest mb-4">Category Breakdown Chart</p>
-                  <div class="space-y-3">
-                    <div v-for="row in result" :key="row.category" class="flex items-center gap-3">
-                      <div class="w-36 text-xs text-gray-400 truncate text-right">{{ row.category }}</div>
-                      <div class="flex-1 bg-[#0C1829] rounded-full h-5 relative">
-                        <div class="bg-blue-600 h-5 rounded-full flex items-center pl-2"
-                          :style="`width:${Math.max(row.pct_of_expense, 2)}%`">
-                          <span class="text-xs text-white font-medium whitespace-nowrap">{{ fmt(row.total) }}</span>
-                        </div>
-                      </div>
-                      <div class="w-12 text-xs text-gray-400 text-right">{{ row.pct_of_expense }}%</div>
-                    </div>
-                  </div>
-                </div>
-              </div>
+        <section v-if="showCategoryFilter" class="card">
+          <label class="fld">
+            <span class="eyebrow">Filter by Category</span>
+            <select v-model="form.category" class="sel">
+              <option value="">All Categories</option>
+              <option v-for="cat in categories" :key="cat" :value="cat">{{ cat }}</option>
+            </select>
+          </label>
+        </section>
 
-              <!-- ── Sub-Category Breakdown ── -->
-              <div v-if="form.report_type === 'subcategory_breakdown'" class="bg-[#0C1829] rounded-xl border border-[#1490A8] overflow-hidden">
-                <table class="w-full text-sm">
-                  <thead>
-                    <tr class="bg-blue-950/40 border-b border-[#1490A8]">
-                      <th class="text-left text-xs font-semibold text-blue-400 uppercase tracking-widest px-5 py-3">Category</th>
-                      <th class="text-left text-xs font-semibold text-blue-400 uppercase tracking-widest px-5 py-3">Sub Category</th>
-                      <th class="text-right text-xs font-semibold text-blue-400 uppercase tracking-widest px-5 py-3">Total</th>
-                      <th class="text-right text-xs font-semibold text-blue-400 uppercase tracking-widest px-5 py-3">% Expense</th>
-                      <th class="text-right text-xs font-semibold text-blue-400 uppercase tracking-widest px-5 py-3">% Revenue</th>
-                    </tr>
-                  </thead>
-                  <tbody class="divide-y divide-gray-800">
-                    <tr v-for="(row, i) in result" :key="i"
-                      :class="i % 2 === 0 ? 'bg-[#0C1829]' : 'bg-[#0C1829]'"
-                      class="hover:bg-blue-950/20 transition-colors">
-                      <td class="px-5 py-3 text-gray-300">{{ row.category }}</td>
-                      <td class="px-5 py-3 font-medium text-white">{{ row.sub_category }}</td>
-                      <td class="px-5 py-3 text-right text-gray-200">{{ fmt(row.total) }}</td>
-                      <td class="px-5 py-3 text-right text-gray-200">{{ row.pct_of_expense }}%</td>
-                      <td class="px-5 py-3 text-right text-gray-200">{{ row.pct_of_revenue }}%</td>
-                    </tr>
-                  </tbody>
-                </table>
-              </div>
+        <button type="button" class="btn ex-run" :disabled="loading" @click="runReport">
+          {{ loading ? 'Running...' : 'Run Report' }}
+        </button>
+      </aside>
 
-              <!-- ── Item Breakdown ── -->
-              <div v-if="form.report_type === 'item_breakdown'" class="bg-[#0C1829] rounded-xl border border-[#1490A8] overflow-hidden">
-                <table class="w-full text-sm">
-                  <thead>
-                    <tr class="bg-blue-950/40 border-b border-[#1490A8]">
-                      <th class="text-left text-xs font-semibold text-blue-400 uppercase tracking-widest px-5 py-3">Category</th>
-                      <th class="text-left text-xs font-semibold text-blue-400 uppercase tracking-widest px-5 py-3">Expense Item</th>
-                      <th class="text-right text-xs font-semibold text-blue-400 uppercase tracking-widest px-5 py-3">Total</th>
-                      <th class="text-right text-xs font-semibold text-blue-400 uppercase tracking-widest px-5 py-3">% Expense</th>
-                      <th class="text-right text-xs font-semibold text-blue-400 uppercase tracking-widest px-5 py-3">% Revenue</th>
-                    </tr>
-                  </thead>
-                  <tbody class="divide-y divide-gray-800">
-                    <tr v-for="(row, i) in result" :key="i"
-                      :class="i % 2 === 0 ? 'bg-[#0C1829]' : 'bg-[#0C1829]'"
-                      class="hover:bg-blue-950/20 transition-colors">
-                      <td class="px-5 py-3 text-gray-300 text-xs">{{ row.category }}</td>
-                      <td class="px-5 py-3 font-medium text-white">{{ row.item }}</td>
-                      <td class="px-5 py-3 text-right text-gray-200">{{ fmt(row.total) }}</td>
-                      <td class="px-5 py-3 text-right text-gray-200">{{ row.pct_of_expense }}%</td>
-                      <td class="px-5 py-3 text-right text-gray-200">{{ row.pct_of_revenue }}%</td>
-                    </tr>
-                  </tbody>
-                </table>
-              </div>
+      <!-- the result -->
+      <div class="ex-main">
 
-              <!-- ══════════════════════════════════════════════════════════
-                   TREND REPORT — Fixed: Total at END, GR% per period
-                   Same structure as Sales two_factors_trend
-              ═══════════════════════════════════════════════════════════ -->
-              <div v-if="form.report_type === 'trend'" class="bg-blue-950/40 rounded-xl border border-[#1490A8] overflow-x-auto">
-                <table class="text-sm border-collapse" style="min-width: max-content; width: 100%;">
-                  <thead>
-                    <tr class="bg-blue-950/40 border-b border-[#1490A8]">
-                      <!-- Col 1: Category / Item — sticky -->
-                      <th class="text-left text-xs font-semibold text-blue-400 uppercase tracking-widest px-5 py-3 sticky left-0 bg-blue-950/40 z-10 min-w-[220px]">
-                        Category / Item
-                      </th>
-                      <!-- Period columns — value + GR% sub-columns -->
-                      <th v-for="m in result.months" :key="m"
-                        class="text-center text-xs font-semibold text-blue-400 uppercase tracking-widest px-3 py-3 whitespace-nowrap min-w-[130px]">
-                        {{ formatPeriod(m) }}
-                      </th>
-                      <!-- Total at END — same as Sales two_factors_trend -->
-                      <th class="text-right text-xs font-semibold text-blue-400 uppercase tracking-widest px-4 py-3 min-w-[100px]">
-                        Total
-                      </th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    <template v-for="cat in result.rows" :key="cat.category">
-
-                      <!-- ── CATEGORY ROW (collapsible) ── -->
-                      <tr class="border-b border-[#1490A8] bg-[#0C1829] cursor-pointer hover:bg-blue-950/50 transition-colors"
-                        @click="toggleCat(cat.category)">
-                        <td class="px-5 py-2.5 sticky left-0 bg-[#0C1829] z-10">
-                          <div class="flex items-center gap-2">
-                            <svg class="w-3 h-3 text-blue-400 transition-transform flex-shrink-0"
-                              :class="expandedCats.has(cat.category) ? 'rotate-90' : ''"
-                              fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/>
-                            </svg>
-                            <span class="text-white font-semibold text-xs">{{ cat.category }}</span>
-                          </div>
-                        </td>
-                        <!-- Period cells for category totals -->
-                        <td v-for="(m, mi) in result.months" :key="m" class="px-3 py-2.5 text-center">
-                          <div class="text-white text-xs font-semibold">{{ fmt(cat.months[m] || 0) }}</div>
-                          <div class="text-xs mt-0.5"
-                            :class="getCatGR(cat, result.months, mi) >= 0 ? 'text-green-400' : 'text-red-400'">
-                            <template v-if="mi > 0">
-                              [GR {{ getCatGR(cat, result.months, mi) >= 0 ? '+' : '' }}{{ getCatGR(cat, result.months, mi) }}%]
-                            </template>
-                            <template v-else><span class="text-gray-600">—</span></template>
-                          </div>
-                        </td>
-                        <!-- Total at end -->
-                        <td class="px-4 py-2.5 text-right text-white font-bold text-xs">{{ fmt(cat.total) }}</td>
-                      </tr>
-
-                      <!-- ── ITEM ROWS (expanded) ── -->
-                      <template v-if="expandedCats.has(cat.category)">
-                        <tr v-for="item in cat.items" :key="item.item"
-                          class="border-b border-[#1490A8] hover:bg-[#0C1829]/30 transition-colors">
-                          <td class="px-5 py-2 pl-10 sticky left-0 bg-[#0C1829] z-10 text-gray-300 text-xs">
-                            {{ item.item }}
-                          </td>
-                          <!-- Period cells for item -->
-                          <td v-for="(m, mi) in result.months" :key="m" class="px-3 py-2 text-center">
-                            <div class="text-gray-300 text-xs">{{ item.months[m] > 0 ? fmt(item.months[m]) : '—' }}</div>
-                            <div v-if="item.months[m] > 0 && mi > 0" class="text-xs mt-0.5"
-                              :class="getItemGR(item, result.months, mi) >= 0 ? 'text-green-500' : 'text-red-500'">
-                              [{{ getItemGR(item, result.months, mi) >= 0 ? '+' : '' }}{{ getItemGR(item, result.months, mi) }}%]
-                            </div>
-                          </td>
-                          <!-- Total at end -->
-                          <td class="px-4 py-2 text-right text-gray-300 text-xs font-semibold">{{ fmt(item.total) }}</td>
-                        </tr>
-                      </template>
-
-                    </template>
-                  </tbody>
-                </table>
-              </div>
-
-              <!-- ══════════════════════════════════════════════════════════
-                   PERIOD COMPARISON — Same as Sales reports period_comparison
-              ═══════════════════════════════════════════════════════════ -->
-              <div v-if="form.report_type === 'period_comparison' && result?.type === 'period_comparison'">
-                <div class="bg-[#0C1829] rounded-xl border border-[#1490A8] overflow-hidden">
-                  <table class="w-full text-sm">
-                    <thead>
-                      <tr class="bg-blue-950/40 border-b border-[#1490A8]">
-                        <th class="text-left text-xs font-semibold text-blue-400 uppercase px-6 py-3">
-                          {{ compareByLabel }}
-                        </th>
-                        <th class="text-right text-xs font-semibold text-blue-400 uppercase px-6 py-3">
-                          Period 1<br>
-                          <span class="font-normal text-gray-500 text-xs">{{ result.period1.from }} → {{ result.period1.to }}</span>
-                        </th>
-                        <th class="text-right text-xs font-semibold text-blue-400 uppercase px-6 py-3">
-                          Period 2<br>
-                          <span class="font-normal text-gray-500 text-xs">{{ result.period2.from }} → {{ result.period2.to }}</span>
-                        </th>
-                        <th class="text-right text-xs font-semibold text-blue-400 uppercase px-6 py-3">Change %</th>
-                      </tr>
-                    </thead>
-                    <tbody class="divide-y divide-gray-800">
-                      <tr v-for="(row, i) in result.rows" :key="row.label"
-                        :class="i % 2 === 0 ? 'bg-[#0C1829]' : 'bg-[#0C1829]'"
-                        class="hover:bg-blue-950/20 transition-colors">
-                        <td class="px-6 py-3 text-white font-medium">{{ row.label }}</td>
-                        <td class="px-6 py-3 text-right text-gray-300">{{ fmt(row.period1) }}</td>
-                        <td class="px-6 py-3 text-right text-gray-300">{{ fmt(row.period2) }}</td>
-                        <td class="px-6 py-3 text-right">
-                          <span v-if="row.change !== null"
-                            :class="row.change >= 0 ? 'text-red-400' : 'text-green-400'"
-                            class="font-semibold">
-                            {{ row.change >= 0 ? '+' : '' }}{{ row.change }}%
-                          </span>
-                          <span v-else class="text-gray-600">N/A</span>
-                        </td>
-                      </tr>
-                    </tbody>
-                    <tfoot>
-                      <tr class="border-t-2 border-[#1490A8] bg-[#0C1829]">
-                        <td class="px-6 py-3 text-white font-bold">Total</td>
-                        <td class="px-6 py-3 text-right text-white font-bold">{{ fmt(result.rows.reduce((s,r) => s + r.period1, 0)) }}</td>
-                        <td class="px-6 py-3 text-right text-white font-bold">{{ fmt(result.rows.reduce((s,r) => s + r.period2, 0)) }}</td>
-                        <td class="px-6 py-3 text-right">
-                          <span :class="periodTotalChange >= 0 ? 'text-red-400' : 'text-green-400'" class="font-bold">
-                            {{ periodTotalChange >= 0 ? '+' : '' }}{{ periodTotalChange }}%
-                          </span>
-                        </td>
-                      </tr>
-                    </tfoot>
-                  </table>
-                </div>
-                <!-- Grouped Bar Chart -->
-                <div class="mt-4 bg-[#0C1829] rounded-xl border border-[#1490A8] p-5">
-                  <p class="text-xs font-semibold text-blue-400 uppercase tracking-widest mb-4">Period Comparison Chart</p>
-                  <div style="height:360px">
-                    <canvas ref="chartCanvas"></canvas>
-                  </div>
-                </div>
-              </div>
-
-              <!-- ── Min / Avg / Max ── -->
-              <div v-if="form.report_type === 'min_avg_max'" class="bg-[#0C1829] rounded-xl border border-[#1490A8] overflow-hidden">
-                <table class="w-full text-sm">
-                  <thead>
-                    <tr class="bg-blue-950/40 border-b border-[#1490A8]">
-                      <th class="text-left text-xs font-semibold text-blue-400 uppercase tracking-widest px-5 py-3">Category</th>
-                      <th class="text-left text-xs font-semibold text-blue-400 uppercase tracking-widest px-5 py-3">Expense Item</th>
-                      <th class="text-right text-xs font-semibold text-blue-400 uppercase tracking-widest px-5 py-3">Min (Monthly)</th>
-                      <th class="text-right text-xs font-semibold text-blue-400 uppercase tracking-widest px-5 py-3">Average</th>
-                      <th class="text-right text-xs font-semibold text-blue-400 uppercase tracking-widest px-5 py-3">Max (Monthly)</th>
-                      <th class="text-center text-xs font-semibold text-blue-400 uppercase tracking-widest px-5 py-3">Outliers</th>
-                    </tr>
-                  </thead>
-                  <tbody class="divide-y divide-gray-800">
-                    <template v-for="(row, i) in result" :key="i">
-                      <tr :class="i % 2 === 0 ? 'bg-[#0C1829]' : 'bg-[#0C1829]'"
-                        class="hover:bg-blue-950/20 transition-colors cursor-pointer"
-                        @click="toggleOutlier(i)">
-                        <td class="px-5 py-3 text-gray-300 text-xs">{{ row.category }}</td>
-                        <td class="px-5 py-3 font-medium text-white">{{ row.item }}</td>
-                        <td class="px-5 py-3 text-right text-green-400">{{ fmt(row.min) }}</td>
-                        <td class="px-5 py-3 text-right text-blue-300 font-semibold">{{ fmt(row.avg) }}</td>
-                        <td class="px-5 py-3 text-right text-red-400">{{ fmt(row.max) }}</td>
-                        <td class="px-5 py-3 text-center w-28">
-                          <span v-if="row.outlier_count > 0"
-                            class="inline-block whitespace-nowrap text-xs bg-orange-900 text-orange-400 border border-orange-700 px-2.5 py-1 rounded-full font-semibold">
-                            {{ row.outlier_count }} outlier{{ row.outlier_count > 1 ? 's' : '' }}
-                          </span>
-                          <span v-else class="text-xs text-gray-600">—</span>
-                        </td>
-                      </tr>
-                      <tr v-if="expandedOutliers.has(i) && row.outlier_count > 0"
-                        :class="i % 2 === 0 ? 'bg-[#0C1829]' : 'bg-[#0C1829]'">
-                        <td colspan="6" class="px-10 pb-3">
-                          <div class="flex flex-wrap gap-2">
-                            <span v-for="o in row.outlier_months" :key="o.month"
-                              class="text-xs bg-orange-950 border border-orange-800 text-orange-300 px-3 py-1 rounded-full">
-                              {{ formatMonth(o.month) }}: {{ fmt(o.value) }}
-                            </span>
-                          </div>
-                        </td>
-                      </tr>
-                    </template>
-                  </tbody>
-                </table>
-              </div>
-
-            </div>
-          </div>
+        <div v-if="!result" class="empty ex-empty">
+          <p class="mute mb0">Select a report type and click Run Report</p>
         </div>
+
+        <template v-else>
+          <div class="row ex-head">
+            <div>
+              <h3 class="mb0">{{ currentReportLabel }}</h3>
+              <p class="mute small mb0">
+                {{ form.date_from }} → {{ form.date_to }} ·
+                Total Expense: <strong class="ex-ink">{{ fmt(totalExpense) }}</strong>
+                <template v-if="totalRevenue > 0"> · Revenue: <strong class="ex-ink">{{ fmt(totalRevenue) }}</strong></template>
+              </p>
+            </div>
+            <button type="button" class="btn btn-line" @click="exportReport">
+              <ZvIcon name="download" :size="16" />
+              Export Excel
+            </button>
+          </div>
+
+          <!-- category breakdown -->
+          <template v-if="form.report_type === 'category_breakdown'">
+            <div class="tw nomax">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Category</th>
+                    <th class="num">Total Amount</th>
+                    <th class="num">% of Expense</th>
+                    <th class="num">% of Revenue</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr v-for="(row, i) in result" :key="i">
+                    <td>{{ row.category }}</td>
+                    <td class="num">{{ fmt(row.total) }}</td>
+                    <td class="num">
+                      <span class="ex-share">
+                        <span class="ex-bar"><i :style="{ width: `${Math.min(row.pct_of_expense, 100)}%` }"></i></span>
+                        {{ row.pct_of_expense }}%
+                      </span>
+                    </td>
+                    <td class="num">{{ row.pct_of_revenue }}%</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+            <section class="card mt3">
+              <p class="eyebrow">Category Breakdown Chart</p>
+              <div v-for="row in result" :key="row.category" class="ex-hrow">
+                <span class="ex-hname mute small">{{ row.category }}</span>
+                <span class="ex-htrack"><i :style="{ width: `${Math.max(row.pct_of_expense, 2)}%` }"></i></span>
+                <span class="small ex-ink">{{ fmt(row.total) }}</span>
+                <span class="mute small">{{ row.pct_of_expense }}%</span>
+              </div>
+            </section>
+          </template>
+
+          <!-- sub-category breakdown -->
+          <div v-if="form.report_type === 'subcategory_breakdown'" class="tw nomax">
+            <table>
+              <thead>
+                <tr>
+                  <th>Category</th>
+                  <th>Sub Category</th>
+                  <th class="num">Total</th>
+                  <th class="num">% Expense</th>
+                  <th class="num">% Revenue</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr v-for="(row, i) in result" :key="i">
+                  <td>{{ row.category }}</td>
+                  <td class="ex-ink">{{ row.sub_category }}</td>
+                  <td class="num">{{ fmt(row.total) }}</td>
+                  <td class="num">{{ row.pct_of_expense }}%</td>
+                  <td class="num">{{ row.pct_of_revenue }}%</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <!-- item breakdown -->
+          <div v-if="form.report_type === 'item_breakdown'" class="tw nomax">
+            <table>
+              <thead>
+                <tr>
+                  <th>Category</th>
+                  <th>Expense Item</th>
+                  <th class="num">Total</th>
+                  <th class="num">% Expense</th>
+                  <th class="num">% Revenue</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr v-for="(row, i) in result" :key="i">
+                  <td>{{ row.category }}</td>
+                  <td class="ex-ink">{{ row.item }}</td>
+                  <td class="num">{{ fmt(row.total) }}</td>
+                  <td class="num">{{ row.pct_of_expense }}%</td>
+                  <td class="num">{{ row.pct_of_revenue }}%</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <!-- trend: the total at the end, the growth of each period -->
+          <div v-if="form.report_type === 'trend'" class="tw nomax">
+            <table>
+              <thead>
+                <tr>
+                  <th>Category / Item</th>
+                  <th v-for="m in result.months" :key="m" class="num">{{ formatPeriod(m) }}</th>
+                  <th class="num">Total</th>
+                </tr>
+              </thead>
+              <tbody>
+                <template v-for="cat in result.rows" :key="cat.category">
+                  <tr class="sub ex-parent" @click="toggleCat(cat.category)">
+                    <td>
+                      <button type="button" class="ex-toggle" :aria-expanded="String(expandedCats.has(cat.category))" @click.stop="toggleCat(cat.category)">
+                        <span aria-hidden="true">{{ expandedCats.has(cat.category) ? '▾' : '▸' }}</span> {{ cat.category }}
+                      </button>
+                    </td>
+                    <td v-for="(m, mi) in result.months" :key="m" class="num">
+                      {{ fmt(cat.months[m] || 0) }}
+                      <small v-if="mi > 0" class="ex-gr" :class="getCatGR(cat, result.months, mi) >= 0 ? 'pos' : 'neg'">
+                        [GR {{ getCatGR(cat, result.months, mi) >= 0 ? '+' : '' }}{{ getCatGR(cat, result.months, mi) }}%]
+                      </small>
+                      <small v-else class="ex-gr dim">—</small>
+                    </td>
+                    <td class="num">{{ fmt(cat.total) }}</td>
+                  </tr>
+                  <template v-if="expandedCats.has(cat.category)">
+                    <tr v-for="item in cat.items" :key="item.item">
+                      <td class="ex-child">{{ item.item }}</td>
+                      <td v-for="(m, mi) in result.months" :key="m" class="num">
+                        <span :class="{ dim: !(item.months[m] > 0) }">{{ item.months[m] > 0 ? fmt(item.months[m]) : '—' }}</span>
+                        <small v-if="item.months[m] > 0 && mi > 0" class="ex-gr" :class="getItemGR(item, result.months, mi) >= 0 ? 'pos' : 'neg'">
+                          [{{ getItemGR(item, result.months, mi) >= 0 ? '+' : '' }}{{ getItemGR(item, result.months, mi) }}%]
+                        </small>
+                      </td>
+                      <td class="num">{{ fmt(item.total) }}</td>
+                    </tr>
+                  </template>
+                </template>
+              </tbody>
+            </table>
+          </div>
+
+          <!-- period comparison: a rise in an expense is red -->
+          <template v-if="form.report_type === 'period_comparison' && result?.type === 'period_comparison'">
+            <div class="tw nomax">
+              <table>
+                <thead>
+                  <tr>
+                    <th>{{ compareByLabel }}</th>
+                    <th class="num">Period 1<br><span class="ex-th-sub">{{ result.period1.from }} → {{ result.period1.to }}</span></th>
+                    <th class="num">Period 2<br><span class="ex-th-sub">{{ result.period2.from }} → {{ result.period2.to }}</span></th>
+                    <th class="num">Change %</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr v-for="row in result.rows" :key="row.label">
+                    <td>{{ row.label }}</td>
+                    <td class="num">{{ fmt(row.period1) }}</td>
+                    <td class="num">{{ fmt(row.period2) }}</td>
+                    <td v-if="row.change !== null" class="num" :class="row.change >= 0 ? 'neg' : 'pos'">
+                      {{ row.change >= 0 ? '+' : '' }}{{ row.change }}%
+                    </td>
+                    <td v-else class="num dim">N/A</td>
+                  </tr>
+                </tbody>
+                <tfoot>
+                  <tr class="tot">
+                    <td>Total</td>
+                    <td class="num">{{ fmt(result.rows.reduce((s,r) => s + r.period1, 0)) }}</td>
+                    <td class="num">{{ fmt(result.rows.reduce((s,r) => s + r.period2, 0)) }}</td>
+                    <td class="num" :class="periodTotalChange >= 0 ? 'neg' : 'pos'">
+                      {{ periodTotalChange >= 0 ? '+' : '' }}{{ periodTotalChange }}%
+                    </td>
+                  </tr>
+                </tfoot>
+              </table>
+            </div>
+            <div class="chart mt3">
+              <p class="eyebrow">Period Comparison Chart</p>
+              <div class="ex-canvas"><canvas ref="chartCanvas"></canvas></div>
+            </div>
+          </template>
+
+          <!-- min / avg / max and the months out of line -->
+          <div v-if="form.report_type === 'min_avg_max'" class="tw nomax">
+            <table>
+              <thead>
+                <tr>
+                  <th>Category</th>
+                  <th>Expense Item</th>
+                  <th class="num">Min (Monthly)</th>
+                  <th class="num">Average</th>
+                  <th class="num">Max (Monthly)</th>
+                  <th class="tc">Outliers</th>
+                </tr>
+              </thead>
+              <tbody>
+                <template v-for="(row, i) in result" :key="i">
+                  <tr class="ex-parent" @click="toggleOutlier(i)">
+                    <td>{{ row.category }}</td>
+                    <td class="ex-ink">{{ row.item }}</td>
+                    <td class="num">{{ fmt(row.min) }}</td>
+                    <td class="num ex-avg">{{ fmt(row.avg) }}</td>
+                    <td class="num">{{ fmt(row.max) }}</td>
+                    <td class="tc">
+                      <button v-if="row.outlier_count > 0" type="button" class="badge b-amber ex-out" :aria-expanded="String(expandedOutliers.has(i))" @click.stop="toggleOutlier(i)">
+                        {{ row.outlier_count }} outlier{{ row.outlier_count > 1 ? 's' : '' }}
+                      </button>
+                      <span v-else class="dim">—</span>
+                    </td>
+                  </tr>
+                  <tr v-if="expandedOutliers.has(i) && row.outlier_count > 0">
+                    <td colspan="6" class="ex-wrap">
+                      <span v-for="o in row.outlier_months" :key="o.month" class="badge b-amber">{{ formatMonth(o.month) }}: {{ fmt(o.value) }}</span>
+                    </td>
+                  </tr>
+                </template>
+              </tbody>
+            </table>
+          </div>
+
+        </template>
       </div>
     </div>
   </ZaveroLayout>
 </template>
 
 <script setup>
-import { ref, computed, watch, nextTick } from 'vue'
+import { ref, computed, watch, nextTick, onMounted, onBeforeUnmount } from 'vue'
 import { Head, Link } from '@inertiajs/vue3'
 import ZaveroLayout from '@/Layouts/ZaveroLayout.vue'
+import ZvIcon from '@/Components/Zavero/ZvIcon.vue'
+import { chartColours, withAlpha, onThemeChange } from '@/Utils/zvChartColors.js'
 import axios from 'axios'
 
 const props = defineProps({
@@ -568,17 +434,21 @@ watch(result, async (val) => {
   renderComparisonChart(val)
 })
 
+// the chart follows a switch between the light and the dark theme
+let stopThemeWatch = () => {}
+onMounted(() => {
+  stopThemeWatch = onThemeChange(() => {
+    if (result.value && chartInst) renderComparisonChart(result.value)
+  })
+})
+onBeforeUnmount(() => stopThemeWatch())
+
 function renderComparisonChart(data) {
   if (chartInst) { chartInst.destroy(); chartInst = null }
   if (!chartCanvas.value) return
   const ctx  = chartCanvas.value.getContext('2d')
   const rows = data.rows.slice(0, 20)
-
-  const COLORS = ['#3b82f6','#10b981','#f59e0b','#ef4444','#8b5cf6','#06b6d4']
-  function alpha(hex, a) {
-    const r = parseInt(hex.slice(1,3),16), g = parseInt(hex.slice(3,5),16), b = parseInt(hex.slice(5,7),16)
-    return `rgba(${r},${g},${b},${a})`
-  }
+  const c = chartColours()   // the colours of the ZAVERO tokens (zvChartColors.js)
 
   chartInst = new Chart(ctx, {
     type: 'bar',
@@ -588,16 +458,16 @@ function renderComparisonChart(data) {
         {
           label: `Period 1 (${data.period1.from} → ${data.period1.to})`,
           data: rows.map(r => r.period1),
-          backgroundColor: alpha('#3b82f6', 0.75),
-          borderColor: '#3b82f6',
+          backgroundColor: withAlpha(c.tone.blue, 0.75),
+          borderColor: c.tone.blue,
           borderWidth: 1,
           borderRadius: 3,
         },
         {
           label: `Period 2 (${data.period2.from} → ${data.period2.to})`,
           data: rows.map(r => r.period2),
-          backgroundColor: alpha('#10b981', 0.75),
-          borderColor: '#10b981',
+          backgroundColor: withAlpha(c.tone.green, 0.75),
+          borderColor: c.tone.green,
           borderWidth: 1,
           borderRadius: 3,
         }
@@ -608,7 +478,7 @@ function renderComparisonChart(data) {
       maintainAspectRatio: false,
       interaction: { mode: 'index', intersect: false },
       plugins: {
-        legend: { labels: { color: '#9ca3af', font: { size: 11 } } },
+        legend: { labels: { color: c.text, font: { size: 11 } } },
         tooltip: {
           callbacks: {
             label: ctx => ' ' + ctx.dataset.label.split('(')[0].trim() + ': ' + Number(ctx.raw).toLocaleString('en-US', { maximumFractionDigits: 0 })
@@ -616,8 +486,8 @@ function renderComparisonChart(data) {
         }
       },
       scales: {
-        x: { ticks: { color: '#6b7280', font: { size: 10 } }, grid: { color: '#1f2937' } },
-        y: { ticks: { color: '#6b7280', font: { size: 10 }, callback: v => Number(v).toLocaleString('en-US', { notation: 'compact' }) }, grid: { color: '#1f2937' } }
+        x: { ticks: { color: c.text, font: { size: 10 } }, grid: { color: c.grid } },
+        y: { ticks: { color: c.text, font: { size: 10 }, callback: v => Number(v).toLocaleString('en-US', { notation: 'compact' }) }, grid: { color: c.grid } }
       }
     }
   })
@@ -678,3 +548,186 @@ function formatPeriod(p) {
   return p
 }
 </script>
+
+<style scoped>
+.ex-layout {
+  display: grid;
+  grid-template-columns: minmax(220px, 280px) minmax(0, 1fr);
+  gap: var(--s4);
+  align-items: start;
+}
+
+.ex-side .card {
+  margin-bottom: var(--s3);
+}
+
+.ex-types {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.rp-type {
+  width: 100%;
+  padding: 9px 12px;
+  border: 1.5px solid var(--line-2);
+  border-radius: var(--r-sm);
+  background: var(--card);
+  color: var(--ink);
+  font: inherit;
+  font-size: 13px;
+  text-align: start;
+  cursor: pointer;
+  transition: border-color .12s, background-color .12s;
+}
+
+.rp-type:hover {
+  border-color: var(--sec);
+}
+
+.rp-type.on {
+  border-color: var(--sec);
+  background: var(--sec-soft);
+  color: var(--sec-ink);
+  font-weight: 600;
+}
+
+.ex-run {
+  width: 100%;
+}
+
+.ex-empty {
+  max-width: none;
+  align-items: center;
+  padding: 56px 24px;
+}
+
+.ex-head {
+  justify-content: space-between;
+  margin-bottom: var(--s3);
+}
+
+.ex-ink {
+  color: var(--ink);
+}
+
+.ex-share {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* the share of a row as a small bar */
+.ex-bar {
+  display: block;
+  width: 64px;
+  height: 6px;
+  border-radius: 99px;
+  background: var(--surface-3);
+  overflow: hidden;
+}
+
+.ex-bar i {
+  display: block;
+  height: 100%;
+  border-radius: 99px;
+  background: var(--sec);
+}
+
+/* the bar chart of the categories */
+.ex-hrow {
+  display: grid;
+  grid-template-columns: minmax(80px, 150px) minmax(0, 1fr) auto 48px;
+  align-items: center;
+  gap: 10px;
+  padding: 5px 0;
+}
+
+.ex-hname {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-align: end;
+}
+
+.ex-htrack {
+  display: block;
+  height: 18px;
+  border-radius: 99px;
+  background: var(--surface-2);
+  overflow: hidden;
+}
+
+.ex-htrack i {
+  display: block;
+  height: 100%;
+  border-radius: 99px;
+  background: var(--sec);
+}
+
+.ex-th-sub {
+  font-weight: 400;
+  font-size: 11px;
+}
+
+.ex-parent {
+  cursor: pointer;
+}
+
+.ex-toggle {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.ex-gr {
+  display: block;
+  font-size: 11px;
+}
+
+.ex-child {
+  padding-inline-start: 30px;
+}
+
+.ex-canvas {
+  position: relative;
+  height: 360px;
+}
+
+/* the change of the total keeps its red / green over the colour of the total row */
+tr.tot td.pos {
+  color: var(--pos);
+}
+
+tr.tot td.neg {
+  color: var(--neg);
+}
+
+.ex-avg {
+  font-weight: 700;
+}
+
+.ex-out {
+  border: 0;
+  cursor: pointer;
+}
+
+.ex-wrap {
+  max-width: none;
+  white-space: normal;
+}
+
+.ex-wrap .badge {
+  margin: 2px 4px 2px 0;
+}
+
+@media (max-width: 900px) {
+  .ex-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+</style>

@@ -322,8 +322,8 @@ describe('the Sales Reports extras', () => {
     expect(w.vm.natureLabel('stop_reactivated')).toBe('Stop Reactivated')
     expect(w.vm.natureLabel('active')).toBe('Active (3+ yrs)')
     expect(w.vm.natureLabel('mystery')).toBe('mystery')
-    expect(w.vm.natureText('dead')).toBe('text-red-400')
-    expect(w.vm.natureText('mystery')).toBe('text-white')
+    expect(w.vm.natureText('dead')).toBe('tone-red')
+    expect(w.vm.natureText('mystery')).toBe('')
     expect(w.vm.natureBg('new')).toContain('blue')
   })
 
