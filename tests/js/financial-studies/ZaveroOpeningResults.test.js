@@ -15,6 +15,8 @@ import { baseProps, findButton, fakeServer, BASE } from '../helpers/pages.js'
 import { useZvToast } from '@/Utils/zvToast.js'
 import OpeningBalance from '@/Pages/FinancialStudies/OpeningBalanceStep.vue'
 import FinancialResults from '@/Pages/FinancialStudies/FinancialResults.vue'
+import EnterActuals from '@/Pages/FinancialStudies/EnterActuals.vue'
+import VariancePage from '@/Pages/FinancialStudies/VariancePage.vue'
 import { inertia } from '../helpers/inertia.js'
 
 const Shell = defineComponent({
@@ -268,5 +270,143 @@ describe('Financial Results page in the ZAVERO design', () => {
     inertia.router.post.mock.calls.at(-1)[2].onError({ x: 'bad' })
     await flushPromises()
     expect(w.find('[data-test="equity-msg"]').classes()).toContain('c-neg')
+  })
+})
+
+// ── Enter Actuals ─────────────────────────────────────────────────────────────
+const ACT_MONTHS = ['2026-01', '2026-02']
+const ACT_MONTHLY = { '2026-01': { total_revenue: 1200, net_profit: 5, bs_cash: 100 }, '2026-02': { total_revenue: 1300, net_profit: 6, bs_cash: 120 } }
+const actProps = (extra = {}) => ({ company: { id: 7, name: 'Test Co' }, study: { ...study, study_currency: 'EGP' }, studyMonths: ACT_MONTHS,
+  monthly: ACT_MONTHLY, revenueStreams: ['leasing'], actuals: { '2026-01': { total_revenue: 900 } }, expenseLines: [], manpowerDeptLines: [], ...extra })
+// the input of a line in a month (the first one on the row whose first cell has that label)
+function actInput(w, label, month = 0) {
+  const tr = w.findAll('tr').find((r) => r.find('td').exists() && r.find('td').text().replace(/^·\s*/, '') === label)
+  return tr.findAll('input')[month]
+}
+
+describe('Enter Actuals page in the ZAVERO design', () => {
+  beforeEach(() => { resetInertia(); toast.clearToast(); window.axios = { post: vi.fn(() => Promise.resolve({ data: {} })) } })
+
+  it('sits in the study bar under the results', () => {
+    const w = open(EnterActuals, actProps())
+    expect(w.findComponent({ name: 'StudyBar' }).props('currentPage')).toBe('results')
+  })
+
+  it('uses only white zv controls and paints nothing with an inline colour, in every statement', async () => {
+    const w = open(EnterActuals, actProps())
+    expect(w.findAll('.subtabs button')).toHaveLength(3)
+    for (const tab of w.findAll('.subtabs button')) {
+      await tab.trigger('click')
+      expect(notZvIn(w.element)).toEqual([])
+      expect(painted(w.element)).toEqual([])
+    }
+  })
+
+  it('marks a box saved, changed or plain with a class, and counts the changes on the tab', async () => {
+    const w = open(EnterActuals, actProps())
+    expect(actInput(w, 'Total Revenue').classes()).toContain('is-saved')
+    expect(actInput(w, 'Total Revenue', 1).classes()).toContain('is-plain')
+    await actInput(w, 'Total Revenue', 1).setValue('1400')
+    await actInput(w, 'Total Revenue', 1).trigger('change')
+    expect(actInput(w, 'Total Revenue', 1).classes()).toContain('is-dirty')
+    expect(w.findAll('.subtabs button')[0].find('.badge').text()).toBe('1')
+  })
+
+  it('saves from the bar at the bottom and shows the answer in a ZAVERO note', async () => {
+    const w = open(EnterActuals, actProps())
+    const save = () => w.find('.act-bar button')
+    expect(save().attributes('disabled')).toBeDefined()
+    await actInput(w, 'Total Revenue', 1).setValue('1400')
+    await actInput(w, 'Total Revenue', 1).trigger('change')
+    expect(save().attributes('disabled')).toBeUndefined()
+    await save().trigger('click')
+    await flushPromises()
+    expect(window.axios.post).toHaveBeenCalledTimes(1)
+    expect(w.find('.note.ok').text()).toContain('1 value saved')
+    window.axios.post = vi.fn(() => Promise.reject({ response: { data: { message: 'Month is locked' } } }))
+    await actInput(w, 'Total Revenue', 1).setValue('1500')
+    await actInput(w, 'Total Revenue', 1).trigger('change')
+    await save().trigger('click')
+    await flushPromises()
+    expect(w.find('.note.bad').text()).toContain('Month is locked')
+  })
+
+  it('opens a stream group to show its streams', async () => {
+    const w = open(EnterActuals, actProps())
+    const detail = () => w.find('tr.act-stream')
+    expect(detail().isVisible()).toBe(false)
+    await w.find('tr.act-toggle').trigger('click')
+    expect(detail().isVisible()).toBe(true)
+  })
+})
+
+// ── Variance ──────────────────────────────────────────────────────────────────
+const VAR_MONTHS = ['2026-11', '2026-12']
+const VAR_MONTHLY = { '2026-11': { total_revenue: 100, bs_cash: 500 }, '2026-12': { total_revenue: 100, bs_cash: 600 } }
+const varProps = (extra = {}) => ({ company: { id: 7, name: 'Test Co' }, study: { ...study, study_currency: 'EGP' }, studyMonths: VAR_MONTHS,
+  monthly: VAR_MONTHLY, revenueStreams: ['leasing'], expenseLines: [], manpowerDeptLines: [],
+  actuals: { '2026-11': { total_revenue: { value: 75 } }, '2026-12': { total_revenue: { value: 120 } } },
+  varianceNotes: { '2026-12': { total_revenue: { variance_comment: 'Early payment', action_to_take: 'None', priority: 'low' } } }, ...extra })
+
+describe('Variance page in the ZAVERO design', () => {
+  beforeEach(() => { resetInertia(); toast.clearToast(); window.axios = { post: vi.fn(() => Promise.resolve({ data: {} })) } })
+
+  it('sits in the study bar under the results', () => {
+    const w = open(VariancePage, varProps())
+    expect(w.findComponent({ name: 'StudyBar' }).props('currentPage')).toBe('results')
+  })
+
+  it('uses only white zv controls and paints nothing with an inline colour, in every statement and the note box', async () => {
+    const w = open(VariancePage, varProps())
+    expect(w.findAll('.subtabs button')).toHaveLength(3)
+    for (const tab of w.findAll('.subtabs button')) {
+      await tab.trigger('click')
+      expect(notZvIn(w.element)).toEqual([])
+      expect(painted(w.element)).toEqual([])
+    }
+    await w.findAll('.subtabs button')[0].trigger('click')
+    await w.find('button.note-btn').trigger('click')
+    expect(notZvIn(dialog())).toEqual([])
+    expect(painted(dialog())).toEqual([])
+    w.unmount()
+  })
+
+  it('switches the statements with ZAVERO sub-tabs and the columns with a segmented toggle', async () => {
+    const w = open(VariancePage, varProps())
+    const t = () => w.findAll('.subtabs button')
+    expect(t()[0].classes()).toContain('on')
+    await t()[2].trigger('click')
+    expect(t()[2].classes()).toContain('on')
+    expect(w.vm.activeStatement).toBe('cashflow')
+    expect(w.findAll('.seg button').map((b) => b.classes().includes('btn-line'))).toEqual([false, true])
+    await findButton(w, /^Annual$/).trigger('click')
+    expect(w.findAll('.seg button').map((b) => b.classes().includes('btn-line'))).toEqual([true, false])
+  })
+
+  it('colours the variance with a tone class and marks a cell that has a note', async () => {
+    const w = open(VariancePage, varProps())
+    const revenue = w.findAll('tr').find((tr) => tr.find('td').exists() && tr.find('td').text() === 'Total Revenue')
+    const pcts = revenue.findAll('.var-pct')
+    expect(pcts.map((p) => [p.text(), p.classes().find((c) => c.startsWith('c-'))])).toEqual([['-25.0%', 'c-neg'], ['+20.0%', 'c-pos']])
+    const notes = revenue.findAll('button.note-btn')
+    expect(notes.map((b) => [b.classes().includes('is-set'), b.attributes('aria-label')])).toEqual([[false, 'Add variance note'], [true, 'Edit variance note']])
+  })
+
+  it('edits a note in the ZAVERO dialog: the comment, the action and the priority as a segmented toggle', async () => {
+    const w = open(VariancePage, varProps())
+    const revenue = w.findAll('tr').find((tr) => tr.find('td').exists() && tr.find('td').text() === 'Total Revenue')
+    await revenue.findAll('button.note-btn')[1].trigger('click')
+    expect(dialog().getAttribute('aria-label')).toBe('Variance Note')
+    const prio = () => [...dialog().querySelectorAll('.seg button')].map((b) => [b.textContent.trim(), b.classList.contains('btn-line')])
+    expect(prio()).toEqual([['Low', false], ['Medium', true], ['High', true]])
+    dialogButton('High').click()
+    await flushPromises()
+    expect(w.vm.noteForm.priority).toBe('high')
+    expect(prio()).toEqual([['Low', true], ['Medium', true], ['High', false]])
+    expect([...dialog().querySelectorAll('textarea')].every((t) => t.classList.contains('pin'))).toBe(true)
+    dialogButton('Cancel').click()
+    await flushPromises()
+    expect(dialog()).toBeNull()
+    w.unmount()
   })
 })

@@ -89,9 +89,9 @@ describe('a cell\'s three states', () => {
   it('colours the box amber when unsaved, purple when saved, and plain otherwise', async () => {
     const w = await open({ actuals: { '2026-01': { total_revenue: 900 } } })
     w.vm.onCellChange('2026-01', 'net_profit', '1')
-    expect(w.vm.inputStyle('2026-01', 'net_profit', false)).toContain('#fbbf24')
-    expect(w.vm.inputStyle('2026-01', 'total_revenue', false)).toContain('#5b21b6')
-    expect(w.vm.inputStyle('2026-02', 'total_revenue', false)).toContain('#1e3a5f')
+    expect(w.vm.inputClass('2026-01', 'net_profit', false)).toContain('is-dirty')
+    expect(w.vm.inputClass('2026-01', 'total_revenue', false)).toContain('is-saved')
+    expect(w.vm.inputClass('2026-02', 'total_revenue', false)).toContain('is-plain')
   })
 })
 

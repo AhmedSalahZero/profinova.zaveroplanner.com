@@ -91,11 +91,11 @@ describe('the variance', () => {
   it('is negative when the actual is below budget', async () => {
     const w = await v(75)
     expect(w.vm.fmtVariance('2026-11', 'total_revenue')).toBe('-25.0%')
-    expect(w.vm.varPctColor('2026-11', 'total_revenue')).toBe('#ef4444')
+    expect(w.vm.varPctColor('2026-11', 'total_revenue')).toBe('c-neg')
   })
 
   it('is green at or above budget', async () => {
-    expect((await v(100)).vm.varPctColor('2026-11', 'total_revenue')).toBe('#22c55e')
+    expect((await v(100)).vm.varPctColor('2026-11', 'total_revenue')).toBe('c-pos')
     expect((await v(100)).vm.fmtVariance('2026-11', 'total_revenue')).toBe('+0.0%')
   })
 
@@ -108,7 +108,7 @@ describe('the variance', () => {
     const w = await v(undefined)
     expect(w.vm.variancePct('2026-11', 'total_revenue')).toBeNull()
     expect(w.vm.fmtVariance('2026-11', 'total_revenue')).toBe('—')
-    expect(w.vm.varPctColor('2026-11', 'total_revenue')).toBe('#475569')
+    expect(w.vm.varPctColor('2026-11', 'total_revenue')).toBe('c-dim')
   })
 
   it('is empty when the budget is zero, never a division by zero', async () => {

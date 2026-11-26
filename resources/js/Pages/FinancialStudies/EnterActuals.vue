@@ -1,258 +1,143 @@
 <template>
   <Head :title="`Enter Actuals — ${study.name}`" />
-  <ZaveroLayout legacy>
-    <template #subnav>
-      <StudyBar :company-id="company.id" :study-id="study.id" :study-name="study.name" current-page="results" :streams="revenueStreams" :statuses="sectionStatuses" />
-    </template>
+  <ZaveroLayout accent="violet">
+    <template #subnav><StudyBar :company-id="company.id" :study-id="study.id" :study-name="study.name" current-page="results" :streams="revenueStreams" :statuses="sectionStatuses" /></template>
 
-
-    <div class="min-h-screen" style="background:var(--bg); color:var(--ink);">
-
-      <!-- ── HEADER ── -->
-      <div style="background:var(--surface-2); border-bottom:1px solid var(--line);">
-        <div class="max-w-full mx-auto px-6 py-5">
-          <a :href="`/companies/${company.id}/financial-studies/${study.id}/results`"
-            style="display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--mute);text-decoration:none;margin-bottom:12px;"
-            onmouseover="this.style.color='var(--ink)'" onmouseout="this.style.color='var(--mute)'">
-            ← Back to Financial Results
-          </a>
-          <div style="display:flex;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;gap:16px;">
-            <div>
-              <h1 style="font-size:22px;font-weight:700;color:var(--ink);">✏️ Enter Actual Results</h1>
-              <p style="color:var(--mute);font-size:14px;margin-top:4px;">
-                {{ company.name }} · {{ study.name }} · {{ study.duration_years }}-Year Study · {{ study.study_currency }}
-              </p>
-            </div>
-            <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
-
-              <!-- Legend -->
-              <div style="display:flex;align-items:center;gap:14px;font-size:13px;color:var(--ink);background:var(--blue-soft);border:1px solid var(--line);border-radius:8px;padding:8px 14px;">
-                <span style="display:flex;align-items:center;gap:5px;">
-                  <span style="width:10px;height:10px;border-radius:2px;background:transparent;border:1px solid var(--line);display:inline-block;"></span>
-                  Budget (hint)
-                </span>
-                <span style="display:flex;align-items:center;gap:5px;">
-                  <span style="width:10px;height:10px;border-radius:2px;background:var(--card);border:1px solid #7c3aed;display:inline-block;"></span>
-                  Saved actual
-                </span>
-                <span style="display:flex;align-items:center;gap:5px;">
-                  <span style="width:10px;height:10px;border-radius:50%;background:#fbbf24;display:inline-block;"></span>
-                  Unsaved change
-                </span>
-              </div>
-
-              <!-- Expand/collapse streams — only relevant on income tab -->
-              <button v-if="activeTab === 'income'" @click="expandAll = !expandAll; syncExpand()"
-                style="font-size:13px;color:var(--ink);background:var(--blue-soft);border:1px solid var(--line);border-radius:8px;padding:8px 16px;cursor:pointer;">
-                {{ expandAll ? '▲ Collapse Streams' : '▼ Expand Streams' }}
-              </button>
-
-              <!-- Save -->
-              <button @click="saveAll" :disabled="saving || pendingCount === 0"
-                :style="`display:flex;align-items:center;gap:8px;padding:9px 22px;border-radius:8px;border:none;
-                  font-size:13px;font-weight:700;cursor:pointer;transition:all .15s;
-                  background:${pendingCount>0?'#6d28d9':'var(--blue-soft)'};color:${pendingCount>0?'#fff':'var(--faint)'};`">
-                <span v-if="saving">⏳ Saving…</span>
-                <span v-else-if="pendingCount > 0">💾 Save {{ pendingCount }} Change{{ pendingCount !== 1 ? 's' : '' }}</span>
-                <span v-else>✓ All Saved</span>
-              </button>
-
-              <!-- Variance -->
-              <a :href="`/companies/${company.id}/financial-studies/${study.id}/variance`"
-                style="display:flex;align-items:center;gap:6px;background:#1d4ed8;color:#fff;border-radius:8px;padding:9px 16px;font-size:13px;font-weight:600;text-decoration:none;">
-                📊 Variance →
-              </a>
-            </div>
+    <div class="pagehead">
+      <div>
+        <a :href="`/companies/${company.id}/financial-studies/${study.id}/results`" class="backlink">← Back to Financial Results</a>
+        <h2 class="mt2">✏️ Enter Actual Results</h2>
+        <p class="lead mb0">
+          {{ company.name }} · {{ study.name }} · {{ study.duration_years }}-Year Study · {{ study.study_currency }}
+        </p>
+        <div class="row gap2 mt3">
+          <!-- Legend -->
+          <div class="act-legend small">
+            <span><i class="act-sw sw-budget" aria-hidden="true"></i>Budget (hint)</span>
+            <span><i class="act-sw sw-saved" aria-hidden="true"></i>Saved actual</span>
+            <span><i class="act-sw sw-dirty" aria-hidden="true"></i>Unsaved change</span>
           </div>
-
-          <!-- Status messages -->
-          <div v-if="savedMsg || errorMsg"
-            style="margin-top:10px;padding:8px 16px;border-radius:8px;display:inline-flex;align-items:center;gap:8px;"
-            :style="`background:${savedMsg?'var(--green-soft)':'#7f1d1d'};border:1px solid ${savedMsg?'color-mix(in srgb, var(--green-ink) 35%, var(--line))':'#991b1b'};`">
-            <span style="font-size:13px;" :style="`color:${savedMsg?'var(--green-ink)':'var(--red-ink)'};`">
-              {{ savedMsg || errorMsg }}
-            </span>
-          </div>
+          <!-- Expand/collapse streams — only relevant on income tab -->
+          <button v-if="activeTab === 'income'" type="button" class="btn btn-line sm" @click="expandAll = !expandAll; syncExpand()">
+            {{ expandAll ? '▲ Collapse Streams' : '▼ Expand Streams' }}
+          </button>
         </div>
       </div>
+    </div>
 
-      <!-- ── STATEMENT TABS ── -->
-      <div style="background:var(--surface-2);border-bottom:1px solid var(--line);padding:0 24px;display:flex;gap:4px;">
-        <button v-for="tab in tabs" :key="tab.key" @click="activeTab = tab.key"
-          :style="`padding:13px 26px;font-size:15px;font-weight:600;border:none;cursor:pointer;
-            border-bottom:2px solid ${activeTab===tab.key?'#22d3ee':'transparent'};
-            background:transparent;color:${activeTab===tab.key?'color-mix(in srgb, var(--cyan) 72%, var(--ink))':'var(--mute)'};transition:all .15s;`">
-          {{ tab.label }}
-          <span v-if="tabPendingCount(tab.key) > 0"
-            style="margin-left:6px;background:#d97706;color:#fff;font-size:11px;font-weight:700;padding:2px 7px;border-radius:10px;">
-            {{ tabPendingCount(tab.key) }}
+    <div class="act-page">
+
+        <!-- Status messages -->
+        <div v-if="savedMsg || errorMsg" class="note" :class="savedMsg ? 'ok' : 'bad'">{{ savedMsg || errorMsg }}</div>
+
+        <!-- ── STATEMENT TABS ── -->
+        <div class="subtabs" role="tablist" aria-label="Statements">
+          <button v-for="tab in tabs" :key="tab.key" type="button" role="tab"
+            :class="{ on: activeTab === tab.key }" :aria-selected="activeTab === tab.key" @click="activeTab = tab.key">
+            {{ tab.label }}
+            <span v-if="tabPendingCount(tab.key) > 0" class="badge b-amber tab-count">{{ tabPendingCount(tab.key) }}</span>
+          </button>
+        </div>
+
+        <!-- ── SPREADSHEET TABLE ── -->
+        <section class="card">
+          <div class="tw nomax">
+            <table class="act-table" :style="{ minWidth: `${Math.max(1200, 280 + studyMonths.length * 130)}px` }">
+              <thead>
+                <tr>
+                  <th class="label-col">Line Item</th>
+                  <th v-for="ym in studyMonths" :key="ym" class="tc month-col">
+                    <div>{{ formatMonth(ym) }}</div>
+                    <div class="small mute">Budget | Actual</div>
+                  </th>
+                </tr>
+              </thead>
+
+              <tbody>
+                <template v-for="(row, ri) in activeRows" :key="ri">
+
+                  <!-- Section header -->
+                  <tr v-if="row.type === 'section'" class="sub">
+                    <td :colspan="1 + studyMonths.length" class="wide-cell">{{ row.label }}</td>
+                  </tr>
+
+                  <!-- Stream group toggle row -->
+                  <tr v-else-if="row.type === 'stream-toggle'" class="act-toggle" :class="{ 'is-open': expandedStreams[row.key] }" @click="toggleStream(row.key)">
+                    <td class="label-col">
+                      <span class="act-caret" aria-hidden="true">{{ expandedStreams[row.key] ? '▼' : '▶' }}</span>
+                      {{ row.label }}
+                    </td>
+                    <td v-for="ym in studyMonths" :key="ym" class="tc mute">—</td>
+                  </tr>
+
+                  <!-- Stream child row (shown/hidden by toggle) -->
+                  <tr v-else-if="row.type === 'stream-row'" v-show="expandedStreams[row.parentKey]" class="act-stream">
+                    <td class="label-col act-indent" :title="row.label">· {{ row.label }}</td>
+                    <td v-for="ym in studyMonths" :key="ym" class="act-cell">
+                      <input type="number"
+                        :value="getCellValue(ym, row.key)"
+                        :placeholder="getBudget(ym, row.key)"
+                        @change="onCellChange(ym, row.key, $event.target.value)"
+                        @focus="$event.target.select()"
+                        class="inp act-in" :class="inputClass(ym, row.key, false)"
+                      />
+                    </td>
+                  </tr>
+
+                  <!-- Stream sub-total row -->
+                  <tr v-else-if="row.type === 'stream-total'" v-show="expandedStreams[row.parentKey]" class="yt">
+                    <td class="label-col">{{ row.label }}</td>
+                    <td v-for="ym in studyMonths" :key="ym" class="act-cell">
+                      <input type="number"
+                        :value="getCellValue(ym, row.key)"
+                        :placeholder="getBudget(ym, row.key)"
+                        @change="onCellChange(ym, row.key, $event.target.value)"
+                        @focus="$event.target.select()"
+                        class="inp act-in" :class="inputClass(ym, row.key, true)"
+                      />
+                    </td>
+                  </tr>
+
+                  <!-- Regular data row -->
+                  <tr v-else-if="row.type === 'row'" :class="{ yt: row.bold }">
+                    <td class="label-col" :title="row.label">{{ row.label }}</td>
+                    <td v-for="ym in studyMonths" :key="ym" class="act-cell">
+                      <input type="number"
+                        :value="getCellValue(ym, row.key)"
+                        :placeholder="getBudget(ym, row.key)"
+                        @change="onCellChange(ym, row.key, $event.target.value)"
+                        @focus="$event.target.select()"
+                        class="inp act-in" :class="inputClass(ym, row.key, row.bold)"
+                      />
+                    </td>
+                  </tr>
+
+                  <!-- Spacer -->
+                  <tr v-else-if="row.type === 'spacer'" class="act-spacer">
+                    <td :colspan="1 + studyMonths.length"></td>
+                  </tr>
+
+                </template>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- ── STICKY BOTTOM SAVE BAR ── -->
+        <div class="toolbar act-bar">
+          <button type="button" class="btn" :disabled="saving || pendingCount === 0" @click="saveAll">
+            <template v-if="saving">⏳ Saving…</template>
+            <template v-else-if="pendingCount > 0">💾 Save {{ pendingCount }} Change{{ pendingCount !== 1 ? 's' : '' }}</template>
+            <template v-else>✓ All Saved</template>
+          </button>
+          <span v-if="pendingCount > 0" class="small c-warn">
+            <i class="act-sw sw-dirty" aria-hidden="true"></i>
+            {{ pendingCount }} unsaved change{{ pendingCount !== 1 ? 's' : '' }}
           </span>
-        </button>
-      </div>
-
-      <!-- ── SPREADSHEET TABLE ── -->
-      <div style="overflow-x:auto;">
-        <table style="width:100%;border-collapse:collapse;"
-          :style="`min-width:${Math.max(1200, 280 + studyMonths.length * 130)}px;`">
-
-          <!-- Sticky header row -->
-          <thead style="position:sticky;top:0;z-index:20;">
-            <tr style="background:var(--field);">
-              <th style="text-align:left;font-size:13px;font-weight:700;color:var(--ink);padding:14px 20px;
-                position:sticky;left:0;background:var(--field);z-index:30;
-                width:280px;min-width:280px;border-right:1px solid var(--line);border-bottom:2px solid #22d3ee;">
-                Line Item
-              </th>
-              <th v-for="ym in studyMonths" :key="ym"
-                style="text-align:center;padding:10px 6px;white-space:nowrap;min-width:125px;
-                  border-bottom:2px solid #22d3ee;border-right:1px solid var(--line);">
-                <div style="font-size:13px;color:var(--amber-ink);font-weight:700;">{{ formatMonth(ym) }}</div>
-                <div style="font-size:11px;color:var(--mute);font-weight:500;margin-top:3px;">Budget | Actual</div>
-              </th>
-            </tr>
-          </thead>
-
-          <tbody>
-            <template v-for="(row, ri) in activeRows" :key="ri">
-
-              <!-- Section header -->
-              <tr v-if="row.type === 'section'" style="background:var(--blue-soft);">
-                <td :colspan="1 + studyMonths.length"
-                  style="padding:10px 20px;font-size:12px;font-weight:800;color:color-mix(in srgb, var(--cyan) 72%, var(--ink));
-                    text-transform:uppercase;letter-spacing:.1em;
-                    position:sticky;left:0;background:var(--blue-soft);z-index:5;">
-                  {{ row.label }}
-                </td>
-              </tr>
-
-              <!-- Stream group toggle row -->
-              <tr v-else-if="row.type === 'stream-toggle'"
-                @click="toggleStream(row.key)"
-                style="cursor:pointer;"
-                :style="`background:${expandedStreams[row.key]?'var(--blue-soft)':'var(--surface-2)'};`"
-                onmouseover="this.style.background='var(--blue-soft)'" onmouseout="this.style.background=''">
-                <td style="padding:10px 20px 10px 32px;font-size:14px;font-weight:700;color:color-mix(in srgb, var(--cyan) 72%, var(--ink));
-                  position:sticky;left:0;z-index:5;border-right:1px solid var(--line);"
-                  :style="`background:${expandedStreams[row.key]?'var(--blue-soft)':'var(--surface-2)'};`">
-                  <span style="font-size:11px;color:var(--mute);margin-right:8px;">{{ expandedStreams[row.key] ? '▼' : '▶' }}</span>
-                  {{ row.label }}
-                </td>
-                <td v-for="ym in studyMonths" :key="ym"
-                  style="padding:10px 6px;font-size:13px;color:var(--faint);text-align:center;border-right:1px solid var(--line);">
-                  —
-                </td>
-              </tr>
-
-              <!-- Stream child row (shown/hidden by toggle) -->
-              <tr v-else-if="row.type === 'stream-row'"
-                v-show="expandedStreams[row.parentKey]"
-                style="background:var(--surface-2);">
-                <td style="padding:8px 20px 8px 48px;font-size:13px;color:var(--ink);
-                  position:sticky;left:0;background:var(--surface-2);z-index:5;border-right:1px solid var(--line);
-                  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:280px;"
-                  :title="row.label">
-                  · {{ row.label }}
-                </td>
-                <td v-for="ym in studyMonths" :key="ym"
-                  style="padding:4px 5px;border-right:1px solid var(--line);">
-                  <input type="number"
-                    :value="getCellValue(ym, row.key)"
-                    :placeholder="getBudget(ym, row.key)"
-                    @change="onCellChange(ym, row.key, $event.target.value)"
-                    @focus="$event.target.select()"
-                    :style="inputStyle(ym, row.key, false)"
-                    @focus.capture="onFocus($event)"
-                    @blur.capture="onBlur($event, ym, row.key, false)"
-                  />
-                </td>
-              </tr>
-
-              <!-- Stream sub-total row -->
-              <tr v-else-if="row.type === 'stream-total'"
-                v-show="expandedStreams[row.parentKey]"
-                style="background:var(--blue-soft);">
-                <td style="padding:8px 20px 8px 32px;font-size:14px;font-weight:700;color:color-mix(in srgb, var(--cyan) 72%, var(--ink));
-                  position:sticky;left:0;background:var(--blue-soft);z-index:5;
-                  border-right:1px solid var(--line);border-top:1px solid var(--line);">
-                  {{ row.label }}
-                </td>
-                <td v-for="ym in studyMonths" :key="ym"
-                  style="padding:4px 5px;border-right:1px solid var(--line);border-top:1px solid var(--line);">
-                  <input type="number"
-                    :value="getCellValue(ym, row.key)"
-                    :placeholder="getBudget(ym, row.key)"
-                    @change="onCellChange(ym, row.key, $event.target.value)"
-                    @focus="$event.target.select()"
-                    :style="inputStyle(ym, row.key, true)"
-                    @focus.capture="onFocus($event)"
-                    @blur.capture="onBlur($event, ym, row.key, true)"
-                  />
-                </td>
-              </tr>
-
-              <!-- Regular data row -->
-              <tr v-else-if="row.type === 'row'"
-                :style="`background:${row.bold?'var(--blue-soft)':'var(--surface-2)'};`"
-                onmouseover="this.style.background='var(--blue-soft)'" onmouseout="this.style.background=''">
-                <td style="position:sticky;left:0;z-index:5;border-right:1px solid var(--line);
-                  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:280px;"
-                  :style="`padding:${row.bold?'10px':'8px'} 20px;
-                    font-size:${row.bold?'15px':'14px'};font-weight:${row.bold?'700':'400'};
-                    color:${row.bold?'var(--ink)':'var(--ink)'};
-                    background:${row.bold?'var(--blue-soft)':'var(--surface-2)'};`"
-                  :title="row.label">
-                  {{ row.label }}
-                </td>
-                <td v-for="ym in studyMonths" :key="ym"
-                  style="padding:4px 5px;border-right:1px solid var(--line);"
-                  :style="row.bold?'border-top:1px solid var(--line);':''">
-                  <input type="number"
-                    :value="getCellValue(ym, row.key)"
-                    :placeholder="getBudget(ym, row.key)"
-                    @change="onCellChange(ym, row.key, $event.target.value)"
-                    @focus="$event.target.select()"
-                    :style="inputStyle(ym, row.key, row.bold)"
-                    @focus.capture="onFocus($event)"
-                    @blur.capture="onBlur($event, ym, row.key, row.bold)"
-                  />
-                </td>
-              </tr>
-
-              <!-- Spacer -->
-              <tr v-else-if="row.type === 'spacer'" style="height:5px;background:var(--bg);">
-                <td :colspan="1 + studyMonths.length"></td>
-              </tr>
-
-            </template>
-          </tbody>
-        </table>
-      </div>
-
-      <!-- ── STICKY BOTTOM SAVE BAR ── -->
-      <div style="position:sticky;bottom:0;z-index:15;background:var(--surface-2);border-top:1px solid var(--line);
-        padding:14px 24px;display:flex;align-items:center;gap:16px;flex-wrap:wrap;">
-        <button @click="saveAll" :disabled="saving || pendingCount === 0"
-          :style="`padding:11px 32px;border-radius:8px;border:none;font-size:14px;font-weight:700;
-            cursor:pointer;transition:all .2s;min-width:220px;
-            background:${pendingCount>0?'#6d28d9':'var(--blue-soft)'};color:${pendingCount>0?'#fff':'var(--faint)'};`">
-          <span v-if="saving">⏳ Saving…</span>
-          <span v-else-if="pendingCount > 0">💾 Save {{ pendingCount }} Change{{ pendingCount !== 1 ? 's' : '' }}</span>
-          <span v-else>✓ All Saved</span>
-        </button>
-
-        <span v-if="pendingCount > 0" style="font-size:12px;color:var(--amber-ink);display:flex;align-items:center;gap:6px;">
-          <span style="width:8px;height:8px;border-radius:50%;background:#fbbf24;display:inline-block;"></span>
-          {{ pendingCount }} unsaved change{{ pendingCount !== 1 ? 's' : '' }}
-        </span>
-        <span v-if="savedMsg" style="font-size:13px;color:var(--green-ink);">✓ {{ savedMsg }}</span>
-        <span v-if="errorMsg" style="font-size:13px;color:var(--red-ink);">{{ errorMsg }}</span>
-
-        <a :href="`/companies/${company.id}/financial-studies/${study.id}/variance`"
-          style="margin-left:auto;display:flex;align-items:center;gap:6px;background:#1d4ed8;color:#fff;
-            border-radius:8px;padding:10px 20px;font-size:13px;font-weight:600;text-decoration:none;">
-          📊 View Actual vs Budget →
-        </a>
-      </div>
+          <span v-if="savedMsg" class="small c-pos">✓ {{ savedMsg }}</span>
+          <span v-if="errorMsg" class="small c-neg">{{ errorMsg }}</span>
+          <a :href="`/companies/${company.id}/financial-studies/${study.id}/variance`" class="btn btn-line act-link">📊 View Actual vs Budget →</a>
+        </div>
 
     </div>
   </ZaveroLayout>
@@ -692,28 +577,12 @@ function onCellChange(ym, lineKey, raw) {
   }
 }
 
-function inputStyle(ym, lineKey, isBold) {
+// The state of a box as classes (see the style): an unsaved change amber, a saved actual violet, else plain.
+// The focus ring is the ZAVERO .inp one.
+function inputClass(ym, lineKey, isBold) {
   const s = hasSaved(ym, lineKey)
   const d = isDirty(ym, lineKey)
-  const border = d ? '#fbbf24' : s ? '#5b21b6' : '#1e3a5f'
-  const bg     = s ? '#1a1a2e' : 'transparent'
-  const color  = d ? '#fbbf24' : s ? '#c4b5fd' : isBold ? '#f1f5f9' : '#e2e8f0'
-  return `width:100%;background:${bg};border:1px solid ${border};color:${color};
-    padding:6px 8px;border-radius:6px;font-size:${isBold?'14px':'13px'};text-align:right;outline:none;
-    box-sizing:border-box;font-family:monospace;font-weight:${isBold ? '700' : '500'};`
-}
-
-function onFocus(event) {
-  event.target.style.borderColor = '#22d3ee'
-  event.target.style.background  = '#0f2744'
-  event.target.style.color       = '#ffffff'
-}
-function onBlur(event, ym, lineKey, isBold) {
-  const s = hasSaved(ym, lineKey)
-  const d = isDirty(ym, lineKey)
-  event.target.style.borderColor = d ? '#fbbf24' : s ? '#5b21b6' : '#1e3a5f'
-  event.target.style.background  = s ? '#1a1a2e' : 'transparent'
-  event.target.style.color       = d ? '#fbbf24' : s ? '#c4b5fd' : isBold ? '#f1f5f9' : '#e2e8f0'
+  return [d ? 'is-dirty' : s ? 'is-saved' : 'is-plain', isBold ? 'is-bold' : '']
 }
 
 // ── Pending counts ────────────────────────────────────────────────────────────
@@ -759,3 +628,153 @@ function formatMonth(ym) {
   return (names[parseInt(m) - 1] ?? m) + ' ' + y
 }
 </script>
+
+<style scoped>
+.act-page {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--s4);
+}
+
+.act-page > .card,
+.act-page > .note,
+.act-page > .subtabs {
+  margin-bottom: 0;
+}
+
+.backlink {
+  color: var(--sec-ink);
+  font-size: 12.5px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.backlink:hover {
+  text-decoration: underline;
+}
+
+/* the legend: what the colour of a box means */
+.act-legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s3);
+  padding: 6px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  background: var(--card);
+}
+
+.act-sw {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-inline-end: 5px;
+  border-radius: 2px;
+  vertical-align: -1px;
+}
+
+.act-sw.sw-budget {
+  border: 1px solid var(--line-2);
+}
+
+.act-sw.sw-saved {
+  border: 1.5px solid var(--k4);
+  background: color-mix(in srgb, var(--k4) 14%, var(--card));
+}
+
+.act-sw.sw-dirty {
+  border-radius: 50%;
+  background: var(--amber);
+}
+
+.tab-count {
+  margin-inline-start: 6px;
+}
+
+.act-table th.label-col,
+.act-table td.label-col {
+  min-width: 280px;
+  max-width: 280px;
+}
+
+.act-table td.wide-cell {
+  max-width: none;
+}
+
+.month-col {
+  min-width: 125px;
+}
+
+.act-cell {
+  padding: 4px 5px;
+}
+
+.act-toggle {
+  cursor: pointer;
+}
+
+.act-toggle.is-open {
+  --row-bg: color-mix(in srgb, var(--sec) 6%, var(--card));
+}
+
+.act-caret {
+  margin-inline-end: 8px;
+  color: var(--mute);
+  font-size: 11px;
+}
+
+.act-table td.act-indent {
+  padding-inline-start: 40px;
+}
+
+.act-spacer td {
+  height: 5px;
+  padding: 0;
+}
+
+/* a box: budget hint as placeholder; a saved actual violet; an unsaved change amber */
+input.inp.act-in {
+  width: 100%;
+  height: 30px;
+  padding: 0 8px;
+  font-size: 13px;
+  font-weight: 500;
+  text-align: end;
+}
+
+input.inp.act-in.is-bold {
+  font-size: 14px;
+  font-weight: 700;
+}
+
+input.inp.act-in.is-saved {
+  border-color: var(--k4);
+  background-color: color-mix(in srgb, var(--k4) 10%, var(--field));
+  color: color-mix(in srgb, var(--k4) 72%, var(--ink));
+}
+
+input.inp.act-in.is-dirty {
+  border-color: var(--amber);
+  color: var(--amber-ink);
+}
+
+/* the save bar stays at the bottom of the screen */
+.act-bar {
+  position: sticky;
+  bottom: 0;
+  z-index: 15;
+  margin-bottom: 0;
+  padding-inline: var(--s3);
+  border-top: 1px solid var(--line);
+  background: var(--bg);
+}
+
+.btn.act-link {
+  margin-inline-start: auto;
+}
+
+.c-pos { color: var(--green-ink); }
+.c-neg { color: var(--red-ink); }
+.c-warn { color: var(--amber-ink); }
+</style>

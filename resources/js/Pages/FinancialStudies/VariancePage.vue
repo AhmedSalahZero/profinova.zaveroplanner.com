@@ -1,143 +1,88 @@
 <template>
   <Head :title="`Actual vs Budget — ${study.name}`" />
-  <ZaveroLayout legacy>
-    <template #subnav>
-      <StudyBar :company-id="company.id" :study-id="study.id" :study-name="study.name" current-page="results" :streams="revenueStreams" :statuses="sectionStatuses" />
-    </template>
+  <ZaveroLayout accent="violet">
+    <template #subnav><StudyBar :company-id="company.id" :study-id="study.id" :study-name="study.name" current-page="results" :streams="revenueStreams" :statuses="sectionStatuses" /></template>
 
-
-    <div class="min-h-screen" style="background:var(--bg); color:var(--ink);">
-
-      <!-- ── HEADER ── -->
-      <div style="background:var(--surface-2); border-bottom:1px solid var(--line);">
-        <div class="max-w-full mx-auto px-6 py-5">
-          <a :href="`/companies/${company.id}/financial-studies/${study.id}/results`"
-            style="display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--mute);text-decoration:none;margin-bottom:12px;"
-            onmouseover="this.style.color='var(--ink)'" onmouseout="this.style.color='var(--mute)'">
-            ← Back to Financial Results
-          </a>
-          <div style="display:flex;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;gap:16px;">
-            <div>
-              <h1 style="font-size:22px;font-weight:700;color:var(--ink);">📊 Actual vs Budget</h1>
-              <p style="color:var(--mute);font-size:13px;margin-top:4px;">
-                {{ company.name }} · {{ study.name }} — variance analysis
-              </p>
-            </div>
-            <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
-
-              <!-- Granularity toggle -->
-              <div style="display:flex;background:var(--blue-soft);border:1px solid var(--line);border-radius:8px;overflow:hidden;">
-                <button v-for="g in ['Monthly','Annual']" :key="g" @click="granularity = g"
-                  :style="`padding:7px 16px;font-size:12px;font-weight:600;border:none;cursor:pointer;transition:all .15s;
-                    background:${granularity===g?'#0e7490':'transparent'};color:${granularity===g?'#fff':'var(--mute)'};`">
-                  {{ g }}
-                </button>
-              </div>
-
-              <a :href="`/companies/${company.id}/financial-studies/${study.id}/actuals`"
-                style="display:flex;align-items:center;gap:6px;background:#7c3aed;color:#fff;border-radius:8px;padding:8px 16px;font-size:13px;font-weight:600;text-decoration:none;">
-                ✏️ Edit Actuals
-              </a>
-            </div>
+    <div class="pagehead">
+      <div>
+        <a :href="`/companies/${company.id}/financial-studies/${study.id}/results`" class="backlink">← Back to Financial Results</a>
+        <h2 class="mt2">📊 Actual vs Budget</h2>
+        <p class="lead mb0">{{ company.name }} · {{ study.name }} — variance analysis</p>
+        <div class="row gap2 mt3">
+          <!-- Granularity toggle -->
+          <div class="seg" role="group" aria-label="Columns">
+            <button v-for="g in ['Monthly','Annual']" :key="g" type="button" class="btn sm" :class="{ 'btn-line': granularity !== g }"
+              :aria-pressed="granularity === g" @click="granularity = g">{{ g }}</button>
           </div>
+          <a :href="`/companies/${company.id}/financial-studies/${study.id}/actuals`" class="btn sm">✏️ Edit Actuals</a>
         </div>
       </div>
+    </div>
 
-      <div class="max-w-full px-6 py-6">
+    <div class="var-page">
 
         <!-- ── HOW-TO HINT ── -->
-        <div style="background:var(--blue-soft);border:1px solid #4338ca;border-radius:10px;padding:14px 18px;margin-bottom:20px;display:flex;align-items:flex-start;gap:12px;">
-          <span style="font-size:20px;">📝</span>
-          <p style="font-size:12px;color:var(--blue-ink);margin:0;line-height:1.6;">
-            Click <strong style="color:var(--amber-ink);">✎</strong> in any Var% cell to add a variance note and action. 
-            A <strong style="color:var(--blue-ink);">📝</strong> icon means a note already exists — click to edit it.
-            Go to <strong style="color:var(--k4);">✏️ Edit Actuals</strong> to add or update actual figures.
-          </p>
+        <div class="note info">
+          📝 Click <strong>✎</strong> in any Var% cell to add a variance note and action.
+          A <strong>📝</strong> icon means a note already exists — click to edit it.
+          Go to <strong>✏️ Edit Actuals</strong> to add or update actual figures.
         </div>
 
         <!-- ── STATEMENT TABS ── -->
-        <div style="display:flex;gap:4px;margin-bottom:20px;border-bottom:2px solid var(--line);">
-          <button v-for="tab in statementTabs" :key="tab.key" @click="activeStatement = tab.key"
-            :style="`padding:12px 26px;font-size:15px;font-weight:600;border:none;cursor:pointer;
-              border-bottom:2px solid ${activeStatement===tab.key?'#22d3ee':'transparent'};
-              background:transparent;color:${activeStatement===tab.key?'color-mix(in srgb, var(--cyan) 72%, var(--ink))':'var(--mute)'};transition:all .15s;`">
-            {{ tab.label }}
-          </button>
+        <div class="subtabs" role="tablist" aria-label="Statements">
+          <button v-for="tab in statementTabs" :key="tab.key" type="button" role="tab"
+            :class="{ on: activeStatement === tab.key }" :aria-selected="activeStatement === tab.key"
+            @click="activeStatement = tab.key">{{ tab.label }}</button>
         </div>
 
-        <!-- ══ INCOME STATEMENT ══ -->
-        <div v-show="activeStatement==='income'"
-          style="background:var(--surface-2);border:1px solid var(--line);border-radius:12px;overflow:hidden;">
-          <div style="padding:16px 20px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;">
+        <section v-show="activeStatement==='income'" class="card">
+          <div class="var-head">
             <div>
-              <p style="font-size:16px;font-weight:700;color:var(--ink);">Income Statement — Actual vs Budget</p>
-              <p style="font-size:13px;color:color-mix(in srgb, var(--cyan) 72%, var(--ink));margin-top:3px;">{{ granularity }} view · {{ study.study_currency }}</p>
+              <h3 class="mb0">Income Statement — Actual vs Budget</h3>
+              <p class="mute small mb0">{{ granularity }} view · {{ study.study_currency }}</p>
             </div>
-            <div style="display:flex;align-items:center;gap:12px;">
-              <span style="font-size:13px;color:color-mix(in srgb, var(--cyan) 72%, var(--ink));background:var(--blue-soft);border:1px solid var(--line);padding:4px 12px;border-radius:6px;font-weight:600;">Budget</span>
-              <span style="font-size:13px;color:var(--k4);background:var(--blue-soft);border:1px solid var(--line);padding:4px 12px;border-radius:6px;font-weight:600;">Actual</span>
-              <span style="font-size:13px;color:var(--amber-ink);background:var(--blue-soft);border:1px solid var(--line);padding:4px 12px;border-radius:6px;font-weight:600;">Var %</span>
+            <div class="row gap2">
+              <span class="badge">Budget</span>
+              <span class="badge v-actual">Actual</span>
+              <span class="badge b-amber">Var %</span>
             </div>
           </div>
-          <div style="overflow-x:auto;">
-            <table style="width:100%;border-collapse:collapse;" :style="granularity==='Monthly'?'min-width:2400px':''">
+          <div class="tw nomax">
+            <table class="var-table" :class="{ 'var-wide': granularity === 'Monthly' }">
               <thead>
-                <tr style="background:var(--field);">
-                  <th style="text-align:left;font-size:13px;font-weight:700;color:var(--ink);padding:12px 20px;position:sticky;left:0;background:var(--field);z-index:10;width:280px;min-width:280px;border-bottom:2px solid #22d3ee;">
-                    Line Item
-                  </th>
+                <tr>
+                  <th class="label-col">Line Item</th>
                   <template v-for="col in displayColumns" :key="col.key">
-                    <th style="text-align:right;font-size:13px;font-weight:700;color:color-mix(in srgb, var(--cyan) 72%, var(--ink));padding:10px 8px;white-space:nowrap;min-width:90px;border-bottom:2px solid #22d3ee;">
-                      {{ col.label }}
-                    </th>
-                    <th style="text-align:right;font-size:13px;font-weight:700;color:var(--k4);padding:10px 8px;white-space:nowrap;min-width:90px;border-bottom:2px solid #22d3ee;">
-                      Actual
-                    </th>
-                    <th style="text-align:right;font-size:13px;font-weight:700;color:var(--amber-ink);padding:10px 8px;white-space:nowrap;min-width:80px;border-bottom:2px solid #22d3ee;">
-                      Var%
-                    </th>
+                    <th class="num c-info col-head">{{ col.label }}</th>
+                    <th class="num v-actual-ink col-head">Actual</th>
+                    <th class="num c-warn col-var">Var%</th>
                   </template>
                 </tr>
               </thead>
               <tbody>
                 <template v-for="(row, ri) in incomeStatementRows" :key="ri">
-                  <tr v-if="row.spacer" style="height:6px;"><td :colspan="1+displayColumns.length*3"></td></tr>
-                  <tr v-else-if="row.section" style="background:var(--blue-soft);">
-                    <td style="padding:9px 20px;font-size:12px;font-weight:800;color:color-mix(in srgb, var(--cyan) 72%, var(--ink));text-transform:uppercase;letter-spacing:.08em;position:sticky;left:0;background:var(--blue-soft);z-index:5;">
-                      {{ row.section }}
-                    </td>
-                    <td v-for="col in displayColumns" :key="col.key" colspan="3" style="padding:8px;background:var(--blue-soft);"></td>
+                  <tr v-if="row.spacer" class="var-spacer"><td :colspan="1+displayColumns.length*3"></td></tr>
+                  <tr v-else-if="row.section" class="sub">
+                    <td :colspan="1+displayColumns.length*3" class="wide-cell">{{ row.section }}</td>
                   </tr>
-                  <tr v-else style="border-bottom:1px solid var(--line);"
-                    :style="row.isTotal?'background:var(--blue-soft);font-weight:700;':''">
-                    <td style="padding:10px 20px;font-size:14px;position:sticky;left:0;z-index:5;"
-                      :style="`background:${row.isTotal?'var(--blue-soft)':'var(--surface-2)'};color:${row.isTotal?'var(--ink)':'var(--ink)'};font-weight:${row.isTotal?700:400};`">
-                      {{ row.label }}
-                    </td>
+                  <tr v-else :class="{ tot: row.isTotal }">
+                    <td class="label-col">{{ row.label }}</td>
                     <template v-for="col in displayColumns" :key="col.key+'avb'">
                       <!-- Budget -->
-                      <td style="text-align:right;padding:10px 8px;font-family:monospace;font-size:14px;color:color-mix(in srgb, var(--cyan) 72%, var(--ink));white-space:nowrap;">
-                        {{ fmtCell(getVal(col.key, row.key)) }}
-                      </td>
+                      <td class="num c-info">{{ fmtCell(getVal(col.key, row.key)) }}</td>
                       <!-- Actual -->
-                      <td style="text-align:right;padding:10px 8px;font-family:monospace;font-size:14px;color:var(--k4);white-space:nowrap;">
-                        {{ fmtActual(col.key, row.key) }}
-                      </td>
+                      <td class="num v-actual-ink">{{ fmtActual(col.key, row.key) }}</td>
                       <!-- Var% + note button -->
-                      <td style="text-align:right;padding:10px 8px;font-family:monospace;font-size:14px;white-space:nowrap;">
-                        <div style="display:inline-flex;align-items:center;gap:4px;justify-content:flex-end;">
-                          <span style="font-weight:600;" :style="`color:${varPctColor(col.key, row.key)};`">
-                            {{ fmtVariance(col.key, row.key) }}
-                          </span>
-                          <button v-if="getActual(col.key, row.key) !== null"
-                            @click.stop="openNoteModal(col.key, row.key, row.label)"
-                            :style="`background:${hasNote(col.key,row.key)?'var(--blue-soft)':'transparent'};
-                              border:1px solid ${hasNote(col.key,row.key)?'#22d3ee':'var(--line)'};
-                              border-radius:4px;padding:2px 6px;cursor:pointer;font-size:12px;
-                              color:${hasNote(col.key,row.key)?'color-mix(in srgb, var(--cyan) 72%, var(--ink))':'var(--mute)'};line-height:1.4;`">
-                            {{ hasNote(col.key,row.key) ? '📝' : '✎' }}
+                      <td class="num">
+                        <span class="var-cell">
+                          <span class="var-pct" :class="varPctColor(col.key, row.key)">{{ fmtVariance(col.key, row.key) }}</span>
+                          <button v-if="getActual(col.key, row.key) !== null" type="button" class="btn btn-line sm note-btn"
+                            :class="{ 'is-set': hasNote(col.key, row.key) }"
+                            :aria-label="hasNote(col.key, row.key) ? 'Edit variance note' : 'Add variance note'"
+                            @click.stop="openNoteModal(col.key, row.key, row.label)">
+                            {{ hasNote(col.key, row.key) ? '📝' : '✎' }}
                           </button>
-                        </div>
+                        </span>
                       </td>
                     </template>
                   </tr>
@@ -145,60 +90,51 @@
               </tbody>
             </table>
           </div>
-        </div>
+        </section>
 
-        <!-- ══ BALANCE SHEET ══ -->
-        <div v-show="activeStatement==='balance'"
-          style="background:var(--surface-2);border:1px solid var(--line);border-radius:12px;overflow:hidden;">
-          <div style="padding:16px 20px;border-bottom:1px solid var(--line);">
-            <p style="font-size:16px;font-weight:700;color:var(--ink);">Balance Sheet — Actual vs Budget</p>
-            <p style="font-size:13px;color:color-mix(in srgb, var(--cyan) 72%, var(--ink));margin-top:3px;">End-of-month positions in {{ study.study_currency }}</p>
+        <section v-show="activeStatement==='balance'" class="card">
+          <div class="var-head">
+            <div>
+              <h3 class="mb0">Balance Sheet — Actual vs Budget</h3>
+              <p class="mute small mb0">End-of-month positions in {{ study.study_currency }}</p>
+            </div>
           </div>
-          <div style="overflow-x:auto;">
-            <table style="width:100%;border-collapse:collapse;" :style="granularity==='Monthly'?'min-width:2400px':''">
+          <div class="tw nomax">
+            <table class="var-table" :class="{ 'var-wide': granularity === 'Monthly' }">
               <thead>
-                <tr style="background:var(--field);">
-                  <th style="text-align:left;font-size:13px;font-weight:700;color:var(--ink);padding:12px 20px;position:sticky;left:0;background:var(--field);z-index:10;width:280px;min-width:280px;border-bottom:2px solid #22d3ee;">Line Item</th>
+                <tr>
+                  <th class="label-col">Line Item</th>
                   <template v-for="col in displayColumns" :key="col.key">
-                    <th style="text-align:right;font-size:13px;font-weight:700;color:color-mix(in srgb, var(--cyan) 72%, var(--ink));padding:10px 8px;white-space:nowrap;min-width:90px;border-bottom:2px solid #22d3ee;">{{ col.label }}</th>
-                    <th style="text-align:right;font-size:13px;font-weight:700;color:var(--k4);padding:10px 8px;white-space:nowrap;min-width:90px;border-bottom:2px solid #22d3ee;">Actual</th>
-                    <th style="text-align:right;font-size:13px;font-weight:700;color:var(--amber-ink);padding:10px 8px;white-space:nowrap;min-width:80px;border-bottom:2px solid #22d3ee;">Var%</th>
+                    <th class="num c-info col-head">{{ col.label }}</th>
+                    <th class="num v-actual-ink col-head">Actual</th>
+                    <th class="num c-warn col-var">Var%</th>
                   </template>
                 </tr>
               </thead>
               <tbody>
                 <template v-for="(row, ri) in balanceSheetRows" :key="ri">
-                  <tr v-if="row.spacer" style="height:6px;"><td :colspan="1+displayColumns.length*3"></td></tr>
-                  <tr v-else-if="row.section" style="background:var(--blue-soft);">
-                    <td style="padding:9px 20px;font-size:12px;font-weight:800;color:color-mix(in srgb, var(--cyan) 72%, var(--ink));text-transform:uppercase;letter-spacing:.08em;position:sticky;left:0;background:var(--blue-soft);z-index:5;">
-                      {{ row.section }}
-                    </td>
-                    <td v-for="col in displayColumns" :key="col.key" colspan="3" style="padding:8px;background:var(--blue-soft);"></td>
+                  <tr v-if="row.spacer" class="var-spacer"><td :colspan="1+displayColumns.length*3"></td></tr>
+                  <tr v-else-if="row.section" class="sub">
+                    <td :colspan="1+displayColumns.length*3" class="wide-cell">{{ row.section }}</td>
                   </tr>
-                  <tr v-else style="border-bottom:1px solid var(--line);" :style="row.isTotal?'font-weight:700;background:var(--blue-soft);':''">
-                    <td style="padding:10px 20px;font-size:14px;position:sticky;left:0;z-index:5;"
-                      :style="`background:${row.isTotal?'var(--blue-soft)':'var(--surface-2)'};color:${row.isTotal?'var(--ink)':'var(--ink)'};font-weight:${row.isTotal?700:400};`">
-                      {{ row.label }}
-                    </td>
+                  <tr v-else :class="{ tot: row.isTotal }">
+                    <td class="label-col">{{ row.label }}</td>
                     <template v-for="col in displayColumns" :key="col.key+'avb'">
-                      <td style="text-align:right;padding:10px 8px;font-family:monospace;font-size:14px;color:color-mix(in srgb, var(--cyan) 72%, var(--ink));white-space:nowrap;">
-                        {{ fmtCell(getVal(col.key, row.key)) }}
-                      </td>
-                      <td style="text-align:right;padding:10px 8px;font-family:monospace;font-size:14px;color:var(--k4);white-space:nowrap;">
-                        {{ fmtActual(col.key, row.key) }}
-                      </td>
-                      <td style="text-align:right;padding:10px 8px;font-family:monospace;font-size:14px;white-space:nowrap;">
-                        <div style="display:inline-flex;align-items:center;gap:4px;justify-content:flex-end;">
-                          <span style="font-weight:600;" :style="`color:${varPctColor(col.key,row.key)};`">{{ fmtVariance(col.key,row.key) }}</span>
-                          <button v-if="getActual(col.key,row.key) !== null"
-                            @click.stop="openNoteModal(col.key,row.key,row.label)"
-                            :style="`background:${hasNote(col.key,row.key)?'var(--blue-soft)':'transparent'};
-                              border:1px solid ${hasNote(col.key,row.key)?'#22d3ee':'var(--line)'};
-                              border-radius:4px;padding:2px 6px;cursor:pointer;font-size:12px;
-                              color:${hasNote(col.key,row.key)?'color-mix(in srgb, var(--cyan) 72%, var(--ink))':'var(--mute)'};line-height:1.4;`">
-                            {{ hasNote(col.key,row.key) ? '📝' : '✎' }}
+                      <!-- Budget -->
+                      <td class="num c-info">{{ fmtCell(getVal(col.key, row.key)) }}</td>
+                      <!-- Actual -->
+                      <td class="num v-actual-ink">{{ fmtActual(col.key, row.key) }}</td>
+                      <!-- Var% + note button -->
+                      <td class="num">
+                        <span class="var-cell">
+                          <span class="var-pct" :class="varPctColor(col.key, row.key)">{{ fmtVariance(col.key, row.key) }}</span>
+                          <button v-if="getActual(col.key, row.key) !== null" type="button" class="btn btn-line sm note-btn"
+                            :class="{ 'is-set': hasNote(col.key, row.key) }"
+                            :aria-label="hasNote(col.key, row.key) ? 'Edit variance note' : 'Add variance note'"
+                            @click.stop="openNoteModal(col.key, row.key, row.label)">
+                            {{ hasNote(col.key, row.key) ? '📝' : '✎' }}
                           </button>
-                        </div>
+                        </span>
                       </td>
                     </template>
                   </tr>
@@ -206,67 +142,56 @@
               </tbody>
             </table>
           </div>
-        </div>
+        </section>
 
-        <!-- ══ CASH FLOW ══ -->
-        <div v-show="activeStatement==='cashflow'"
-          style="background:var(--surface-2);border:1px solid var(--line);border-radius:12px;overflow:hidden;margin-top:0;">
-          <div style="padding:16px 20px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;">
+        <section v-show="activeStatement==='cashflow'" class="card">
+          <div class="var-head">
             <div>
-              <p style="font-size:16px;font-weight:700;color:var(--ink);">Cash Flow Statement — Actual vs Budget</p>
-              <p style="font-size:13px;color:color-mix(in srgb, var(--cyan) 72%, var(--ink));margin-top:3px;">{{ granularity }} view · {{ study.study_currency }}</p>
+              <h3 class="mb0">Cash Flow Statement — Actual vs Budget</h3>
+              <p class="mute small mb0">{{ granularity }} view · {{ study.study_currency }}</p>
             </div>
-            <div style="display:flex;align-items:center;gap:12px;">
-              <span style="font-size:13px;color:color-mix(in srgb, var(--cyan) 72%, var(--ink));background:var(--blue-soft);border:1px solid var(--line);padding:4px 12px;border-radius:6px;font-weight:600;">Budget</span>
-              <span style="font-size:13px;color:var(--k4);background:var(--blue-soft);border:1px solid var(--line);padding:4px 12px;border-radius:6px;font-weight:600;">Actual</span>
-              <span style="font-size:13px;color:var(--amber-ink);background:var(--blue-soft);border:1px solid var(--line);padding:4px 12px;border-radius:6px;font-weight:600;">Var %</span>
+            <div class="row gap2">
+              <span class="badge">Budget</span>
+              <span class="badge v-actual">Actual</span>
+              <span class="badge b-amber">Var %</span>
             </div>
           </div>
-          <div style="overflow-x:auto;">
-            <table style="width:100%;border-collapse:collapse;" :style="granularity==='Monthly'?'min-width:2400px':''">
+          <div class="tw nomax">
+            <table class="var-table" :class="{ 'var-wide': granularity === 'Monthly' }">
               <thead>
-                <tr style="background:var(--field);">
-                  <th style="text-align:left;font-size:13px;font-weight:700;color:var(--ink);padding:12px 20px;position:sticky;left:0;background:var(--field);z-index:10;width:280px;min-width:280px;border-bottom:2px solid #22d3ee;">Line Item</th>
+                <tr>
+                  <th class="label-col">Line Item</th>
                   <template v-for="col in displayColumns" :key="col.key">
-                    <th style="text-align:right;font-size:13px;font-weight:700;color:color-mix(in srgb, var(--cyan) 72%, var(--ink));padding:10px 8px;white-space:nowrap;min-width:90px;border-bottom:2px solid #22d3ee;">{{ col.label }}</th>
-                    <th style="text-align:right;font-size:13px;font-weight:700;color:var(--k4);padding:10px 8px;white-space:nowrap;min-width:90px;border-bottom:2px solid #22d3ee;">Actual</th>
-                    <th style="text-align:right;font-size:13px;font-weight:700;color:var(--amber-ink);padding:10px 8px;white-space:nowrap;min-width:80px;border-bottom:2px solid #22d3ee;">Var%</th>
+                    <th class="num c-info col-head">{{ col.label }}</th>
+                    <th class="num v-actual-ink col-head">Actual</th>
+                    <th class="num c-warn col-var">Var%</th>
                   </template>
                 </tr>
               </thead>
               <tbody>
                 <template v-for="(row, ri) in cashFlowRows" :key="ri">
-                  <tr v-if="row.spacer" style="height:6px;"><td :colspan="1+displayColumns.length*3"></td></tr>
-                  <tr v-else-if="row.section" style="background:var(--blue-soft);">
-                    <td style="padding:9px 20px;font-size:12px;font-weight:800;color:color-mix(in srgb, var(--cyan) 72%, var(--ink));text-transform:uppercase;letter-spacing:.08em;position:sticky;left:0;background:var(--blue-soft);z-index:5;">
-                      {{ row.section }}
-                    </td>
-                    <td v-for="col in displayColumns" :key="col.key" colspan="3" style="padding:8px;background:var(--blue-soft);"></td>
+                  <tr v-if="row.spacer" class="var-spacer"><td :colspan="1+displayColumns.length*3"></td></tr>
+                  <tr v-else-if="row.section" class="sub">
+                    <td :colspan="1+displayColumns.length*3" class="wide-cell">{{ row.section }}</td>
                   </tr>
-                  <tr v-else style="border-bottom:1px solid var(--line);" :style="row.isTotal?'font-weight:700;background:var(--blue-soft);':''">
-                    <td style="padding:10px 20px;font-size:14px;position:sticky;left:0;z-index:5;"
-                      :style="`background:${row.isTotal?'var(--blue-soft)':'var(--surface-2)'};color:${row.isTotal?'var(--ink)':'var(--ink)'};font-weight:${row.isTotal?700:400};`">
-                      {{ row.label }}
-                    </td>
+                  <tr v-else :class="{ tot: row.isTotal }">
+                    <td class="label-col">{{ row.label }}</td>
                     <template v-for="col in displayColumns" :key="col.key+'cf'">
-                      <td style="text-align:right;padding:10px 8px;font-family:monospace;font-size:14px;color:color-mix(in srgb, var(--cyan) 72%, var(--ink));white-space:nowrap;">
-                        {{ fmtCell(getVal(col.key, row.key)) }}
-                      </td>
-                      <td style="text-align:right;padding:10px 8px;font-family:monospace;font-size:14px;color:var(--k4);white-space:nowrap;">
-                        {{ fmtActual(col.key, row.key) }}
-                      </td>
-                      <td style="text-align:right;padding:10px 8px;font-family:monospace;font-size:14px;white-space:nowrap;">
-                        <div style="display:inline-flex;align-items:center;gap:4px;justify-content:flex-end;">
-                          <span style="font-weight:600;" :style="`color:${varPctColor(col.key,row.key)};`">{{ fmtVariance(col.key,row.key) }}</span>
-                          <button v-if="getActual(col.key,row.key) !== null"
-                            @click.stop="openNoteModal(col.key,row.key,row.label)"
-                            :style="`background:${hasNote(col.key,row.key)?'var(--blue-soft)':'transparent'};
-                              border:1px solid ${hasNote(col.key,row.key)?'#22d3ee':'var(--line)'};
-                              border-radius:4px;padding:2px 6px;cursor:pointer;font-size:12px;
-                              color:${hasNote(col.key,row.key)?'color-mix(in srgb, var(--cyan) 72%, var(--ink))':'var(--mute)'};line-height:1.4;`">
-                            {{ hasNote(col.key,row.key) ? '📝' : '✎' }}
+                      <!-- Budget -->
+                      <td class="num c-info">{{ fmtCell(getVal(col.key, row.key)) }}</td>
+                      <!-- Actual -->
+                      <td class="num v-actual-ink">{{ fmtActual(col.key, row.key) }}</td>
+                      <!-- Var% + note button -->
+                      <td class="num">
+                        <span class="var-cell">
+                          <span class="var-pct" :class="varPctColor(col.key, row.key)">{{ fmtVariance(col.key, row.key) }}</span>
+                          <button v-if="getActual(col.key, row.key) !== null" type="button" class="btn btn-line sm note-btn"
+                            :class="{ 'is-set': hasNote(col.key, row.key) }"
+                            :aria-label="hasNote(col.key, row.key) ? 'Edit variance note' : 'Add variance note'"
+                            @click.stop="openNoteModal(col.key, row.key, row.label)">
+                            {{ hasNote(col.key, row.key) ? '📝' : '✎' }}
                           </button>
-                        </div>
+                        </span>
                       </td>
                     </template>
                   </tr>
@@ -274,83 +199,44 @@
               </tbody>
             </table>
           </div>
-        </div>
+        </section>
 
-      </div><!-- /px-6 -->
     </div>
 
-    <!-- ══ VARIANCE NOTE MODAL ══ -->
-    <teleport to="body">
-      <div v-if="noteModalOpen"
-        style="position:fixed;inset:0;background:rgba(0,0,0,.65);z-index:10000;display:flex;align-items:center;justify-content:center;padding:16px;">
-        <div style="background:var(--blue-soft);border:1px solid var(--line);border-radius:14px;width:480px;max-width:96vw;overflow:hidden;box-shadow:0 25px 60px rgba(0,0,0,.6);">
+    <!-- ══ VARIANCE NOTE DIALOG ══ -->
+    <ZvModal :open="noteModalOpen" title="Variance Note" :subtitle="`${company.name} · ${formatMonth(noteModal.month)}`" @close="noteModalOpen = false">
+      <p class="mb2"><strong>{{ noteModal.lineLabel }}</strong></p>
+      <p class="row gap2 mb3">
+        <span class="badge">Budget: {{ fmtNum(noteModal.budget) }}</span>
+        <span class="badge v-actual">Actual: {{ fmtNum(noteModal.actual) }}</span>
+        <span class="badge" :class="noteModal.variance >= 0 ? 'b-green' : 'b-red'">
+          Var: {{ noteModal.variance >= 0 ? '+' : '' }}{{ fmtNum(noteModal.variance) }}
+        </span>
+      </p>
 
-          <!-- Header -->
-          <div style="padding:18px 22px 14px;display:flex;align-items:flex-start;justify-content:space-between;border-bottom:1px solid var(--line);">
-            <div>
-              <p style="font-size:16px;font-weight:700;color:var(--ink);margin:0;">Variance Note</p>
-              <p style="font-size:12px;color:var(--mute);margin:3px 0 0;">{{ company.name }} · {{ formatMonth(noteModal.month) }}</p>
-              <p style="font-size:12px;color:var(--mute);margin:4px 0 0;">{{ noteModal.lineLabel }}</p>
-              <p style="font-size:12px;margin:6px 0 0;display:flex;gap:14px;">
-                <span>Budget: <strong style="color:var(--blue-ink);">{{ fmtNum(noteModal.budget) }}</strong></span>
-                <span>Actual: <strong style="color:var(--k4);">{{ fmtNum(noteModal.actual) }}</strong></span>
-                <span>Var: <strong :style="`color:${noteModal.variance>=0?'var(--green-ink)':'var(--red-ink)'};`">
-                  {{ noteModal.variance >= 0 ? '+' : '' }}{{ fmtNum(noteModal.variance) }}
-                </strong></span>
-              </p>
-            </div>
-            <button @click="noteModalOpen=false"
-              style="background:transparent;border:none;color:var(--mute);font-size:18px;cursor:pointer;padding:2px 6px;">✕</button>
-          </div>
-
-          <!-- Body -->
-          <div style="padding:20px 22px;">
-            <div style="margin-bottom:18px;">
-              <label style="display:block;font-size:11px;font-weight:700;color:var(--blue-ink);text-transform:uppercase;letter-spacing:.07em;margin-bottom:8px;">💬 Variance Comment</label>
-              <textarea v-model="noteForm.variance_comment" rows="3"
-                placeholder="Explain the reason for this variance..."
-                style="width:100%;background:var(--surface-2);border:1px solid var(--line);color:var(--ink);padding:10px 12px;border-radius:8px;font-size:13px;outline:none;resize:vertical;box-sizing:border-box;font-family:inherit;"
-                @focus="$event.target.style.borderColor='#3b82f6'"
-                @blur="$event.target.style.borderColor='var(--line)'"></textarea>
-            </div>
-            <div style="margin-bottom:20px;">
-              <label style="display:block;font-size:11px;font-weight:700;color:var(--amber-ink);text-transform:uppercase;letter-spacing:.07em;margin-bottom:8px;">⚡ Action To Be Taken</label>
-              <textarea v-model="noteForm.action_to_take" rows="3"
-                placeholder="Describe the corrective action or next step..."
-                style="width:100%;background:var(--surface-2);border:1px solid color-mix(in srgb, var(--amber-ink) 35%, var(--line));color:var(--ink);padding:10px 12px;border-radius:8px;font-size:13px;outline:none;resize:vertical;box-sizing:border-box;font-family:inherit;"
-                @focus="$event.target.style.borderColor='#f59e0b'"
-                @blur="$event.target.style.borderColor='color-mix(in srgb, var(--amber-ink) 35%, var(--line))'"></textarea>
-            </div>
-            <div style="margin-bottom:22px;">
-              <label style="display:block;font-size:12px;font-weight:600;color:var(--mute);text-transform:uppercase;letter-spacing:.05em;margin-bottom:10px;">Priority</label>
-              <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;">
-                <button v-for="p in [{k:'low',label:'Low',ac:'#475569',bg:'#0E1E34'},{k:'medium',label:'Medium',ac:'#d97706',bg:'#78350f'},{k:'high',label:'High',ac:'#dc2626',bg:'#450a0a'}]"
-                  :key="p.k" @click="noteForm.priority=p.k"
-                  :style="`padding:9px;border-radius:8px;font-size:13px;font-weight:600;cursor:pointer;transition:all .15s;
-                    border:1px solid ${noteForm.priority===p.k?p.ac:'var(--line)'};
-                    background:${noteForm.priority===p.k?p.bg:'transparent'};
-                    color:${noteForm.priority===p.k?'var(--ink)':'var(--mute)'};`">
-                  {{ p.label }}
-                </button>
-              </div>
-            </div>
-          </div>
-
-          <!-- Footer -->
-          <div style="padding:14px 22px 18px;display:grid;grid-template-columns:1fr 1fr;gap:10px;border-top:1px solid var(--line);">
-            <button @click="noteModalOpen=false"
-              style="padding:10px;background:var(--blue-soft);border:1px solid var(--line);color:var(--mute);border-radius:8px;font-size:14px;font-weight:600;cursor:pointer;">
-              Cancel
-            </button>
-            <button @click="saveVarianceNote" :disabled="savingNote"
-              style="padding:10px;background:#1d4ed8;border:none;color:#fff;border-radius:8px;font-size:14px;font-weight:700;cursor:pointer;">
-              {{ savingNote ? 'Saving…' : 'Save Note' }}
-            </button>
-          </div>
-          <p v-if="noteSaved" style="text-align:center;font-size:12px;color:var(--green-ink);padding:0 22px 14px;">✓ Note saved</p>
+      <label class="fld mb3">
+        <span class="fld-label">💬 Variance Comment</span>
+        <textarea v-model="noteForm.variance_comment" rows="3" placeholder="Explain the reason for this variance..." class="pin"></textarea>
+      </label>
+      <label class="fld mb3">
+        <span class="fld-label">⚡ Action To Be Taken</span>
+        <textarea v-model="noteForm.action_to_take" rows="3" placeholder="Describe the corrective action or next step..." class="pin"></textarea>
+      </label>
+      <div class="fld">
+        <span class="fld-label">Priority</span>
+        <div class="seg" role="group" aria-label="Priority">
+          <button v-for="p in [{ k: 'low', label: 'Low' }, { k: 'medium', label: 'Medium' }, { k: 'high', label: 'High' }]" :key="p.k"
+            type="button" class="btn sm" :class="{ 'btn-line': noteForm.priority !== p.k }" :aria-pressed="noteForm.priority === p.k"
+            @click="noteForm.priority = p.k">{{ p.label }}</button>
         </div>
       </div>
-    </teleport>
+      <p v-if="noteSaved" class="small c-pos mt3 mb0">✓ Note saved</p>
+
+      <template #footer>
+        <button type="button" class="btn btn-line" @click="noteModalOpen = false">Cancel</button>
+        <button type="button" class="btn" :disabled="savingNote" @click="saveVarianceNote">{{ savingNote ? 'Saving…' : 'Save Note' }}</button>
+      </template>
+    </ZvModal>
 
   </ZaveroLayout>
 </template>
@@ -360,6 +246,7 @@ import { ref, computed } from 'vue'
 import { Head } from '@inertiajs/vue3'
 import ZaveroLayout from '@/Layouts/ZaveroLayout.vue'
 import StudyBar from '@/Components/Zavero/StudyBar.vue'
+import ZvModal from '@/Components/Zavero/ZvModal.vue'
 
 const props = defineProps({
   company:           { type: Object, required: true },
@@ -470,8 +357,9 @@ function fmtVariance(colKey, rowKey) {
 
 function varPctColor(colKey, rowKey) {
   const pct = variancePct(colKey, rowKey)
-  if (pct === null) return '#475569'
-  return pct >= 0 ? '#22c55e' : '#ef4444'
+  // a tone class of this page (see the style): no variance muted, at or above budget green, below red
+  if (pct === null) return 'c-dim'
+  return pct >= 0 ? 'c-pos' : 'c-neg'
 }
 
 // ── Formatting ───────────────────────────────────────────────────────────────
@@ -842,3 +730,120 @@ const cashFlowRows = computed(() => {
   return rows
 })
 </script>
+
+<style scoped>
+.var-page {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--s4);
+}
+
+.var-page > .card,
+.var-page > .note,
+.var-page > .subtabs {
+  margin-bottom: 0;
+}
+
+.backlink {
+  color: var(--sec-ink);
+  font-size: 12.5px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.backlink:hover {
+  text-decoration: underline;
+}
+
+.var-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--s3);
+  margin-bottom: var(--s3);
+}
+
+.var-table {
+  min-width: 100%;
+}
+
+/* the monthly view: three columns a month */
+.var-table.var-wide {
+  min-width: 2400px;
+}
+
+.var-table th.label-col,
+.var-table td.label-col {
+  min-width: 280px;
+  max-width: 320px;
+  white-space: normal;
+}
+
+.var-table td.wide-cell {
+  max-width: none;
+}
+
+.col-head {
+  min-width: 90px;
+}
+
+.col-var {
+  min-width: 80px;
+}
+
+.var-spacer td {
+  height: 6px;
+  padding: 0;
+}
+
+.var-cell {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px;
+}
+
+.var-pct {
+  font-weight: 600;
+}
+
+.btn.note-btn {
+  height: 24px;
+  padding: 0 7px;
+  font-size: 12px;
+}
+
+/* a cell that already has a note */
+.btn.note-btn.is-set {
+  border-color: var(--sec);
+  background: var(--sec-soft);
+}
+
+.badge.v-actual {
+  background: color-mix(in srgb, var(--k4) 15%, var(--card));
+  color: color-mix(in srgb, var(--k4) 72%, var(--ink));
+}
+
+.v-actual-ink {
+  color: color-mix(in srgb, var(--k4) 72%, var(--ink));
+}
+
+/* the priority toggle keeps its own width inside the field */
+.fld > .seg {
+  align-self: flex-start;
+}
+
+.fld-label {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+/* the tone classes varPctColor returns */
+.c-pos { color: var(--green-ink); }
+.c-neg { color: var(--red-ink); }
+.c-dim { color: var(--mute); }
+.c-info { color: var(--blue-ink); }
+.c-warn { color: var(--amber-ink); }
+</style>
