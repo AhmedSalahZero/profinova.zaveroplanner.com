@@ -18,6 +18,7 @@ import FinancialResults from '@/Pages/FinancialStudies/FinancialResults.vue'
 import EnterActuals from '@/Pages/FinancialStudies/EnterActuals.vue'
 import VariancePage from '@/Pages/FinancialStudies/VariancePage.vue'
 import StudyReport from '@/Pages/FinancialStudies/StudyReport.vue'
+import Valuation from '@/Pages/FinancialStudies/Valuation.vue'
 import { inertia } from '../helpers/inertia.js'
 
 const Shell = defineComponent({
@@ -455,5 +456,54 @@ describe('Study Report page in the ZAVERO design', () => {
     expect(print).toHaveBeenCalled()
     print.mockRestore()
     w.unmount()
+  })
+})
+
+// ── Valuation ─────────────────────────────────────────────────────────────────
+const vaProps = (extra = {}) => ({
+  study: { id: 9, name: 'Plan', duration_years: 3, study_currency: 'EGP' },
+  assumptions: { cost_of_equity_pct: 18, perpetual_growth_rate_pct: 4, rev_multiplier: 2.5, rev_weight: 20, ebitda_multiplier: 8, ebitda_weight: 20, pbv_multiplier: 1.5, pbv_weight: 20, dcf_weight: 40 },
+  years: [2026, 2027],
+  yearBuckets: { 2026: { total_revenue: 100, ebitda: 30, net_profit: 20, last_equity: 150, last_portfolio: 500 }, 2027: { total_revenue: 150, ebitda: 45, ebitda_after_ecl: 45, net_profit: -5, last_equity: 170, last_portfolio: 700 } },
+  dcfData: { total_dcf: 1000, terminal_value: 1500, terminal_pv: 600, pre_terminal_pv: 400, rows: [{ year: 2026, fcf: 10, df: 0.8475, pv: 8 }, { year: 2027, fcf: -2, df: 0.7182, pv: -1 }] },
+  methods: [
+    { key: 'dcf', label: 'DCF', color: '#3b82f6', value: 1000, weight: 40 },
+    { key: 'rev', label: 'Revenue', color: '#22c55e', value: 500, weight: 20 },
+    { key: 'ebitda', label: 'EBITDA', color: '#f59e0b', value: 480, weight: 20 },
+    { key: 'pbv', label: 'P/BV', color: '#a78bfa', value: 315, weight: 20 },
+  ],
+  blendedValue: 659,
+  sensitivity: { growth_labels: ['3%', '4%', '5%'], base_row: 1, base_col: 1, rows: [{ rate: 16, cols: [1300, 1150, 1000] }, { rate: 18, cols: [1100, 1000, 900] }] },
+  ...extra,
+})
+
+describe('Valuation page in the ZAVERO design', () => {
+  beforeEach(() => resetInertia())
+
+  it('paints nothing with an inline colour, even the colours the server sends with each method', () => {
+    const w = open(Valuation, vaProps())
+    expect(painted(w.element)).toEqual([])
+  })
+
+  it('colours each method by its key with a class, and sizes its weight bar', () => {
+    const w = open(Valuation, vaProps())
+    const cards = w.findAll('.va-method')
+    expect(cards.map((c) => c.classes().find((k) => k.startsWith('mv-')))).toEqual(['mv-dcf', 'mv-rev', 'mv-ebitda', 'mv-pbv'])
+    expect(cards[0].find('.va-bar-fill').attributes('style')).toBe('width: 40%;')
+  })
+
+  it('marks the base case of the sensitivity grid and colours each value by its band', () => {
+    const w = open(Valuation, vaProps())
+    const cells = w.findAll('.va-sens td.num')
+    const base = cells.filter((td) => td.classes().includes('is-base'))
+    expect(base.map((td) => td.text())).toEqual(['1,000'])
+    expect(cells.map((td) => td.classes().find((k) => k.startsWith('sens-')))).toEqual(['sens-hi', 'sens-hi', 'sens-mid', 'sens-up', 'sens-mid', 'sens-down'])
+  })
+
+  it('colours a cash flow and a P&L figure with tone classes', () => {
+    const w = open(Valuation, vaProps())
+    const fy = (y) => w.findAll('tr').find((r) => r.find('td').exists() && r.find('td').text() === `FY ${y}`)
+    expect(fy(2026).findAll('td')[1].classes()).toContain('c-pos')
+    expect(fy(2027).findAll('td')[1].classes()).toContain('c-neg')
   })
 })

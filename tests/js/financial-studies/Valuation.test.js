@@ -137,19 +137,19 @@ describe('the P&L context table', () => {
   it('shows profit in green and a loss in red', async () => {
     const w = await open()
     const net = w.vm.plContextRows.find((r) => r.key === 'net_profit')
-    expect(w.vm.plContextColor(net, 2026)).toBe('#22c55e')
-    expect(w.vm.plContextColor(net, 2027)).toBe('#ef4444')
+    expect(w.vm.plContextColor(net, 2026)).toBe('c-pos')
+    expect(w.vm.plContextColor(net, 2027)).toBe('c-neg')
   })
 
   it('shows revenue in blue and the other lines in grey', async () => {
     const w = await open()
-    expect(w.vm.plContextColor(w.vm.plContextRows.find((r) => r.key === 'total_revenue'), 2026)).toBe('#60a5fa')
-    expect(w.vm.plContextColor(w.vm.plContextRows.find((r) => r.key === 'last_equity'), 2026)).toBe('#94a3b8')
+    expect(w.vm.plContextColor(w.vm.plContextRows.find((r) => r.key === 'total_revenue'), 2026)).toBe('c-info')
+    expect(w.vm.plContextColor(w.vm.plContextRows.find((r) => r.key === 'last_equity'), 2026)).toBe('c-dim')
   })
 
   it('treats a year with no figures as zero (green for a sign-coloured row)', async () => {
     const w = await open()
-    expect(w.vm.plContextColor(w.vm.plContextRows.find((r) => r.key === 'ebitda'), 2099)).toBe('#22c55e')
+    expect(w.vm.plContextColor(w.vm.plContextRows.find((r) => r.key === 'ebitda'), 2099)).toBe('c-pos')
   })
 })
 
@@ -183,8 +183,8 @@ describe('the yearly cash flow rows', () => {
   it('show a negative cash flow in red and a positive one in green', async () => {
     const w = await open()
     const rows = w.findAll('tr').filter((r) => r.text().includes('FY 2026') || r.text().includes('FY 2027'))
-    expect(rows[0].html()).toContain('var(--green-ink)')
-    expect(rows[1].html()).toContain('var(--red-ink)')
+    expect(rows[0].html()).toContain('c-pos')
+    expect(rows[1].html()).toContain('c-neg')
   })
 
   it('show each method card with its weight to one decimal', async () => {
@@ -196,8 +196,8 @@ describe('the yearly cash flow rows', () => {
 
 describe('the sensitivity heat-map', () => {
   it.each([
-    [1_150_000_000, '#22c55e'], [1_200_000_000, '#22c55e'], [1_050_000_000, '#86efac'], [1_149_000_000, '#86efac'],
-    [1_000_000_000, '#94a3b8'], [950_000_000, '#94a3b8'], [1_049_000_000, '#94a3b8'], [900_000_000, '#fca5a5'], [850_000_000, '#fca5a5'], [800_000_000, '#ef4444'],
+    [1_150_000_000, 'sens-hi'], [1_200_000_000, 'sens-hi'], [1_050_000_000, 'sens-up'], [1_149_000_000, 'sens-up'],
+    [1_000_000_000, 'sens-mid'], [950_000_000, 'sens-mid'], [1_049_000_000, 'sens-mid'], [900_000_000, 'sens-down'], [850_000_000, 'sens-down'], [800_000_000, 'sens-lo'],
   ])('a value of %s against a DCF of 1,000 M is %s', async (value, colour) => {
     const w = await open()
     expect(w.vm.sensitivityColor(value)).toBe(colour)
@@ -205,7 +205,7 @@ describe('the sensitivity heat-map', () => {
 
   it('is grey when there is no DCF to compare with', async () => {
     const w = await open({ dcfData: { total_dcf: 0, rows: [] } })
-    expect(w.vm.sensitivityColor(5)).toBe('#94a3b8')
+    expect(w.vm.sensitivityColor(5)).toBe('sens-mid')
   })
 
   it('shows every growth label and every row of the table', async () => {

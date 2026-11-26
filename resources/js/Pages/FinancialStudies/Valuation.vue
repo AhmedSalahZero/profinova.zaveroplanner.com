@@ -1,331 +1,251 @@
 <template>
   <Head :title="`Valuation — ${study.name}`" />
-  <ZaveroLayout legacy>
+  <ZaveroLayout accent="violet">
 
-    <div class="min-h-screen" style="background:var(--bg);color:var(--ink);">
-
-      <!-- ── HEADER ── -->
-      <div style="background:var(--bg);border-bottom:1px solid var(--line);">
-        <div class="max-w-full mx-auto px-6 py-5">
-          <a :href="`/companies/${company.id}/financial-studies/${study.id}/results`"
-            style="display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--mute);text-decoration:none;margin-bottom:12px;"
-            onmouseover="this.style.color='var(--ink)'" onmouseout="this.style.color='var(--mute)'">
-            ← Back to Financial Results
-          </a>
-          <div>
-            <h1 style="font-size:22px;font-weight:700;color:var(--ink);">💎 Company Valuation</h1>
-            <p style="color:var(--mute);font-size:13px;margin-top:4px;">
-              {{ company.name }} · {{ study.name }} · {{ study.duration_years }}-Year Study · {{ study.study_currency }}
-            </p>
-          </div>
-        </div>
+    <div class="pagehead">
+      <div>
+        <a :href="`/companies/${company.id}/financial-studies/${study.id}/results`" class="backlink">← Back to Financial Results</a>
+        <h2 class="mt2">💎 Company Valuation</h2>
+        <p class="lead mb0">
+          {{ company.name }} · {{ study.name }} · {{ study.duration_years }}-Year Study · {{ study.study_currency }}
+        </p>
       </div>
+    </div>
 
-      <div class="max-w-full px-6 py-6">
+    <div class="va-page">
 
         <!-- ── BLENDED VALUATION HERO ── -->
-        <div style="display:grid;grid-template-columns:1fr 1fr 1fr 1fr 1.4fr;gap:12px;margin-bottom:28px;">
+        <div class="va-hero">
 
-          <!-- Method value cards -->
-          <div v-for="m in methods" :key="m.key"
-            style="background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px;position:relative;overflow:hidden;">
-            <div style="position:absolute;top:0;left:0;right:0;height:3px;"
-              :style="`background:${m.color};`"></div>
-            <p style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.07em;margin-bottom:8px;"
-              :style="`color:${m.color};`">{{ m.label }}</p>
-            <p style="font-size:22px;font-weight:700;font-family:monospace;color:var(--ink);margin-bottom:8px;">
-              {{ fmtVal(m.value) }}
-            </p>
-            <div style="display:flex;align-items:center;justify-content:space-between;">
-              <span style="font-size:11px;color:var(--faint);">Weight</span>
-              <span style="font-size:13px;font-weight:700;"
-                :style="`color:${m.color};`">{{ m.weight.toFixed(1) }}%</span>
+          <!-- Method value cards (the colour of a method comes from its key) -->
+          <div v-for="m in methods" :key="m.key" class="card va-method" :class="`mv-${m.key}`">
+            <p class="va-method-label">{{ m.label }}</p>
+            <p class="va-method-value num">{{ fmtVal(m.value) }}</p>
+            <div class="va-weight">
+              <span class="small mute">Weight</span>
+              <b class="va-tone num">{{ m.weight.toFixed(1) }}%</b>
             </div>
             <!-- Weight bar -->
-            <div style="height:3px;background:var(--blue-soft);border-radius:2px;margin-top:8px;overflow:hidden;">
-              <div :style="`width:${m.weight}%;height:100%;background:${m.color};border-radius:2px;`"></div>
-            </div>
+            <div class="va-bar"><div class="va-bar-fill" :style="{ width: `${m.weight}%` }"></div></div>
           </div>
 
           <!-- Blended value hero card -->
-          <div style="background:var(--card);border:1px solid #6366f1;border-radius:12px;padding:20px;display:flex;flex-direction:column;justify-content:space-between;">
+          <div class="card va-blended">
             <div>
-              <p style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.07em;color:var(--k4);margin-bottom:8px;">
-                Blended Valuation
-              </p>
-              <p style="font-size:30px;font-weight:700;font-family:monospace;color:var(--k4);line-height:1.1;">
-                {{ fmtVal(blendedValue) }}
-              </p>
-              <p style="font-size:11px;color:var(--faint);margin-top:6px;">{{ study.study_currency }}</p>
+              <p class="va-method-label">Blended Valuation</p>
+              <p class="va-blended-value num">{{ fmtVal(blendedValue) }}</p>
+              <p class="small mute mb0">{{ study.study_currency }}</p>
             </div>
             <!-- Weighted breakdown bar -->
             <div>
-              <p style="font-size:10px;color:var(--faint);margin-bottom:6px;">Weight distribution</p>
-              <div style="display:flex;height:8px;border-radius:4px;overflow:hidden;gap:1px;">
-                <div v-for="m in methods" :key="m.key"
-                  :style="`flex:${m.weight};background:${m.color};min-width:${m.weight > 0 ? 2 : 0}px;`">
-                </div>
+              <p class="small mute mb2">Weight distribution</p>
+              <div class="va-split">
+                <div v-for="m in methods" :key="m.key" class="va-split-part" :class="`mv-${m.key}`"
+                  :style="{ flex: m.weight, minWidth: m.weight > 0 ? '2px' : '0' }"></div>
               </div>
-              <div style="display:flex;justify-content:space-between;margin-top:6px;">
-                <div v-for="m in methods" :key="m.key" style="display:flex;align-items:center;gap:3px;">
-                  <div :style="`width:6px;height:6px;border-radius:50%;background:${m.color};`"></div>
-                  <span style="font-size:10px;color:var(--faint);">{{ m.key.toUpperCase() }}</span>
-                </div>
+              <div class="va-split-keys">
+                <span v-for="m in methods" :key="m.key" class="small mute" :class="`mv-${m.key}`">
+                  <i class="va-dot" aria-hidden="true"></i>{{ m.key.toUpperCase() }}
+                </span>
               </div>
             </div>
           </div>
         </div>
 
         <!-- ── ASSUMPTIONS STRIP ── -->
-        <div style="background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 20px;margin-bottom:28px;display:flex;align-items:center;gap:32px;flex-wrap:wrap;">
-          <p style="font-size:11px;font-weight:700;color:var(--faint);text-transform:uppercase;letter-spacing:.06em;margin-right:8px;">Assumptions</p>
-          <div v-for="a in assumptionPills" :key="a.label" style="display:flex;flex-direction:column;gap:2px;">
-            <span style="font-size:10px;color:var(--faint);text-transform:uppercase;letter-spacing:.05em;">{{ a.label }}</span>
-            <span style="font-size:14px;font-weight:700;font-family:monospace;color:var(--ink);">{{ a.value }}</span>
+        <section class="card va-assumptions">
+          <p class="eyebrow mb0">Assumptions</p>
+          <div v-for="a in assumptionPills" :key="a.label" class="va-pill">
+            <span class="small mute">{{ a.label }}</span>
+            <b class="num">{{ a.value }}</b>
           </div>
-        </div>
+        </section>
 
         <!-- ── TWO COLUMN LAYOUT: DCF Schedule + Method Breakdown ── -->
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:28px;">
+        <div class="va-cols">
 
           <!-- DCF Schedule Table -->
-          <div style="background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden;">
-            <div style="padding:14px 20px;border-bottom:1px solid var(--line);">
-              <p style="font-size:13px;font-weight:700;color:var(--ink);margin:0;">DCF Schedule</p>
-              <p style="font-size:11px;color:var(--mute);margin-top:2px;">
-                Free Cash Flow = Net Profit + Depreciation &amp; Amortisation − CAPEX · Discount rate {{ assumptions.cost_of_equity_pct.toFixed(1) }}%
-              </p>
-            </div>
-            <table style="width:100%;border-collapse:collapse;">
-              <thead>
-                <tr style="background:var(--blue-soft);">
-                  <th style="text-align:left;font-size:11px;color:var(--mute);padding:8px 16px;text-transform:uppercase;letter-spacing:.05em;">Year</th>
-                  <th style="text-align:right;font-size:11px;color:var(--mute);padding:8px 16px;text-transform:uppercase;letter-spacing:.05em;">FCF</th>
-                  <th style="text-align:right;font-size:11px;color:var(--mute);padding:8px 16px;text-transform:uppercase;letter-spacing:.05em;">Disc. Factor</th>
-                  <th style="text-align:right;font-size:11px;color:var(--mute);padding:8px 16px;text-transform:uppercase;letter-spacing:.05em;">PV of FCF</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr v-for="row in dcfData.rows" :key="row.year"
-                  style="border-bottom:1px solid var(--line);">
-                  <td style="padding:9px 16px;font-size:13px;color:var(--mute);">FY {{ row.year }}</td>
-                  <td style="text-align:right;padding:9px 16px;font-family:monospace;font-size:13px;"
-                    :style="`color:${row.fcf >= 0 ? 'var(--green-ink)' : 'var(--red-ink)'};`">
-                    {{ fmtCell(row.fcf) }}
-                  </td>
-                  <td style="text-align:right;padding:9px 16px;font-family:monospace;font-size:13px;color:var(--mute);">
-                    {{ row.df.toFixed(4) }}
-                  </td>
-                  <td style="text-align:right;padding:9px 16px;font-family:monospace;font-size:13px;"
-                    :style="`color:${row.pv >= 0 ? 'var(--blue-ink)' : 'var(--red-ink)'};`">
-                    {{ fmtCell(row.pv) }}
-                  </td>
-                </tr>
-                <!-- Terminal value row -->
-                <tr style="border-bottom:1px solid var(--line);background:var(--surface-2);">
-                  <td style="padding:9px 16px;font-size:13px;color:var(--k4);font-weight:600;">Terminal Value</td>
-                  <td style="text-align:right;padding:9px 16px;font-family:monospace;font-size:13px;color:var(--faint);">
-                    {{ fmtCell(dcfData.terminal_value) }}
-                  </td>
-                  <td style="text-align:right;padding:9px 16px;font-family:monospace;font-size:13px;color:var(--faint);">
-                    Gordon Growth
-                  </td>
-                  <td style="text-align:right;padding:9px 16px;font-family:monospace;font-size:13px;color:var(--k4);font-weight:600;">
-                    {{ fmtCell(dcfData.terminal_pv) }}
-                  </td>
-                </tr>
-                <!-- Totals -->
-                <tr style="background:var(--surface-2);font-weight:700;">
-                  <td style="padding:9px 16px;font-size:13px;color:var(--ink);">Total DCF Value</td>
-                  <td colspan="2"></td>
-                  <td style="text-align:right;padding:9px 16px;font-family:monospace;font-size:14px;color:var(--blue-ink);font-weight:700;">
-                    {{ fmtCell(dcfData.total_dcf) }}
-                  </td>
-                </tr>
-              </tbody>
-            </table>
-            <!-- DCF bridge: pre-terminal vs terminal split -->
-            <div style="padding:12px 16px;border-top:1px solid var(--line);display:flex;gap:16px;">
-              <div>
-                <p style="font-size:10px;color:var(--faint);text-transform:uppercase;letter-spacing:.05em;margin-bottom:2px;">PV of FCFs</p>
-                <p style="font-size:13px;font-weight:700;font-family:monospace;color:var(--blue-ink);">{{ fmtCell(dcfData.pre_terminal_pv) }}</p>
-              </div>
-              <div style="width:1px;background:var(--blue-soft);"></div>
-              <div>
-                <p style="font-size:10px;color:var(--faint);text-transform:uppercase;letter-spacing:.05em;margin-bottom:2px;">PV of Terminal</p>
-                <p style="font-size:13px;font-weight:700;font-family:monospace;color:var(--k4);">{{ fmtCell(dcfData.terminal_pv) }}</p>
-              </div>
-              <div style="width:1px;background:var(--blue-soft);"></div>
-              <div>
-                <p style="font-size:10px;color:var(--faint);text-transform:uppercase;letter-spacing:.05em;margin-bottom:2px;">Terminal % of Total</p>
-                <p style="font-size:13px;font-weight:700;font-family:monospace;color:var(--mute);">
-                  {{ dcfData.total_dcf > 0 ? Math.round(dcfData.terminal_pv / dcfData.total_dcf * 100) : 0 }}%
-                </p>
-              </div>
-            </div>
-          </div>
-
-          <!-- Method breakdown + year P&L summary -->
-          <div style="display:flex;flex-direction:column;gap:16px;">
-
-            <!-- Method breakdown table -->
-            <div style="background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden;">
-              <div style="padding:14px 20px;border-bottom:1px solid var(--line);">
-                <p style="font-size:13px;font-weight:700;color:var(--ink);margin:0;">Method Breakdown</p>
-                <p style="font-size:11px;color:var(--mute);margin-top:2px;">Last year as base for multiples</p>
-              </div>
-              <table style="width:100%;border-collapse:collapse;">
+          <section class="card">
+            <h3 class="mb0">DCF Schedule</h3>
+            <p class="mute small">
+              Free Cash Flow = Net Profit + Depreciation &amp; Amortisation − CAPEX · Discount rate {{ assumptions.cost_of_equity_pct.toFixed(1) }}%
+            </p>
+            <div class="tw nomax">
+              <table class="va-table">
                 <thead>
-                  <tr style="background:var(--blue-soft);">
-                    <th style="text-align:left;font-size:11px;color:var(--mute);padding:8px 16px;text-transform:uppercase;letter-spacing:.05em;">Method</th>
-                    <th style="text-align:right;font-size:11px;color:var(--mute);padding:8px 16px;text-transform:uppercase;letter-spacing:.05em;">Base</th>
-                    <th style="text-align:right;font-size:11px;color:var(--mute);padding:8px 16px;text-transform:uppercase;letter-spacing:.05em;">Multiple</th>
-                    <th style="text-align:right;font-size:11px;color:var(--mute);padding:8px 16px;text-transform:uppercase;letter-spacing:.05em;">Value</th>
-                    <th style="text-align:right;font-size:11px;color:var(--mute);padding:8px 16px;text-transform:uppercase;letter-spacing:.05em;">Wt.</th>
+                  <tr>
+                    <th>Year</th>
+                    <th class="num">FCF</th>
+                    <th class="num">Disc. Factor</th>
+                    <th class="num">PV of FCF</th>
                   </tr>
                 </thead>
                 <tbody>
-                  <tr v-for="row in methodBreakdownRows" :key="row.key"
-                    style="border-bottom:1px solid var(--line);">
-                    <td style="padding:9px 16px;font-size:12px;display:flex;align-items:center;gap:6px;">
-                      <span :style="`width:8px;height:8px;border-radius:50%;background:${row.color};display:inline-block;`"></span>
-                      <span style="color:var(--mute);">{{ row.label }}</span>
-                    </td>
-                    <td style="text-align:right;padding:9px 16px;font-family:monospace;font-size:12px;color:var(--mute);">{{ fmtCell(row.base) }}</td>
-                    <td style="text-align:right;padding:9px 16px;font-family:monospace;font-size:12px;color:var(--mute);">{{ row.multiple }}</td>
-                    <td style="text-align:right;padding:9px 16px;font-family:monospace;font-size:13px;font-weight:600;"
-                      :style="`color:${row.color};`">{{ fmtCell(row.value) }}</td>
-                    <td style="text-align:right;padding:9px 16px;font-size:12px;color:var(--mute);">{{ row.weight.toFixed(1) }}%</td>
+                  <tr v-for="row in dcfData.rows" :key="row.year">
+                    <td class="mute">FY {{ row.year }}</td>
+                    <td class="num" :class="row.fcf >= 0 ? 'c-pos' : 'c-neg'">{{ fmtCell(row.fcf) }}</td>
+                    <td class="num mute">{{ row.df.toFixed(4) }}</td>
+                    <td class="num" :class="row.pv >= 0 ? 'c-info' : 'c-neg'">{{ fmtCell(row.pv) }}</td>
                   </tr>
-                  <tr style="background:var(--surface-2);font-weight:700;">
-                    <td style="padding:9px 16px;font-size:13px;color:var(--k4);" colspan="3">Blended Valuation</td>
-                    <td style="text-align:right;padding:9px 16px;font-family:monospace;font-size:14px;color:var(--k4);font-weight:700;">{{ fmtCell(blendedValue) }}</td>
-                    <td style="text-align:right;padding:9px 16px;font-size:12px;color:var(--faint);">100%</td>
+                  <!-- Terminal value row -->
+                  <tr class="yt">
+                    <td class="c-k4">Terminal Value</td>
+                    <td class="num mute">{{ fmtCell(dcfData.terminal_value) }}</td>
+                    <td class="num mute">Gordon Growth</td>
+                    <td class="num c-k4">{{ fmtCell(dcfData.terminal_pv) }}</td>
+                  </tr>
+                  <!-- Totals -->
+                  <tr class="tot">
+                    <td>Total DCF Value</td>
+                    <td colspan="2"></td>
+                    <td class="num c-info">{{ fmtCell(dcfData.total_dcf) }}</td>
                   </tr>
                 </tbody>
               </table>
             </div>
-
-            <!-- Year-by-year P&L for context -->
-            <div style="background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden;">
-              <div style="padding:14px 20px;border-bottom:1px solid var(--line);">
-                <p style="font-size:13px;font-weight:700;color:var(--ink);margin:0;">Annual P&L Context</p>
-                <p style="font-size:11px;color:var(--mute);margin-top:2px;">Key metrics used in valuation</p>
+            <!-- DCF bridge: pre-terminal vs terminal split -->
+            <div class="va-bridge">
+              <div>
+                <p class="small mute mb0">PV of FCFs</p>
+                <b class="num c-info">{{ fmtCell(dcfData.pre_terminal_pv) }}</b>
               </div>
-              <div style="overflow-x:auto;">
-                <table style="width:100%;border-collapse:collapse;min-width:400px;">
+              <div>
+                <p class="small mute mb0">PV of Terminal</p>
+                <b class="num c-k4">{{ fmtCell(dcfData.terminal_pv) }}</b>
+              </div>
+              <div>
+                <p class="small mute mb0">Terminal % of Total</p>
+                <b class="num mute">{{ dcfData.total_dcf > 0 ? Math.round(dcfData.terminal_pv / dcfData.total_dcf * 100) : 0 }}%</b>
+              </div>
+            </div>
+          </section>
+
+          <!-- Method breakdown + year P&L summary -->
+          <div class="va-stack">
+
+            <!-- Method breakdown table -->
+            <section class="card">
+              <h3 class="mb0">Method Breakdown</h3>
+              <p class="mute small">Last year as base for multiples</p>
+              <div class="tw nomax">
+                <table class="va-table">
                   <thead>
-                    <tr style="background:var(--blue-soft);">
-                      <th style="text-align:left;font-size:11px;color:var(--mute);padding:8px 16px;text-transform:uppercase;letter-spacing:.05em;min-width:160px;">Metric</th>
-                      <th v-for="yr in years" :key="yr"
-                        style="text-align:right;font-size:12px;font-weight:700;color:var(--amber-ink);padding:8px 14px;white-space:nowrap;min-width:100px;">
-                        FY {{ yr }}
-                      </th>
+                    <tr>
+                      <th>Method</th>
+                      <th class="num">Base</th>
+                      <th class="num">Multiple</th>
+                      <th class="num">Value</th>
+                      <th class="num">Wt.</th>
                     </tr>
                   </thead>
                   <tbody>
-                    <tr v-for="row in plContextRows" :key="row.key"
-                      style="border-bottom:1px solid var(--line);"
-                      :style="row.isTotal ? 'background:var(--surface-2);font-weight:700;' : ''">
-                      <td style="padding:8px 16px;font-size:12px;"
-                        :style="`color:${row.isTotal ? 'var(--ink)' : 'var(--mute)'};`">{{ row.label }}</td>
-                      <td v-for="yr in years" :key="yr"
-                        style="text-align:right;padding:8px 14px;font-family:monospace;font-size:12px;white-space:nowrap;"
-                        :style="`color:${plContextColor(row, yr)};`">
+                    <tr v-for="row in methodBreakdownRows" :key="row.key" :class="row.tone">
+                      <td><i class="va-dot" aria-hidden="true"></i><span class="mute">{{ row.label }}</span></td>
+                      <td class="num mute">{{ fmtCell(row.base) }}</td>
+                      <td class="num mute">{{ row.multiple }}</td>
+                      <td class="num va-tone">{{ fmtCell(row.value) }}</td>
+                      <td class="num mute">{{ row.weight.toFixed(1) }}%</td>
+                    </tr>
+                    <tr class="tot">
+                      <td colspan="3" class="wide-cell c-k4">Blended Valuation</td>
+                      <td class="num c-k4">{{ fmtCell(blendedValue) }}</td>
+                      <td class="num mute">100%</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </section>
+
+            <!-- Year-by-year P&L for context -->
+            <section class="card">
+              <h3 class="mb0">Annual P&amp;L Context</h3>
+              <p class="mute small">Key metrics used in valuation</p>
+              <div class="tw nomax">
+                <table class="va-table">
+                  <thead>
+                    <tr>
+                      <th>Metric</th>
+                      <th v-for="yr in years" :key="yr" class="num">FY {{ yr }}</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr v-for="row in plContextRows" :key="row.key" :class="{ tot: row.isTotal }">
+                      <td :class="{ mute: !row.isTotal }">{{ row.label }}</td>
+                      <td v-for="yr in years" :key="yr" class="num" :class="plContextColor(row, yr)">
                         {{ fmtCell(yearBuckets[yr]?.[row.key] ?? 0) }}
                       </td>
                     </tr>
                   </tbody>
                 </table>
               </div>
-            </div>
+            </section>
           </div>
         </div>
 
         <!-- ── SENSITIVITY TABLE ── -->
-        <div style="background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden;margin-bottom:28px;">
-          <div style="padding:14px 20px;border-bottom:1px solid var(--line);">
-            <p style="font-size:13px;font-weight:700;color:var(--ink);margin:0;">DCF Sensitivity Analysis</p>
-            <p style="font-size:11px;color:var(--mute);margin-top:2px;">
-              Discount rate (rows) vs. Perpetual growth rate (columns) — highlighted cell = base case
-            </p>
-          </div>
-          <div style="overflow-x:auto;padding:16px 20px;">
-            <table style="border-collapse:collapse;">
+        <section class="card">
+          <h3 class="mb0">DCF Sensitivity Analysis</h3>
+          <p class="mute small">Discount rate (rows) vs. Perpetual growth rate (columns) — highlighted cell = base case</p>
+          <div class="tw nomax">
+            <table class="va-sens">
               <thead>
                 <tr>
-                  <th style="padding:8px 16px;font-size:11px;color:var(--faint);text-align:center;border-bottom:1px solid var(--line);border-right:1px solid var(--line);">
-                    Disc. Rate ↓ / Growth →
-                  </th>
-                  <th v-for="(gl, ci) in sensitivity.growth_labels" :key="ci"
-                    style="padding:8px 16px;font-size:12px;font-weight:600;text-align:right;border-bottom:1px solid var(--line);white-space:nowrap;min-width:110px;"
-                    :style="`color:${ci === sensitivity.base_col ? 'var(--amber-ink)' : 'var(--mute)'};`">
+                  <th class="tc">Disc. Rate ↓ / Growth →</th>
+                  <th v-for="(gl, ci) in sensitivity.growth_labels" :key="ci" class="num" :class="{ 'c-warn': ci === sensitivity.base_col }">
                     g = {{ gl }}
                   </th>
                 </tr>
               </thead>
               <tbody>
-                <tr v-for="(row, ri) in sensitivity.rows" :key="ri"
-                  style="border-bottom:1px solid var(--line);">
-                  <td style="padding:8px 16px;font-size:12px;font-weight:600;text-align:center;border-right:1px solid var(--line);white-space:nowrap;"
-                    :style="`color:${ri === sensitivity.base_row ? 'var(--amber-ink)' : 'var(--mute)'};`">
-                    r = {{ row.rate }}%
-                  </td>
-                  <td v-for="(val, ci) in row.cols" :key="ci"
-                    style="padding:8px 16px;font-family:monospace;font-size:13px;text-align:right;white-space:nowrap;"
-                    :style="`
-                      background:${ri === sensitivity.base_row && ci === sensitivity.base_col ? 'var(--blue-soft)' : 'transparent'};
-                      color:${sensitivityColor(val)};
-                      border:${ri === sensitivity.base_row && ci === sensitivity.base_col ? '1px solid #6366f1' : 'none'};
-                      border-radius:${ri === sensitivity.base_row && ci === sensitivity.base_col ? '4px' : '0'};
-                      font-weight:${ri === sensitivity.base_row && ci === sensitivity.base_col ? 700 : 400};
-                    `">
+                <tr v-for="(row, ri) in sensitivity.rows" :key="ri">
+                  <td class="tc" :class="ri === sensitivity.base_row ? 'c-warn' : 'mute'">r = {{ row.rate }}%</td>
+                  <td v-for="(val, ci) in row.cols" :key="ci" class="num"
+                    :class="[sensitivityColor(val), { 'is-base': ri === sensitivity.base_row && ci === sensitivity.base_col }]">
                     {{ fmtCell(val) }}
                   </td>
                 </tr>
               </tbody>
             </table>
           </div>
-          <div style="padding:10px 20px;border-top:1px solid var(--line);display:flex;align-items:center;gap:8px;">
-            <span style="width:12px;height:12px;background:var(--blue-soft);border:1px solid #6366f1;border-radius:2px;display:inline-block;"></span>
-            <span style="font-size:11px;color:var(--faint);">Base case: discount rate {{ assumptions.cost_of_equity_pct.toFixed(1) }}% · growth {{ assumptions.perpetual_growth_rate_pct.toFixed(1) }}%</span>
-          </div>
-        </div>
+          <p class="small mute mt3 mb0">
+            <i class="va-base-key" aria-hidden="true"></i>
+            Base case: discount rate {{ assumptions.cost_of_equity_pct.toFixed(1) }}% · growth {{ assumptions.perpetual_growth_rate_pct.toFixed(1) }}%
+          </p>
+        </section>
 
         <!-- ── FOOTNOTES ── -->
-        <div style="background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 20px;">
-          <p style="font-size:11px;font-weight:700;color:var(--faint);text-transform:uppercase;letter-spacing:.06em;margin-bottom:10px;">Methodology Notes</p>
-          <ul style="list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:6px;">
-            <li style="font-size:12px;color:var(--faint);">
-              <span style="color:var(--blue-ink);margin-right:6px;">◆</span>
-              <strong style="color:var(--mute);">DCF:</strong>
+        <section class="card">
+          <p class="eyebrow">Methodology Notes</p>
+          <ul class="va-notes small mute">
+            <li class="mv-dcf">
+              <i class="va-dot" aria-hidden="true"></i>
+              <strong>DCF:</strong>
               Free Cash Flow = Net Profit + Depreciation &amp; Amortisation − CAPEX. Terminal value uses Gordon Growth Model:
               FCF × (1 + g) / (r − g). All future cash flows discounted at the cost of equity ({{ assumptions.cost_of_equity_pct.toFixed(1) }}%).
             </li>
-            <li style="font-size:12px;color:var(--faint);">
-              <span style="color:var(--green-ink);margin-right:6px;">◆</span>
-              <strong style="color:var(--mute);">Revenue Multiple:</strong>
+            <li class="mv-rev">
+              <i class="va-dot" aria-hidden="true"></i>
+              <strong>Revenue Multiple:</strong>
               Last study year total revenue × {{ assumptions.rev_multiplier }}x. Suitable for early-stage or high-growth companies.
             </li>
-            <li style="font-size:12px;color:var(--faint);">
-              <span style="color:var(--amber-ink);margin-right:6px;">◆</span>
-              <strong style="color:var(--mute);">EBITDA Multiple:</strong>
+            <li class="mv-ebitda">
+              <i class="va-dot" aria-hidden="true"></i>
+              <strong>EBITDA Multiple:</strong>
               Last study year EBITDA after the ECL provision × {{ assumptions.ebitda_multiplier }}x. Industry standard for mature NBFIs.
             </li>
-            <li style="font-size:12px;color:var(--faint);">
-              <span style="color:var(--k4);margin-right:6px;">◆</span>
-              <strong style="color:var(--mute);">P/BV Multiple:</strong>
+            <li class="mv-pbv">
+              <i class="va-dot" aria-hidden="true"></i>
+              <strong>P/BV Multiple:</strong>
               Last study year book equity × {{ assumptions.pbv_multiplier }}x. Derived from end-of-year balance sheet (Total Assets − Total Liabilities).
             </li>
-            <li style="font-size:12px;color:var(--faint);">
-              <span style="color:var(--blue-ink);margin-right:6px;">◆</span>
-              <strong style="color:var(--mute);">Blended Value:</strong>
+            <li class="mv-dcf">
+              <i class="va-dot" aria-hidden="true"></i>
+              <strong>Blended Value:</strong>
               Weighted average of the four methods. DCF weight ({{ assumptions.dcf_weight.toFixed(1) }}%) is auto-computed as 100% minus the three multiplier weights set in Study Setup.
             </li>
           </ul>
-        </div>
+        </section>
 
-      </div><!-- /px-6 -->
     </div>
   </ZaveroLayout>
 </template>
@@ -385,12 +305,12 @@ const methodBreakdownRows = computed(() => {
   const pbv    = m.find(x => x.key === 'pbv')
 
   return [
-    { key: 'dcf',    label: 'DCF',             color: '#3b82f6', base: props.dcfData.total_dcf,  multiple: '—',                                              value: dcf?.value    ?? 0, weight: dcf?.weight    ?? 0 },
-    { key: 'rev',    label: 'Revenue',          color: '#22c55e', base: lb.total_revenue ?? 0,    multiple: props.assumptions.rev_multiplier + 'x',           value: rev?.value    ?? 0, weight: rev?.weight    ?? 0 },
+    { key: 'dcf',    label: 'DCF',             tone: 'mv-dcf', base: props.dcfData.total_dcf,  multiple: '—',                                              value: dcf?.value    ?? 0, weight: dcf?.weight    ?? 0 },
+    { key: 'rev',    label: 'Revenue',          tone: 'mv-rev', base: lb.total_revenue ?? 0,    multiple: props.assumptions.rev_multiplier + 'x',           value: rev?.value    ?? 0, weight: rev?.weight    ?? 0 },
     // the multiple is on the EBITDA after the ECL (ValuationController::buildYearBuckets): the income statement shows
     // the ECL below EBITDA, the valuation stays as it was before that change
-    { key: 'ebitda', label: 'EBITDA after ECL', color: '#f59e0b', base: lb.ebitda_after_ecl ?? 0, multiple: props.assumptions.ebitda_multiplier + 'x',      value: ebitda?.value ?? 0, weight: ebitda?.weight ?? 0 },
-    { key: 'pbv',    label: 'P/BV (Equity)',    color: '#a78bfa', base: lb.last_equity   ?? 0,    multiple: props.assumptions.pbv_multiplier + 'x',           value: pbv?.value    ?? 0, weight: pbv?.weight    ?? 0 },
+    { key: 'ebitda', label: 'EBITDA after ECL', tone: 'mv-ebitda', base: lb.ebitda_after_ecl ?? 0, multiple: props.assumptions.ebitda_multiplier + 'x',      value: ebitda?.value ?? 0, weight: ebitda?.weight ?? 0 },
+    { key: 'pbv',    label: 'P/BV (Equity)',    tone: 'mv-pbv', base: lb.last_equity   ?? 0,    multiple: props.assumptions.pbv_multiplier + 'x',           value: pbv?.value    ?? 0, weight: pbv?.weight    ?? 0 },
   ]
 })
 
@@ -403,22 +323,238 @@ const plContextRows = [
   { key: 'last_portfolio',     label: 'Loan Portfolio (EoY)',isTotal: false },
 ]
 
+// the colour functions return a tone class of this page (see the style)
 function plContextColor(row, yr) {
   const v = props.yearBuckets[yr]?.[row.key] ?? 0
-  if (row.signColor) return v >= 0 ? '#22c55e' : '#ef4444'
-  if (row.key === 'total_revenue') return '#60a5fa'
-  return '#94a3b8'
+  if (row.signColor) return v >= 0 ? 'c-pos' : 'c-neg'
+  if (row.key === 'total_revenue') return 'c-info'
+  return 'c-dim'
 }
 
 // ── Sensitivity heatmap coloring ─────────────────────────────────────────────
 function sensitivityColor(val) {
   const base = props.dcfData.total_dcf
-  if (!base || base === 0) return '#94a3b8'
+  if (!base || base === 0) return 'sens-mid'
   const ratio = val / base
-  if (ratio >= 1.15) return '#22c55e'
-  if (ratio >= 1.05) return '#86efac'
-  if (ratio >= 0.95) return '#94a3b8'
-  if (ratio >= 0.85) return '#fca5a5'
-  return '#ef4444'
+  if (ratio >= 1.15) return 'sens-hi'
+  if (ratio >= 1.05) return 'sens-up'
+  if (ratio >= 0.95) return 'sens-mid'
+  if (ratio >= 0.85) return 'sens-down'
+  return 'sens-lo'
 }
 </script>
+
+<style scoped>
+.va-page {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--s4);
+}
+
+.va-page .card {
+  margin-bottom: 0;
+}
+
+.backlink {
+  color: var(--sec-ink);
+  font-size: 12.5px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.backlink:hover {
+  text-decoration: underline;
+}
+
+/* a method's colour, by its key (the server's colour field is not used: the page follows the theme) */
+.mv-dcf { --mv: var(--k1); }
+.mv-rev { --mv: var(--k3); }
+.mv-ebitda { --mv: var(--k2); }
+.mv-pbv { --mv: var(--k4); }
+
+.va-tone,
+.va-method-label {
+  color: color-mix(in srgb, var(--mv, var(--k4)) 72%, var(--ink));
+}
+
+.va-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-inline-end: 6px;
+  border-radius: 50%;
+  background: var(--mv, var(--k4));
+  vertical-align: 0;
+}
+
+.va-hero {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: var(--s3);
+}
+
+.va-method {
+  border-top: 3px solid var(--mv);
+}
+
+.va-method-label {
+  margin-bottom: 8px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: .07em;
+  text-transform: uppercase;
+}
+
+.va-method-value {
+  margin-bottom: 8px;
+  font-size: 22px;
+  font-weight: 700;
+}
+
+.va-weight {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.va-bar {
+  height: 4px;
+  margin-top: 8px;
+  overflow: hidden;
+  border-radius: 2px;
+  background: var(--surface-3);
+}
+
+.va-bar-fill {
+  height: 100%;
+  border-radius: 2px;
+  background: var(--mv);
+}
+
+.va-blended {
+  --mv: var(--k4);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: var(--s3);
+  border: 1.5px solid color-mix(in srgb, var(--k4) 55%, var(--line));
+}
+
+.va-blended-value {
+  margin: 0;
+  color: color-mix(in srgb, var(--k4) 72%, var(--ink));
+  font-size: 30px;
+  font-weight: 700;
+  line-height: 1.1;
+}
+
+.va-split {
+  display: flex;
+  gap: 1px;
+  height: 8px;
+  overflow: hidden;
+  border-radius: 4px;
+}
+
+.va-split-part {
+  background: var(--mv);
+}
+
+.va-split-keys {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 6px;
+}
+
+.va-assumptions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s3) var(--s5);
+}
+
+.va-pill {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.va-cols {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(380px, 1fr));
+  gap: var(--s4);
+  align-items: start;
+}
+
+@media (max-width: 600px) {
+  .va-cols {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.va-stack {
+  display: grid;
+  gap: var(--s4);
+}
+
+.va-table {
+  min-width: 100%;
+}
+
+.va-table td.wide-cell {
+  max-width: none;
+}
+
+.va-bridge {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s4);
+  margin-top: var(--s3);
+  padding-top: var(--s3);
+  border-top: 1px solid var(--line);
+}
+
+/* the sensitivity grid: each value by its band against the base DCF; the base case boxed */
+.va-sens td.num {
+  min-width: 110px;
+}
+
+.va-sens td.is-base {
+  outline: 1.5px solid color-mix(in srgb, var(--k4) 70%, var(--line));
+  outline-offset: -3px;
+  --row-bg: color-mix(in srgb, var(--k4) 10%, var(--card));
+  font-weight: 700;
+}
+
+.sens-hi { color: var(--green-ink); font-weight: 600; }
+.sens-up { color: color-mix(in srgb, var(--green-ink) 70%, var(--mute)); }
+.sens-mid { color: var(--mute); }
+.sens-down { color: color-mix(in srgb, var(--red-ink) 70%, var(--mute)); }
+.sens-lo { color: var(--red-ink); font-weight: 600; }
+
+.va-base-key {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  margin-inline-end: 6px;
+  border: 1.5px solid color-mix(in srgb, var(--k4) 70%, var(--line));
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--k4) 10%, var(--card));
+  vertical-align: -2px;
+}
+
+.va-notes {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.c-pos { color: var(--green-ink); }
+.c-neg { color: var(--red-ink); }
+.c-info { color: var(--blue-ink); }
+.c-dim { color: var(--mute); }
+.c-warn { color: var(--amber-ink); }
+.c-k4 { color: color-mix(in srgb, var(--k4) 72%, var(--ink)); }
+</style>
