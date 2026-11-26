@@ -1,696 +1,364 @@
 <template>
   <Head :title="`Fixed Assets (New Branches) — ${study.name}`" />
-  <ZaveroLayout legacy>
-    <template #subnav>
-      <StudyBar :company-id="company.id" :study-id="study.id" :study-name="study.name" current-page="fixed_assets_new_branches" :streams="revenueStreams" :statuses="sectionStatuses" />
-    </template>
-    <div class="min-h-screen" style="background:var(--bg); color:var(--ink); position:relative; z-index:1;">
+  <ZaveroLayout accent="violet">
+    <template #subnav><StudyBar :company-id="company.id" :study-id="study.id" :study-name="study.name" current-page="fixed_assets_new_branches" :streams="revenueStreams" :statuses="sectionStatuses" /></template>
 
-
-      <!-- ── HEADER ── -->
-      <div style="background:var(--bg); border-bottom:1px solid var(--line);">
-        <div class="w-full px-4 sm:px-6 lg:px-8 py-5">
-          <Link :href="`/companies/${company.id}/financial-studies`"
-            class="flex items-center gap-2 text-sm text-cyan-400 hover:text-white transition-colors mb-4 w-fit">
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/>
-            </svg>
-            Back to Studies
-          </Link>
-
-          <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
-            <div>
-              <div class="flex items-center gap-2 mb-1">
-                <span class="text-xs font-semibold uppercase tracking-widest" style="color:var(--green-ink);">Fixed Assets</span>
-                <span :class="statusBadgeClass" class="text-xs px-2 py-0.5 rounded-full font-medium">{{ statusLabel }}</span>
-              </div>
-              <h1 class="text-2xl font-bold text-white">Fixed Assets — New Branches</h1>
-              <p class="text-sm mt-0.5" style="color:var(--mute);">{{ company.name }} · {{ study.name }}</p>
-            </div>
-
-            <div class="flex items-center gap-3 flex-wrap">
-              <!-- Summary pill -->
-              <div v-if="assets.length > 0"
-                class="hidden md:flex items-center gap-4 rounded-lg px-4 py-2 text-xs"
-                style="background:var(--card); border:1px solid var(--line);">
-                <span style="color:var(--mute);">Assets: <span class="font-semibold text-white">{{ assets.length }}</span></span>
-                <span style="color:var(--mute);">Branches: <span class="font-semibold" style="color:var(--green-ink);">{{ newBranchMonths.length }}</span></span>
-              </div>
-
-              <!-- Write-up -->
-              <button @click="writeupOpen = true"
-                class="flex items-center gap-2 text-xs font-semibold px-3 py-2 rounded-lg"
-                style="background:var(--card); border:1px solid color-mix(in srgb, var(--green-ink) 35%, var(--line)); color:var(--green-ink);">
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                    d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414A1 1 0 0119 9.414V19a2 2 0 01-2 2z"/>
-                </svg>
-                Write-up
-              </button>
-
-              <!-- Save -->
-              <button @click="saveRows" :disabled="saving || calculating || !hasNewBranches"
-                class="flex items-center gap-2 text-sm font-medium px-4 py-2 rounded-lg disabled:opacity-50"
-                style="background:var(--card); border:1px solid var(--line); color:var(--mute);">
-                <svg v-if="saving" class="animate-spin w-4 h-4" fill="none" viewBox="0 0 24 24">
-                  <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/>
-                  <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z"/>
-                </svg>
-                {{ saving ? 'Saving…' : 'Save' }}
-              </button>
-
-              <!-- Calculate -->
-              <button @click="calculate" :disabled="calculating || saving || assets.length === 0 || !hasNewBranches"
-                class="flex items-center gap-2 text-white text-sm font-semibold px-5 py-2 rounded-lg disabled:opacity-50"
-                style="background:var(--green-soft);">
-                <svg v-if="calculating" class="animate-spin w-4 h-4" fill="none" viewBox="0 0 24 24">
-                  <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/>
-                  <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z"/>
-                </svg>
-                {{ calculating ? 'Calculating…' : 'Calculate' }}
-              </button>
-
-              <!-- Save & Next → Opening Balance -->
-              <button @click="saveAndNext" :disabled="saving || calculating"
-                class="flex items-center gap-2 text-sm font-semibold px-5 py-2 rounded-lg disabled:opacity-50"
-                style="background:var(--card); border:1px solid #6366f1; color:var(--blue-ink);">
-                <svg v-if="saving" class="animate-spin w-4 h-4" fill="none" viewBox="0 0 24 24">
-                  <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/>
-                  <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z"/>
-                </svg>
-                <template v-else>
-                  Save & Next
-                  <span style="color:var(--blue-ink);">›</span>
-                  <span class="text-xs" style="color:var(--blue-ink);">Opening Balance</span>
-                </template>
-              </button>
-            </div>
-          </div>
+    <div class="pagehead">
+      <div>
+        <Link :href="`/companies/${company.id}/financial-studies`" class="backlink">← Back to Studies</Link>
+        <div class="row gap2 mt2">
+          <p class="eyebrow">Fixed Assets</p>
+          <span :class="statusBadgeClass">{{ statusLabel }}</span>
         </div>
-      </div>
-
-      <!-- Flash -->
-      <div v-if="flashMsg"
-        class="mx-4 sm:mx-6 lg:mx-8 mt-4 px-4 py-3 rounded-lg text-sm font-medium flex items-center gap-2"
-        :style="flashMsg.type === 'success'
-          ? 'background:var(--green-soft); border:1px solid #10b981; color:var(--green-ink);'
-          : 'background:var(--red-soft); border:1px solid #ef4444; color:var(--red-ink);'">
-        {{ flashMsg.text }}
-      </div>
-
-      <!-- NO NEW BRANCHES — locked panel -->
-      <div v-if="!hasNewBranches"
-        class="mx-4 sm:mx-6 lg:mx-8 mt-6 p-8 rounded-xl text-center"
-        style="background:var(--surface-2); border:1px solid var(--line);">
-        <div class="text-5xl mb-4">🏪</div>
-        <p class="font-semibold text-white text-lg mb-2">No New Branches Planned</p>
-        <p class="text-sm mb-4" style="color:var(--faint);">
-          This section is only active when new branches are configured in the <strong>Microfinance Branches</strong> projection page.
-          Set up new branch opening dates there first, then come back here to define the assets purchased for each branch.
+        <h2>Fixed Assets — New Branches</h2>
+        <p class="lead mb0">{{ company.name }} · {{ study.name }}</p>
+        <p v-if="assets.length > 0" class="small mute mt2 mb0">
+          Assets: <b class="num">{{ assets.length }}</b>
+          · Branches: <b class="num">{{ newBranchMonths.length }}</b>
         </p>
-        <Link :href="`/companies/${company.id}/financial-studies/${study.id}/sales/microfinance/new-branches`"
-          class="inline-flex items-center gap-2 px-5 py-2 rounded-lg text-sm font-semibold text-white"
-          style="background:var(--green-soft);">
-          Go to Microfinance New Branches →
-        </Link>
+        <button type="button" class="btn btn-line sm mt2" @click="writeupOpen = true">
+          <ZvIcon name="report" :size="15" /> Write-up
+        </button>
       </div>
+    </div>
 
-      <!-- Info banner — no branch assets in settings -->
-      <div v-if="hasNewBranches && branchAssetSettings.length === 0"
-        class="mx-4 sm:mx-6 lg:mx-8 mt-6 p-5 rounded-xl"
-        style="background:var(--card); border:1px solid color-mix(in srgb, var(--amber-ink) 35%, var(--line));">
-        <div class="flex items-start gap-3">
-          <svg class="w-5 h-5 mt-0.5 flex-shrink-0" style="color:var(--amber-ink);" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-              d="M12 9v2m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/>
-          </svg>
-          <div>
-            <p class="font-semibold" style="color:var(--amber-ink);">No Branch Fixed Assets Configured</p>
-            <p class="text-sm mt-1" style="color:var(--amber-ink);">
-              Go to <strong>Company Settings → Fixed Assets</strong> and tag assets as <strong>Branch Assets</strong> first.
-            </p>
-          </div>
-        </div>
-      </div>
+    <div class="fa-page">
 
-      <!-- Info about logic -->
-      <div v-if="hasNewBranches" class="mx-4 sm:mx-6 lg:mx-8 mt-4 p-4 rounded-lg"
-        style="background:var(--green-soft); border:1px solid color-mix(in srgb, var(--green-ink) 35%, var(--line));">
-        <div class="flex items-start gap-3">
-          <svg class="w-4 h-4 mt-0.5 flex-shrink-0" style="color:var(--green-ink);" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-              d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
-          </svg>
-          <p class="text-xs" style="color:var(--green-ink);">
-            <strong style="color:var(--green-ink);">Logic:</strong> Branch assets are purchased at the <strong>branch opening date</strong> as configured in the Microfinance Branches plan.
-            Each asset defined here will be acquired once per new branch, on the branch's start date.
-            New branch opening months detected: <strong>{{ newBranchMonths.join(', ') || 'none' }}</strong>
+        <!-- NO NEW BRANCHES — locked -->
+        <div v-if="!hasNewBranches" class="empty">
+          <span class="empty-icon" aria-hidden="true">🏪</span>
+          <h3 class="mb0">No New Branches Planned</h3>
+          <p class="mute small mb0">
+            This section is only active when new branches are configured in the <strong>Microfinance Branches</strong> projection page.
+            Set up new branch opening dates there first, then come back here to define the assets purchased for each branch.
           </p>
-        </div>
-      </div>
-
-      <!-- ── CONTENT ── -->
-      <div v-if="hasNewBranches" class="w-full px-4 sm:px-6 lg:px-8 py-6 space-y-5">
-
-        <!-- Add button -->
-        <div class="flex items-center justify-between">
-          <p class="text-sm" style="color:var(--mute);">Define assets purchased for each new branch at its opening date.</p>
-          <button @click="addAsset"
-            class="flex items-center gap-2 text-white text-sm font-semibold px-4 py-2 rounded-lg"
-            style="background:var(--card); border:1px solid color-mix(in srgb, var(--green-ink) 35%, var(--line));">
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/>
-            </svg>
-            Add Asset
-          </button>
+          <Link :href="`/companies/${company.id}/financial-studies/${study.id}/sales/microfinance/new-branches`" class="btn sm">
+            Go to Microfinance New Branches →
+          </Link>
         </div>
 
-        <!-- Empty state -->
-        <div v-if="assets.length === 0"
-          class="rounded-xl p-16 text-center"
-          style="background:var(--card); border:1px solid var(--line);">
-          <div class="text-5xl mb-3">🏪</div>
-          <p class="text-sm" style="color:var(--faint);">No branch assets yet. Click "Add Asset" to begin.</p>
+        <!-- no branch assets in company settings -->
+        <div v-if="hasNewBranches && branchAssetSettings.length === 0" class="note">
+          <strong>No Branch Fixed Assets Configured</strong><br>
+          Go to <strong>Company Settings → Fixed Assets</strong> and tag assets as <strong>Branch Assets</strong> first.
         </div>
 
-        <!-- ── Asset Cards ── -->
-        <div v-for="(asset, idx) in assets" :key="asset._uid"
-          class="rounded-xl overflow-visible"
-          style="background:var(--surface-2); border:1px solid var(--line);">
+        <!-- how the assets are bought -->
+        <div v-if="hasNewBranches" class="note info">
+          <strong>Logic:</strong> Branch assets are purchased at the <strong>branch opening date</strong> as configured in the Microfinance Branches plan.
+          Each asset defined here will be acquired once per new branch, on the branch's start date.
+          New branch opening months detected: <strong>{{ newBranchMonths.join(', ') || 'none' }}</strong>
+        </div>
 
-          <!-- Card header -->
-          <div class="px-5 py-3 flex items-center justify-between" style="border-bottom:1px solid var(--line);">
-            <div class="flex items-center gap-3">
-              <span class="text-xs font-bold uppercase tracking-widest" style="color:var(--green-ink);">Asset #{{ idx + 1 }}</span>
-              <span v-if="asset.asset_name" class="text-white text-sm font-medium">— {{ asset.asset_name }}</span>
-              <span v-if="asset.unit_amount > 0"
-                class="text-xs px-2 py-0.5 rounded-full"
-                style="background:var(--card); border:1px solid var(--line); color:var(--green-ink);">
-                {{ fmt(asset.unit_amount) }} / branch
-              </span>
-            </div>
-            <button @click="removeAsset(idx)" class="transition-colors p-1" style="color:var(--faint);" onmouseover="this.style.color='var(--red-ink)'" onmouseout="this.style.color='var(--faint)'">
-              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                  d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
-              </svg>
-            </button>
+        <template v-if="hasNewBranches">
+          <div class="section-head">
+            <p class="mute small mb0">Define assets purchased for each new branch at its opening date.</p>
+            <button type="button" class="btn sm" @click="addAsset">+ Add Asset</button>
           </div>
 
-          <div class="p-5 space-y-4">
+          <!-- Empty state -->
+          <div v-if="assets.length === 0" class="empty">
+            <span class="empty-icon" aria-hidden="true">🏪</span>
+            <p class="mute small mb0">No branch assets yet. Click "Add Asset" to begin.</p>
+          </div>
+
+          <!-- ── Asset Cards ── -->
+          <section v-for="(asset, idx) in assets" :key="asset._uid" class="card asset-card">
+            <div class="section-head">
+              <div class="row gap2">
+                <p class="eyebrow mb0">Asset #{{ idx + 1 }}</p>
+                <strong v-if="asset.asset_name">— {{ asset.asset_name }}</strong>
+                <span v-if="asset.unit_amount > 0" class="badge b-green num">{{ fmt(asset.unit_amount) }} / branch</span>
+              </div>
+              <button type="button" class="xbtn" title="Remove asset" aria-label="Remove asset" @click="removeAsset(idx)">✕</button>
+            </div>
 
             <!-- ROW 1: Core fields — no start/end date (uses branch opening date) -->
-            <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 xl:grid-cols-8 gap-4 items-end">
-
-              <!-- Asset Name -->
-              <div class="xl:col-span-2">
-                <label class="block text-xs font-semibold uppercase tracking-widest mb-1" style="color:var(--green-ink);">Asset Name</label>
-                <select v-model="asset.asset_name"
-                  class="w-full rounded-lg px-3 py-2 text-white text-sm focus:outline-none focus:ring-1"
-                  style="background:var(--card); border:1px solid var(--line);">
+            <div class="fa-grid">
+              <label class="fld span2">
+                <span class="fld-label">Asset Name</span>
+                <select v-model="asset.asset_name" class="sel">
                   <option value="">— Select Asset —</option>
                   <option v-for="a in branchAssetSettings" :key="a.id" :value="a.asset_name">{{ a.asset_name }}</option>
                 </select>
+              </label>
+              <label class="fld">
+                <span class="fld-label">Count / Branch</span>
+                <input type="number" min="0" step="1" v-model.number="asset.count" @input="calcTotal(asset)" class="inp" />
+              </label>
+              <label class="fld">
+                <span class="fld-label">Unit Amount</span>
+                <input type="number" min="0" step="0.01" v-model.number="asset.unit_amount" @input="calcTotal(asset)" class="inp" />
+              </label>
+              <label class="fld">
+                <span class="fld-label">Unit Amt. Inc. %</span>
+                <span class="cin">
+                  <input type="number" min="0" max="100" step="0.1" v-model.number="asset.unit_amount_increase_pct" class="inp" placeholder="0" />
+                  <span class="cin-suffix">%</span>
+                </span>
+              </label>
+              <div class="fld">
+                <span class="fld-label">Total / Branch</span>
+                <span class="calc-box green num">{{ fmt(asset.total) }}</span>
               </div>
-
-              <!-- Count per branch -->
-              <div>
-                <label class="block text-xs font-semibold uppercase tracking-widest mb-1" style="color:var(--green-ink);">Count / Branch</label>
-                <input type="number" min="0" step="1" v-model.number="asset.count"
-                  @input="calcTotal(asset)"
-                  class="w-full rounded-lg px-3 py-2 text-white text-sm focus:outline-none focus:ring-1"
-                  style="background:var(--card); border:1px solid var(--line);"/>
-              </div>
-
-              <!-- Unit Amount -->
-              <div>
-                <label class="block text-xs font-semibold uppercase tracking-widest mb-1" style="color:var(--green-ink);">Unit Amount</label>
-                <input type="number" min="0" step="0.01" v-model.number="asset.unit_amount"
-                  @input="calcTotal(asset)"
-                  class="w-full rounded-lg px-3 py-2 text-white text-sm focus:outline-none focus:ring-1"
-                  style="background:var(--card); border:1px solid var(--line);"/>
-              </div>
-
-              <!-- Unit Amount Annual Increase % -->
-              <div>
-                <label class="block text-xs font-semibold uppercase tracking-widest mb-1" style="color:var(--green-ink);">Unit Amt. Inc. %</label>
-                <div class="flex items-center gap-1">
-                  <input type="number" min="0" max="100" step="0.1" v-model.number="asset.unit_amount_increase_pct"
-                    class="w-full rounded-lg px-3 py-2 text-white text-sm focus:outline-none focus:ring-1"
-                    style="background:var(--card); border:1px solid var(--line);" placeholder="0"/>
-                  <span style="color:var(--mute);" class="text-sm">%</span>
-                </div>
-              </div>
-
-              <!-- Total per branch (auto) -->
-              <div>
-                <label class="block text-xs font-semibold uppercase tracking-widest mb-1" style="color:var(--green-ink);">Total / Branch</label>
-                <div class="rounded-lg px-3 py-2 font-semibold text-sm flex items-center justify-between"
-                  style="background:var(--card); border:1px solid color-mix(in srgb, var(--green-ink) 35%, var(--line)); color:var(--line);">
-                  {{ fmt(asset.total) }}
-                </div>
-              </div>
-
-              <!-- Depreciation Duration -->
-              <div>
-                <label class="block text-xs font-semibold uppercase tracking-widest mb-1" style="color:var(--green-ink);">Dep. Duration</label>
-                <select v-model.number="asset.depreciation_duration"
-                  class="w-full rounded-lg px-3 py-2 text-white text-sm focus:outline-none focus:ring-1"
-                  style="background:var(--card); border:1px solid var(--line);">
+              <label class="fld">
+                <span class="fld-label">Dep. Duration</span>
+                <select v-model.number="asset.depreciation_duration" class="sel">
                   <option :value="0">No Depreciation</option>
                   <option v-for="y in 20" :key="y" :value="y">{{ y }} Year{{ y > 1 ? 's' : '' }}</option>
                 </select>
-              </div>
-
-              <!-- Payment Term -->
-              <div class="xl:col-span-2">
-                <label class="block text-xs font-semibold uppercase tracking-widest mb-1" style="color:var(--green-ink);">Payment</label>
-                <div class="flex items-center gap-2">
-                  <select v-model="asset.payment_term" @change="onPaymentTermChange(asset)"
-                    class="flex-1 rounded-lg px-3 py-2 text-white text-sm focus:outline-none focus:ring-1"
-                    style="background:var(--card); border:1px solid var(--line);">
+              </label>
+              <div class="fld span2">
+                <span class="fld-label">Payment</span>
+                <span class="cin">
+                  <select v-model="asset.payment_term" @change="onPaymentTermChange(asset)" class="sel" aria-label="Payment">
                     <option value="cash">Cash</option>
                     <option value="installment">Installment</option>
                     <option value="customize">Customize</option>
                   </select>
-                  <button v-if="asset.payment_term !== 'cash'"
-                    @click="openPaymentModal(idx)"
-                    class="flex-shrink-0 w-9 h-9 flex items-center justify-center rounded-lg transition-colors"
-                    :style="hasPaymentConfig(asset)
-                      ? 'background:var(--card); border:1px solid #16a34a; color:var(--line);'
-                      : 'background:var(--card); border:1px solid var(--line); color:var(--line);'">
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                        d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"/>
-                    </svg>
-                  </button>
-                </div>
+                  <button v-if="asset.payment_term !== 'cash'" type="button" class="btn btn-line sm edit-btn" :class="{ 'is-set': hasPaymentConfig(asset) }"
+                    aria-label="Edit payment terms" title="Edit payment terms" @click="openPaymentModal(idx)">✎</button>
+                </span>
               </div>
             </div>
 
             <!-- ROW 2: Dep split + Allocation -->
-            <div class="pt-4 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4 items-end" style="border-top:1px solid var(--line);">
-
-              <!-- Admin Dep % -->
-              <div>
-                <label class="block text-xs font-semibold uppercase tracking-widest mb-1" style="color:var(--green-ink);">Admin Dep. %</label>
-                <div class="flex items-center gap-1">
-                  <input type="number" min="0" max="100" step="0.1" v-model.number="asset.admin_dep_pct"
-                    @input="syncCosDep(asset)"
-                    class="w-full rounded-lg px-3 py-2 text-white text-sm focus:outline-none focus:ring-1"
-                    style="background:var(--card); border:1px solid var(--line);"/>
-                  <span style="color:var(--mute);" class="text-sm">%</span>
-                </div>
+            <div class="fa-grid">
+              <label class="fld">
+                <span class="fld-label">Admin Dep. %</span>
+                <span class="cin">
+                  <input type="number" min="0" max="100" step="0.1" v-model.number="asset.admin_dep_pct" @input="syncCosDep(asset)" class="inp" />
+                  <span class="cin-suffix">%</span>
+                </span>
+              </label>
+              <div class="fld">
+                <span class="fld-label">Cost of Service Dep. %</span>
+                <span class="calc-box num">{{ asset.cos_dep_pct.toFixed(1) }}<span class="cin-suffix">%</span></span>
               </div>
-
-              <!-- Cost of Service Dep % -->
-              <div>
-                <label class="block text-xs font-semibold uppercase tracking-widest mb-1" style="color:var(--green-ink);">Cost of Service Dep. %</label>
-                <div class="rounded-lg px-3 py-2 font-semibold text-sm flex items-center justify-between"
-                  style="background:var(--card); border:1px solid var(--line); color:var(--green-ink);">
-                  {{ asset.cos_dep_pct.toFixed(1) }}
-                  <span style="color:var(--faint);" class="text-xs font-normal">%</span>
-                </div>
-              </div>
-
-              <!-- CoS Dep Allocation -->
-              <div>
-                <label class="block text-xs font-semibold uppercase tracking-widest mb-1" style="color:var(--green-ink);">CoS Dep. Allocation</label>
-                <button @click="openAllocModal(idx)"
-                  class="w-full flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium transition-colors"
-                  :style="asset.product_allocation && asset.product_allocation.length > 0
-                    ? 'background:var(--card); border:1px solid var(--line); color:var(--green-ink);'
-                    : 'background:var(--card); border:1px solid var(--line); color:var(--mute);'">
-                  <svg class="w-4 h-4 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                      d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 11h.01M12 11h.01M15 11h.01M4 19h16a2 2 0 002-2V7a2 2 0 00-2-2H4a2 2 0 00-2 2v10a2 2 0 002 2z"/>
-                  </svg>
+              <div class="fld">
+                <span class="fld-label">CoS Dep. Allocation</span>
+                <button type="button" class="btn btn-line wide-btn" :class="{ 'is-set': asset.product_allocation && asset.product_allocation.length > 0 }"
+                  @click="openAllocModal(idx)">
                   {{ asset.product_allocation && asset.product_allocation.length > 0
                     ? (asset.alloc_mode === 'revenue' ? 'By Revenue % ✓' : 'Manual ✓')
                     : 'Allocate' }}
                 </button>
               </div>
-
-              <!-- Replacement Cost % -->
-              <div>
-                <label class="block text-xs font-semibold uppercase tracking-widest mb-1" style="color:var(--green-ink);">Replacement Cost %</label>
-                <div class="flex items-center gap-1">
-                  <input type="number" min="0" max="100" step="0.1" v-model.number="asset.replacement_cost_pct"
-                    class="w-full rounded-lg px-3 py-2 text-white text-sm focus:outline-none focus:ring-1"
-                    style="background:var(--card); border:1px solid var(--line);"/>
-                  <span style="color:var(--mute);" class="text-sm">%</span>
-                </div>
-              </div>
-
-              <!-- Replacement Interval -->
-              <div>
-                <label class="block text-xs font-semibold uppercase tracking-widest mb-1" style="color:var(--green-ink);">Replacement Interval</label>
-                <select v-model="asset.replacement_interval"
-                  class="w-full rounded-lg px-3 py-2 text-white text-sm focus:outline-none focus:ring-1"
-                  style="background:var(--card); border:1px solid var(--line);">
+              <label class="fld">
+                <span class="fld-label">Replacement Cost %</span>
+                <span class="cin">
+                  <input type="number" min="0" max="100" step="0.1" v-model.number="asset.replacement_cost_pct" class="inp" />
+                  <span class="cin-suffix">%</span>
+                </span>
+              </label>
+              <label class="fld">
+                <span class="fld-label">Replacement Interval</span>
+                <select v-model="asset.replacement_interval" class="sel">
                   <option value="1y">1 Year</option>
                   <option value="2y">2 Years</option>
                   <option value="3y">3 Years</option>
                   <option value="4y">4 Years</option>
                   <option value="5y">5 Years</option>
                 </select>
-              </div>
+              </label>
             </div>
+          </section>
 
-          </div><!-- /card body -->
-        </div><!-- /v-for -->
+          <!-- Summary: new branch months + total CAPEX -->
+          <section v-if="assets.length > 0" class="card">
+            <p class="eyebrow">Branch CAPEX Summary</p>
+            <div class="tiles mt3">
+              <div class="tile"><span>Asset Types</span><b class="num t-sm">{{ assets.length }}</b></div>
+              <div class="tile"><span>New Branch Openings</span><b class="num t-sm">{{ newBranchMonths.length }}</b></div>
+              <div class="tile"><span>CAPEX / Branch</span><b class="num t-sm">{{ fmt(capexPerBranch) }}</b></div>
+              <div class="tile"><span>Total CAPEX (all branches)</span><b class="num t-sm">{{ fmt(totalCapex) }}</b></div>
+            </div>
+            <div class="sum-line">
+              <span class="mute">Total Investment — New Branch Fixed Assets</span>
+              <b class="num">{{ fmt(totalCapex) }}</b>
+            </div>
+          </section>
+        </template>
 
-        <!-- Summary: new branch months + total CAPEX -->
-        <div v-if="assets.length > 0"
-          class="rounded-xl p-5"
-          style="background:var(--card); border:1px solid var(--line);">
-          <p class="text-xs font-semibold uppercase tracking-widest mb-4" style="color:var(--ink);">Branch CAPEX Summary</p>
-          <div class="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-4">
-            <div class="rounded-lg p-3" style="background:var(--card);">
-              <p class="text-xs mb-1" style="color:var(--ink);">Asset Types</p>
-              <p class="font-semibold text-sm text-white">{{ assets.length }}</p>
-            </div>
-            <div class="rounded-lg p-3" style="background:var(--card);">
-              <p class="text-xs mb-1" style="color:var(--ink);">New Branch Openings</p>
-              <p class="font-semibold text-sm" style="color:var(--green-ink);">{{ newBranchMonths.length }}</p>
-            </div>
-            <div class="rounded-lg p-3" style="background:var(--card);">
-              <p class="text-xs mb-1" style="color:var(--ink);">CAPEX / Branch</p>
-              <p class="font-semibold text-sm" style="color:var(--green-ink);">{{ fmt(capexPerBranch) }}</p>
-            </div>
-            <div class="rounded-lg p-3" style="background:var(--card);">
-              <p class="text-xs mb-1" style="color:var(--ink);">Total CAPEX (all branches)</p>
-              <p class="font-semibold text-sm" style="color:var(--green-ink);">{{ fmt(totalCapex) }}</p>
-            </div>
-          </div>
-          <div class="pt-4 flex items-center justify-between" style="border-top:1px solid var(--line);">
-            <span class="text-sm font-medium" style="color:var(--ink);">Total Investment — New Branch Fixed Assets</span>
-            <span class="font-bold text-xl" style="color:var(--green-ink);">{{ fmt(totalCapex) }}</span>
-          </div>
+        <div class="toolbar">
+          <button type="button" class="btn btn-line" :disabled="saving || calculating || !hasNewBranches" @click="saveRows">
+            {{ saving ? 'Saving…' : 'Save' }}
+          </button>
+          <button type="button" class="btn" :disabled="calculating || saving || assets.length === 0 || !hasNewBranches" @click="calculate">
+            <ZvIcon name="calculator" :size="15" /> {{ calculating ? 'Calculating…' : 'Calculate' }}
+          </button>
+          <button type="button" class="btn" :disabled="saving || calculating" @click="saveAndNext">
+            Save &amp; Next › <span class="small">Opening Balance</span>
+          </button>
         </div>
 
-      </div><!-- /content -->
+    </div>
 
-    </div><!-- /page -->
-
-    <!-- ═══════════════════════════════════════════════════════════ -->
-    <!--  MODAL: CoS Dep Allocation                                  -->
-    <!-- ═══════════════════════════════════════════════════════════ -->
-    <Teleport to="body">
-      <div v-if="allocModal.open"
-        class="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm px-4"
-        @click.self="allocModal.open = false">
-        <div class="rounded-2xl w-full max-w-xl shadow-2xl overflow-hidden"
-          style="background:var(--card); border:1px solid var(--line);">
-          <div class="flex items-center justify-between px-6 py-4" style="border-bottom:1px solid var(--line);">
-            <div>
-              <h3 class="text-white font-semibold text-lg">Allocate CoS Depreciation</h3>
-              <p class="text-xs mt-0.5" style="color:var(--mute);">
-                Distribute <span style="color:var(--green-ink);" class="font-semibold">CoS Dep. {{ allocModal.cosDep }}%</span> across revenue streams
-              </p>
-            </div>
-            <button @click="allocModal.open = false" style="color:var(--mute);">
-              <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
-              </svg>
-            </button>
-          </div>
-
-          <div class="px-6 py-3 flex items-center gap-3" style="border-bottom:1px solid var(--line);">
-            <button @click="setAllocMode('revenue')"
-              :style="allocModal.mode === 'revenue' ? 'background:var(--card); border:1px solid var(--line); color:var(--green-ink);' : 'background:var(--card); border:1px solid var(--line); color:var(--mute);'"
-              class="flex items-center gap-2 px-3 py-1.5 rounded-lg text-sm font-medium">
-              <span class="w-4 h-4 rounded-full border-2 flex items-center justify-center flex-shrink-0"
-                :style="allocModal.mode === 'revenue' ? 'border-color:#34d399;' : 'border-color:var(--line);'">
-                <span v-if="allocModal.mode === 'revenue'" class="w-2 h-2 rounded-full" style="background:#34d399;"></span>
-              </span>
-              By Revenue %
-            </button>
-            <button @click="setAllocMode('manual')"
-              :style="allocModal.mode === 'manual' ? 'background:var(--card); border:1px solid var(--line); color:var(--green-ink);' : 'background:var(--card); border:1px solid var(--line); color:var(--mute);'"
-              class="flex items-center gap-2 px-3 py-1.5 rounded-lg text-sm font-medium">
-              <span class="w-4 h-4 rounded-full border-2 flex items-center justify-center flex-shrink-0"
-                :style="allocModal.mode === 'manual' ? 'border-color:var(--line);' : 'border-color:var(--line);'">
-                <span v-if="allocModal.mode === 'manual'" class="w-2 h-2 rounded-full" style="background:#6ee7b7;"></span>
-              </span>
-              Manual
-            </button>
-          </div>
-
-          <div v-if="products.length === 0" class="p-10 text-center text-sm" style="color:var(--faint);">No revenue streams selected.</div>
-          <div v-else class="px-6 pt-4 pb-2">
-            <div class="space-y-2 max-h-64 overflow-y-auto">
-              <div v-for="(row, pi) in allocModal.rows" :key="pi"
-                class="grid grid-cols-2 gap-4 items-center pb-2" style="border-bottom:1px solid var(--line);">
-                <div class="rounded-lg px-3 py-2 text-sm font-medium"
-                  style="background:var(--card); border:1px solid var(--line); color:var(--green-ink);">
-                  {{ row.product_name }}
-                </div>
-                <div class="flex justify-end">
-                  <input type="number" min="0" max="100" step="0.01"
-                    v-model.number="row.pct"
-                    :readonly="allocModal.mode === 'revenue'"
-                    :style="allocModal.mode === 'revenue'
-                      ? 'background:var(--card); border:1px solid var(--line); color:var(--green-ink); cursor:not-allowed;'
-                      : 'background:var(--card); border:1px solid var(--line); color:white;'"
-                    class="w-28 rounded-lg px-3 py-2 text-sm text-right focus:outline-none"/>
-                </div>
-              </div>
-            </div>
-            <div class="grid grid-cols-2 gap-4 items-center mt-3 pt-3" style="border-top:1px solid var(--line);">
-              <div class="rounded-lg px-3 py-2 text-sm font-bold"
-                style="background:#06403020; border:1px solid var(--line); color:var(--green-ink);">Total</div>
-              <div class="flex justify-end">
-                <div :style="allocTotal === 100
-                    ? 'background:var(--card); border:1px solid var(--line); color:var(--green-ink);'
-                    : 'background:var(--card); border:1px solid var(--line); color:var(--red-ink);'"
-                  class="w-28 rounded-lg px-3 py-2 text-sm text-right font-bold">
-                  {{ allocTotal.toFixed(2) }}%
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <div class="px-6 py-4 flex justify-end gap-3" style="border-top:1px solid var(--line);">
-            <button @click="allocModal.open = false"
-              class="px-4 py-2 rounded-lg text-sm"
-              style="background:var(--card); border:1px solid var(--line); color:var(--mute);">Cancel</button>
-            <button @click="saveAlloc" :disabled="allocTotal !== 100"
-              class="px-5 py-2 rounded-lg text-sm font-semibold text-white disabled:opacity-40"
-              style="background:var(--green-soft);">Save Allocation</button>
-          </div>
-        </div>
+    <!-- ══ DIALOG: CoS Dep Allocation ═══════════════════════════════════════ -->
+    <ZvModal :open="allocModal.open" title="Allocate CoS Depreciation"
+      :subtitle="`Distribute CoS Dep. ${allocModal.cosDep}% across revenue streams`" @close="allocModal.open = false">
+      <div class="seg mb3" role="group" aria-label="Allocation">
+        <button type="button" class="btn sm" :class="{ 'btn-line': allocModal.mode !== 'revenue' }" :aria-pressed="allocModal.mode === 'revenue'" @click="setAllocMode('revenue')">By Revenue %</button>
+        <button type="button" class="btn sm" :class="{ 'btn-line': allocModal.mode !== 'manual' }" :aria-pressed="allocModal.mode === 'manual'" @click="setAllocMode('manual')">Manual</button>
       </div>
-    </Teleport>
 
-    <!-- ═══════════════════════════════════════════════════════════ -->
-    <!--  MODAL: Payment Terms                                        -->
-    <!-- ═══════════════════════════════════════════════════════════ -->
-    <Teleport to="body">
-      <div v-if="payModal.open"
-        class="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm px-4"
-        @click.self="payModal.open = false">
-        <div class="rounded-2xl w-full max-w-lg shadow-2xl overflow-hidden"
-          style="background:var(--card); border:1px solid var(--line);">
-
-          <div class="flex items-center justify-between px-6 py-4" style="border-bottom:1px solid var(--line);">
-            <h3 class="text-white font-semibold text-lg">
-              {{ assets[payModal.assetIdx]?.payment_term === 'installment' ? 'Installment' : 'Custom' }} Payment
-            </h3>
-            <button @click="payModal.open = false" style="color:var(--mute);">
-              <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
-              </svg>
-            </button>
-          </div>
-
-          <!-- Installment config -->
-          <div v-if="assets[payModal.assetIdx]?.payment_term === 'installment'" class="p-6 space-y-4">
-            <div class="grid grid-cols-2 gap-4">
-              <div>
-                <label class="block text-xs font-semibold uppercase tracking-widest mb-1" style="color:var(--green-ink);">Reservation %</label>
-                <input type="number" min="0" max="100" step="1" v-model.number="payModal.form.reservation_pct"
-                  @input="calcPayRemaining"
-                  class="w-full rounded-lg px-3 py-2 text-white text-sm focus:outline-none"
-                  style="background:var(--card); border:1px solid var(--line);"/>
-              </div>
-              <div>
-                <label class="block text-xs font-semibold uppercase tracking-widest mb-1" style="color:var(--green-ink);">Contractual %</label>
-                <input type="number" min="0" max="100" step="1" v-model.number="payModal.form.contractual_pct"
-                  @input="calcPayRemaining"
-                  class="w-full rounded-lg px-3 py-2 text-white text-sm focus:outline-none"
-                  style="background:var(--card); border:1px solid var(--line);"/>
-              </div>
-              <div>
-                <label class="block text-xs font-semibold uppercase tracking-widest mb-1" style="color:var(--green-ink);">After Months</label>
-                <input type="number" min="0" step="1" v-model.number="payModal.form.after_months"
-                  class="w-full rounded-lg px-3 py-2 text-white text-sm focus:outline-none"
-                  style="background:var(--card); border:1px solid var(--line);"/>
-              </div>
-              <div>
-                <label class="block text-xs font-semibold uppercase tracking-widest mb-1" style="color:var(--green-ink);">Grace Period (Months)</label>
-                <input type="number" min="0" step="1" v-model.number="payModal.form.grace_period"
-                  class="w-full rounded-lg px-3 py-2 text-white text-sm focus:outline-none"
-                  style="background:var(--card); border:1px solid var(--line);"/>
-              </div>
-              <div>
-                <label class="block text-xs font-semibold uppercase tracking-widest mb-1" style="color:var(--green-ink);">Installment Count</label>
-                <input type="number" min="1" step="1" v-model.number="payModal.form.count"
-                  class="w-full rounded-lg px-3 py-2 text-white text-sm focus:outline-none"
-                  style="background:var(--card); border:1px solid var(--line);"/>
-              </div>
-              <div>
-                <label class="block text-xs font-semibold uppercase tracking-widest mb-1" style="color:var(--green-ink);">Interval</label>
-                <select v-model="payModal.form.interval"
-                  class="w-full rounded-lg px-3 py-2 text-white text-sm focus:outline-none"
-                  style="background:var(--card); border:1px solid var(--line);">
-                  <option value="monthly">Monthly</option>
-                  <option value="quarterly">Quarterly</option>
-                  <option value="semi-annual">Semi-Annual</option>
-                  <option value="annual">Annual</option>
-                </select>
-              </div>
-            </div>
-            <div class="rounded-lg px-4 py-2 text-sm" style="background:var(--card); border:1px solid var(--line);">
-              Remaining: <span :style="payModal.remaining < 0 ? 'color:var(--red-ink);' : 'color:var(--green-ink);'" class="font-bold">{{ payModal.remaining.toFixed(1) }}%</span>
-            </div>
-          </div>
-
-          <!-- Custom tranches -->
-          <div v-else class="p-6 space-y-3">
-            <div v-for="(t, ti) in payModal.tranches" :key="ti"
-              class="grid grid-cols-3 gap-3 items-end">
-              <div>
-                <label class="block text-xs mb-1" style="color:var(--mute);">Tranche {{ ti + 1 }} %</label>
-                <input type="number" min="0" max="100" step="1" v-model.number="t.rate"
-                  class="w-full rounded-lg px-3 py-2 text-white text-sm focus:outline-none"
-                  style="background:var(--card); border:1px solid var(--line);"/>
-              </div>
-              <div>
-                <label class="block text-xs mb-1" style="color:var(--mute);">Days</label>
-                <input type="number" min="0" step="1" v-model.number="t.days"
-                  class="w-full rounded-lg px-3 py-2 text-white text-sm focus:outline-none"
-                  style="background:var(--card); border:1px solid var(--line);"/>
-              </div>
-              <div>
-                <label class="block text-xs mb-1" style="color:var(--mute);">Basis</label>
-                <select v-model="t.basis"
-                  class="w-full rounded-lg px-3 py-2 text-white text-sm focus:outline-none"
-                  style="background:var(--card); border:1px solid var(--line);">
-                  <option value="execution">Execution</option>
-                  <option value="delivery">Delivery</option>
-                </select>
-              </div>
-            </div>
-            <div class="text-sm" style="color:var(--mute);">
-              Total: <span :style="customPayTotal === 100 ? 'color:var(--green-ink);' : 'color:var(--red-ink);'" class="font-bold">{{ customPayTotal }}%</span>
-            </div>
-          </div>
-
-          <div class="px-6 py-4 flex justify-end gap-3" style="border-top:1px solid var(--line);">
-            <button @click="payModal.open = false"
-              class="px-4 py-2 rounded-lg text-sm"
-              style="background:var(--card); border:1px solid var(--line); color:var(--mute);">Cancel</button>
-            <button @click="savePayConfig"
-              class="px-5 py-2 rounded-lg text-sm font-semibold text-white"
-              style="background:var(--card);">Save</button>
-          </div>
-        </div>
-      </div>
-    </Teleport>
-
-    <!-- ═══════════════════════════════════════════════════════════ -->
-    <!--  WRITE-UP PANEL                                              -->
-    <!-- ═══════════════════════════════════════════════════════════ -->
-    <Teleport to="body">
-      <div v-if="writeupOpen"
-        class="fixed inset-0 z-[9999] flex"
-        style="background:rgba(0,0,0,0.6);"
-        @click.self="writeupOpen = false">
-        <div class="ml-auto w-full max-w-2xl h-full overflow-y-auto flex flex-col"
-          style="background:var(--card); border-left:1px solid var(--line);">
-          <div class="flex items-center justify-between px-6 py-4 sticky top-0 z-10" style="background:var(--card); border-bottom:1px solid var(--line);">
-            <div>
-              <h3 class="text-white font-semibold text-lg">🏪 New Branch Assets Write-up</h3>
-              <p class="text-xs mt-0.5" style="color:var(--mute);">{{ study.name }}</p>
-            </div>
-            <button @click="writeupOpen = false" style="color:var(--mute);">
-              <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
-              </svg>
-            </button>
-          </div>
-          <div class="p-6 flex-1 space-y-6">
-            <!-- Branch opening dates -->
-            <div>
-              <p class="text-xs font-semibold uppercase tracking-widest mb-3" style="color:var(--green-ink);">New Branch Opening Dates</p>
-              <div v-if="newBranchMonths.length > 0" class="flex flex-wrap gap-2">
-                <span v-for="m in newBranchMonths" :key="m"
-                  class="text-xs px-3 py-1 rounded-full"
-                  style="background:var(--card); border:1px solid var(--line); color:var(--green-ink);">
-                  {{ m }}
+      <p v-if="products.length === 0" class="mute tc">No revenue streams selected.</p>
+      <div v-else class="tw nomax">
+        <table class="alloc-table">
+          <tbody>
+            <tr v-for="(row, pi) in allocModal.rows" :key="pi">
+              <td>{{ row.product_name }}</td>
+              <td class="num">
+                <span class="cin">
+                  <input type="number" min="0" max="100" step="0.01" v-model.number="row.pct"
+                    :readonly="allocModal.mode === 'revenue'" data-test="alloc-pct" class="inp pct-input" />
+                  <span class="cin-suffix">%</span>
                 </span>
-              </div>
-              <p v-else class="text-sm" style="color:var(--faint);">No branch opening dates found.</p>
-            </div>
-
-            <!-- Asset summary -->
-            <div>
-              <p class="text-xs font-semibold uppercase tracking-widest mb-3" style="color:var(--green-ink);">Asset Summary (per branch)</p>
-              <div class="rounded-lg overflow-hidden" style="border:1px solid var(--line);">
-                <table class="w-full text-sm">
-                  <thead>
-                    <tr style="background:var(--card);">
-                      <th class="px-4 py-2 text-left text-xs font-semibold uppercase tracking-widest" style="color:var(--mute);">Asset</th>
-                      <th class="px-4 py-2 text-right text-xs font-semibold uppercase tracking-widest" style="color:var(--mute);">Count</th>
-                      <th class="px-4 py-2 text-right text-xs font-semibold uppercase tracking-widest" style="color:var(--mute);">Total / Branch</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    <tr v-for="(asset, i) in assets" :key="i" style="border-top:1px solid var(--line);">
-                      <td class="px-4 py-2 text-white">{{ asset.asset_name || '(unnamed)' }}</td>
-                      <td class="px-4 py-2 text-right" style="color:var(--mute);">{{ asset.count }}</td>
-                      <td class="px-4 py-2 text-right" style="color:var(--green-ink);">{{ fmt(asset.total) }}</td>
-                    </tr>
-                    <tr v-if="assets.length > 0" style="border-top:1px solid var(--line); background:var(--card);">
-                      <td class="px-4 py-2 font-bold text-white" colspan="2">CAPEX / Branch</td>
-                      <td class="px-4 py-2 text-right font-bold" style="color:var(--green-ink);">{{ fmt(capexPerBranch) }}</td>
-                    </tr>
-                  </tbody>
-                </table>
-              </div>
-            </div>
-
-            <div>
-              <label class="block text-xs font-semibold uppercase tracking-widest mb-2" style="color:var(--green-ink);">Narrative</label>
-              <textarea v-model="writeupText" rows="6"
-                class="w-full rounded-lg px-4 py-3 text-sm resize-none focus:outline-none"
-                style="background:var(--card); border:1px solid var(--line); color:var(--ink);"
-                placeholder="Describe the branch asset standard kit, procurement timeline, and investment rationale per branch…"/>
-            </div>
-          </div>
-          <div class="px-6 py-4 flex justify-end gap-3 sticky bottom-0" style="background:var(--card); border-top:1px solid var(--line);">
-            <button @click="writeupOpen = false"
-              class="px-4 py-2 rounded-lg text-sm"
-              style="background:var(--card); border:1px solid var(--line); color:var(--mute);">Close</button>
-            <button @click="saveWriteup" :disabled="savingWriteup"
-              class="px-5 py-2 rounded-lg text-sm font-semibold text-white disabled:opacity-50"
-              style="background:var(--card);">
-              {{ savingWriteup ? 'Saving…' : 'Save Write-up' }}
-            </button>
-          </div>
-        </div>
+              </td>
+            </tr>
+            <tr class="tot">
+              <td>Total</td>
+              <td class="num">
+                <span class="badge" :class="allocTotal === 100 ? 'b-green' : 'b-red'">{{ allocTotal.toFixed(2) }}%</span>
+              </td>
+            </tr>
+          </tbody>
+        </table>
       </div>
-    </Teleport>
+
+      <template #footer>
+        <button type="button" class="btn btn-line" @click="allocModal.open = false">Cancel</button>
+        <button type="button" class="btn" :disabled="allocTotal !== 100" @click="saveAlloc">Save Allocation</button>
+      </template>
+    </ZvModal>
+
+    <!-- ══ DIALOG: Payment Terms ═════════════════════════════════════════════ -->
+    <ZvModal :open="payModal.open" :title="`${assets[payModal.assetIdx]?.payment_term === 'installment' ? 'Installment' : 'Custom'} Payment`"
+      @close="payModal.open = false">
+      <!-- Installment config -->
+      <template v-if="assets[payModal.assetIdx]?.payment_term === 'installment'">
+        <div class="pair-grid">
+          <label class="fld">
+            <span class="fld-label">Reservation %</span>
+            <input type="number" min="0" max="100" step="1" v-model.number="payModal.form.reservation_pct" @input="calcPayRemaining" class="inp" />
+          </label>
+          <label class="fld">
+            <span class="fld-label">Contractual %</span>
+            <input type="number" min="0" max="100" step="1" v-model.number="payModal.form.contractual_pct" @input="calcPayRemaining" class="inp" />
+          </label>
+          <label class="fld">
+            <span class="fld-label">After Months</span>
+            <input type="number" min="0" step="1" v-model.number="payModal.form.after_months" class="inp" />
+          </label>
+          <label class="fld">
+            <span class="fld-label">Grace Period (Months)</span>
+            <input type="number" min="0" step="1" v-model.number="payModal.form.grace_period" class="inp" />
+          </label>
+          <label class="fld">
+            <span class="fld-label">Installment Count</span>
+            <input type="number" min="1" step="1" v-model.number="payModal.form.count" class="inp" />
+          </label>
+          <label class="fld">
+            <span class="fld-label">Interval</span>
+            <select v-model="payModal.form.interval" class="sel">
+              <option value="monthly">Monthly</option>
+              <option value="quarterly">Quarterly</option>
+              <option value="semi-annual">Semi-Annual</option>
+              <option value="annual">Annual</option>
+            </select>
+          </label>
+        </div>
+        <p class="mt3 mb0">
+          Remaining: <span class="badge" :class="payModal.remaining < 0 ? 'b-red' : 'b-green'">{{ payModal.remaining.toFixed(1) }}%</span>
+        </p>
+      </template>
+
+      <!-- Custom tranches -->
+      <template v-else>
+        <div v-for="(t, ti) in payModal.tranches" :key="ti" class="tranche-grid">
+          <label class="fld">
+            <span class="fld-label">Tranche {{ ti + 1 }} %</span>
+            <input type="number" min="0" max="100" step="1" v-model.number="t.rate" :data-test="`tranche-rate-${ti}`" class="inp" />
+          </label>
+          <label class="fld">
+            <span class="fld-label">Days</span>
+            <input type="number" min="0" step="1" v-model.number="t.days" class="inp" />
+          </label>
+          <label class="fld">
+            <span class="fld-label">Basis</span>
+            <select v-model="t.basis" class="sel">
+              <option value="execution">Execution</option>
+              <option value="delivery">Delivery</option>
+            </select>
+          </label>
+        </div>
+        <p class="mt2 mb0">
+          Total: <span class="badge" :class="customPayTotal === 100 ? 'b-green' : 'b-red'">{{ customPayTotal }}%</span>
+        </p>
+      </template>
+
+      <template #footer>
+        <button type="button" class="btn btn-line" @click="payModal.open = false">Cancel</button>
+        <button type="button" class="btn" @click="savePayConfig">Save</button>
+      </template>
+    </ZvModal>
+
+    <!-- ══ WRITE-UP DRAWER ═══════════════════════════════════════════════════ -->
+    <ZvDrawer :open="writeupOpen" title="New Branch Assets Write-up" eyebrow="🏪 Write-up" :subtitle="study.name" @close="writeupOpen = false">
+      <h4>New Branch Opening Dates</h4>
+      <div v-if="newBranchMonths.length > 0" class="row gap2 mb3 month-badges">
+        <span v-for="m in newBranchMonths" :key="m" class="badge b-green">{{ m }}</span>
+      </div>
+      <p v-else class="mute small">No branch opening dates found.</p>
+
+      <h4>Asset Summary (per branch)</h4>
+      <div class="tw nomax mb3">
+        <table class="writeup-table">
+          <thead>
+            <tr>
+              <th>Asset</th>
+              <th class="num">Count</th>
+              <th class="num">Total / Branch</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr v-for="(asset, i) in assets" :key="i">
+              <td>{{ asset.asset_name || '(unnamed)' }}</td>
+              <td class="num">{{ asset.count }}</td>
+              <td class="num">{{ fmt(asset.total) }}</td>
+            </tr>
+            <tr v-if="assets.length > 0" class="tot">
+              <td colspan="2" class="wide-cell">CAPEX / Branch</td>
+              <td class="num">{{ fmt(capexPerBranch) }}</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h4>Narrative</h4>
+      <textarea v-model="writeupText" rows="6" class="pin writeup-notes"
+        placeholder="Describe the branch asset standard kit, procurement timeline, and investment rationale per branch…"></textarea>
+
+      <template #footer>
+        <button type="button" class="btn btn-line" @click="writeupOpen = false">Close</button>
+        <button type="button" class="btn" :disabled="savingWriteup" @click="saveWriteup">
+          {{ savingWriteup ? 'Saving…' : 'Save Write-up' }}
+        </button>
+      </template>
+    </ZvDrawer>
 
   </ZaveroLayout>
 </template>
 
 <script setup>
-import { ref, reactive, computed } from 'vue'
+import { ref, reactive, computed, onBeforeUnmount } from 'vue'
 import { Head, Link, router } from '@inertiajs/vue3'
 import ZaveroLayout from '@/Layouts/ZaveroLayout.vue'
 import StudyBar from '@/Components/Zavero/StudyBar.vue'
+import ZvDrawer from '@/Components/Zavero/ZvDrawer.vue'
+import ZvIcon from '@/Components/Zavero/ZvIcon.vue'
+import ZvModal from '@/Components/Zavero/ZvModal.vue'
+import { useZvToast } from '@/Utils/zvToast.js'
 
 const props = defineProps({
   company:             Object,
@@ -710,10 +378,9 @@ const hasNewBranches = computed(() => props.newBranchMonths && props.newBranchMo
 // ── Status badge ──────────────────────────────────────────────
 const statusBadgeClass = computed(() => {
   const s = props.sectionStatuses?.fixed_assets_new_branches
-  if (s?.is_calculated && !s?.needs_recalculation) return 'text-xs px-2 py-0.5 rounded-full font-medium bg-green-900/40 border border-green-700/50 text-green-300'
-  if (s?.needs_recalculation) return 'text-xs px-2 py-0.5 rounded-full font-medium bg-amber-900/40 border border-amber-700/50 text-amber-300'
-  if (s?.is_saved) return 'text-xs px-2 py-0.5 rounded-full font-medium bg-blue-900/40 border border-blue-700/50 text-blue-300'
-  return 'text-xs px-2 py-0.5 rounded-full font-medium bg-[#0C1829] border border-blue-700/50 text-gray-500'
+  if (s?.is_calculated && !s?.needs_recalculation) return 'badge b-green'
+  if (s?.needs_recalculation) return 'badge b-amber'
+  return 'badge'
 })
 const statusLabel = computed(() => {
   const s = props.sectionStatuses?.fixed_assets_new_branches
@@ -859,11 +526,14 @@ function saveAlloc() {
 // ── Save / Calculate ──────────────────────────────────────────
 const saving      = ref(false)
 const calculating = ref(false)
-const flashMsg    = ref(null)
 
+// the layout's toast: shared by the whole app, so an answer that comes after the user left the page is dropped
+const { showToast } = useZvToast()
+let pageLeft = false
+onBeforeUnmount(() => { pageLeft = true })
 function showFlash(text, type = 'success') {
-  flashMsg.value = { text, type }
-  setTimeout(() => { flashMsg.value = null }, 3000)
+  if (pageLeft) return
+  showToast({ message: text, type })
 }
 function csrfToken() {
   const c = document.cookie.split('; ').find(r => r.startsWith('XSRF-TOKEN='))
@@ -909,6 +579,7 @@ async function calculate() {
 
 async function saveAndNext() {
   saving.value = true
+  let leaving = false   // the save worked and the next page is loading: every button stays locked until it has
   try {
     const payload = assets.map(({ _uid, ...rest }) => rest)
     const res = await apiFetch(
@@ -917,10 +588,11 @@ async function saveAndNext() {
     )
     const json = await res.json()
     if (json.success) {
-      router.visit(`/companies/${props.company.id}/financial-studies/${props.study.id}/opening-balance`)
+      leaving = true
+      router.visit(`/companies/${props.company.id}/financial-studies/${props.study.id}/opening-balance`, { onFinish: () => { saving.value = false } })
     } else showFlash(json.message || 'Save failed.', 'error')
   } catch (e) { showFlash('Save failed.', 'error') }
-  finally { saving.value = false }
+  finally { if (!leaving) saving.value = false }
 }
 
 // ── Write-up ──────────────────────────────────────────────────
@@ -941,3 +613,181 @@ async function saveWriteup() {
   finally { savingWriteup.value = false }
 }
 </script>
+
+<style scoped>
+.fa-page {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--s4);
+}
+
+.fa-page > .card,
+.fa-page > .note,
+.fa-page > .empty,
+.fa-page > .section-head,
+.fa-page > .toolbar {
+  margin-bottom: 0;
+}
+
+.backlink {
+  color: var(--sec-ink);
+  font-size: 12.5px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.backlink:hover {
+  text-decoration: underline;
+}
+
+.section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s3);
+  margin-bottom: var(--s3);
+}
+
+.section-head > div {
+  min-width: 0;
+}
+
+.empty-icon {
+  font-size: 40px;
+  line-height: 1;
+}
+
+/* the fields of one asset in a grid; each later group under a line */
+.fa-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: var(--s3);
+  align-items: end;
+}
+
+.fa-grid + .fa-grid,
+.fa-sub {
+  margin-top: var(--s4);
+  padding-top: var(--s4);
+  border-top: 1px solid var(--line);
+}
+
+.fa-sub + .fa-grid {
+  margin-top: var(--s2);
+  padding-top: 0;
+  border-top: 0;
+}
+
+.fa-grid .span2 {
+  grid-column: span 2;
+}
+
+@media (max-width: 600px) {
+  .fa-grid .span2 {
+    grid-column: auto;
+  }
+}
+
+.fld-label {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.fa-grid .inp,
+.fa-grid .sel,
+.pair-grid .inp,
+.pair-grid .sel,
+.tranche-grid .inp,
+.tranche-grid .sel {
+  width: 100%;
+}
+
+/* a figure the page works out from the row */
+.calc-box {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 34px;
+  padding: 0 10px;
+  border-radius: var(--r-sm);
+  background: var(--surface-2);
+  color: var(--ink);
+  font-weight: 700;
+}
+
+.calc-box.amber {
+  background: var(--amber-soft);
+  color: var(--amber-ink);
+}
+
+.calc-box.green {
+  background: var(--green-soft);
+  color: var(--green-ink);
+}
+
+.btn.wide-btn {
+  width: 100%;
+}
+
+/* a button whose settings are filled in */
+.btn.is-set {
+  border-color: var(--sec);
+  background: var(--sec-soft);
+  color: var(--sec-ink);
+}
+
+.btn.edit-btn {
+  flex: none;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+}
+
+.alloc-table,
+.writeup-table {
+  min-width: 100%;
+}
+
+input.inp.pct-input {
+  width: 96px;
+  text-align: end;
+}
+
+.pair-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--s3);
+}
+
+.tranche-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--s2);
+  margin-bottom: var(--s2);
+}
+
+.sum-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s3);
+  padding-top: var(--s3);
+  border-top: 1px solid var(--line);
+}
+
+.sum-line b {
+  color: var(--amber-ink);
+  font-size: 20px;
+}
+
+.writeup-notes {
+  min-height: 180px;
+}
+
+/* a cell across the row: its text is not cut (the ZAVERO table cuts a first cell at 150px) */
+.writeup-table td.wide-cell {
+  max-width: none;
+}
+</style>

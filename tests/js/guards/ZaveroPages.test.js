@@ -103,6 +103,7 @@ describe('every page is on the ZAVERO shell', () => {
       'MicrofinanceBranchStatus.vue', 'MicrofinanceFunding.vue', 'MicrofinanceNewBranches.vue',
       'SecuritizationProjection.vue', 'SukukProjection.vue',
       'GeneralAssumptions.vue', 'ManpowerProjection.vue', 'ExpensesProjection.vue',
+      'FixedAssetsGeneral.vue', 'FixedAssetsPerEmployee.vue', 'FixedAssetsNewBranches.vue',
     ]))
   })
 })
