@@ -14,6 +14,8 @@ import { resetInertia } from '../helpers/inertia.js'
 import { baseProps, findButton, fakeServer, BASE } from '../helpers/pages.js'
 import { useZvToast } from '@/Utils/zvToast.js'
 import OpeningBalance from '@/Pages/FinancialStudies/OpeningBalanceStep.vue'
+import FinancialResults from '@/Pages/FinancialStudies/FinancialResults.vue'
+import { inertia } from '../helpers/inertia.js'
 
 const Shell = defineComponent({
   name: 'LayoutShell',
@@ -170,5 +172,101 @@ describe('Opening Balance page in the ZAVERO design', () => {
     await flushPromises()
     expect(toolbar(w).map((b) => b.attributes('disabled'))).toEqual([undefined, undefined])
     expect(w.find('[data-test="save-error"]').text()).toContain('Refused')
+  })
+})
+
+// ── Financial Results ─────────────────────────────────────────────────────────
+const FR_MONTHS = ['2026-11', '2026-12', '2027-01', '2027-02']
+const FR_MONTHLY = {
+  '2026-11': { total_revenue: 100, net_profit: -10, ebitda: 20, gross_profit: 60, ecl_provision: 5, new_disbursements: 400, bs_total_assets: 1000, bs_total_liabilities: 800, bs_portfolio: 700, bs_cash: 50, bs_check: 0, leasing_revenue: 100 },
+  '2026-12': { total_revenue: 120, net_profit: 20, ebitda: 30, gross_profit: 70, ecl_provision: 6, new_disbursements: 500, bs_total_assets: 1200, bs_total_liabilities: 900, bs_portfolio: 900, bs_cash: 60, bs_check: 0, leasing_revenue: 120 },
+  '2027-01': { total_revenue: 200, net_profit: 40, ebitda: 60, gross_profit: 120, ecl_provision: 8, new_disbursements: 600, bs_total_assets: 1500, bs_total_liabilities: 1000, bs_portfolio: 1100, bs_cash: 70, bs_check: 0, leasing_revenue: 200 },
+  '2027-02': { total_revenue: 220, net_profit: 50, ebitda: 70, gross_profit: 130, ecl_provision: 9, new_disbursements: 700, bs_total_assets: 1800, bs_total_liabilities: 1100, bs_portfolio: 1300, bs_cash: 80, bs_check: 7, leasing_revenue: 220 },
+}
+const frProps = (extra = {}) => ({ company: { id: 7, name: 'Test Co' }, study: { ...study, duration_years: 3, study_currency: 'EGP' },
+  studyMonths: FR_MONTHS, monthly: FR_MONTHLY, revenueStreams: ['leasing'], ...extra })
+const tabs = (w) => w.findAll('.subtabs button')
+
+describe('Financial Results page in the ZAVERO design', () => {
+  beforeEach(() => { resetInertia(); toast.clearToast() })
+
+  it('sits in the study bar as the results page', () => {
+    const w = open(FinancialResults, frProps())
+    expect(w.findComponent({ name: 'StudyBar' }).props('currentPage')).toBe('results')
+  })
+
+  it('uses only white zv controls and paints nothing with an inline colour, in every statement, monthly and yearly', async () => {
+    const w = open(FinancialResults, frProps())
+    expect(tabs(w)).toHaveLength(5)   // the loop below must really visit the five statements
+    for (const g of ['Monthly', 'Annual']) {
+      await findButton(w, new RegExp(`^${g}$`)).trigger('click')
+      for (const tab of tabs(w)) {
+        await tab.trigger('click')
+        expect(notZvIn(w.element)).toEqual([])
+        expect(painted(w.element)).toEqual([])
+      }
+    }
+  })
+
+  it('switches the statements with ZAVERO sub-tabs', async () => {
+    const w = open(FinancialResults, frProps())
+    expect(tabs(w).map((b) => b.text())).toEqual(['📊 Income Statement', '🏦 Balance Sheet', '💸 Cash Flow', '🏦 ODAs Statement', '📐 Ratio Analysis'])
+    expect(tabs(w)[0].classes()).toContain('on')
+    await tabs(w)[1].trigger('click')
+    expect(w.vm.activeStatement).toBe('balance')
+    expect(tabs(w)[1].classes()).toContain('on')
+    expect(tabs(w)[0].classes()).not.toContain('on')
+  })
+
+  it('switches monthly and yearly columns with a ZAVERO segmented toggle', async () => {
+    const w = open(FinancialResults, frProps())
+    const seg = () => w.findAll('.seg button').map((b) => [b.text(), b.classes().includes('btn-line')])
+    expect(seg()).toEqual([['Monthly', false], ['Annual', true]])
+    expect(w.find('table.fr-table.fr-wide').exists()).toBe(true)
+    await findButton(w, /^Annual$/).trigger('click')
+    expect(seg()).toEqual([['Monthly', true], ['Annual', false]])
+    expect(w.find('table.fr-table.fr-wide').exists()).toBe(false)
+  })
+
+  it('colours the figures with ZAVERO tone classes: a loss red, a profit green, a balanced check green', async () => {
+    const w = open(FinancialResults, frProps())
+    const rowCells = (label) => w.findAll('tr').find((tr) => tr.find('td').exists() && tr.find('td').text() === label).findAll('td').slice(1)
+    // the income statement's total row (the executive summary has a "Net Profit" row of its own)
+    expect(rowCells('NET PROFIT').map((td) => td.classes().find((c) => c.startsWith('c-')))).toEqual(['c-neg', 'c-pos', 'c-pos', 'c-pos'])
+    await tabs(w)[1].trigger('click')
+    expect(w.vm.bsCellColor('2027-02', 'bs_check', false)).toBe('c-neg')
+  })
+
+  it('opens a revenue group to show its streams', async () => {
+    const w = open(FinancialResults, frProps())
+    const group = w.find('tr.fr-group')
+    const detail = () => w.find('tr.fr-detail')
+    expect(detail().isVisible()).toBe(false)
+    await group.trigger('click')
+    expect(detail().isVisible()).toBe(true)
+  })
+
+  it('shows the ratio cards with ZAVERO badges and coloured bars', async () => {
+    const w = open(FinancialResults, frProps())
+    await tabs(w)[4].trigger('click')
+    const cards = w.findAll('.fr-ratio-card')
+    expect(cards.length).toBeGreaterThan(0)
+    for (const card of cards) {
+      expect(card.find('.badge').classes().some((c) => ['b-green', 'b-amber', 'b-na'].includes(c))).toBe(true)
+    }
+    expect(w.findAll('.fr-spark-bar').every((b) => b.classes().some((c) => c.startsWith('spark-')))).toBe(true)
+  })
+
+  it('shows whether the equity injections were saved in the colour of the answer', async () => {
+    const w = open(FinancialResults, frProps())
+    await tabs(w)[2].trigger('click')
+    await findButton(w, /Save Equity Injections/).trigger('click')
+    inertia.router.post.mock.calls.at(-1)[2].onSuccess()
+    await flushPromises()
+    expect(w.find('[data-test="equity-msg"]').classes()).toContain('c-pos')
+    await findButton(w, /Save Equity Injections/).trigger('click')
+    inertia.router.post.mock.calls.at(-1)[2].onError({ x: 'bad' })
+    await flushPromises()
+    expect(w.find('[data-test="equity-msg"]').classes()).toContain('c-neg')
   })
 })

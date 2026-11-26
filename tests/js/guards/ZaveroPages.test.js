@@ -104,7 +104,7 @@ describe('every page is on the ZAVERO shell', () => {
       'SecuritizationProjection.vue', 'SukukProjection.vue',
       'GeneralAssumptions.vue', 'ManpowerProjection.vue', 'ExpensesProjection.vue',
       'FixedAssetsGeneral.vue', 'FixedAssetsPerEmployee.vue', 'FixedAssetsNewBranches.vue',
-      'OpeningBalanceStep.vue',
+      'OpeningBalanceStep.vue', 'FinancialResults.vue',
     ]))
   })
 })

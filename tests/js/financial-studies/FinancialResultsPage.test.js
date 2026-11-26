@@ -113,35 +113,35 @@ describe('reading a figure', () => {
 describe('the colours', () => {
   it('a negative ordinary figure is red', async () => {
     const w = await open({ monthly: { ...MONTHLY, '2026-11': { ...MONTHLY['2026-11'], some_cost: -5 } } })
-    expect(w.vm.cellColor('2026-11', 'some_cost', false)).toBe('#ef4444')
-    expect(w.vm.cellColor('2026-11', 'total_revenue', false)).toBe('#cbd5e1')
+    expect(w.vm.cellColor('2026-11', 'some_cost', false)).toBe('c-neg')
+    expect(w.vm.cellColor('2026-11', 'total_revenue', false)).toBe('c-plain')
   })
 
   it('profit lines are green above zero and red below', async () => {
     const w = await open({ monthly: { ...MONTHLY, '2026-11': { net_profit: -3, ebitda: 4 } } })
-    expect(w.vm.cellColor('2026-11', 'net_profit', true)).toBe('#ef4444')
-    expect(w.vm.cellColor('2026-11', 'ebitda', true)).toBe('#22c55e')
+    expect(w.vm.cellColor('2026-11', 'net_profit', true)).toBe('c-neg')
+    expect(w.vm.cellColor('2026-11', 'ebitda', true)).toBe('c-pos')
   })
 
   it('total revenue is orange', async () => {
     const w = await open()
-    expect(w.vm.cellColor('2026-11', 'total_revenue', true)).toBe('#FFA500')
+    expect(w.vm.cellColor('2026-11', 'total_revenue', true)).toBe('c-hi')
   })
 
   it('the balance check is green only when the sheet balances to within one', async () => {
     const w = await open()
-    expect(w.vm.bsCellColor('2026-11', 'bs_check', false)).toBe('#22c55e')
-    expect(w.vm.bsCellColor('2026-12', 'bs_check', false)).toBe('#22c55e')
-    expect(w.vm.bsCellColor('2027-02', 'bs_check', false)).toBe('#ef4444')
+    expect(w.vm.bsCellColor('2026-11', 'bs_check', false)).toBe('c-pos')
+    expect(w.vm.bsCellColor('2026-12', 'bs_check', false)).toBe('c-pos')
+    expect(w.vm.bsCellColor('2027-02', 'bs_check', false)).toBe('c-neg')
   })
 
   it('cash outflows are shown negative and in red, inflows in green', async () => {
     const w = await open()
     expect(w.vm.cfDisplayVal('2026-11', 'cf_outflow', true)).toBe(-30)
     expect(w.vm.cfDisplayVal('2026-11', 'cf_outflow', false)).toBe(30)
-    expect(w.vm.cfCellColor(-30)).toBe('#ef4444')
-    expect(w.vm.cfCellColor(30)).toBe('#22c55e')
-    expect(w.vm.cfCellColor(0)).toBe('#475569')
+    expect(w.vm.cfCellColor(-30)).toBe('c-neg')
+    expect(w.vm.cfCellColor(30)).toBe('c-pos')
+    expect(w.vm.cfCellColor(0)).toBe('c-dim')
   })
 })
 
@@ -211,20 +211,20 @@ describe('the executive summary', () => {
 
   it('colours a rise green, but a rise in a cost red', async () => {
     const w = await open()
-    expect(w.vm.yoyColor('year_2027', 'year_2026', row(w, 'total_revenue'))).toBe('#22c55e')
-    expect(w.vm.yoyColor('year_2027', 'year_2026', row(w, 'ecl_provision'))).toBe('#ef4444')
-    expect(w.vm.yoyColor('year_2026', 'year_2027', row(w, 'ecl_provision'))).toBe('#22c55e')
-    expect(w.vm.yoyColor('year_2027', 'year_1999', row(w, 'total_revenue'))).toBe('#475569')
+    expect(w.vm.yoyColor('year_2027', 'year_2026', row(w, 'total_revenue'))).toBe('c-pos')
+    expect(w.vm.yoyColor('year_2027', 'year_2026', row(w, 'ecl_provision'))).toBe('c-neg')
+    expect(w.vm.yoyColor('year_2026', 'year_2027', row(w, 'ecl_provision'))).toBe('c-pos')
+    expect(w.vm.yoyColor('year_2027', 'year_1999', row(w, 'total_revenue'))).toBe('c-dim')
   })
 
   it('colours cells: costs red, profit by sign, revenue and disbursements blue, portfolio amber', async () => {
     const w = await open()
-    expect(w.vm.execCellColor('year_2026', row(w, 'ecl_provision'))).toBe('#ef4444')
-    expect(w.vm.execCellColor('year_2026', row(w, 'net_profit'))).toBe('#22c55e')
-    expect(w.vm.execCellColor('year_2026', row(w, 'total_revenue'))).toBe('#60a5fa')
-    expect(w.vm.execCellColor('year_2026', row(w, 'new_disb'))).toBe('#60a5fa')
-    expect(w.vm.execCellColor('year_2026', row(w, 'peak_portfolio'))).toBe('#f59e0b')
-    expect(w.vm.execTotalColor(row(w, 'peak_portfolio'))).toBe('#f59e0b')
+    expect(w.vm.execCellColor('year_2026', row(w, 'ecl_provision'))).toBe('c-neg')
+    expect(w.vm.execCellColor('year_2026', row(w, 'net_profit'))).toBe('c-pos')
+    expect(w.vm.execCellColor('year_2026', row(w, 'total_revenue'))).toBe('c-info')
+    expect(w.vm.execCellColor('year_2026', row(w, 'new_disb'))).toBe('c-info')
+    expect(w.vm.execCellColor('year_2026', row(w, 'peak_portfolio'))).toBe('c-warn')
+    expect(w.vm.execTotalColor(row(w, 'peak_portfolio'))).toBe('c-warn')
   })
 })
 
@@ -280,18 +280,18 @@ describe('ratio analysis', () => {
 
   it('"good when up" ratios are green when positive and red when negative', async () => {
     const w = await open()
-    expect(w.vm.ratioDetailColor(ratio(w, 'net_margin'), 'year_2026')).toBe('#22c55e')
+    expect(w.vm.ratioDetailColor(ratio(w, 'net_margin'), 'year_2026')).toBe('c-pos')
     const loss = await open({ monthly: { '2026-12': { total_revenue: 100, net_profit: -10 } }, studyMonths: ['2026-12'] })
-    expect(loss.vm.ratioDetailColor(ratio(loss, 'net_margin'), 'year_2026')).toBe('#ef4444')
+    expect(loss.vm.ratioDetailColor(ratio(loss, 'net_margin'), 'year_2026')).toBe('c-neg')
   })
 
   it('"good when down" ratios are green under their threshold and amber above', async () => {
     const w = await open()
     const r = ratio(w, 'ecl_to_revenue')
     expect(r.goodThreshold).toBe(8)
-    expect(w.vm.ratioDetailColor(r, 'year_2026')).toBe('#22c55e')
+    expect(w.vm.ratioDetailColor(r, 'year_2026')).toBe('c-pos')
     const high = await open({ monthly: { '2026-12': { total_revenue: 100, ecl_provision: 20 } }, studyMonths: ['2026-12'] })
-    expect(high.vm.ratioDetailColor(ratio(high, 'ecl_to_revenue'), 'year_2026')).toBe('#f59e0b')
+    expect(high.vm.ratioDetailColor(ratio(high, 'ecl_to_revenue'), 'year_2026')).toBe('c-warn')
   })
 
   it('the card shows the last year of the study', async () => {
