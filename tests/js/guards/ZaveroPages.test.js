@@ -106,6 +106,10 @@ describe('every page is on the ZAVERO shell', () => {
       'FixedAssetsGeneral.vue', 'FixedAssetsPerEmployee.vue', 'FixedAssetsNewBranches.vue',
       'OpeningBalanceStep.vue', 'FinancialResults.vue', 'EnterActuals.vue', 'VariancePage.vue', 'StudyReport.vue', 'Valuation.vue',
     ]))
+    // pages whose file name other folders share are named by their path
+    expect(ported.map((p) => p.file)).toEqual(expect.arrayContaining([
+      'resources/js/Pages/FinancialStudies/Index.vue', 'resources/js/Pages/FinancialStudies/Create.vue',
+    ]))
   })
 })
 

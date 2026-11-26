@@ -300,7 +300,7 @@ describe('what the form offers', () => {
 
   it('shows the error colour only for a field with an error', async () => {
     const w = await open()
-    expect(w.vm.ic(true)).toContain('border-red-500')
-    expect(w.vm.ic(false)).toContain('border-slate-600')
+    expect(w.vm.ic(true)).toContain('is-bad')
+    expect(w.vm.ic(false)).not.toContain('is-bad')
   })
 })
