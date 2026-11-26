@@ -35,13 +35,13 @@ describe('the page version (hands the text to the page)', () => {
     const w = await open()
     expect(w.vm.open).toBe(false)
     expect(w.vm.hasText).toBe(false)
-    expect(w.find('span.bg-cyan-400').exists()).toBe(false)
+    expect(w.find('span.writeup-dot').exists()).toBe(false)
   })
 
   it('shows a dot on the button when text was written', async () => {
     const w = await open({ savedText: 'Our assumptions' })
     expect(w.vm.hasText).toBe(true)
-    expect(w.find('span.bg-cyan-400').exists()).toBe(true)
+    expect(w.find('span.writeup-dot').exists()).toBe(true)
   })
 
   it('a text of only spaces counts as empty', async () => {

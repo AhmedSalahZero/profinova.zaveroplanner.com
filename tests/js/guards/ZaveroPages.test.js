@@ -102,6 +102,7 @@ describe('every page is on the ZAVERO shell', () => {
       'DirectFactoringProjection.vue', 'ReverseFactoringProjection.vue',
       'MicrofinanceBranchStatus.vue', 'MicrofinanceFunding.vue', 'MicrofinanceNewBranches.vue',
       'SecuritizationProjection.vue', 'SukukProjection.vue',
+      'GeneralAssumptions.vue',
     ]))
   })
 })
@@ -125,7 +126,6 @@ const OLD_FILES = [
   // shared parts rendered inside the old pages
   'resources/js/Pages/Companies/CompanyForm.vue',
   'resources/js/Pages/Users/UserForm.vue',
-  'resources/js/Pages/FinancialStudies/StudyWriteup.vue',
   'resources/js/Pages/Profile/Partials/DeleteUserForm.vue',
   'resources/js/Pages/Profile/Partials/UpdatePasswordForm.vue',
   'resources/js/Pages/Profile/Partials/UpdateProfileInformationForm.vue',
