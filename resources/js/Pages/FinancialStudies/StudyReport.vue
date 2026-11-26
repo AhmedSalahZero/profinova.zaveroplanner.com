@@ -1,130 +1,100 @@
 <template>
   <Head :title="`Report — ${study.name}`" />
-  <ZaveroLayout legacy>
-    <div class="min-h-screen bg-[#0C1829] text-white">
+  <ZaveroLayout accent="violet">
 
-      <!-- ── HEADER ── -->
-      <div class="bg-[#0E1E34] border-b border-blue-800/50 print:hidden">
-        <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-5">
-          <Link :href="`/companies/${company.id}/financial-studies`"
-            class="flex items-center gap-2 text-sm text-gray-400 hover:text-white transition-colors mb-3 w-fit">
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/>
-            </svg>
-            Back to Studies
-          </Link>
-          <div class="flex items-center justify-between gap-4 flex-wrap">
-            <div>
-              <h1 class="text-2xl font-bold text-white">📄 Study Report</h1>
-              <p class="text-gray-400 text-sm mt-0.5">{{ company.name }} · {{ study.name }}</p>
-            </div>
-            <div class="flex items-center gap-3">
-              <!-- Section jump nav -->
-              <div class="hidden md:flex items-center gap-1 bg-[#0C1829] border border-blue-700/50 rounded-lg px-2 py-1 flex-wrap">
-                <button v-for="s in availableSections" :key="s.key"
-                  type="button" @click="scrollTo(s.key)"
-                  class="px-2 py-1 rounded text-xs text-gray-400 hover:text-white hover:bg-gray-700 transition-colors whitespace-nowrap">
-                  {{ s.icon }} {{ s.label }}
-                </button>
-              </div>
-              <!-- Download PDF -->
-              <button type="button" @click="downloadPdf"
-                class="flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium px-4 py-2 rounded-lg transition-colors">
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                    d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
-                </svg>
-                Download PDF
-              </button>
-            </div>
+    <div class="pagehead">
+      <div>
+        <Link :href="`/companies/${company.id}/financial-studies`" class="backlink">← Back to Studies</Link>
+        <h2 class="mt2">📄 Study Report</h2>
+        <p class="lead mb0">{{ company.name }} · {{ study.name }}</p>
+        <div class="row gap2 mt3 rp-actions">
+          <!-- Section jump nav -->
+          <div class="row gap2 rp-jump">
+            <button v-for="s in availableSections" :key="s.key" type="button" class="btn btn-line sm" @click="scrollTo(s.key)">
+              {{ s.icon }} {{ s.label }}
+            </button>
           </div>
+          <!-- Download PDF -->
+          <button type="button" class="btn sm" @click="downloadPdf">
+            <ZvIcon name="download" :size="15" /> Download PDF
+          </button>
         </div>
       </div>
+    </div>
 
-      <!-- ── REPORT BODY ── -->
-      <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8" id="report-body">
+    <!-- ── REPORT BODY ── -->
+    <div class="rp-page" id="report-body">
 
         <!-- ── COVER BLOCK ── -->
-        <div class="bg-[#0C1829] border border-blue-700/50 rounded-2xl p-8 print:border-gray-300">
-          <div class="flex items-start justify-between flex-wrap gap-4">
+        <section class="card">
+          <div class="rp-cover">
             <div>
-              <p class="text-xs font-semibold text-blue-400 uppercase tracking-widest mb-2">Financial Feasibility Study</p>
-              <h2 class="text-3xl font-bold text-white mb-1">{{ study.name }}</h2>
-              <p class="text-gray-400 text-base">{{ company.name }}</p>
+              <p class="eyebrow">Financial Feasibility Study</p>
+              <h2 class="mb0">{{ study.name }}</h2>
+              <p class="lead mb0">{{ company.name }}</p>
             </div>
-            <div class="text-right text-sm text-gray-500 space-y-1">
-              <p><span class="text-gray-400">Currency:</span> {{ study.study_currency }}</p>
-              <p><span class="text-gray-400">Duration:</span> {{ study.duration_years }} years</p>
-              <p><span class="text-gray-400">Period:</span> {{ fmtDate(study.study_start_date) }} – {{ fmtDate(study.study_end_date) }}</p>
-              <p><span class="text-gray-400">Type:</span> {{ study.business_type || '—' }}</p>
-              <p><span class="text-gray-400">Sector:</span> {{ study.business_sector || '—' }}</p>
+            <div class="rp-meta small">
+              <p><span class="mute">Currency:</span> {{ study.study_currency }}</p>
+              <p><span class="mute">Duration:</span> {{ study.duration_years }} years</p>
+              <p><span class="mute">Period:</span> {{ fmtDate(study.study_start_date) }} – {{ fmtDate(study.study_end_date) }}</p>
+              <p><span class="mute">Type:</span> {{ study.business_type || '—' }}</p>
+              <p><span class="mute">Sector:</span> {{ study.business_sector || '—' }}</p>
             </div>
           </div>
 
           <!-- Step completion overview -->
-          <div class="mt-6 pt-6 border-t border-blue-700/50 grid grid-cols-2 sm:grid-cols-4 gap-3">
-            <div v-for="s in allSections" :key="s.key"
-              :class="['rounded-xl p-3 text-center border transition-colors', hasData(s.key) ? 'bg-emerald-900/30 border-emerald-700/50' : 'bg-[#0C1829]/50 border-blue-700/50']">
-              <p class="text-lg mb-1">{{ s.icon }}</p>
-              <p class="text-xs font-medium" :class="hasData(s.key) ? 'text-emerald-300' : 'text-gray-500'">{{ s.label }}</p>
-              <p class="text-xs mt-1" :class="hasData(s.key) ? 'text-emerald-400' : 'text-gray-600'">
+          <div class="rp-steps">
+            <div v-for="s in allSections" :key="s.key" class="rp-step" :class="{ 'is-done': hasData(s.key) }">
+              <p class="rp-step-icon">{{ s.icon }}</p>
+              <p class="small rp-step-label">{{ s.label }}</p>
+              <p class="small rp-step-state">
                 {{ hasWriteup(s.key) ? '✓ Written' : hasData(s.key) ? '◎ Data only' : 'Pending' }}
               </p>
             </div>
           </div>
-        </div>
+        </section>
 
         <!-- ── SECTIONS ── -->
-        <div v-for="section in availableSections" :key="section.key"
-          :id="'section-' + section.key"
-          class="bg-[#0E1E34] border border-blue-800/50 rounded-2xl overflow-hidden print:border-gray-300 print:break-inside-avoid">
+        <section v-for="section in availableSections" :key="section.key" :id="'section-' + section.key"
+          class="card rp-sec" :class="`rp-tone-${section.tone}`">
 
           <!-- Section header -->
-          <div class="px-8 py-5 border-b border-blue-800/50 flex items-center gap-4"
-            :style="{ borderLeftWidth: '4px', borderLeftColor: section.color }">
-            <span class="text-2xl">{{ section.icon }}</span>
+          <div class="rp-sec-head">
+            <span class="rp-sec-icon" aria-hidden="true">{{ section.icon }}</span>
             <div>
-              <p class="text-xs font-semibold uppercase tracking-widest mb-0.5"
-                :style="{ color: section.color }">{{ section.stepNumber }}</p>
-              <h3 class="text-white font-bold text-lg">{{ section.label }}</h3>
+              <p class="rp-step-no">{{ section.stepNumber }}</p>
+              <h3 class="mb0">{{ section.label }}</h3>
             </div>
-            <div class="ml-auto text-xs text-gray-500" v-if="writeups[section.key]?.updated_at">
+            <div v-if="writeups[section.key]?.updated_at" class="small mute rp-updated">
               Last updated: {{ writeups[section.key].updated_at.slice(0,10) }}
             </div>
           </div>
 
           <!-- Data summary table -->
-          <div v-if="section.tableData && section.tableData.rows.length > 0"
-            class="px-8 py-5 border-b border-blue-800/50/60 bg-[#0C1829]/20">
-            <p class="text-xs font-semibold text-blue-400 uppercase tracking-widest mb-3">📊 Data Summary</p>
-            <div class="overflow-x-auto rounded-lg border border-blue-700/50">
-              <table class="w-full text-xs">
-                <thead class="bg-[#0C1829] border-b border-blue-700/50">
+          <div v-if="section.tableData && section.tableData.rows.length > 0" class="rp-block">
+            <p class="eyebrow">📊 Data Summary</p>
+            <div class="tw nomax">
+              <table class="rp-table">
+                <thead>
                   <tr>
-                    <th v-for="col in section.tableData.columns" :key="col.key"
-                      :class="['py-2 px-4 font-semibold text-gray-400 uppercase tracking-wide whitespace-nowrap',
-                        col.align === 'right' ? 'text-right' : 'text-left']">
+                    <th v-for="col in section.tableData.columns" :key="col.key" :class="{ num: col.align === 'right' }">
                       {{ col.label }}
                     </th>
                   </tr>
                 </thead>
-                <tbody class="divide-y divide-gray-800">
-                  <tr v-for="(row, ri) in section.tableData.rows" :key="ri" class="hover:bg-[#0C1829]/40">
+                <tbody>
+                  <tr v-for="(row, ri) in section.tableData.rows" :key="ri">
                     <td v-for="col in section.tableData.columns" :key="col.key"
-                      :class="['py-2 px-4 whitespace-nowrap',
-                        col.align === 'right' ? 'text-right font-mono' : 'text-left',
-                        col.highlight ? 'font-semibold text-white' : 'text-gray-300',
-                        col.isNeg && Number(String(row[col.key]).replace(/,/g,'')) < 0 ? 'text-red-400' : '']">
+                      :class="[col.align === 'right' ? 'num' : '', col.highlight ? 'rp-strong' : 'rp-plain',
+                        col.isNeg && Number(String(row[col.key]).replace(/,/g,'')) < 0 ? 'c-neg' : '']">
                       {{ row[col.key] }}
                     </td>
                   </tr>
                 </tbody>
-                <tfoot v-if="section.tableData.totals" class="border-t-2 border-gray-600 bg-[#0C1829]/60">
-                  <tr>
+                <tfoot v-if="section.tableData.totals">
+                  <tr class="tot">
                     <td v-for="col in section.tableData.columns" :key="col.key"
-                      :class="['py-2 px-4 font-bold whitespace-nowrap',
-                        col.align === 'right' ? 'text-right font-mono' : 'text-left']"
-                      :style="col.totalColor ? { color: col.totalColor } : { color: 'var(--mute)' }">
+                      :class="[col.align === 'right' ? 'num' : '', col.totalTone || 'c-dim']">
                       {{ section.tableData.totals[col.key] ?? '' }}
                     </td>
                   </tr>
@@ -134,40 +104,34 @@
           </div>
 
           <!-- Write-up text -->
-          <div class="px-8 py-6">
-            <p class="text-xs font-semibold text-blue-400 uppercase tracking-widest mb-3">✍️ Analysis</p>
+          <div class="rp-block">
+            <p class="eyebrow">✍️ Analysis</p>
             <div v-if="writeups[section.key]?.text"
               :dir="writeups[section.key]?.lang === 'ar' ? 'rtl' : 'ltr'"
-              :class="['text-gray-300 text-sm leading-relaxed whitespace-pre-wrap',
-                writeups[section.key]?.lang === 'ar' ? 'text-right' : '']">
+              class="rp-text">
               {{ writeups[section.key].text }}
             </div>
-            <div v-else class="text-gray-600 text-sm italic">
+            <p v-else class="mute small rp-none mb0">
               No write-up added yet for this section.
-              <Link :href="sectionEditLink(section.key)"
-                class="text-blue-500 hover:text-blue-400 ml-1 not-italic">
-                Go to {{ section.label }} →
-              </Link>
-            </div>
+              <Link :href="sectionEditLink(section.key)" class="backlink">Go to {{ section.label }} →</Link>
+            </p>
           </div>
-        </div>
+        </section>
 
         <!-- Empty state -->
-        <div v-if="availableSections.length === 0"
-          class="text-center py-16 text-gray-600">
-          <p class="text-4xl mb-4">📝</p>
-          <p class="text-lg font-medium text-gray-500 mb-2">No data yet</p>
-          <p class="text-sm">Complete each study step to populate this report.</p>
+        <div v-if="availableSections.length === 0" class="empty">
+          <span class="rp-empty-icon" aria-hidden="true">📝</span>
+          <h3 class="mb0">No data yet</h3>
+          <p class="mute small mb0">Complete each study step to populate this report.</p>
         </div>
 
         <!-- Footer -->
-        <div class="text-center text-xs text-gray-700 pb-8">
+        <p class="small mute tc mb0">
           Generated by InvestaWatch ·
           {{ new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' }) }}
-        </div>
+        </p>
 
-      </div><!-- /report-body -->
-    </div>
+    </div><!-- /report-body -->
   </ZaveroLayout>
 </template>
 
@@ -175,6 +139,7 @@
 import { computed } from 'vue'
 import { Head, Link } from '@inertiajs/vue3'
 import ZaveroLayout from '@/Layouts/ZaveroLayout.vue'
+import ZvIcon from '@/Components/Zavero/ZvIcon.vue'
 import { grossSalary } from '@/Utils/salaryGrossUp.js'
 
 // ── Props ──────────────────────────────────────────────────────────────────
@@ -191,14 +156,15 @@ const props = defineProps({
 })
 
 // ── Section definitions ────────────────────────────────────────────────────
+// tone: the ZAVERO chart colour of the section's edge and step number (rp-tone-* in the style)
 const allSections = [
-  { key: 'setup',           label: 'Study Setup',       icon: '🏗️',  stepNumber: 'Step 1', color: '#6b7280', step: 'edit' },
-  { key: 'sales',           label: 'Sales Projection',  icon: '📈',  stepNumber: 'Step 2', color: '#3b82f6', step: 'sales' },
-  { key: 'manpower',        label: 'Manpower Plan',     icon: '👷',  stepNumber: 'Step 3', color: '#7c3aed', step: 'manpower' },
-  { key: 'expenses',        label: 'Expenses Plan',     icon: '💸',  stepNumber: 'Step 4', color: '#ea580c', step: 'expenses' },
-  { key: 'fixed_assets',    label: 'Fixed Assets',      icon: '🏢',  stepNumber: 'Step 5', color: '#0891b2', step: 'fixed-assets' },
-  { key: 'opening_balance', label: 'Opening Balance',   icon: '⚖️',  stepNumber: 'Step 6', color: '#059669', step: 'opening-balance' },
-  { key: 'results',         label: 'Financial Results', icon: '📊',  stepNumber: 'Step 7', color: '#dc2626', step: 'results' },
+  { key: 'setup',           label: 'Study Setup',       icon: '🏗️',  stepNumber: 'Step 1', tone: 'mute', step: 'edit' },
+  { key: 'sales',           label: 'Sales Projection',  icon: '📈',  stepNumber: 'Step 2', tone: 'k1',   step: 'sales' },
+  { key: 'manpower',        label: 'Manpower Plan',     icon: '👷',  stepNumber: 'Step 3', tone: 'k4',   step: 'manpower' },
+  { key: 'expenses',        label: 'Expenses Plan',     icon: '💸',  stepNumber: 'Step 4', tone: 'k2',   step: 'expenses' },
+  { key: 'fixed_assets',    label: 'Fixed Assets',      icon: '🏢',  stepNumber: 'Step 5', tone: 'k6',   step: 'fixed-assets' },
+  { key: 'opening_balance', label: 'Opening Balance',   icon: '⚖️',  stepNumber: 'Step 6', tone: 'k3',   step: 'opening-balance' },
+  { key: 'results',         label: 'Financial Results', icon: '📊',  stepNumber: 'Step 7', tone: 'red',  step: 'results' },
 ]
 
 // ── Data presence checks ────────────────────────────────────────────────────
@@ -362,8 +328,8 @@ function buildTableData(key) {
       columns: [
         { key: 'dept',    label: 'Department',         align: 'left' },
         { key: 'count',   label: 'Positions',          align: 'right' },
-        { key: 'monthly', label: 'Monthly Cost Y1',    align: 'right', highlight: true, totalColor: '#34d399' },
-        { key: 'annual',  label: 'Annual Cost Y1',     align: 'right', totalColor: '#34d399' },
+        { key: 'monthly', label: 'Monthly Cost Y1',    align: 'right', highlight: true, totalTone: 'c-pos' },
+        { key: 'annual',  label: 'Annual Cost Y1',     align: 'right', totalTone: 'c-pos' },
       ],
       rows,
       totals: {
@@ -415,7 +381,7 @@ function buildTableData(key) {
       columns: [
         { key: 'category', label: 'Category',            align: 'left' },
         { key: 'count',    label: 'Items',               align: 'right' },
-        { key: 'annual',   label: 'Annual Fixed (Y1)',   align: 'right', highlight: true, totalColor: '#fb923c' },
+        { key: 'annual',   label: 'Annual Fixed (Y1)',   align: 'right', highlight: true, totalTone: 'c-warn' },
         { key: 'pct',      label: '% Revenue Items',     align: 'right' },
       ],
       rows,
@@ -456,7 +422,7 @@ function buildTableData(key) {
       columns: [
         { key: 'name',    label: 'Asset',          align: 'left' },
         { key: 'count',   label: 'Units',          align: 'right' },
-        { key: 'total',   label: `Total Cost (${props.study.study_currency})`, align: 'right', highlight: true, totalColor: '#38bdf8' },
+        { key: 'total',   label: `Total Cost (${props.study.study_currency})`, align: 'right', highlight: true, totalTone: 'c-info' },
         { key: 'dep',     label: 'Depreciation',   align: 'right' },
         { key: 'funding', label: 'Funding',        align: 'left' },
         { key: 'term',    label: 'Payment',        align: 'left' },
@@ -514,7 +480,7 @@ function buildTableData(key) {
       columns: [
         { key: 'section', label: `Section (as of ${asOfDate})`, align: 'left' },
         { key: 'items',   label: 'Line Items', align: 'right' },
-        { key: 'total',   label: `Total (${props.study.study_currency})`, align: 'right', highlight: true, totalColor: '#34d399' },
+        { key: 'total',   label: `Total (${props.study.study_currency})`, align: 'right', highlight: true, totalTone: 'c-pos' },
         { key: 'note',    label: 'Type', align: 'left' },
       ],
       rows,
@@ -553,16 +519,173 @@ function downloadPdf() {
 }
 </script>
 
-<style>
+<style scoped>
+/* printing: ZAVERO's print rules (resources/css/zavero/print.css) give a light page and hide the buttons */
+.rp-page {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--s4);
+}
+
+.rp-page > .card,
+.rp-page > .empty {
+  margin-bottom: 0;
+}
+
+.backlink {
+  color: var(--sec-ink);
+  font-size: 12.5px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.backlink:hover {
+  text-decoration: underline;
+}
+
+.rp-cover {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--s4);
+}
+
+.rp-meta {
+  text-align: end;
+}
+
+.rp-meta p {
+  margin: 0 0 2px;
+}
+
+/* the seven steps: done ones green */
+.rp-steps {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  gap: var(--s2);
+  margin-top: var(--s4);
+  padding-top: var(--s4);
+  border-top: 1px solid var(--line);
+}
+
+.rp-step {
+  padding: var(--s2);
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  text-align: center;
+}
+
+.rp-step p {
+  margin: 0;
+}
+
+.rp-step-icon {
+  font-size: 18px;
+}
+
+.rp-step-label,
+.rp-step-state {
+  color: var(--mute);
+}
+
+.rp-step.is-done {
+  border-color: color-mix(in srgb, var(--green) 35%, var(--line));
+  background: var(--green-soft);
+}
+
+.rp-step.is-done .rp-step-label,
+.rp-step.is-done .rp-step-state {
+  color: var(--green-ink);
+}
+
+/* a section: its step's colour on the edge and the step number */
+.rp-sec {
+  --rp: var(--mute);
+  border-inline-start: 4px solid var(--rp);
+}
+
+.rp-tone-k1 { --rp: var(--k1); }
+.rp-tone-k2 { --rp: var(--k2); }
+.rp-tone-k3 { --rp: var(--k3); }
+.rp-tone-k4 { --rp: var(--k4); }
+.rp-tone-k6 { --rp: var(--k6); }
+.rp-tone-red { --rp: var(--red); }
+
+.rp-sec-head {
+  display: flex;
+  align-items: center;
+  gap: var(--s3);
+  padding-bottom: var(--s3);
+  border-bottom: 1px solid var(--line);
+}
+
+.rp-sec-icon {
+  font-size: 24px;
+}
+
+.rp-step-no {
+  margin: 0 0 2px;
+  color: color-mix(in srgb, var(--rp) 72%, var(--ink));
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+}
+
+.rp-updated {
+  margin-inline-start: auto;
+}
+
+.rp-block {
+  padding-top: var(--s3);
+}
+
+.rp-table {
+  min-width: 100%;
+}
+
+.rp-strong {
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.rp-plain {
+  color: var(--ink);
+}
+
+.rp-text {
+  font-size: 14px;
+  line-height: 1.7;
+  white-space: pre-wrap;
+  text-align: start;
+}
+
+.rp-none {
+  font-style: italic;
+}
+
+.rp-none .backlink {
+  font-style: normal;
+}
+
+.rp-empty-icon {
+  font-size: 36px;
+}
+
+.c-pos { color: var(--green-ink); }
+.c-neg { color: var(--red-ink); }
+.c-warn { color: var(--amber-ink); }
+.c-info { color: var(--blue-ink); }
+.c-dim { color: var(--mute); }
+
 @media print {
-  body { background: white !important; color: black !important; }
-  .print\:hidden { display: none !important; }
-  #report-body { max-width: 100% !important; padding: 0 !important; }
-  .bg-\[\#0C1829\] { background: white !important; }
-  .text-white, .text-gray-300, .text-gray-400 { color: #111 !important; }
-  .text-gray-500, .text-gray-600 { color: #555 !important; }
-  .border-blue-800\/50  { border-color: #ddd !important; }
-  .rounded-2xl, .rounded-xl, .rounded-lg { border-radius: 8px !important; }
-  tr { page-break-inside: avoid; }
+  .rp-actions {
+    display: none;
+  }
+
+  .rp-sec {
+    break-inside: avoid;
+  }
 }
 </style>

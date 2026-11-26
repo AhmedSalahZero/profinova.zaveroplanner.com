@@ -17,6 +17,7 @@ import OpeningBalance from '@/Pages/FinancialStudies/OpeningBalanceStep.vue'
 import FinancialResults from '@/Pages/FinancialStudies/FinancialResults.vue'
 import EnterActuals from '@/Pages/FinancialStudies/EnterActuals.vue'
 import VariancePage from '@/Pages/FinancialStudies/VariancePage.vue'
+import StudyReport from '@/Pages/FinancialStudies/StudyReport.vue'
 import { inertia } from '../helpers/inertia.js'
 
 const Shell = defineComponent({
@@ -407,6 +408,52 @@ describe('Variance page in the ZAVERO design', () => {
     dialogButton('Cancel').click()
     await flushPromises()
     expect(dialog()).toBeNull()
+    w.unmount()
+  })
+})
+
+// ── Study Report ──────────────────────────────────────────────────────────────
+const RP_STUDY = { id: 9, name: 'Plan 2026', business_type: 'Manufacturing', business_sector: 'Food', duration_years: 3, study_currency: 'EGP', study_start_date: '2026-01-15', study_end_date: '2028-12-31' }
+const rpProps = (extra = {}) => ({ study: RP_STUDY, writeups: { manpower: { text: 'Hiring plan', lang: 'en' } }, products: [], projections: {},
+  manpowerData: [{ dept: 'direct_labor', net_salary: 1000, salary_taxes_pct: 10, social_insurance_pct: 20, y1_count: Array(12).fill(2) }],
+  expensesData: [], fixedAssetsData: [], openingBalance: null, ...extra })
+
+describe('Study Report page in the ZAVERO design', () => {
+  beforeEach(() => resetInertia())
+
+  it('paints nothing with an inline colour', () => {
+    const w = open(StudyReport, rpProps())
+    expect(painted(w.element)).toEqual([])
+  })
+
+  it('shows each step on the cover as done or pending with classes', () => {
+    const w = open(StudyReport, rpProps())
+    const steps = w.findAll('.rp-step')
+    expect(steps).toHaveLength(7)
+    expect(steps.filter((st) => st.classes().includes('is-done')).map((st) => [st.find('.rp-step-label').text(), st.find('.rp-step-state').text()]))
+      .toEqual([['Study Setup', '◎ Data only'], ['Manpower Plan', '✓ Written']])
+  })
+
+  it('puts each section in a ZAVERO card with the tone of its step, and its total in a total row with a tone class', () => {
+    const w = open(StudyReport, rpProps())
+    const cards = w.findAll('section.card.rp-sec')
+    expect(cards.map((c) => c.attributes('id'))).toEqual(['section-setup', 'section-manpower'])
+    expect(cards[1].classes()).toContain('rp-tone-k4')
+    const total = cards[1].find('tfoot tr.tot')
+    expect(total.findAll('td').map((td) => td.text())).toEqual(['TOTAL', '1', '2,857', '34,286'])
+    expect(total.findAll('td')[2].classes()).toContain('c-pos')
+  })
+
+  it('jumps to a section and prints from ZAVERO buttons', async () => {
+    const w = open(StudyReport, rpProps())
+    const target = document.getElementById('section-manpower')
+    target.scrollIntoView = vi.fn()
+    await w.findAll('.rp-jump .btn').find((b) => b.text().includes('Manpower Plan')).trigger('click')
+    expect(target.scrollIntoView).toHaveBeenCalled()
+    const print = vi.spyOn(window, 'print').mockImplementation(() => {})
+    await findButton(w, /Download PDF/).trigger('click')
+    expect(print).toHaveBeenCalled()
+    print.mockRestore()
     w.unmount()
   })
 })
