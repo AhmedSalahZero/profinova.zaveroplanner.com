@@ -1,42 +1,38 @@
 <template>
   <Head :title="`Enter Actuals — ${study.name}`" />
-  <AuthenticatedLayout>
+  <ZaveroLayout legacy>
+    <template #subnav>
+      <StudyBar :company-id="company.id" :study-id="study.id" :study-name="study.name" current-page="results" :streams="revenueStreams" :statuses="sectionStatuses" />
+    </template>
 
-    <StudyNav
-      :company-id="company.id"
-      :study-id="study.id"
-      current-page="results"
-      :streams="revenueStreams"
-      :statuses="sectionStatuses"
-    />
 
-    <div class="min-h-screen" style="background:#0b1120; color:#e2e8f0;">
+    <div class="min-h-screen" style="background:var(--bg); color:var(--ink);">
 
       <!-- ── HEADER ── -->
-      <div style="background:#0f172a; border-bottom:1px solid #0E1E34;">
+      <div style="background:var(--surface-2); border-bottom:1px solid var(--line);">
         <div class="max-w-full mx-auto px-6 py-5">
           <a :href="`/companies/${company.id}/financial-studies/${study.id}/results`"
-            style="display:inline-flex;align-items:center;gap:6px;font-size:13px;color:#64748b;text-decoration:none;margin-bottom:12px;"
-            onmouseover="this.style.color='#e2e8f0'" onmouseout="this.style.color='#64748b'">
+            style="display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--mute);text-decoration:none;margin-bottom:12px;"
+            onmouseover="this.style.color='var(--ink)'" onmouseout="this.style.color='var(--mute)'">
             ← Back to Financial Results
           </a>
           <div style="display:flex;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;gap:16px;">
             <div>
-              <h1 style="font-size:22px;font-weight:700;color:#fff;">✏️ Enter Actual Results</h1>
-              <p style="color:#94a3b8;font-size:14px;margin-top:4px;">
+              <h1 style="font-size:22px;font-weight:700;color:var(--ink);">✏️ Enter Actual Results</h1>
+              <p style="color:var(--mute);font-size:14px;margin-top:4px;">
                 {{ company.name }} · {{ study.name }} · {{ study.duration_years }}-Year Study · {{ study.study_currency }}
               </p>
             </div>
             <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
 
               <!-- Legend -->
-              <div style="display:flex;align-items:center;gap:14px;font-size:13px;color:#cbd5e1;background:#0E1E34;border:1px solid #334155;border-radius:8px;padding:8px 14px;">
+              <div style="display:flex;align-items:center;gap:14px;font-size:13px;color:var(--ink);background:var(--blue-soft);border:1px solid var(--line);border-radius:8px;padding:8px 14px;">
                 <span style="display:flex;align-items:center;gap:5px;">
-                  <span style="width:10px;height:10px;border-radius:2px;background:transparent;border:1px solid #475569;display:inline-block;"></span>
+                  <span style="width:10px;height:10px;border-radius:2px;background:transparent;border:1px solid var(--line);display:inline-block;"></span>
                   Budget (hint)
                 </span>
                 <span style="display:flex;align-items:center;gap:5px;">
-                  <span style="width:10px;height:10px;border-radius:2px;background:#1a1a2e;border:1px solid #7c3aed;display:inline-block;"></span>
+                  <span style="width:10px;height:10px;border-radius:2px;background:var(--card);border:1px solid #7c3aed;display:inline-block;"></span>
                   Saved actual
                 </span>
                 <span style="display:flex;align-items:center;gap:5px;">
@@ -47,7 +43,7 @@
 
               <!-- Expand/collapse streams — only relevant on income tab -->
               <button v-if="activeTab === 'income'" @click="expandAll = !expandAll; syncExpand()"
-                style="font-size:13px;color:#e2e8f0;background:#0E1E34;border:1px solid #334155;border-radius:8px;padding:8px 16px;cursor:pointer;">
+                style="font-size:13px;color:var(--ink);background:var(--blue-soft);border:1px solid var(--line);border-radius:8px;padding:8px 16px;cursor:pointer;">
                 {{ expandAll ? '▲ Collapse Streams' : '▼ Expand Streams' }}
               </button>
 
@@ -55,7 +51,7 @@
               <button @click="saveAll" :disabled="saving || pendingCount === 0"
                 :style="`display:flex;align-items:center;gap:8px;padding:9px 22px;border-radius:8px;border:none;
                   font-size:13px;font-weight:700;cursor:pointer;transition:all .15s;
-                  background:${pendingCount>0?'#6d28d9':'#0E1E34'};color:${pendingCount>0?'#fff':'#475569'};`">
+                  background:${pendingCount>0?'#6d28d9':'var(--blue-soft)'};color:${pendingCount>0?'#fff':'var(--faint)'};`">
                 <span v-if="saving">⏳ Saving…</span>
                 <span v-else-if="pendingCount > 0">💾 Save {{ pendingCount }} Change{{ pendingCount !== 1 ? 's' : '' }}</span>
                 <span v-else>✓ All Saved</span>
@@ -72,8 +68,8 @@
           <!-- Status messages -->
           <div v-if="savedMsg || errorMsg"
             style="margin-top:10px;padding:8px 16px;border-radius:8px;display:inline-flex;align-items:center;gap:8px;"
-            :style="`background:${savedMsg?'#14532d':'#7f1d1d'};border:1px solid ${savedMsg?'#166534':'#991b1b'};`">
-            <span style="font-size:13px;" :style="`color:${savedMsg?'#86efac':'#fca5a5'};`">
+            :style="`background:${savedMsg?'var(--green-soft)':'#7f1d1d'};border:1px solid ${savedMsg?'color-mix(in srgb, var(--green-ink) 35%, var(--line))':'#991b1b'};`">
+            <span style="font-size:13px;" :style="`color:${savedMsg?'var(--green-ink)':'var(--red-ink)'};`">
               {{ savedMsg || errorMsg }}
             </span>
           </div>
@@ -81,11 +77,11 @@
       </div>
 
       <!-- ── STATEMENT TABS ── -->
-      <div style="background:#0f172a;border-bottom:1px solid #0E1E34;padding:0 24px;display:flex;gap:4px;">
+      <div style="background:var(--surface-2);border-bottom:1px solid var(--line);padding:0 24px;display:flex;gap:4px;">
         <button v-for="tab in tabs" :key="tab.key" @click="activeTab = tab.key"
           :style="`padding:13px 26px;font-size:15px;font-weight:600;border:none;cursor:pointer;
             border-bottom:2px solid ${activeTab===tab.key?'#22d3ee':'transparent'};
-            background:transparent;color:${activeTab===tab.key?'#22d3ee':'#94a3b8'};transition:all .15s;`">
+            background:transparent;color:${activeTab===tab.key?'color-mix(in srgb, var(--cyan) 72%, var(--ink))':'var(--mute)'};transition:all .15s;`">
           {{ tab.label }}
           <span v-if="tabPendingCount(tab.key) > 0"
             style="margin-left:6px;background:#d97706;color:#fff;font-size:11px;font-weight:700;padding:2px 7px;border-radius:10px;">
@@ -101,17 +97,17 @@
 
           <!-- Sticky header row -->
           <thead style="position:sticky;top:0;z-index:20;">
-            <tr style="background:#162032;">
-              <th style="text-align:left;font-size:13px;font-weight:700;color:#e2e8f0;padding:14px 20px;
-                position:sticky;left:0;background:#162032;z-index:30;
-                width:280px;min-width:280px;border-right:1px solid #334155;border-bottom:2px solid #22d3ee;">
+            <tr style="background:var(--field);">
+              <th style="text-align:left;font-size:13px;font-weight:700;color:var(--ink);padding:14px 20px;
+                position:sticky;left:0;background:var(--field);z-index:30;
+                width:280px;min-width:280px;border-right:1px solid var(--line);border-bottom:2px solid #22d3ee;">
                 Line Item
               </th>
               <th v-for="ym in studyMonths" :key="ym"
                 style="text-align:center;padding:10px 6px;white-space:nowrap;min-width:125px;
-                  border-bottom:2px solid #22d3ee;border-right:1px solid #283548;">
-                <div style="font-size:13px;color:#FFA500;font-weight:700;">{{ formatMonth(ym) }}</div>
-                <div style="font-size:11px;color:#94a3b8;font-weight:500;margin-top:3px;">Budget | Actual</div>
+                  border-bottom:2px solid #22d3ee;border-right:1px solid var(--line);">
+                <div style="font-size:13px;color:var(--amber-ink);font-weight:700;">{{ formatMonth(ym) }}</div>
+                <div style="font-size:11px;color:var(--mute);font-weight:500;margin-top:3px;">Budget | Actual</div>
               </th>
             </tr>
           </thead>
@@ -120,11 +116,11 @@
             <template v-for="(row, ri) in activeRows" :key="ri">
 
               <!-- Section header -->
-              <tr v-if="row.type === 'section'" style="background:#1a2e45;">
+              <tr v-if="row.type === 'section'" style="background:var(--blue-soft);">
                 <td :colspan="1 + studyMonths.length"
-                  style="padding:10px 20px;font-size:12px;font-weight:800;color:#22d3ee;
+                  style="padding:10px 20px;font-size:12px;font-weight:800;color:color-mix(in srgb, var(--cyan) 72%, var(--ink));
                     text-transform:uppercase;letter-spacing:.1em;
-                    position:sticky;left:0;background:#1a2e45;z-index:5;">
+                    position:sticky;left:0;background:var(--blue-soft);z-index:5;">
                   {{ row.label }}
                 </td>
               </tr>
@@ -133,16 +129,16 @@
               <tr v-else-if="row.type === 'stream-toggle'"
                 @click="toggleStream(row.key)"
                 style="cursor:pointer;"
-                :style="`background:${expandedStreams[row.key]?'#0e1e35':'#0d1a2e'};`"
-                onmouseover="this.style.background='#152540'" onmouseout="this.style.background=''">
-                <td style="padding:10px 20px 10px 32px;font-size:14px;font-weight:700;color:#67e8f9;
-                  position:sticky;left:0;z-index:5;border-right:1px solid #1e3a5f;"
-                  :style="`background:${expandedStreams[row.key]?'#0e1e35':'#0d1a2e'};`">
-                  <span style="font-size:11px;color:#64748b;margin-right:8px;">{{ expandedStreams[row.key] ? '▼' : '▶' }}</span>
+                :style="`background:${expandedStreams[row.key]?'var(--blue-soft)':'var(--surface-2)'};`"
+                onmouseover="this.style.background='var(--blue-soft)'" onmouseout="this.style.background=''">
+                <td style="padding:10px 20px 10px 32px;font-size:14px;font-weight:700;color:color-mix(in srgb, var(--cyan) 72%, var(--ink));
+                  position:sticky;left:0;z-index:5;border-right:1px solid var(--line);"
+                  :style="`background:${expandedStreams[row.key]?'var(--blue-soft)':'var(--surface-2)'};`">
+                  <span style="font-size:11px;color:var(--mute);margin-right:8px;">{{ expandedStreams[row.key] ? '▼' : '▶' }}</span>
                   {{ row.label }}
                 </td>
                 <td v-for="ym in studyMonths" :key="ym"
-                  style="padding:10px 6px;font-size:13px;color:#475569;text-align:center;border-right:1px solid #1a2640;">
+                  style="padding:10px 6px;font-size:13px;color:var(--faint);text-align:center;border-right:1px solid var(--line);">
                   —
                 </td>
               </tr>
@@ -150,15 +146,15 @@
               <!-- Stream child row (shown/hidden by toggle) -->
               <tr v-else-if="row.type === 'stream-row'"
                 v-show="expandedStreams[row.parentKey]"
-                style="background:#0a1829;">
-                <td style="padding:8px 20px 8px 48px;font-size:13px;color:#cbd5e1;
-                  position:sticky;left:0;background:#0a1829;z-index:5;border-right:1px solid #0E1E34;
+                style="background:var(--surface-2);">
+                <td style="padding:8px 20px 8px 48px;font-size:13px;color:var(--ink);
+                  position:sticky;left:0;background:var(--surface-2);z-index:5;border-right:1px solid var(--line);
                   white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:280px;"
                   :title="row.label">
                   · {{ row.label }}
                 </td>
                 <td v-for="ym in studyMonths" :key="ym"
-                  style="padding:4px 5px;border-right:1px solid #1a2640;">
+                  style="padding:4px 5px;border-right:1px solid var(--line);">
                   <input type="number"
                     :value="getCellValue(ym, row.key)"
                     :placeholder="getBudget(ym, row.key)"
@@ -174,14 +170,14 @@
               <!-- Stream sub-total row -->
               <tr v-else-if="row.type === 'stream-total'"
                 v-show="expandedStreams[row.parentKey]"
-                style="background:#0f1d30;">
-                <td style="padding:8px 20px 8px 32px;font-size:14px;font-weight:700;color:#38bdf8;
-                  position:sticky;left:0;background:#0f1d30;z-index:5;
-                  border-right:1px solid #0E1E34;border-top:1px solid #1e3a5f;">
+                style="background:var(--blue-soft);">
+                <td style="padding:8px 20px 8px 32px;font-size:14px;font-weight:700;color:color-mix(in srgb, var(--cyan) 72%, var(--ink));
+                  position:sticky;left:0;background:var(--blue-soft);z-index:5;
+                  border-right:1px solid var(--line);border-top:1px solid var(--line);">
                   {{ row.label }}
                 </td>
                 <td v-for="ym in studyMonths" :key="ym"
-                  style="padding:4px 5px;border-right:1px solid #1a2640;border-top:1px solid #1e3a5f;">
+                  style="padding:4px 5px;border-right:1px solid var(--line);border-top:1px solid var(--line);">
                   <input type="number"
                     :value="getCellValue(ym, row.key)"
                     :placeholder="getBudget(ym, row.key)"
@@ -196,20 +192,20 @@
 
               <!-- Regular data row -->
               <tr v-else-if="row.type === 'row'"
-                :style="`background:${row.bold?'#0d1e32':'#0b1828'};`"
-                onmouseover="this.style.background='#122540'" onmouseout="this.style.background=''">
-                <td style="position:sticky;left:0;z-index:5;border-right:1px solid #0E1E34;
+                :style="`background:${row.bold?'var(--blue-soft)':'var(--surface-2)'};`"
+                onmouseover="this.style.background='var(--blue-soft)'" onmouseout="this.style.background=''">
+                <td style="position:sticky;left:0;z-index:5;border-right:1px solid var(--line);
                   white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:280px;"
                   :style="`padding:${row.bold?'10px':'8px'} 20px;
                     font-size:${row.bold?'15px':'14px'};font-weight:${row.bold?'700':'400'};
-                    color:${row.bold?'#f1f5f9':'#cbd5e1'};
-                    background:${row.bold?'#0d1e32':'#0b1828'};`"
+                    color:${row.bold?'var(--ink)':'var(--ink)'};
+                    background:${row.bold?'var(--blue-soft)':'var(--surface-2)'};`"
                   :title="row.label">
                   {{ row.label }}
                 </td>
                 <td v-for="ym in studyMonths" :key="ym"
-                  style="padding:4px 5px;border-right:1px solid #1a2640;"
-                  :style="row.bold?'border-top:1px solid #1e3a5f;':''">
+                  style="padding:4px 5px;border-right:1px solid var(--line);"
+                  :style="row.bold?'border-top:1px solid var(--line);':''">
                   <input type="number"
                     :value="getCellValue(ym, row.key)"
                     :placeholder="getBudget(ym, row.key)"
@@ -223,7 +219,7 @@
               </tr>
 
               <!-- Spacer -->
-              <tr v-else-if="row.type === 'spacer'" style="height:5px;background:#0b1120;">
+              <tr v-else-if="row.type === 'spacer'" style="height:5px;background:var(--bg);">
                 <td :colspan="1 + studyMonths.length"></td>
               </tr>
 
@@ -233,23 +229,23 @@
       </div>
 
       <!-- ── STICKY BOTTOM SAVE BAR ── -->
-      <div style="position:sticky;bottom:0;z-index:15;background:#0c1525;border-top:1px solid #1e3a5f;
+      <div style="position:sticky;bottom:0;z-index:15;background:var(--surface-2);border-top:1px solid var(--line);
         padding:14px 24px;display:flex;align-items:center;gap:16px;flex-wrap:wrap;">
         <button @click="saveAll" :disabled="saving || pendingCount === 0"
           :style="`padding:11px 32px;border-radius:8px;border:none;font-size:14px;font-weight:700;
             cursor:pointer;transition:all .2s;min-width:220px;
-            background:${pendingCount>0?'#6d28d9':'#0E1E34'};color:${pendingCount>0?'#fff':'#475569'};`">
+            background:${pendingCount>0?'#6d28d9':'var(--blue-soft)'};color:${pendingCount>0?'#fff':'var(--faint)'};`">
           <span v-if="saving">⏳ Saving…</span>
           <span v-else-if="pendingCount > 0">💾 Save {{ pendingCount }} Change{{ pendingCount !== 1 ? 's' : '' }}</span>
           <span v-else>✓ All Saved</span>
         </button>
 
-        <span v-if="pendingCount > 0" style="font-size:12px;color:#f59e0b;display:flex;align-items:center;gap:6px;">
+        <span v-if="pendingCount > 0" style="font-size:12px;color:var(--amber-ink);display:flex;align-items:center;gap:6px;">
           <span style="width:8px;height:8px;border-radius:50%;background:#fbbf24;display:inline-block;"></span>
           {{ pendingCount }} unsaved change{{ pendingCount !== 1 ? 's' : '' }}
         </span>
-        <span v-if="savedMsg" style="font-size:13px;color:#22c55e;">✓ {{ savedMsg }}</span>
-        <span v-if="errorMsg" style="font-size:13px;color:#ef4444;">{{ errorMsg }}</span>
+        <span v-if="savedMsg" style="font-size:13px;color:var(--green-ink);">✓ {{ savedMsg }}</span>
+        <span v-if="errorMsg" style="font-size:13px;color:var(--red-ink);">{{ errorMsg }}</span>
 
         <a :href="`/companies/${company.id}/financial-studies/${study.id}/variance`"
           style="margin-left:auto;display:flex;align-items:center;gap:6px;background:#1d4ed8;color:#fff;
@@ -259,14 +255,14 @@
       </div>
 
     </div>
-  </AuthenticatedLayout>
+  </ZaveroLayout>
 </template>
 
 <script setup>
 import { ref, reactive, computed } from 'vue'
 import { Head } from '@inertiajs/vue3'
-import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue'
-import StudyNav from '@/Components/Study/StudyNav.vue'
+import ZaveroLayout from '@/Layouts/ZaveroLayout.vue'
+import StudyBar from '@/Components/Zavero/StudyBar.vue'
 
 const props = defineProps({
   company:           { type: Object, required: true },

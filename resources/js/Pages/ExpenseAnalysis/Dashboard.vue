@@ -1,6 +1,6 @@
 <template>
   <Head title="Expense Dashboard" />
-  <AuthenticatedLayout>
+  <ZaveroLayout legacy>
     <div class="min-h-screen bg-[#0c203d] text-white">
 
       <!-- HEADER -->
@@ -367,14 +367,14 @@
 
       </div>
     </div>
-  </AuthenticatedLayout>
+  </ZaveroLayout>
 </template>
 
 <script setup>
 import cleanHtml from '@/Utils/safeHtml.js'
 import { ref, onMounted, onBeforeUnmount, nextTick } from 'vue'
 import { Head, Link } from '@inertiajs/vue3'
-import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue'
+import ZaveroLayout from '@/Layouts/ZaveroLayout.vue'
 import axios from 'axios'
 
 const props = defineProps({

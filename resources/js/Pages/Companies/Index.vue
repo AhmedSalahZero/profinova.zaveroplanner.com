@@ -1,6 +1,6 @@
 <template>
   <Head title="Companies — FinVero NBFS" />
-  <AuthenticatedLayout>
+  <ZaveroLayout legacy>
     <div class="min-h-screen fv-bg text-white">
 
       <!-- ══ PAGE HEADER ══════════════════════════════════════════════════════ -->
@@ -267,13 +267,13 @@
       </div>
     </Transition>
 
-  </AuthenticatedLayout>
+  </ZaveroLayout>
 </template>
 
 <script setup>
 import { ref, computed } from 'vue'
 import { Head, Link, router } from '@inertiajs/vue3'
-import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue'
+import ZaveroLayout from '@/Layouts/ZaveroLayout.vue'
 
 const props = defineProps({
   companies: Array,

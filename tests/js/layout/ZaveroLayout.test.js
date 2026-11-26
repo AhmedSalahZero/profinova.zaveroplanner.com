@@ -34,10 +34,11 @@ const user = (extra = {}) => ({
   ...extra,
 })
 
-function open({ enabledFeatures = null, userOverrides = {}, path = '/companies/7/financial-studies' } = {}) {
+function open({ enabledFeatures = null, userOverrides = {}, path = '/companies/7/financial-studies', props = {} } = {}) {
   inertia.page.props = { auth: { user: user(userOverrides) }, enabledFeatures }
   window.history.pushState({}, '', path)
   const wrapper = mount(ZaveroLayout, {
+    props,
     global: {
       plugins: [i18n, createPinia()],
       stubs: { SubscriptionNote: true },
@@ -64,7 +65,52 @@ beforeEach(() => {
 afterEach(() => {
   while (mounted.length) mounted.pop().unmount()
   vi.unstubAllGlobals()
-  document.documentElement.classList.remove('zv', 'sn-min')
+  document.documentElement.classList.remove('zv', 'sn-min', 'zv-legacy')
+})
+
+// A page that still has its old markup is shown inside the ZAVERO shell with
+// <ZaveroLayout legacy>. The mark sits on <html>, so the colour bridge also
+// reaches the dialogs those pages teleport to <body>.
+describe('a page that still has its old markup', () => {
+  const marked = () => document.documentElement.classList.contains('zv-legacy')
+
+  it('is marked while it is shown, and the mark goes away with it', () => {
+    const wrapper = open({ props: { legacy: true } })
+    expect(marked()).toBe(true)
+    expect(wrapper.text()).toContain('Page body')
+    wrapper.unmount()
+    mounted.pop()
+    expect(marked()).toBe(false)
+    expect(document.documentElement.classList.contains('zv')).toBe(false)
+  })
+
+  it('is marked on a page without the side menu too', () => {
+    const wrapper = open({
+      props: { legacy: true },
+      path: '/dashboard',
+      userOverrides: { is_super_admin: true, company_id: null },
+    })
+    expect(wrapper.find('.sidenav').exists()).toBe(false)
+    expect(wrapper.text()).toContain('Page body')
+    expect(marked()).toBe(true)
+  })
+
+  it('a fully ported page is not marked', () => {
+    open()
+    expect(marked()).toBe(false)
+  })
+
+  it('follows the page shown last when an old page and a ported page overlap', () => {
+    const old = open({ props: { legacy: true } })
+    open()
+    expect(marked()).toBe(false)
+    const ported = mounted.pop()
+    ported.unmount()
+    expect(marked()).toBe(true)
+    old.unmount()
+    mounted.pop()
+    expect(marked()).toBe(false)
+  })
 })
 
 describe('the scoped ZAVERO layout', () => {

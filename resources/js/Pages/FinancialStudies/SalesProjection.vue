@@ -1,6 +1,6 @@
 <template>
   <Head :title="`Sales Projection — ${study.name}`" />
-  <AuthenticatedLayout>
+  <ZaveroLayout legacy>
     <div class="min-h-screen bg-[#0C1829] text-white">
 
       <!-- ── HEADER ── -->
@@ -1233,13 +1233,13 @@
     </div>
   </Teleport>
 
-  </AuthenticatedLayout>
+  </ZaveroLayout>
 </template>
 
 <script setup>
 import { ref, reactive, computed } from 'vue'
 import { Head, Link, router, usePage } from '@inertiajs/vue3'
-import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue'
+import ZaveroLayout from '@/Layouts/ZaveroLayout.vue'
 import StudyWriteup from '@/Components/StudyWriteup.vue'
 
 // ─────────────────────────────────────────────────────

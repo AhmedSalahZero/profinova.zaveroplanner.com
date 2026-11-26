@@ -1,5 +1,5 @@
 <template>
-  <AuthenticatedLayout :title="'Portfolio Credit Rating'">
+  <ZaveroLayout legacy :title="'Portfolio Credit Rating'">
     <div class="min-h-screen bg-[#0c203d] text-white px-6 py-8 max-w-7xl mx-auto">
 
       <!-- ── Page Header ─────────────────────────────────────────────────── -->
@@ -311,14 +311,14 @@
       </div>
 
     </div>
-  </AuthenticatedLayout>
+  </ZaveroLayout>
 </template>
 
 <script setup>
 import { ref, computed, reactive } from 'vue'
 import { router } from '@inertiajs/vue3'
 import axios from 'axios'
-import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue'
+import ZaveroLayout from '@/Layouts/ZaveroLayout.vue'
 
 // ── Props ────────────────────────────────────────────────────────────────────
 const props = defineProps({
@@ -554,8 +554,14 @@ export default {
 
 <style scoped>
 .input-field {
-  @apply w-full bg-[#0B1120] border border-blue-400/50 rounded-lg px-3 py-2 text-white text-sm
+  @apply w-full border rounded-lg px-3 py-2 text-sm
          focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500/30
-         placeholder-slate-600 transition;
+         transition;
+  background-color: var(--field);
+  border-color: var(--line-2);
+  color: var(--ink);
+}
+.input-field::placeholder {
+  color: var(--faint);
 }
 </style>

@@ -12,6 +12,8 @@ import { enterZaveroScope, setZaveroSidebarCollapsed } from '@/Utils/zvScope.js'
 
 const props = defineProps({
   accent: { type: String, default: 'violet' },
+  // the page still has its old markup (see resources/css/zavero/legacy-bridge.css)
+  legacy: { type: Boolean, default: false },
 })
 
 const page = usePage()
@@ -87,7 +89,7 @@ function menuHref(item) {
 }
 
 onBeforeMount(() => {
-  leaveScope = enterZaveroScope(props.accent)
+  leaveScope = enterZaveroScope(props.accent, { legacy: props.legacy })
   const savedTheme = user.value?.theme || localStorage.getItem('fv_theme') || 'dark'
   applyTheme(savedTheme !== 'light')
   sidebarExpanded.value = localStorage.getItem('fv_sidebar') !== 'collapsed'

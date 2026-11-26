@@ -36,7 +36,7 @@ function open(extra = {}) {
       incomeSections: INCOME, balanceSections: [], cashflowSections: CASHFLOW,
       ...extra,
     },
-    global: { stubs: { AuthenticatedLayout: Shell }, config: { warnHandler: () => {} } },
+    global: { stubs: { AuthenticatedLayout: Shell, ZaveroLayout: Shell }, config: { warnHandler: () => {} } },
   })
 }
 

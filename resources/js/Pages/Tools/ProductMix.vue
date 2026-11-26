@@ -1,7 +1,7 @@
 <script setup>
 import { ref, computed, watch, nextTick } from 'vue'
 import { Head } from '@inertiajs/vue3'
-import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue'
+import ZaveroLayout from '@/Layouts/ZaveroLayout.vue'
 import axios from 'axios'
 
 // ── Props ──────────────────────────────────────────────────────────────────────
@@ -302,15 +302,15 @@ watch(activeTab, v => { if (v === 'allocation' && hasResult.value) nextTick(draw
 
 <template>
     <Head title="Best Product Mix — FinVero" />
-    <AuthenticatedLayout>
-    <div class="min-h-screen py-8 px-4 md:px-6" style="background-color: #0c203d;">
+    <ZaveroLayout legacy>
+    <div class="min-h-screen py-8 px-4 md:px-6" style="background-color: var(--bg);">
 
         <!-- ══ PAGE HEADER ════════════════════════════════════════════════════ -->
         <div class="max-w-screen-2xl mx-auto mb-6">
             <div class="flex items-center justify-between flex-wrap gap-4">
                 <div class="flex items-center gap-3">
                     <div class="w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0"
-                         style="background: linear-gradient(135deg,#1e3a5f,#1e2d45); border:1px solid #3B82F6;">
+                         style="background: linear-gradient(135deg,var(--blue-soft),var(--blue-soft)); border:1px solid #3B82F6;">
                         <svg class="w-5 h-5 text-blue-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M11 3.055A9.001 9.001 0 1020.945 13H11V3.055z"/>
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M20.488 9H15V3.512A9.025 9.025 0 0120.488 9z"/>
@@ -321,7 +321,7 @@ watch(activeTab, v => { if (v === 'allocation' && hasResult.value) nextTick(draw
                             <h1 class="text-xl font-bold" style="color:var(--fv-text);">Best Product Mix Calculator</h1>
                             <button @click="showInfo=true; infoTab='formula'"
                                     class="w-6 h-6 rounded-full flex items-center justify-center transition-all"
-                                    style="background:rgba(59,130,246,0.12); border:1px solid rgba(59,130,246,0.3); color:#60a5fa;"
+                                    style="background:rgba(59,130,246,0.12); border:1px solid rgba(59,130,246,0.3); color:var(--blue-ink);"
                                     title="How this calculator works">
                                 <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
@@ -369,7 +369,7 @@ watch(activeTab, v => { if (v === 'allocation' && hasResult.value) nextTick(draw
                             <label class="fv-label">Total Target Amount (EGP)</label>
                             <input v-model="target" type="number" min="1" step="1000000"
                                 placeholder="e.g. 500,000,000"
-                                class="fv-input font-semibold" style="color:#60a5fa;" />
+                                class="fv-input font-semibold" style="color:var(--blue-ink);" />
                             <p class="text-xs mt-1" style="color:var(--fv-muted);">
                                 {{ fmt(target) }}
                                 <span v-if="totalCarryOn>0">
@@ -383,19 +383,19 @@ watch(activeTab, v => { if (v === 'allocation' && hasResult.value) nextTick(draw
                         <div class="rounded-xl px-3 py-3" style="background:rgba(99,102,241,0.08); border:1px solid rgba(99,102,241,0.25);">
                             <div class="flex items-start gap-3">
                                 <div class="flex-1">
-                                    <label class="fv-label" style="color:#a5b4fc;">PV Discount Rate % (Cost of Money)</label>
+                                    <label class="fv-label" style="color:var(--blue-ink);">PV Discount Rate % (Cost of Money)</label>
                                     <input v-model="discountRate" type="number" min="0" max="100" step="0.5"
-                                           class="fv-input font-semibold" style="color:#c4b5fd; border-color:rgba(99,102,241,0.4);" />
+                                           class="fv-input font-semibold" style="color:var(--k4); border-color:rgba(99,102,241,0.4);" />
                                 </div>
                                 <div class="text-right pt-4 flex-shrink-0">
-                                    <div class="text-2xl font-bold" style="color:#a5b4fc;">{{ fmtPct(discountRate) }}</div>
-                                    <div class="text-[10px]" style="color:#7fa8c9;">applied to years 2+</div>
+                                    <div class="text-2xl font-bold" style="color:var(--blue-ink);">{{ fmtPct(discountRate) }}</div>
+                                    <div class="text-[10px]" style="color:var(--blue-ink);">applied to years 2+</div>
                                 </div>
                             </div>
-                            <p class="text-[11px] mt-2" style="color:#7fa8c9;">
+                            <p class="text-[11px] mt-2" style="color:var(--blue-ink);">
                                 This is your company's cost of capital — the rate used to discount Year 2, 3, 4+ interest back to present value.
                                 Leasing, Ijara, Portfolio Mortgage, Consumer Finance, and Microfinance run through
-                                <strong style="color:#c4b5fd;">LoanEngine</strong> to compute true amortising interest.
+                                <strong style="color:var(--k4);">LoanEngine</strong> to compute true amortising interest.
                                 Direct Factoring and Reverse Factoring use simple interest.
                             </p>
                         </div>
@@ -436,18 +436,18 @@ watch(activeTab, v => { if (v === 'allocation' && hasResult.value) nextTick(draw
                             <span class="fv-dot bg-indigo-400"></span>
                             Liquidity Preference Bands
                         </div>
-                        <button @click="showInfo=true; infoTab='formula'" class="text-xs" style="color:#60a5fa;">
+                        <button @click="showInfo=true; infoTab='formula'" class="text-xs" style="color:var(--blue-ink);">
                             How this works ›
                         </button>
                     </div>
                     <div class="fv-card-body">
                         <p class="text-xs mb-3" style="color:var(--fv-muted);">
-                            Products with longer tenors get penalised by their multiplier. <strong style="color:#a5b4fc;">1.0 = no penalty · 0.5 = 50% discount on score.</strong>
+                            Products with longer tenors get penalised by their multiplier. <strong style="color:var(--blue-ink);">1.0 = no penalty · 0.5 = 50% discount on score.</strong>
                         </p>
                         <div class="space-y-2">
                             <div v-for="(band, idx) in liquidityBands" :key="idx"
                                  class="grid grid-cols-12 items-center gap-2 px-3 py-2 rounded-lg"
-                                 style="background:rgba(11,17,32,0.4); border:1px solid var(--fv-border);">
+                                 style="background:color-mix(in srgb, var(--bg) 40%, transparent); border:1px solid var(--fv-border);">
                                 <div class="col-span-5">
                                     <div class="flex items-center gap-1.5">
                                         <div class="w-2 h-2 rounded-full flex-shrink-0"
@@ -485,15 +485,15 @@ watch(activeTab, v => { if (v === 'allocation' && hasResult.value) nextTick(draw
                         </div>
                         <div class="flex items-center gap-2">
                             <span class="text-[10px] px-1.5 py-0.5 rounded"
-                                  style="background:rgba(59,130,246,0.12); color:#60a5fa; border:1px solid rgba(59,130,246,0.2);">
+                                  style="background:rgba(59,130,246,0.12); color:var(--blue-ink); border:1px solid rgba(59,130,246,0.2);">
                                 ⚙ Engine
                             </span>
                             <span class="text-[10px] px-1.5 py-0.5 rounded"
-                                  style="background:rgba(99,102,241,0.12); color:#a5b4fc; border:1px solid rgba(99,102,241,0.2);">
+                                  style="background:rgba(99,102,241,0.12); color:var(--blue-ink); border:1px solid rgba(99,102,241,0.2);">
                                 ∫ Simple
                             </span>
                             <span class="text-xs px-2 py-0.5 rounded-full"
-                                  style="background:rgba(99,102,241,0.15); color:#a5b4fc;">
+                                  style="background:rgba(99,102,241,0.15); color:var(--blue-ink);">
                                 {{ enabledCount }} active
                             </span>
                         </div>
@@ -503,8 +503,8 @@ watch(activeTab, v => { if (v === 'allocation' && hasResult.value) nextTick(draw
                             <div v-for="p in productRows" :key="p.key"
                                  class="rounded-xl overflow-hidden transition-all"
                                  :style="p.enabled
-                                    ? 'border:1px solid '+p.color+'44; background:rgba(11,17,32,0.5);'
-                                    : 'border:1px solid var(--fv-border); background:rgba(11,17,32,0.2); opacity:0.45;'">
+                                    ? 'border:1px solid '+p.color+'44; background:color-mix(in srgb, var(--bg) 50%, transparent);'
+                                    : 'border:1px solid var(--fv-border); background:color-mix(in srgb, var(--bg) 20%, transparent); opacity:0.45;'">
 
                                 <!-- Product header -->
                                 <div class="flex items-center justify-between px-2.5 py-1.5 cursor-pointer select-none"
@@ -516,10 +516,10 @@ watch(activeTab, v => { if (v === 'allocation' && hasResult.value) nextTick(draw
                                         <!-- Engine badge -->
                                         <span v-if="isEngineProduct(p.key)"
                                               class="text-[9px] px-1 rounded flex-shrink-0"
-                                              style="background:rgba(59,130,246,0.18); color:#60a5fa; border:1px solid rgba(59,130,246,0.2);">⚙ Engine</span>
+                                              style="background:rgba(59,130,246,0.18); color:var(--blue-ink); border:1px solid rgba(59,130,246,0.2);">⚙ Engine</span>
                                         <span v-else
                                               class="text-[9px] px-1 rounded flex-shrink-0"
-                                              style="background:rgba(99,102,241,0.15); color:#a5b4fc; border:1px solid rgba(99,102,241,0.2);">∫ Simple</span>
+                                              style="background:rgba(99,102,241,0.15); color:var(--blue-ink); border:1px solid rgba(99,102,241,0.2);">∫ Simple</span>
                                     </div>
                                     <!-- Score badge + toggle -->
                                     <div v-if="p.enabled" class="flex items-center gap-1.5 flex-shrink-0">
@@ -558,15 +558,15 @@ watch(activeTab, v => { if (v === 'allocation' && hasResult.value) nextTick(draw
 
                                     <!-- Installment interval (engine products only) -->
                                     <div v-if="isEngineProduct(p.key)">
-                                        <label class="fv-label-xs" style="color:#60a5fa;">Installment Interval</label>
+                                        <label class="fv-label-xs" style="color:var(--blue-ink);">Installment Interval</label>
                                         <div class="flex gap-1.5">
                                             <button
                                                 v-for="iv in allowedIntervals(p.key)" :key="iv"
                                                 @click="p.installment_interval = iv"
                                                 class="flex-1 text-[10px] font-bold py-1 rounded transition-all"
                                                 :style="p.installment_interval === iv
-                                                    ? 'background:rgba(59,130,246,0.25); color:#60a5fa; border:1px solid #3B82F6;'
-                                                    : 'background:rgba(11,17,32,0.6); color:#5a7fa0; border:1px solid var(--fv-border);'">
+                                                    ? 'background:rgba(59,130,246,0.25); color:var(--blue-ink); border:1px solid #3B82F6;'
+                                                    : 'background:color-mix(in srgb, var(--bg) 60%, transparent); color:var(--mute); border:1px solid var(--fv-border);'">
                                                 {{ INTERVAL_LABELS[iv] }}
                                             </button>
                                         </div>
@@ -609,15 +609,15 @@ watch(activeTab, v => { if (v === 'allocation' && hasResult.value) nextTick(draw
                                             <label class="fv-label-xs">Max %</label>
                                             <input v-model="p.max_pct" type="number" step="1" min="0" max="100"
                                                    class="fv-input-xs"
-                                                   :style="parseFloat(p.max_pct)<100 ? 'color:#fcd34d;border-color:rgba(251,191,36,0.4)' : ''" />
+                                                   :style="parseFloat(p.max_pct)<100 ? 'color:var(--amber-ink);border-color:rgba(251,191,36,0.4)' : ''" />
                                         </div>
                                     </div>
 
                                     <!-- Weight (manual strategy only) -->
                                     <div v-if="strategy==='manual'">
-                                        <label class="fv-label-xs" style="color:#a5b4fc;">Weight / Priority</label>
+                                        <label class="fv-label-xs" style="color:var(--blue-ink);">Weight / Priority</label>
                                         <input v-model="p.weight" type="number" min="0.1" step="0.1"
-                                               class="fv-input-xs" style="border-color:rgba(165,180,252,0.4); color:#a5b4fc;" />
+                                               class="fv-input-xs" style="border-color:rgba(165,180,252,0.4); color:var(--blue-ink);" />
                                     </div>
                                 </div>
                             </div>
@@ -626,28 +626,28 @@ watch(activeTab, v => { if (v === 'allocation' && hasResult.value) nextTick(draw
                 </div>
 
                 <!-- Constraint summary bar -->
-                <div class="rounded-xl overflow-hidden" style="border:1px solid var(--fv-border); background:rgba(11,17,32,0.5);">
-                    <div class="flex items-center justify-between px-3 py-2" style="border-bottom:1px solid var(--fv-border); background:rgba(11,17,32,0.3);">
+                <div class="rounded-xl overflow-hidden" style="border:1px solid var(--fv-border); background:color-mix(in srgb, var(--bg) 50%, transparent);">
+                    <div class="flex items-center justify-between px-3 py-2" style="border-bottom:1px solid var(--fv-border); background:color-mix(in srgb, var(--bg) 30%, transparent);">
                         <span class="text-xs font-bold uppercase tracking-wider" style="color:var(--fv-muted);">Constraint Health</span>
                         <div class="flex items-center gap-2">
                             <span v-if="liveConstraintSummary.impossible"
                                   class="text-[10px] font-bold px-2 py-0.5 rounded-full animate-pulse"
-                                  style="background:rgba(239,68,68,0.2); color:#f87171; border:1px solid rgba(239,68,68,0.4);">
+                                  style="background:rgba(239,68,68,0.2); color:var(--red-ink); border:1px solid rgba(239,68,68,0.4);">
                                 ✕ Cannot allocate
                             </span>
                             <span v-else-if="liveConstraintSummary.tightFloors"
                                   class="text-[10px] font-bold px-2 py-0.5 rounded-full"
-                                  style="background:rgba(245,158,11,0.15); color:#fbbf24; border:1px solid rgba(245,158,11,0.35);">
+                                  style="background:rgba(245,158,11,0.15); color:var(--amber-ink); border:1px solid rgba(245,158,11,0.35);">
                                 ⚠ Tight floors
                             </span>
                             <span v-if="liveConstraintSummary.ceilingTight"
                                   class="text-[10px] font-bold px-2 py-0.5 rounded-full"
-                                  style="background:rgba(239,68,68,0.12); color:#fca5a5; border:1px solid rgba(239,68,68,0.3);">
+                                  style="background:rgba(239,68,68,0.12); color:var(--red-ink); border:1px solid rgba(239,68,68,0.3);">
                                 ⚠ Ceilings &lt; 100%
                             </span>
                             <span v-if="!liveConstraintSummary.impossible && !liveConstraintSummary.tightFloors && !liveConstraintSummary.ceilingTight"
                                   class="text-[10px] font-bold px-2 py-0.5 rounded-full"
-                                  style="background:rgba(16,185,129,0.12); color:#34d399; border:1px solid rgba(16,185,129,0.3);">
+                                  style="background:rgba(16,185,129,0.12); color:var(--green-ink); border:1px solid rgba(16,185,129,0.3);">
                                 ✓ Ready
                             </span>
                         </div>
@@ -657,7 +657,7 @@ watch(activeTab, v => { if (v === 'allocation' && hasResult.value) nextTick(draw
                             <div class="flex items-center justify-between mb-1">
                                 <span class="text-[10px] font-semibold uppercase tracking-wide" style="color:var(--fv-muted);">Min Floors</span>
                                 <span class="text-[10px] font-bold"
-                                      :style="liveConstraintSummary.impossible ? 'color:#f87171' : liveConstraintSummary.tightFloors ? 'color:#fbbf24' : 'color:#7fa8c9'">
+                                      :style="liveConstraintSummary.impossible ? 'color:var(--red-ink)' : liveConstraintSummary.tightFloors ? 'color:var(--amber-ink)' : 'color:var(--blue-ink)'">
                                     {{ liveConstraintSummary.totalMin }}% locked · {{ liveConstraintSummary.freeToScore }}% free for scoring
                                 </span>
                             </div>
@@ -669,7 +669,7 @@ watch(activeTab, v => { if (v === 'allocation' && hasResult.value) nextTick(draw
                                 <span class="text-[10px]" style="color:var(--fv-muted);">EGP {{ fmt(liveConstraintSummary.minAmt) }} guaranteed to floors</span>
                                 <span class="text-[10px]" style="color:var(--fv-muted);">EGP {{ fmt(liveConstraintSummary.freeAmt) }} distributed by score</span>
                             </div>
-                            <p v-if="liveConstraintSummary.impossible" class="text-[10px] mt-1 font-semibold" style="color:#f87171;">
+                            <p v-if="liveConstraintSummary.impossible" class="text-[10px] mt-1 font-semibold" style="color:var(--red-ink);">
                                 ✕ Floors total {{ liveConstraintSummary.totalMin }}% — reduce some minimum % values before calculating.
                             </p>
                         </div>
@@ -677,7 +677,7 @@ watch(activeTab, v => { if (v === 'allocation' && hasResult.value) nextTick(draw
                             <div class="flex items-center justify-between mb-1">
                                 <span class="text-[10px] font-semibold uppercase tracking-wide" style="color:var(--fv-muted);">Max Ceilings Total</span>
                                 <span class="text-[10px] font-bold"
-                                      :style="liveConstraintSummary.ceilingTight ? 'color:#fca5a5' : 'color:#34d399'">
+                                      :style="liveConstraintSummary.ceilingTight ? 'color:var(--red-ink)' : 'color:var(--green-ink)'">
                                     {{ liveConstraintSummary.totalMax }}%
                                     <span v-if="liveConstraintSummary.ceilingTight"> — target cannot be fully absorbed</span>
                                     <span v-else> — target can be fully absorbed</span>
@@ -705,7 +705,7 @@ watch(activeTab, v => { if (v === 'allocation' && hasResult.value) nextTick(draw
                 </button>
 
                 <div v-if="error" class="rounded-lg px-4 py-3 text-sm"
-                     style="background:rgba(239,68,68,0.1); border:1px solid rgba(239,68,68,0.3); color:#f87171;">
+                     style="background:rgba(239,68,68,0.1); border:1px solid rgba(239,68,68,0.3); color:var(--red-ink);">
                     {{ error }}
                 </div>
             </div>
@@ -726,10 +726,10 @@ watch(activeTab, v => { if (v === 'allocation' && hasResult.value) nextTick(draw
                     <p class="text-sm font-semibold mb-1" style="color:var(--fv-text);">No Results Yet</p>
                     <p class="text-xs text-center max-w-sm" style="color:var(--fv-muted);">
                         Configure your target, set the PV discount rate, choose installment intervals for Leasing and Ijara, then click
-                        <strong style="color:#a5b4fc;">Calculate Optimal Mix</strong>.
+                        <strong style="color:var(--blue-ink);">Calculate Optimal Mix</strong>.
                         <br><br>Engine products compute true amortising income via LoanEngine — no simple-rate approximation.
                         <br><br>
-                        <button @click="showInfo=true; infoTab='formula'" class="underline" style="color:#60a5fa;">
+                        <button @click="showInfo=true; infoTab='formula'" class="underline" style="color:var(--blue-ink);">
                             Learn how the engine works ›
                         </button>
                     </p>
@@ -775,12 +775,12 @@ watch(activeTab, v => { if (v === 'allocation' && hasResult.value) nextTick(draw
                     <!-- Discount rate reminder strip -->
                     <div class="rounded-lg px-3 py-2 flex items-center gap-2 text-xs"
                          style="background:rgba(99,102,241,0.07); border:1px solid rgba(99,102,241,0.2);">
-                        <svg class="w-3.5 h-3.5 flex-shrink-0" style="color:#a5b4fc;" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <svg class="w-3.5 h-3.5 flex-shrink-0" style="color:var(--blue-ink);" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
                         </svg>
-                        <span style="color:#7fa8c9;">
-                            Income is <strong style="color:#c4b5fd;">PV of full-life LoanEngine interest</strong> discounted at
-                            <strong style="color:#a5b4fc;">{{ fmtPct(result.summary.discount_rate) }}</strong> p.a. —
+                        <span style="color:var(--blue-ink);">
+                            Income is <strong style="color:var(--k4);">PV of full-life LoanEngine interest</strong> discounted at
+                            <strong style="color:var(--blue-ink);">{{ fmtPct(result.summary.discount_rate) }}</strong> p.a. —
                             then annualised by dividing by tenor years. Carry-on uses remaining tenor entered per product.
                         </span>
                     </div>
@@ -790,17 +790,17 @@ watch(activeTab, v => { if (v === 'allocation' && hasResult.value) nextTick(draw
                         <div v-for="(w, idx) in warnings" :key="idx"
                              class="flex items-start gap-3 px-4 py-3 rounded-xl text-xs"
                              :style="w.type === 'ceiling'
-                                ? 'background:rgba(239,68,68,0.08); border:1px solid rgba(239,68,68,0.25); color:#fca5a5;'
-                                : 'background:rgba(245,158,11,0.08); border:1px solid rgba(245,158,11,0.25); color:#fcd34d;'">
+                                ? 'background:rgba(239,68,68,0.08); border:1px solid rgba(239,68,68,0.25); color:var(--red-ink);'
+                                : 'background:rgba(245,158,11,0.08); border:1px solid rgba(245,158,11,0.25); color:var(--amber-ink);'">
                             <svg class="w-4 h-4 flex-shrink-0 mt-0.5"
-                                 :style="w.type === 'ceiling' ? 'color:#f87171' : 'color:#fbbf24'"
+                                 :style="w.type === 'ceiling' ? 'color:var(--red-ink)' : 'color:var(--amber-ink)'"
                                  fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                     d="M12 9v2m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/>
                             </svg>
                             <div>
                                 <span class="font-bold block mb-0.5"
-                                      :style="w.type === 'ceiling' ? 'color:#f87171' : 'color:#fbbf24'">
+                                      :style="w.type === 'ceiling' ? 'color:var(--red-ink)' : 'color:var(--amber-ink)'">
                                     {{ w.type === 'ceiling' ? 'Ceiling Constraint' : 'Floor Constraint' }}
                                 </span>
                                 {{ w.message }}
@@ -811,17 +811,17 @@ watch(activeTab, v => { if (v === 'allocation' && hasResult.value) nextTick(draw
                     <!-- Constraint summary strip -->
                     <div v-if="result.constraint_summary"
                          class="rounded-xl px-4 py-3 grid grid-cols-3 gap-4 text-center"
-                         style="background:rgba(11,17,32,0.5); border:1px solid var(--fv-border);">
+                         style="background:color-mix(in srgb, var(--bg) 50%, transparent); border:1px solid var(--fv-border);">
                         <div>
                             <p class="text-[10px] uppercase tracking-wider mb-0.5" style="color:var(--fv-muted);">Min Floors</p>
-                            <p class="text-sm font-bold" :style="result.constraint_summary.total_min_pct > 70 ? 'color:#fbbf24' : 'color:#7fa8c9'">
+                            <p class="text-sm font-bold" :style="result.constraint_summary.total_min_pct > 70 ? 'color:var(--amber-ink)' : 'color:var(--blue-ink)'">
                                 {{ result.constraint_summary.total_min_pct }}%
                             </p>
                             <p class="text-[10px]" style="color:var(--fv-muted);">EGP {{ fmt(result.constraint_summary.total_min_amt) }}</p>
                         </div>
                         <div>
                             <p class="text-[10px] uppercase tracking-wider mb-0.5" style="color:var(--fv-muted);">Free to Score</p>
-                            <p class="text-sm font-bold" :style="result.constraint_summary.free_to_score_pct < 30 ? 'color:#fbbf24' : 'color:#34d399'">
+                            <p class="text-sm font-bold" :style="result.constraint_summary.free_to_score_pct < 30 ? 'color:var(--amber-ink)' : 'color:var(--green-ink)'">
                                 {{ result.constraint_summary.free_to_score_pct }}%
                             </p>
                             <p class="text-[10px]" style="color:var(--fv-muted);">
@@ -830,10 +830,10 @@ watch(activeTab, v => { if (v === 'allocation' && hasResult.value) nextTick(draw
                         </div>
                         <div>
                             <p class="text-[10px] uppercase tracking-wider mb-0.5" style="color:var(--fv-muted);">Max Ceilings</p>
-                            <p class="text-sm font-bold" :style="result.constraint_summary.total_max_pct < 100 ? 'color:#f87171' : 'color:#34d399'">
+                            <p class="text-sm font-bold" :style="result.constraint_summary.total_max_pct < 100 ? 'color:var(--red-ink)' : 'color:var(--green-ink)'">
                                 {{ result.constraint_summary.total_max_pct }}%
                             </p>
-                            <p class="text-[10px]" :style="result.constraint_summary.total_max_pct < 100 ? 'color:#fca5a5' : 'color:var(--fv-muted)'">
+                            <p class="text-[10px]" :style="result.constraint_summary.total_max_pct < 100 ? 'color:var(--red-ink)' : 'color:var(--fv-muted)'">
                                 {{ result.constraint_summary.total_max_pct < 100 ? 'Cannot absorb full target' : 'Full target absorbable' }}
                             </p>
                         </div>
@@ -862,7 +862,7 @@ watch(activeTab, v => { if (v === 'allocation' && hasResult.value) nextTick(draw
                             </button>
                             <button @click="showInfo=true; infoTab=hasResult?'live':'formula'"
                                     class="ml-auto mr-3 flex items-center gap-1 text-xs px-2 py-1 rounded-md"
-                                    style="color:#60a5fa; background:rgba(59,130,246,0.08); border:1px solid rgba(59,130,246,0.2);">
+                                    style="color:var(--blue-ink); background:rgba(59,130,246,0.08); border:1px solid rgba(59,130,246,0.2);">
                                 <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
                                 </svg>
@@ -923,8 +923,8 @@ watch(activeTab, v => { if (v === 'allocation' && hasResult.value) nextTick(draw
                                                     <span class="font-semibold">{{ row.label }}</span>
                                                     <span class="text-[9px] px-1 rounded"
                                                           :style="row.is_engine
-                                                            ? 'background:rgba(59,130,246,0.15); color:#60a5fa;'
-                                                            : 'background:rgba(99,102,241,0.12); color:#a5b4fc;'">
+                                                            ? 'background:rgba(59,130,246,0.15); color:var(--blue-ink);'
+                                                            : 'background:rgba(99,102,241,0.12); color:var(--blue-ink);'">
                                                         {{ row.is_engine ? '⚙' : '∫' }}
                                                     </span>
                                                 </div>
@@ -940,7 +940,7 @@ watch(activeTab, v => { if (v === 'allocation' && hasResult.value) nextTick(draw
                                             </td>
                                             <td class="text-right">
                                                 <span v-if="row.max_pct<100" class="px-1.5 py-0.5 rounded text-[10px]"
-                                                      style="background:rgba(251,191,36,0.1); color:#fcd34d;">≤{{ row.max_pct }}%</span>
+                                                      style="background:rgba(251,191,36,0.1); color:var(--amber-ink);">≤{{ row.max_pct }}%</span>
                                                 <span v-else style="color:var(--fv-muted);">—</span>
                                             </td>
                                         </tr>
@@ -964,7 +964,7 @@ watch(activeTab, v => { if (v === 'allocation' && hasResult.value) nextTick(draw
                         <!-- ── Yield Comparison tab ───────────────────────── -->
                         <div v-if="activeTab==='yield'" class="fv-card-body">
                             <p class="text-xs mb-4" style="color:var(--fv-muted);">
-                                For engine products: <strong style="color:#c4b5fd;">Effective Yield</strong> = PV(LoanEngine interest) ÷ Principal ÷ (Tenor ÷ 12).
+                                For engine products: <strong style="color:var(--k4);">Effective Yield</strong> = PV(LoanEngine interest) ÷ Principal ÷ (Tenor ÷ 12).
                                 Vs. the simple rate you entered. Difference shows how much a flat-rate estimate overstates the true return.
                             </p>
                             <div class="overflow-x-auto rounded-lg" style="border:1px solid var(--fv-border);">
@@ -992,8 +992,8 @@ watch(activeTab, v => { if (v === 'allocation' && hasResult.value) nextTick(draw
                                             <td class="text-right">
                                                 <span class="text-[10px] px-1.5 py-0.5 rounded font-bold"
                                                       :style="row.is_engine
-                                                        ? 'background:rgba(59,130,246,0.15); color:#60a5fa;'
-                                                        : 'background:rgba(99,102,241,0.12); color:#a5b4fc;'">
+                                                        ? 'background:rgba(59,130,246,0.15); color:var(--blue-ink);'
+                                                        : 'background:rgba(99,102,241,0.12); color:var(--blue-ink);'">
                                                     {{ row.is_engine ? '⚙ Engine' : '∫ Simple' }}
                                                 </span>
                                             </td>
@@ -1003,7 +1003,7 @@ watch(activeTab, v => { if (v === 'allocation' && hasResult.value) nextTick(draw
                                             <td class="text-right" style="color:var(--fv-muted);">{{ row.avg_tenor_months }}m</td>
                                             <td class="text-right text-amber-300 font-semibold">{{ fmtPct(row.yield_pct) }}</td>
                                             <td class="text-right font-bold"
-                                                :style="row.effective_yield_pct < row.yield_pct ? 'color:#f87171' : 'color:#34d399'">
+                                                :style="row.effective_yield_pct < row.yield_pct ? 'color:var(--red-ink)' : 'color:var(--green-ink)'">
                                                 {{ fmtPct(row.effective_yield_pct) }}
                                             </td>
                                             <td class="text-right text-xs">
@@ -1028,8 +1028,8 @@ watch(activeTab, v => { if (v === 'allocation' && hasResult.value) nextTick(draw
                                 </table>
                             </div>
                             <div class="mt-3 rounded-lg px-3 py-2 text-xs" style="background:rgba(245,158,11,0.07); border:1px solid rgba(245,158,11,0.2);">
-                                <span style="color:#fbbf24;">📌</span>
-                                <span style="color:#7fa8c9;"> Full-Life Income = PV of all interest over the entire contract life. Annual figures in Allocation tab = Full-Life ÷ Tenor Years.
+                                <span style="color:var(--amber-ink);">📌</span>
+                                <span style="color:var(--blue-ink);"> Full-Life Income = PV of all interest over the entire contract life. Annual figures in Allocation tab = Full-Life ÷ Tenor Years.
                                 For short tenors (Direct Factoring 3m, Reverse Factoring 2m) simple interest is used — the difference vs LoanEngine is negligible.</span>
                             </div>
                         </div>
@@ -1091,20 +1091,20 @@ watch(activeTab, v => { if (v === 'allocation' && hasResult.value) nextTick(draw
         <transition name="slide-right">
             <div v-if="showInfo"
                  class="fixed top-0 right-0 h-full overflow-y-auto"
-                 style="width:min(500px,100vw); background:#111827; border-left:1px solid #2d4163; z-index:9999; box-shadow:-8px 0 32px rgba(0,0,0,0.5);">
+                 style="width:min(500px,100vw); background:var(--surface-2); border-left:1px solid var(--line); z-index:9999; box-shadow:-8px 0 32px rgba(0,0,0,0.5);">
                 <!-- Header -->
                 <div class="flex items-center justify-between px-5 py-4 sticky top-0"
-                     style="background:#1a2438; border-bottom:1px solid #2d4163; z-index:1;">
-                    <span class="text-sm font-bold" style="color:#E2E8F0;">How This Calculator Works</span>
+                     style="background:var(--blue-soft); border-bottom:1px solid var(--line); z-index:1;">
+                    <span class="text-sm font-bold" style="color:var(--ink);">How This Calculator Works</span>
                     <button @click="showInfo=false" class="w-7 h-7 rounded-lg flex items-center justify-center transition-all"
-                            style="background:rgba(45,65,99,0.5); color:#7fa8c9; border:1px solid #2d4163;">
+                            style="background:rgba(45,65,99,0.5); color:var(--blue-ink); border:1px solid var(--line);">
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
                         </svg>
                     </button>
                 </div>
                 <!-- Tabs -->
-                <div class="flex border-b" style="border-color:#2d4163;">
+                <div class="flex border-b" style="border-color:var(--line);">
                     <button @click="infoTab='formula'" :class="['fv-tab flex-1 justify-center', infoTab==='formula'?'fv-tab-active':'']">The Formula</button>
                     <button @click="infoTab='engine'"  :class="['fv-tab flex-1 justify-center', infoTab==='engine' ?'fv-tab-active':'']">Engine Logic</button>
                     <button @click="infoTab='live'"    :class="['fv-tab flex-1 justify-center', infoTab==='live'   ?'fv-tab-active':'']" :disabled="!hasResult">
@@ -1114,56 +1114,56 @@ watch(activeTab, v => { if (v === 'allocation' && hasResult.value) nextTick(draw
 
                 <!-- ── Formula tab ──────────────────────────────────────── -->
                 <div v-if="infoTab==='formula'" class="p-5 space-y-5">
-                    <div class="rounded-xl p-4" style="background:#0d1f38; border:1px solid rgba(59,130,246,0.3);">
-                        <p class="text-xs font-bold uppercase tracking-wider mb-3" style="color:#60a5fa;">Scoring Formula (Option C)</p>
-                        <div class="rounded-lg p-3 text-sm font-mono" style="background:#080f1e; color:#a5b4fc; border:1px solid #2d4163; line-height:1.9;">
+                    <div class="rounded-xl p-4" style="background:var(--blue-soft); border:1px solid rgba(59,130,246,0.3);">
+                        <p class="text-xs font-bold uppercase tracking-wider mb-3" style="color:var(--blue-ink);">Scoring Formula (Option C)</p>
+                        <div class="rounded-lg p-3 text-sm font-mono" style="background:var(--card); color:var(--blue-ink); border:1px solid var(--line); line-height:1.9;">
                             Final Score =<br>
                             &nbsp;&nbsp;( Effective Yield% p.a.<br>
                             &nbsp;&nbsp;&nbsp;&nbsp;− ECL% p.a.<br>
                             &nbsp;&nbsp;&nbsp;&nbsp;− Funding Cost% × Funding Ratio%<br>
                             &nbsp;&nbsp;)<br>
                             &nbsp;&nbsp;× Liquidity Multiplier(Tenor)<br><br>
-                            <span style="color:#60a5fa; font-size:0.72rem;">Effective Yield% = PV(Engine Interest) / Principal / (Tenor/12)</span>
+                            <span style="color:var(--blue-ink); font-size:0.72rem;">Effective Yield% = PV(Engine Interest) / Principal / (Tenor/12)</span>
                         </div>
                     </div>
 
                     <div class="space-y-3">
                         <div class="info-step">
-                            <div class="info-step-num" style="background:rgba(99,102,241,0.15); color:#c4b5fd; border-color:rgba(99,102,241,0.3);">1</div>
+                            <div class="info-step-num" style="background:rgba(99,102,241,0.15); color:var(--k4); border-color:rgba(99,102,241,0.3);">1</div>
                             <div>
-                                <p class="text-xs font-bold" style="color:#E2E8F0;">Yield % p.a. → LoanEngine</p>
-                                <p class="text-xs mt-0.5" style="color:#7fa8c9;">For Leasing, Ijara, Portfolio Mortgage, Consumer Finance, and Microfinance: the yield % is the <em>client interest rate</em> fed into LoanEngine. It generates a full amortisation schedule and we sum the actual interest row by row.</p>
+                                <p class="text-xs font-bold" style="color:var(--ink);">Yield % p.a. → LoanEngine</p>
+                                <p class="text-xs mt-0.5" style="color:var(--blue-ink);">For Leasing, Ijara, Portfolio Mortgage, Consumer Finance, and Microfinance: the yield % is the <em>client interest rate</em> fed into LoanEngine. It generates a full amortisation schedule and we sum the actual interest row by row.</p>
                             </div>
                         </div>
                         <div class="info-step">
-                            <div class="info-step-num" style="background:rgba(165,180,252,0.12); color:#a5b4fc; border-color:rgba(165,180,252,0.3);">2</div>
+                            <div class="info-step-num" style="background:rgba(165,180,252,0.12); color:var(--blue-ink); border-color:rgba(165,180,252,0.3);">2</div>
                             <div>
-                                <p class="text-xs font-bold" style="color:#E2E8F0;">PV Discounting (Years 2+)</p>
-                                <p class="text-xs mt-0.5" style="color:#7fa8c9;">Year 1 interest is taken at face value. Year 2 interest is discounted by (1 + DR)¹, Year 3 by (1 + DR)², etc. This reflects that money received in year 3 on a 5-year Leasing deal is worth less than money received next year — using <em>your</em> cost of capital as the discount rate.</p>
+                                <p class="text-xs font-bold" style="color:var(--ink);">PV Discounting (Years 2+)</p>
+                                <p class="text-xs mt-0.5" style="color:var(--blue-ink);">Year 1 interest is taken at face value. Year 2 interest is discounted by (1 + DR)¹, Year 3 by (1 + DR)², etc. This reflects that money received in year 3 on a 5-year Leasing deal is worth less than money received next year — using <em>your</em> cost of capital as the discount rate.</p>
                             </div>
                         </div>
                         <div class="info-step">
-                            <div class="info-step-num" style="background:rgba(245,158,11,0.12); color:#fbbf24; border-color:rgba(245,158,11,0.3);">3</div>
+                            <div class="info-step-num" style="background:rgba(245,158,11,0.12); color:var(--amber-ink); border-color:rgba(245,158,11,0.3);">3</div>
                             <div>
-                                <p class="text-xs font-bold" style="color:#E2E8F0;">Effective Annual Yield</p>
-                                <p class="text-xs mt-0.5" style="color:#7fa8c9;">PV(total interest) ÷ Principal ÷ (Tenor ÷ 12). This is comparable across products of different tenors. A 60-month Leasing at 22% might have an effective yield of ~13–14% once discounting is applied — making it directly comparable to a 3-month Direct Factoring deal.</p>
+                                <p class="text-xs font-bold" style="color:var(--ink);">Effective Annual Yield</p>
+                                <p class="text-xs mt-0.5" style="color:var(--blue-ink);">PV(total interest) ÷ Principal ÷ (Tenor ÷ 12). This is comparable across products of different tenors. A 60-month Leasing at 22% might have an effective yield of ~13–14% once discounting is applied — making it directly comparable to a 3-month Direct Factoring deal.</p>
                             </div>
                         </div>
                         <div class="info-step">
-                            <div class="info-step-num" style="background:rgba(16,185,129,0.12); color:#34d399; border-color:rgba(16,185,129,0.3);">4</div>
+                            <div class="info-step-num" style="background:rgba(16,185,129,0.12); color:var(--green-ink); border-color:rgba(16,185,129,0.3);">4</div>
                             <div>
-                                <p class="text-xs font-bold" style="color:#E2E8F0;">Simple Products (DF / RF)</p>
-                                <p class="text-xs mt-0.5" style="color:#7fa8c9;">Direct Factoring (lump discount at maturity) and Reverse Factoring (daily ODA interest) have tenors &lt; 6 months and no amortisation. Simple interest is used: Principal × Rate × (Tenor ÷ 12). No discounting is material at such short tenors.</p>
+                                <p class="text-xs font-bold" style="color:var(--ink);">Simple Products (DF / RF)</p>
+                                <p class="text-xs mt-0.5" style="color:var(--blue-ink);">Direct Factoring (lump discount at maturity) and Reverse Factoring (daily ODA interest) have tenors &lt; 6 months and no amortisation. Simple interest is used: Principal × Rate × (Tenor ÷ 12). No discounting is material at such short tenors.</p>
                             </div>
                         </div>
                         <div class="info-step">
-                            <div class="info-step-num" style="background:rgba(99,102,241,0.15); color:#a5b4fc; border-color:rgba(99,102,241,0.3);">5</div>
+                            <div class="info-step-num" style="background:rgba(99,102,241,0.15); color:var(--blue-ink); border-color:rgba(99,102,241,0.3);">5</div>
                             <div>
-                                <p class="text-xs font-bold" style="color:#E2E8F0;">× Liquidity Multiplier</p>
-                                <p class="text-xs mt-0.5" style="color:#7fa8c9;">Applied on top of the effective yield spread — reflecting capital velocity preference. Same bands as before, fully user-editable.</p>
-                                <div class="mt-1.5 px-2 py-1.5 rounded text-xs space-y-1" style="background:rgba(11,17,32,0.6); border:1px solid #2d4163;">
+                                <p class="text-xs font-bold" style="color:var(--ink);">× Liquidity Multiplier</p>
+                                <p class="text-xs mt-0.5" style="color:var(--blue-ink);">Applied on top of the effective yield spread — reflecting capital velocity preference. Same bands as before, fully user-editable.</p>
+                                <div class="mt-1.5 px-2 py-1.5 rounded text-xs space-y-1" style="background:color-mix(in srgb, var(--bg) 60%, transparent); border:1px solid var(--line);">
                                     <div v-for="(band, i) in liquidityBands" :key="i" class="flex justify-between">
-                                        <span style="color:#7fa8c9;">{{ band.label }}</span>
+                                        <span style="color:var(--blue-ink);">{{ band.label }}</span>
                                         <span class="font-bold" :style="'color:'+['#10B981','#3B82F6','#F59E0B','#F97316','#8B5CF6','#EF4444'][i]">× {{ band.multiplier }}</span>
                                     </div>
                                 </div>
@@ -1174,8 +1174,8 @@ watch(activeTab, v => { if (v === 'allocation' && hasResult.value) nextTick(draw
 
                 <!-- ── Engine tab ───────────────────────────────────────── -->
                 <div v-if="infoTab==='engine'" class="p-5 space-y-5">
-                    <div class="rounded-lg p-3" style="background:#0d1f38; border:1px solid rgba(59,130,246,0.2);">
-                        <p class="text-xs font-bold mb-2" style="color:#60a5fa;">⚙ Engine Products</p>
+                    <div class="rounded-lg p-3" style="background:var(--blue-soft); border:1px solid rgba(59,130,246,0.2);">
+                        <p class="text-xs font-bold mb-2" style="color:var(--blue-ink);">⚙ Engine Products</p>
                         <table class="fv-table w-full">
                             <thead>
                                 <tr>
@@ -1191,19 +1191,19 @@ watch(activeTab, v => { if (v === 'allocation' && hasResult.value) nextTick(draw
                                     'Consumer Finance':   'Monthly',
                                     'Microfinance':       'Monthly',
                                 }" :key="prod">
-                                    <td style="color:#E2E8F0;">{{ prod }}</td>
-                                    <td style="color:#60a5fa;">{{ intervals }}</td>
+                                    <td style="color:var(--ink);">{{ prod }}</td>
+                                    <td style="color:var(--blue-ink);">{{ intervals }}</td>
                                 </tr>
                             </tbody>
                         </table>
                     </div>
-                    <div class="rounded-lg p-3 space-y-2" style="background:#0d1f38; border:1px solid rgba(16,185,129,0.2);">
-                        <p class="text-xs font-bold mb-1" style="color:#34d399;">∫ Simple Products</p>
-                        <p class="text-xs" style="color:#7fa8c9;"><strong style="color:#E2E8F0;">Direct Factoring, Reverse Factoring</strong> — short-tenor products where simple interest is a faithful approximation. No LoanEngine call. No discounting needed.</p>
+                    <div class="rounded-lg p-3 space-y-2" style="background:var(--blue-soft); border:1px solid rgba(16,185,129,0.2);">
+                        <p class="text-xs font-bold mb-1" style="color:var(--green-ink);">∫ Simple Products</p>
+                        <p class="text-xs" style="color:var(--blue-ink);"><strong style="color:var(--ink);">Direct Factoring, Reverse Factoring</strong> — short-tenor products where simple interest is a faithful approximation. No LoanEngine call. No discounting needed.</p>
                     </div>
-                    <div class="rounded-lg p-3 space-y-2" style="background:#0d1f38; border:1px solid #2d4163;">
-                        <p class="text-xs font-bold mb-1" style="color:#7fa8c9;">Income Calculation (Engine Products)</p>
-                        <div class="font-mono text-xs px-2 py-1.5 rounded" style="background:#080f1e; color:#a5b4fc; border:1px solid #2d4163;">
+                    <div class="rounded-lg p-3 space-y-2" style="background:var(--blue-soft); border:1px solid var(--line);">
+                        <p class="text-xs font-bold mb-1" style="color:var(--blue-ink);">Income Calculation (Engine Products)</p>
+                        <div class="font-mono text-xs px-2 py-1.5 rounded" style="background:var(--card); color:var(--blue-ink); border:1px solid var(--line);">
                             New Disb. Income = LoanEngine(principal=1M,<br>
                             &nbsp;&nbsp;rate=yield_pct, tenor=avg_tenor_months,<br>
                             &nbsp;&nbsp;interval=selected)<br>
@@ -1215,12 +1215,12 @@ watch(activeTab, v => { if (v === 'allocation' && hasResult.value) nextTick(draw
                             Funding   = New × ratio% × cost% × (tenor/12)<br>
                             Net Inc.  = (Income − ECL − Funding) / (tenor/12)
                         </div>
-                        <p class="text-xs" style="color:#7fa8c9;">Carry-on income uses the <em>remaining tenor</em> you enter per product — the engine runs again with that shorter horizon.</p>
+                        <p class="text-xs" style="color:var(--blue-ink);">Carry-on income uses the <em>remaining tenor</em> you enter per product — the engine runs again with that shorter horizon.</p>
                     </div>
                     <div class="rounded-lg p-3" style="background:rgba(239,68,68,0.07); border:1px solid rgba(239,68,68,0.2);">
-                        <p class="text-xs font-bold mb-2" style="color:#f87171;">⚠️ Assumptions</p>
-                        <ul class="text-xs space-y-1.5" style="color:#7fa8c9;">
-                            <li>• Schedule type is always <strong style="color:#E2E8F0;">normal (fixed installment)</strong> — step-up, grace, etc. are not modelled here</li>
+                        <p class="text-xs font-bold mb-2" style="color:var(--red-ink);">⚠️ Assumptions</p>
+                        <ul class="text-xs space-y-1.5" style="color:var(--blue-ink);">
+                            <li>• Schedule type is always <strong style="color:var(--ink);">normal (fixed installment)</strong> — step-up, grace, etc. are not modelled here</li>
                             <li>• No CBE corridor changes — uses the flat client rate throughout</li>
                             <li>• Full deployment assumed on Day 1 — no origination phasing</li>
                             <li>• Carry-on income uses remaining tenor entered — if left blank, avg_tenor_months is used as default</li>
@@ -1231,7 +1231,7 @@ watch(activeTab, v => { if (v === 'allocation' && hasResult.value) nextTick(draw
 
                 <!-- ── Live numbers tab ─────────────────────────────────── -->
                 <div v-if="infoTab==='live' && hasResult" class="p-5 space-y-4">
-                    <p class="text-xs" style="color:#7fa8c9;">
+                    <p class="text-xs" style="color:var(--blue-ink);">
                         Live breakdown from your last calculation. Shows rate yield vs effective yield side by side.
                     </p>
                     <div v-for="row in result.rows" :key="row.key"
@@ -1244,57 +1244,57 @@ watch(activeTab, v => { if (v === 'allocation' && hasResult.value) nextTick(draw
                                 <span class="text-xs font-bold" style="color:var(--fv-text);">{{ row.label }}</span>
                                 <span class="text-[10px]" style="color:var(--fv-muted);">{{ row.avg_tenor_months }}m · {{ row.installment_interval?.replace('_','-') }}</span>
                                 <span class="text-[9px] px-1 rounded"
-                                      :style="row.is_engine ? 'background:rgba(59,130,246,0.18); color:#60a5fa;' : 'background:rgba(99,102,241,0.15); color:#a5b4fc;'">
+                                      :style="row.is_engine ? 'background:rgba(59,130,246,0.18); color:var(--blue-ink);' : 'background:rgba(99,102,241,0.15); color:var(--blue-ink);'">
                                     {{ row.is_engine ? '⚙ Engine' : '∫ Simple' }}
                                 </span>
                             </div>
                             <span class="text-sm font-bold" :style="'color:'+row.color">{{ fmtPct(row.final_score) }}</span>
                         </div>
-                        <div class="px-3 py-2.5 space-y-1.5" style="background:rgba(11,17,32,0.5);">
+                        <div class="px-3 py-2.5 space-y-1.5" style="background:color-mix(in srgb, var(--bg) 50%, transparent);">
                             <div class="flex justify-between text-xs">
-                                <span style="color:#7fa8c9;">Rate Yield % p.a.</span>
+                                <span style="color:var(--blue-ink);">Rate Yield % p.a.</span>
                                 <span class="font-semibold text-amber-300">{{ fmtPct(row.yield_pct) }}</span>
                             </div>
                             <div class="flex justify-between text-xs">
-                                <span style="color:#7fa8c9;">Eff. Yield % p.a. (PV engine)</span>
-                                <span class="font-bold" :style="row.effective_yield_pct < row.yield_pct ? 'color:#f87171' : 'color:#34d399'">
+                                <span style="color:var(--blue-ink);">Eff. Yield % p.a. (PV engine)</span>
+                                <span class="font-bold" :style="row.effective_yield_pct < row.yield_pct ? 'color:var(--red-ink)' : 'color:var(--green-ink)'">
                                     {{ fmtPct(row.effective_yield_pct) }}
                                 </span>
                             </div>
                             <div class="flex justify-between text-xs">
-                                <span style="color:#7fa8c9;">− ECL %</span>
+                                <span style="color:var(--blue-ink);">− ECL %</span>
                                 <span class="font-semibold text-rose-300">− {{ fmtPct(row.ecl_pct) }}</span>
                             </div>
                             <div class="flex justify-between text-xs">
-                                <span style="color:#7fa8c9;">− Funding Drag ({{ row.funding_cost_pct }}% × {{ row.funding_ratio_pct }}%)</span>
+                                <span style="color:var(--blue-ink);">− Funding Drag ({{ row.funding_cost_pct }}% × {{ row.funding_ratio_pct }}%)</span>
                                 <span class="font-semibold text-rose-300">− {{ fmtPct(row.funding_drag) }}</span>
                             </div>
-                            <div class="flex justify-between text-xs pt-1" style="border-top:1px solid rgba(45,65,99,0.5);">
-                                <span style="color:#E2E8F0; font-weight:600;">= Net Spread</span>
+                            <div class="flex justify-between text-xs pt-1" style="border-top:1px solid color-mix(in srgb, var(--line) 50%, transparent);">
+                                <span style="color:var(--ink); font-weight:600;">= Net Spread</span>
                                 <span class="font-bold text-emerald-300">{{ fmtPct(row.net_spread) }}</span>
                             </div>
                             <div class="flex justify-between text-xs">
-                                <span style="color:#7fa8c9;">× Liquidity Multiplier</span>
+                                <span style="color:var(--blue-ink);">× Liquidity Multiplier</span>
                                 <span class="font-semibold text-indigo-300">× {{ row.liquidity_multiplier }}</span>
                             </div>
-                            <div class="flex justify-between text-xs pt-1" style="border-top:1px solid rgba(45,65,99,0.5);">
-                                <span class="font-bold" style="color:#60a5fa;">= Final Score</span>
+                            <div class="flex justify-between text-xs pt-1" style="border-top:1px solid color-mix(in srgb, var(--line) 50%, transparent);">
+                                <span class="font-bold" style="color:var(--blue-ink);">= Final Score</span>
                                 <span class="font-bold" :style="'color:'+row.color">{{ fmtPct(row.final_score) }}</span>
                             </div>
                             <div class="mt-2 px-2 py-1.5 rounded text-xs grid grid-cols-2 gap-x-3"
                                  style="background:rgba(59,130,246,0.06); border:1px solid rgba(59,130,246,0.15);">
                                 <div>
-                                    <span style="color:#7fa8c9;">Allocated:</span>
+                                    <span style="color:var(--blue-ink);">Allocated:</span>
                                     <span class="font-bold text-blue-300 ml-1">{{ fmtPct(row.pct_of_new) }}</span>
                                 </div>
                                 <div>
-                                    <span style="color:#7fa8c9;">Net Inc./Yr:</span>
+                                    <span style="color:var(--blue-ink);">Net Inc./Yr:</span>
                                     <span class="font-bold ml-1" :class="row.net_income>=0?'text-teal-300':'text-rose-400'">
                                         {{ fmtM(row.net_income) }}
                                     </span>
                                 </div>
-                                <div class="col-span-2 mt-1 pt-1" style="border-top:1px solid rgba(45,65,99,0.4);">
-                                    <span style="color:#7fa8c9;">Full-Life Income (PV):</span>
+                                <div class="col-span-2 mt-1 pt-1" style="border-top:1px solid color-mix(in srgb, var(--line) 40%, transparent);">
+                                    <span style="color:var(--blue-ink);">Full-Life Income (PV):</span>
                                     <span class="font-bold text-teal-300 ml-1">{{ fmt(row.yield_income_life) }}</span>
                                 </div>
                             </div>
@@ -1309,27 +1309,27 @@ watch(activeTab, v => { if (v === 'allocation' && hasResult.value) nextTick(draw
         </transition>
 
     </div>
-    </AuthenticatedLayout>
+    </ZaveroLayout>
 </template>
 
 <style scoped>
-.fv-card { border-radius:0.875rem; background-color:#0C1829; border:1px solid #1490A8; overflow:hidden; }
-.fv-card-header { display:flex; align-items:center; gap:0.5rem; padding:0.65rem 1rem; font-size:0.75rem; font-weight:700; color:var(--fv-text); letter-spacing:0.04em; text-transform:uppercase; border-bottom:1px solid var(--fv-border); background:rgba(11,17,32,0.3); }
+.fv-card { border-radius:0.875rem; background-color:var(--card); border:1px solid var(--line); overflow:hidden; }
+.fv-card-header { display:flex; align-items:center; gap:0.5rem; padding:0.65rem 1rem; font-size:0.75rem; font-weight:700; color:var(--fv-text); letter-spacing:0.04em; text-transform:uppercase; border-bottom:1px solid var(--fv-border); background:color-mix(in srgb, var(--bg) 30%, transparent); }
 .fv-card-body { padding:0.875rem; }
 .fv-dot { display:inline-block; width:0.4rem; height:0.4rem; border-radius:50%; flex-shrink:0; }
 .fv-label { display:block; font-size:0.7rem; font-weight:600; color:var(--fv-muted); text-transform:uppercase; letter-spacing:0.04em; margin-bottom:0.3rem; }
-.fv-label-xs { display:block; font-size:0.6rem; font-weight:600; color:#5a7fa0; text-transform:uppercase; letter-spacing:0.03em; margin-bottom:0.2rem; }
-.fv-input { width:100%; padding:0.45rem 0.65rem; background:var(--fv-input,#162032); border:1px solid var(--fv-border); border-radius:0.45rem; color:var(--fv-text); font-size:0.8rem; outline:none; transition:border-color 0.15s; }
+.fv-label-xs { display:block; font-size:0.6rem; font-weight:600; color:var(--mute); text-transform:uppercase; letter-spacing:0.03em; margin-bottom:0.2rem; }
+.fv-input { width:100%; padding:0.45rem 0.65rem; background:var(--fv-input,var(--field)); border:1px solid var(--fv-border); border-radius:0.45rem; color:var(--fv-text); font-size:0.8rem; outline:none; transition:border-color 0.15s; }
 .fv-input:focus { border-color:#3B82F6; }
-.fv-input-xs { width:100%; padding:0.25rem 0.4rem; background:var(--fv-input,#162032); border:1px solid var(--fv-border); border-radius:0.35rem; color:var(--fv-text); font-size:0.7rem; outline:none; transition:border-color 0.15s; }
+.fv-input-xs { width:100%; padding:0.25rem 0.4rem; background:var(--fv-input,var(--field)); border:1px solid var(--fv-border); border-radius:0.35rem; color:var(--fv-text); font-size:0.7rem; outline:none; transition:border-color 0.15s; }
 .fv-input-xs:focus { border-color:#3B82F6; }
-.fv-mode-btn { display:flex; flex-direction:column; align-items:center; gap:0.1rem; padding:0.5rem 0.25rem; border-radius:0.5rem; border:1px solid var(--fv-border); background:#0C1829; color:var(--fv-muted); cursor:pointer; transition:all 0.15s; }
-.fv-mode-btn:hover { border-color:#3B82F6; color:#93c5fd; }
-.fv-mode-active { background:rgba(59,130,246,0.15) !important; border-color:#3B82F6 !important; color:#60a5fa !important; }
-.fv-btn-primary { background:#0C1829; border:1px solid #6366f1; color:#a5b4fc; border-radius:0.6rem; cursor:pointer; transition:all 0.15s; }
-.fv-btn-primary:hover:not(:disabled) { background:#1e4080; border-color:#818cf8; color:#c7d2fe; }
+.fv-mode-btn { display:flex; flex-direction:column; align-items:center; gap:0.1rem; padding:0.5rem 0.25rem; border-radius:0.5rem; border:1px solid var(--fv-border); background:var(--card); color:var(--fv-muted); cursor:pointer; transition:all 0.15s; }
+.fv-mode-btn:hover { border-color:#3B82F6; color:var(--blue-ink); }
+.fv-mode-active { background:rgba(59,130,246,0.15) !important; border-color:#3B82F6 !important; color:var(--blue-ink) !important; }
+.fv-btn-primary { background:var(--card); border:1px solid #6366f1; color:var(--blue-ink); border-radius:0.6rem; cursor:pointer; transition:all 0.15s; }
+.fv-btn-primary:hover:not(:disabled) { background:#1e4080; border-color:#818cf8; color:var(--blue-ink); }
 .fv-btn-primary:disabled { opacity:0.5; cursor:not-allowed; }
-.fv-btn-secondary { background:rgba(16,185,129,0.1); border:1px solid rgba(16,185,129,0.3); color:#6ee7b7; border-radius:0.6rem; cursor:pointer; transition:all 0.15s; }
+.fv-btn-secondary { background:rgba(16,185,129,0.1); border:1px solid rgba(16,185,129,0.3); color:var(--green-ink); border-radius:0.6rem; cursor:pointer; transition:all 0.15s; }
 .fv-btn-secondary:hover:not(:disabled) { background:rgba(16,185,129,0.2); }
 .fv-btn-secondary:disabled { opacity:0.5; cursor:not-allowed; }
 .fv-btn-ghost { background:transparent; border:1px solid var(--fv-border); color:var(--fv-muted); border-radius:0.6rem; cursor:pointer; transition:all 0.15s; }
@@ -1340,13 +1340,13 @@ watch(activeTab, v => { if (v === 'allocation' && hasResult.value) nextTick(draw
 .fv-kpi-sub   { font-size:0.65rem; color:var(--fv-muted); }
 .fv-tab { display:inline-flex; align-items:center; gap:0.4rem; padding:0.6rem 1rem; font-size:0.73rem; font-weight:600; color:var(--fv-muted); background:transparent; border:none; border-bottom:2px solid transparent; cursor:pointer; transition:all 0.15s; }
 .fv-tab:hover { color:var(--fv-text); }
-.fv-tab-active { color:#60a5fa !important; border-bottom-color:#3B82F6 !important; }
+.fv-tab-active { color:var(--blue-ink) !important; border-bottom-color:#3B82F6 !important; }
 .fv-table { font-size:0.72rem; border-collapse:collapse; width:100%; }
-.fv-table th { padding:0.45rem 0.7rem; font-size:0.65rem; font-weight:700; text-transform:uppercase; letter-spacing:0.04em; color:var(--fv-muted); background:rgba(11,17,32,0.5); border-bottom:1px solid var(--fv-border); white-space:nowrap; }
-.fv-table td { padding:0.45rem 0.7rem; color:var(--fv-text); border-bottom:1px solid rgba(45,65,99,0.3); white-space:nowrap; }
+.fv-table th { padding:0.45rem 0.7rem; font-size:0.65rem; font-weight:700; text-transform:uppercase; letter-spacing:0.04em; color:var(--fv-muted); background:color-mix(in srgb, var(--bg) 50%, transparent); border-bottom:1px solid var(--fv-border); white-space:nowrap; }
+.fv-table td { padding:0.45rem 0.7rem; color:var(--fv-text); border-bottom:1px solid color-mix(in srgb, var(--line) 30%, transparent); white-space:nowrap; }
 .fv-table tbody tr:hover td { background:rgba(59,130,246,0.04); }
 .fv-table tfoot td { padding:0.5rem 0.7rem; font-size:0.72rem; }
-.info-step { display:flex; gap:0.75rem; align-items:flex-start; padding:0.75rem; border-radius:0.5rem; background:rgba(11,17,32,0.5); border:1px solid var(--fv-border); }
+.info-step { display:flex; gap:0.75rem; align-items:flex-start; padding:0.75rem; border-radius:0.5rem; background:color-mix(in srgb, var(--bg) 50%, transparent); border:1px solid var(--fv-border); }
 .info-step-num { width:1.5rem; height:1.5rem; border-radius:50%; flex-shrink:0; display:flex; align-items:center; justify-content:center; font-size:0.7rem; font-weight:800; border:1px solid; }
 .fade-enter-active, .fade-leave-active { transition:opacity 0.2s; }
 .fade-enter-from, .fade-leave-to { opacity:0; }

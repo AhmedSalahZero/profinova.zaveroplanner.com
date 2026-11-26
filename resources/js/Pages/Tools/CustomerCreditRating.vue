@@ -1,9 +1,9 @@
 <template>
-  <AppLayout :title="'Customer Credit Rating — ' + company.name">
-    <div class="min-h-screen" style="background-color: #0c203d; color: var(--fv-text, #E2E8F0);">
+  <ZaveroLayout legacy :title="'Customer Credit Rating — ' + company.name">
+    <div class="min-h-screen" style="background-color: var(--bg); color: var(--fv-text, var(--ink));">
 
       <!-- ── Page Header ─────────────────────────────────────────── -->
-      <div class="px-6 py-5 flex items-center justify-between" style="border-bottom:1px solid #1490A8;">
+      <div class="px-6 py-5 flex items-center justify-between" style="border-bottom:1px solid var(--line);">
         <div>
           <h1 class="text-xl font-semibold" style="color:var(--fv-text);">Customer Credit Rating</h1>
           <p class="text-sm mt-0.5" style="color:var(--fv-muted);">Assess customer creditworthiness before lending</p>
@@ -15,7 +15,7 @@
             :class="tabClass('history')">
             History
             <span v-if="localSessions.length" class="ml-1.5 text-xs px-1.5 py-0.5 rounded-full"
-              style="background:rgba(59,130,246,0.15); color:#60a5fa;">
+              style="background:rgba(59,130,246,0.15); color:var(--blue-ink);">
               {{ localSessions.length }}
             </span>
           </button>
@@ -213,7 +213,7 @@
 
           <!-- Error Banner -->
           <div v-if="error" class="flex items-center gap-3 px-4 py-3 rounded-lg text-sm"
-            style="background:rgba(239,68,68,0.08); border:1px solid rgba(239,68,68,0.25); color:#fca5a5;">
+            style="background:rgba(239,68,68,0.08); border:1px solid rgba(239,68,68,0.25); color:var(--red-ink);">
             <svg class="w-4 h-4 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v4m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/>
             </svg>
@@ -229,7 +229,7 @@
                 <!-- Print button -->
                 <button @click="printResults"
                   class="flex items-center gap-1.5 px-3 py-1.5 rounded text-xs font-semibold transition-all"
-                  style="background:rgba(99,102,241,0.12); border:1px solid rgba(99,102,241,0.3); color:#a5b4fc;">
+                  style="background:rgba(99,102,241,0.12); border:1px solid rgba(99,102,241,0.3); color:var(--blue-ink);">
                   <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/>
                   </svg>
@@ -238,7 +238,7 @@
                 <!-- Export Excel — only available after saving -->
                 <span v-if="!lastSavedSession"
                   class="flex items-center gap-1.5 px-3 py-1.5 rounded text-xs font-semibold opacity-40 cursor-not-allowed"
-                  style="background:rgba(16,185,129,0.08); border:1px solid rgba(16,185,129,0.2); color:#6ee7b7;"
+                  style="background:rgba(16,185,129,0.08); border:1px solid rgba(16,185,129,0.2); color:var(--green-ink);"
                   title="Save the session first to export Excel">
                   <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/>
@@ -248,7 +248,7 @@
                 <a v-else
                   :href="route('company.customer-credit.export', { company: company.id, sessionId: parseInt(lastSavedSession.id) })"
                   class="flex items-center gap-1.5 px-3 py-1.5 rounded text-xs font-semibold transition-all"
-                  style="background:rgba(16,185,129,0.12); border:1px solid rgba(16,185,129,0.3); color:#6ee7b7;">
+                  style="background:rgba(16,185,129,0.12); border:1px solid rgba(16,185,129,0.3); color:var(--green-ink);">
                   <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/>
                   </svg>
@@ -279,7 +279,7 @@
                 </div>
                 <div class="results-kpi-card" :style="result.red_flags_count > 0 ? 'border-color:rgba(245,158,11,0.35)' : 'border-color:rgba(16,185,129,0.35)'">
                   <div class="results-kpi-label">Policy Flags</div>
-                  <div class="results-kpi-value text-2xl" :style="result.red_flags_count > 0 ? 'color:#fbbf24' : 'color:#6ee7b7'">
+                  <div class="results-kpi-value text-2xl" :style="result.red_flags_count > 0 ? 'color:var(--amber-ink)' : 'color:var(--green-ink)'">
                     {{ result.red_flags_count }} KPI{{ result.red_flags_count !== 1 ? 's' : '' }}
                   </div>
                   <div class="text-xs mt-1" style="color:var(--fv-muted);">
@@ -315,13 +315,13 @@
               <!-- KPI Policy Flags -->
               <div v-if="result.red_flags_count > 0" class="mt-6">
                 <div class="flex items-center gap-2 mb-3">
-                  <svg class="w-4 h-4 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" style="color:#f59e0b;">
+                  <svg class="w-4 h-4 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" style="color:var(--amber-ink);">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
                   </svg>
-                  <span class="text-sm font-semibold" style="color:#fcd34d;">
+                  <span class="text-sm font-semibold" style="color:var(--amber-ink);">
                     {{ result.red_flags_count }} KPI threshold{{ result.red_flags_count > 1 ? 's' : '' }} not met
                   </span>
-                  <span class="text-xs px-2 py-0.5 rounded-full" style="background:rgba(245,158,11,0.12); color:#fbbf24; border:1px solid rgba(245,158,11,0.25);">
+                  <span class="text-xs px-2 py-0.5 rounded-full" style="background:rgba(245,158,11,0.12); color:var(--amber-ink); border:1px solid rgba(245,158,11,0.25);">
                     Policy check — informational only
                   </span>
                 </div>
@@ -333,7 +333,7 @@
                     </div>
                     <div class="text-xs" style="color:var(--fv-muted);">
                       Required {{ kpi.threshold_operator === 'gte' ? '≥' : '≤' }}
-                      <span class="font-semibold" style="color:#fcd34d;">{{ fmt(kpi.threshold_value) }}</span>
+                      <span class="font-semibold" style="color:var(--amber-ink);">{{ fmt(kpi.threshold_value) }}</span>
                       &nbsp;·&nbsp; Actual:
                       <span class="font-semibold" style="color:var(--fv-text);">{{ fmt(kpi.actual_value) }}</span>
                     </div>
@@ -391,13 +391,13 @@
               </button>
               <a :href="route('company.customer-credit.export', { company: company.id, sessionId: parseInt(s.id) })"
                 class="btn-ghost flex items-center gap-1.5"
-                style="color:#6ee7b7; border-color:rgba(16,185,129,0.3);">
+                style="color:var(--green-ink); border-color:rgba(16,185,129,0.3);">
                 <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                   <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/>
                 </svg>
                 Export Excel
               </a>
-              <button @click="confirmDelete(s)" class="btn-ghost" style="color:#fca5a5; border-color:rgba(239,68,68,0.3);">
+              <button @click="confirmDelete(s)" class="btn-ghost" style="color:var(--red-ink); border-color:rgba(239,68,68,0.3);">
                 <svg class="w-3.5 h-3.5 inline mr-1" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                   <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
                 </svg>
@@ -458,13 +458,13 @@
       </div>
     </div>
 
-  </AppLayout>
+  </ZaveroLayout>
 </template>
 
 <script setup>
 import { ref, computed, watch } from 'vue'
 import { router } from '@inertiajs/vue3'
-import AppLayout from '@/Layouts/AuthenticatedLayout.vue'
+import ZaveroLayout from '@/Layouts/ZaveroLayout.vue'
 import axios from 'axios'
 
 const props = defineProps({
@@ -795,22 +795,22 @@ function tabClass(t) {
 
 <style scoped>
 /* ── Cards ───────────────────────────────────────────────────────── */
-.card { background:#0C1829; border:1px solid var(--fv-border, #2d4163); border-radius:0.875rem; overflow:hidden; }
-.card-header { background:#0C1829; border-bottom:1px solid var(--fv-border);
+.card { background:var(--card); border:1px solid var(--fv-border, var(--line)); border-radius:0.875rem; overflow:hidden; }
+.card-header { background:var(--card); border-bottom:1px solid var(--fv-border);
   padding:0.65rem 1rem; font-size:0.75rem; font-weight:500; letter-spacing:0.04em;
   text-transform:uppercase; color:var(--fv-text); display:flex; align-items:center; gap:8px; }
 .card-body { padding:1rem; }
 
 /* ── Step badge ──────────────────────────────────────────────────── */
-.step-badge { background:#0C1829; color:#60a5fa; border:1px solid #3b82f6;
+.step-badge { background:var(--card); color:var(--blue-ink); border:1px solid #3b82f6;
   border-radius:50%; width:22px; height:22px; display:inline-flex;
   align-items:center; justify-content:center; font-size:11px; font-weight:700; flex-shrink:0; }
 
 /* ── Product buttons ─────────────────────────────────────────────── */
 .product-btn { padding:6px 16px; border-radius:6px; font-size:13px; font-weight:500;
   border:1px solid var(--fv-border); color:var(--fv-muted); background:transparent; cursor:pointer; transition:all .15s; }
-.product-btn:hover { border-color:#3b82f6; color:#93c5fd; }
-.product-btn--active { background:rgba(59,130,246,0.15); border-color:#3b82f6; color:#60a5fa; }
+.product-btn:hover { border-color:#3b82f6; color:var(--blue-ink); }
+.product-btn--active { background:rgba(59,130,246,0.15); border-color:#3b82f6; color:var(--blue-ink); }
 
 /* ── Criteria ────────────────────────────────────────────────────── */
 .section-label { font-size:0.65rem; font-weight:500; text-transform:uppercase;
@@ -818,18 +818,18 @@ function tabClass(t) {
 .criteria-grid { display:flex; flex-direction:column; gap:20px; }
 .criterion-row { display:grid; grid-template-columns:1fr auto; grid-template-rows:auto auto;
   gap:12px 12px; padding:15px 15px; border-radius:6px;
-  background:#0C1829; border:1px solid #1490A8; }
+  background:var(--card); border:1px solid var(--line); }
 .criterion-info { grid-column:1; }
 .criterion-label { font-size:13px; font-weight:500; color:var(--fv-text); }
 .criterion-desc  { font-size:11px; color:var(--fv-muted); margin-top:1px; }
 .criterion-right { grid-column:2; grid-row:1; display:flex; align-items:center; gap:8px; }
-.criterion-notes { grid-column:1/-1; background:#0C1829; border:1px solid #0a59d6;
+.criterion-notes { grid-column:1/-1; background:var(--card); border:1px solid #0a59d6;
   border-radius:4px; color:var(--fv-muted); font-size:11px; padding:4px 8px; resize:none;
   width:100%; box-sizing:border-box; }
 .criterion-notes:focus { outline:none; border-color:#3b82f6; }
 
 /* ── Weight badge ────────────────────────────────────────────────── */
-.weight-badge { background:rgba(59,130,246,0.1); color:#60a5fa; border:1px solid rgba(59,130,246,0.2);
+.weight-badge { background:rgba(59,130,246,0.1); color:var(--blue-ink); border:1px solid rgba(59,130,246,0.2);
   border-radius:4px; font-size:11px; padding:2px 6px; white-space:nowrap; }
 
 /* ── Score buttons ───────────────────────────────────────────────── */
@@ -837,10 +837,10 @@ function tabClass(t) {
 .score-btn { width:30px; height:30px; border-radius:5px; font-size:13px; font-weight:600;
   border:1px solid var(--fv-border); cursor:pointer; transition:all .12s; }
 .score-btn--empty { background:var(--fv-input); color:var(--fv-muted); }
-.score-btn--empty:hover { border-color:#3b82f6; color:#93c5fd; }
-.score-btn--high  { background:rgba(16,185,129,0.15); border-color:#10b981; color:#6ee7b7; }
-.score-btn--mid   { background:rgba(245,158,11,0.15); border-color:#f59e0b; color:#fcd34d; }
-.score-btn--low   { background:rgba(239,68,68,0.15);  border-color:#ef4444; color:#fca5a5; }
+.score-btn--empty:hover { border-color:#3b82f6; color:var(--blue-ink); }
+.score-btn--high  { background:rgba(16,185,129,0.15); border-color:#10b981; color:var(--green-ink); }
+.score-btn--mid   { background:rgba(245,158,11,0.15); border-color:#f59e0b; color:var(--amber-ink); }
+.score-btn--low   { background:rgba(239,68,68,0.15);  border-color:#ef4444; color:var(--red-ink); }
 
 /* ── KPI Grid ────────────────────────────────────────────────────── */
 .kpi-grid { display:flex; flex-direction:column; gap:12px; }
@@ -849,41 +849,41 @@ function tabClass(t) {
   letter-spacing:.06em; color:var(--fv-muted); }
 .kpi-row { display:grid; grid-template-columns:2fr .5fr 1fr 1fr 1fr;
   gap:10px; padding:8px 12px; border-radius:6px;
-  background:#0C1829; border:1px solid #1490A8; align-items:center; }
+  background:var(--card); border:1px solid var(--line); align-items:center; }
 .kpi-label { font-size:13px; color:var(--fv-text); font-weight:500; }
 .kpi-input { background:var(--fv-card); border:1px solid var(--fv-border); border-radius:4px;
   color:var(--fv-text); font-size:13px; padding:4px 8px; width:100%; box-sizing:border-box; }
 .kpi-input:focus { outline:none; border-color:#3b82f6; }
-.override-dot { color:#f59e0b; font-weight:500; font-size:14px; flex-shrink:0; }
+.override-dot { color:var(--amber-ink); font-weight:500; font-size:14px; flex-shrink:0; }
 .override-banner { background:rgba(245,158,11,0.08); border:1px solid rgba(245,158,11,0.25);
   border-radius:6px; padding:8px 12px; display:flex; align-items:center; gap:8px;
-  font-size:12px; color:#fcd34d; margin-bottom:12px; }
+  font-size:12px; color:var(--amber-ink); margin-bottom:12px; }
 
 /* ── Action bar ──────────────────────────────────────────────────── */
 .btn-run { display:flex; align-items:center; gap:6px;
-  background:#0C1829; border:1px solid #6366f1; color:#a5b4fc;
+  background:var(--card); border:1px solid #6366f1; color:var(--blue-ink);
   font-size:13px; font-weight:600; padding:8px 20px; border-radius:0.6rem;
   cursor:pointer; transition:all .15s; }
-.btn-run:hover:not(:disabled) { background:#1e4080; border-color:#818cf8; color:#c7d2fe; }
+.btn-run:hover:not(:disabled) { background:#1e4080; border-color:#818cf8; color:var(--blue-ink); }
 .btn-run:disabled { opacity:.5; cursor:not-allowed; }
 .session-name-input { background:var(--fv-input); border:1px solid var(--fv-border); border-radius:0.45rem;
   color:var(--fv-text); font-size:13px; padding:7px 12px; width:220px; }
 .session-name-input:focus { outline:none; border-color:#3b82f6; }
-.btn-save { background:rgb(5, 56, 39); border:1px solid rgba(64, 206, 159); color:#ffffff;
+.btn-save { background:var(--green-soft); border:1px solid rgba(64, 206, 159); color:var(--ink);
   font-size:14px; font-weight:400; padding:7px 16px; border-radius:0.6rem;
   cursor:pointer; transition:all .15s; white-space:nowrap; }
 .btn-save:hover:not(:disabled) { background:rgba(16,185,129,0.22); }
 .btn-save:disabled { opacity:.5; cursor:not-allowed; }
 
 /* ── Results panel ───────────────────────────────────────────────── */
-.results-panel { background:#0C1829; border:1px solid #1490A8; border-radius:0.875rem; overflow:hidden; }
-.results-panel__header { background:#0C1829; border-bottom:1px solid #1490A8;
+.results-panel { background:var(--card); border:1px solid var(--line); border-radius:0.875rem; overflow:hidden; }
+.results-panel__header { background:var(--card); border-bottom:1px solid var(--line);
   padding:0.65rem 1rem; font-size:0.75rem; font-weight:700; letter-spacing:0.04em;
   text-transform:uppercase; color:var(--fv-text); }
 .results-panel__body { padding:1rem; }
 .results-kpi-row { display:flex; gap:12px; flex-wrap:wrap; }
-.results-kpi-card { flex:1; min-width:120px; background:#0C1829;
-  border:1px solid #1490A8; border-radius:0.75rem; padding:14px 16px; }
+.results-kpi-card { flex:1; min-width:120px; background:var(--card);
+  border:1px solid var(--line); border-radius:0.75rem; padding:14px 16px; }
 .results-kpi-label { font-size:0.65rem; font-weight:700; text-transform:uppercase;
   letter-spacing:.06em; color:var(--fv-muted); margin-bottom:4px; }
 .results-kpi-value { font-size:1.5rem; font-weight:700; color:var(--fv-text); }
@@ -906,15 +906,15 @@ function tabClass(t) {
   background:#f59e0b; }
 
 /* ── History ─────────────────────────────────────────────────────── */
-.history-row { background:#0C1829; border:1px solid #1490A8 ; border-radius:0.75rem; overflow:hidden; }
+.history-row { background:var(--card); border:1px solid var(--line) ; border-radius:0.75rem; overflow:hidden; }
 .history-row__main { display:flex; justify-content:space-between; align-items:center;
   padding:14px 16px; gap:16px; }
 .history-row__actions { display:flex; gap:8px; padding:8px 16px;
-  border-top:1px solid var(--fv-border); background:rgba(11,17,32,0.2); justify-content:flex-end; }
+  border-top:1px solid var(--fv-border); background:color-mix(in srgb, var(--bg) 20%, transparent); justify-content:flex-end; }
 .btn-ghost { background:transparent; border:1px solid var(--fv-border); color:var(--fv-muted);
   font-size:12px; padding:4px 12px; border-radius:0.5rem; cursor:pointer; transition:all .12s; }
 .btn-ghost:hover { border-color:#7fa8c9; color:var(--fv-text); }
-.btn-danger { background:rgba(239,68,68,0.12); border:1px solid rgba(239,68,68,0.35); color:#fca5a5;
+.btn-danger { background:rgba(239,68,68,0.12); border:1px solid rgba(239,68,68,0.35); color:var(--red-ink);
   font-size:13px; font-weight:600; padding:6px 16px; border-radius:0.5rem; cursor:pointer; transition:all .15s; }
 .btn-danger:hover { background:rgba(239,68,68,0.22); }
 
@@ -926,8 +926,8 @@ function tabClass(t) {
   gap:1px; background:var(--fv-border); border-radius:0.75rem; overflow:hidden; }
 .compare-session-header { background:var(--fv-card); padding:10px 14px;
   font-weight:700; font-size:0.75rem; letter-spacing:0.04em; text-transform:uppercase;
-  color:#60a5fa; text-align:center; }
-.compare-field-label { background:rgba(11,17,32,0.3); padding:10px 14px;
+  color:var(--blue-ink); text-align:center; }
+.compare-field-label { background:color-mix(in srgb, var(--bg) 30%, transparent); padding:10px 14px;
   font-size:0.65rem; font-weight:700; color:var(--fv-muted); text-transform:uppercase;
   letter-spacing:.05em; }
 .compare-cell { background:var(--fv-input); padding:10px 14px;

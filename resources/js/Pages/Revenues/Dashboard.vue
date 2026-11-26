@@ -1,6 +1,6 @@
 <template>
   <Head :title="`Revenues Dashboard — ${company.name}`" />
-  <AuthenticatedLayout>
+  <ZaveroLayout legacy>
     <div class="min-h-screen bg-[#0c203d] text-white">
 
       <!-- ── HEADER ── -->
@@ -437,14 +437,14 @@
       </Teleport>
 
     </div>
-  </AuthenticatedLayout>
+  </ZaveroLayout>
 </template>
 
 <script setup>
 import cleanHtml from '@/Utils/safeHtml.js'
 import { ref, onMounted, nextTick } from 'vue'
 import { Head, Link } from '@inertiajs/vue3'
-import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue'
+import ZaveroLayout from '@/Layouts/ZaveroLayout.vue'
 import axios from 'axios'
 
 const props = defineProps({
@@ -727,12 +727,12 @@ onMounted(() => loadDashboard())
 </script>
 
 <style>
-.editor-area:empty:before { content: attr(data-placeholder); color: #4b5563; pointer-events: none; }
-.prose-dark h1, .editor-area h1 { font-size:1.4em; font-weight:400; color:#fff; margin:12px 0 6px; }
-.prose-dark h2, .editor-area h2 { font-size:1.2em; font-weight:400; color:#e2e8f0; margin:10px 0 4px; }
+.editor-area:empty:before { content: attr(data-placeholder); color: var(--faint); pointer-events: none; }
+.prose-dark h1, .editor-area h1 { font-size:1.4em; font-weight:400; color:var(--ink); margin:12px 0 6px; }
+.prose-dark h2, .editor-area h2 { font-size:1.2em; font-weight:400; color:var(--ink); margin:10px 0 4px; }
 .prose-dark p,  .editor-area p  { margin: 4px 0; }
-.prose-dark ul, .editor-area ul { list-style:disc; padding-left:1.5rem; margin:6px 0; color:#d1d5db; }
-.prose-dark ol, .editor-area ol { list-style:decimal; padding-left:1.5rem; margin:6px 0; color:#d1d5db; }
-.prose-dark blockquote, .editor-area blockquote { border-left:3px solid #3b82f6; padding-left:12px; color:#9ca3af; font-style:italic; margin:8px 0; }
+.prose-dark ul, .editor-area ul { list-style:disc; padding-left:1.5rem; margin:6px 0; color:var(--ink); }
+.prose-dark ol, .editor-area ol { list-style:decimal; padding-left:1.5rem; margin:6px 0; color:var(--ink); }
+.prose-dark blockquote, .editor-area blockquote { border-left:3px solid #3b82f6; padding-left:12px; color:var(--mute); font-style:italic; margin:8px 0; }
 .editor-area:focus { outline: none; }
 </style>

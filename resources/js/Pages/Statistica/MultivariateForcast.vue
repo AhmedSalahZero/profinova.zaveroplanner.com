@@ -1,5 +1,5 @@
 <template>
-    <AuthenticatedLayout :title="'Multivariate Forecast — ' + company.name">
+    <ZaveroLayout legacy :title="'Multivariate Forecast — ' + company.name">
         <div class="min-h-screen bg-[#0B1120] text-slate-100 px-6 py-8">
 
             <!-- ── Header ──────────────────────────────────────────────── -->
@@ -316,13 +316,13 @@
             </template>
 
         </div>
-    </AuthenticatedLayout>
+    </ZaveroLayout>
 </template>
 
 <script setup>
 import { ref, computed } from 'vue'
 import { Head, Link, router } from '@inertiajs/vue3'
-import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue'
+import ZaveroLayout from '@/Layouts/ZaveroLayout.vue'
 
 const props = defineProps({
     company:      { type: Object, required: true },
@@ -510,5 +510,5 @@ const xLabels = computed(() => {
 <style scoped>
 .custom-scroll::-webkit-scrollbar { width: 4px; }
 .custom-scroll::-webkit-scrollbar-track { background: transparent; }
-.custom-scroll::-webkit-scrollbar-thumb { background: #334155; border-radius: 2px; }
+.custom-scroll::-webkit-scrollbar-thumb { background: var(--surface-3); border-radius: 2px; }
 </style>

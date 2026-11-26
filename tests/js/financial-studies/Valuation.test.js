@@ -183,8 +183,8 @@ describe('the yearly cash flow rows', () => {
   it('show a negative cash flow in red and a positive one in green', async () => {
     const w = await open()
     const rows = w.findAll('tr').filter((r) => r.text().includes('FY 2026') || r.text().includes('FY 2027'))
-    expect(rows[0].html()).toContain('rgb(34, 197, 94)')
-    expect(rows[1].html()).toContain('rgb(239, 68, 68)')
+    expect(rows[0].html()).toContain('var(--green-ink)')
+    expect(rows[1].html()).toContain('var(--red-ink)')
   })
 
   it('show each method card with its weight to one decimal', async () => {

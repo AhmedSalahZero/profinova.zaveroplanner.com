@@ -1,6 +1,6 @@
 <template>
   <Head :title="`COGS — ${study.name}`" />
-  <AuthenticatedLayout>
+  <ZaveroLayout legacy>
     <div class="min-h-screen bg-[#0C1829] text-white">
 
       <!-- ══════════════════════════ TOP HEADER ══════════════════════════ -->
@@ -1116,13 +1116,13 @@
         </div>
       </div>
     </Teleport>
-  </AuthenticatedLayout>
+  </ZaveroLayout>
 </template>
 
 <script setup>
 import { ref, reactive, computed } from 'vue'
 import { Head, Link, router } from '@inertiajs/vue3'
-import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue'
+import ZaveroLayout from '@/Layouts/ZaveroLayout.vue'
 import StudyWriteup from '@/Components/StudyWriteup.vue'
 
 // ── Props ─────────────────────────────────────────────────────

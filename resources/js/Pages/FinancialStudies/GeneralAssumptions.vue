@@ -1,19 +1,14 @@
 <template>
   <Head :title="`General Assumptions — ${study.name}`" />
-  <AuthenticatedLayout>
-    <div class="min-h-screen" style="background:#0c203d; color:#e2e8f0; position:relative; z-index:1;">
+  <ZaveroLayout legacy>
+    <template #subnav>
+      <StudyBar :company-id="company.id" :study-id="study.id" :study-name="study.name" current-page="general_assumptions" :streams="revenueStreams" :statuses="sectionStatuses" />
+    </template>
+    <div class="min-h-screen" style="background:var(--bg); color:var(--ink); position:relative; z-index:1;">
 
-      <!-- ── STUDY NAV BAR (replaces wizard) ──────────────────────────────── -->
-      <StudyNav
-        :company-id="company.id"
-        :study-id="study.id"
-        current-page="general_assumptions"
-        :streams="revenueStreams"
-        :statuses="sectionStatuses"
-      />
 
       <!-- ── HEADER ─────────────────────────────────────────────────────────── -->
-      <div style="background:#0c203d; border-bottom:1px solid rgba(34, 211, 238, 0.5);">
+      <div style="background:var(--bg); border-bottom:1px solid rgba(34, 211, 238, 0.5);">
         <div class="w-full px-4 sm:px-6 lg:px-8 py-5">
 
           <Link :href="`/companies/${company.id}/financial-studies`"
@@ -48,7 +43,7 @@
               />
               <button @click="submitForm('save')" :disabled="saving"
                 class="flex items-center gap-2 text-sm font-medium px-4 py-2 rounded-lg transition-colors disabled:opacity-50"
-                style="background:#0C1829; border:1px solid #3b82f6; color:#ffffff;">
+                style="background:var(--card); border:1px solid #3b82f6; color:var(--ink);">
                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                     d="M8 7H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-3m-1 4l-3 3m0 0l-3-3m3 3V4"/>
@@ -57,7 +52,7 @@
               </button>
               <button @click="submitForm('next')" :disabled="saving"
                 class="flex items-center gap-1.5 text-sm font-semibold px-4 py-2 rounded-lg disabled:opacity-50"
-                style="background:#1e3a5f; border:1px solid #6366f1; color:#a5b4fc;">
+                style="background:var(--blue-soft); border:1px solid #6366f1; color:var(--blue-ink);">
                 <svg v-if="saving" class="animate-spin w-4 h-4" fill="none" viewBox="0 0 24 24">
                   <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/>
                   <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z"/>
@@ -75,7 +70,7 @@
         <!-- Flash -->
         <div v-if="flashSuccess"
           class="flex items-center gap-3 rounded-lg px-4 py-3 text-sm"
-          style="background:rgba(16,185,129,0.1); border:1px solid rgba(16,185,129,0.25); color:#34d399;">
+          style="background:rgba(16,185,129,0.1); border:1px solid rgba(16,185,129,0.25); color:var(--green-ink);">
           <svg class="w-4 h-4 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
           </svg>
@@ -83,15 +78,15 @@
         </div>
 
         <!-- ══ SECTION 1 — RESERVE ASSUMPTION ══════════════════════════════════ -->
-        <div class="rounded-xl overflow-hidden" style="background:#0C1829; border:1px solid rgba(34, 211, 238, 0.5);">
-          <div class="flex items-center justify-between px-6 py-4" style="border-bottom:1px solid #334155;">
+        <div class="rounded-xl overflow-hidden" style="background:var(--card); border:1px solid rgba(34, 211, 238, 0.5);">
+          <div class="flex items-center justify-between px-6 py-4" style="border-bottom:1px solid var(--line);">
             <div>
               <p class="text-xs font-semibold uppercase tracking-widest text-blue-400">Reserve Assumption</p>
               <p class="text-xs text-slate-300 mt-0.5">Statutory and FRA regulatory reserve rates applied to net profit.</p>
             </div>
             <button @click="sections.reserve = !sections.reserve"
               class="text-xs px-3 py-1.5 rounded-lg"
-              style="background:#0c1525; border:1px solid #1e4060; color:#e2e8f0;">
+              style="background:var(--surface-2); border:1px solid var(--line); color:var(--ink);">
               {{ sections.reserve ? 'Hide' : 'Show' }}
             </button>
           </div>
@@ -112,22 +107,22 @@
         </div>
 
         <!-- ══ SECTION 2 — PROFIT DISTRIBUTION ════════════════════════════════ -->
-        <div class="rounded-xl overflow-hidden" style="background:#0C1829; border:1px solid rgba(34, 211, 238, 0.5);">
-          <div class="flex items-center justify-between px-6 py-4" style="border-bottom:1px solid #334155;">
+        <div class="rounded-xl overflow-hidden" style="background:var(--card); border:1px solid rgba(34, 211, 238, 0.5);">
+          <div class="flex items-center justify-between px-6 py-4" style="border-bottom:1px solid var(--line);">
             <div>
               <p class="text-xs font-semibold uppercase tracking-widest text-blue-400">Profit Distribution Assumption</p>
               <p class="text-xs text-slate-300 mt-0.5">Annual profit sharing between employees, board, and shareholders.</p>
             </div>
             <button @click="sections.profit = !sections.profit"
               class="text-xs px-3 py-1.5 rounded-lg"
-              style="background:#0c1525; border:1px solid #1e4060; color:#e2e8f0;">
+              style="background:var(--surface-2); border:1px solid var(--line); color:var(--ink);">
               {{ sections.profit ? 'Hide' : 'Show' }}
             </button>
           </div>
           <div v-show="sections.profit" class="overflow-x-auto">
             <table class="w-full text-sm" style="min-width:max-content;">
               <thead>
-                <tr style="background:#0a1020; border-bottom:1px solid #334155;">
+                <tr style="background:var(--surface-2); border-bottom:1px solid var(--line);">
                   <th class="text-left px-5 py-3 text-xs font-semibold text-cyan-400 uppercase tracking-wider"
                     style="min-width:240px;">Item</th>
                   <th v-for="yr in studyYears" :key="yr"
@@ -139,7 +134,7 @@
               </thead>
               <tbody>
                 <tr v-for="row in profitRows" :key="row.key"
-                  style="border-bottom:1px solid #1e3a5a;">
+                  style="border-bottom:1px solid var(--line);">
                   <td class="px-5 py-3 text-sm font-semibold text-white" style="min-width:240px;">
                     {{ row.label }}
                   </td>
@@ -156,9 +151,9 @@
                       <!-- Mixed weights: shown inline below the select -->
                       <div v-if="row.type === 'select' && form.profit[row.key][yi] === 'mixed'"
                         class="w-full mt-1 rounded-lg overflow-hidden"
-                        style="border:1px solid #22d3ee33; background:#0a1020;">
+                        style="border:1px solid #22d3ee33; background:var(--surface-2);">
                         <div class="flex items-center">
-                          <div class="flex-1 flex items-center gap-1 px-2 py-1.5 border-r" style="border-color:#1e4060;">
+                          <div class="flex-1 flex items-center gap-1 px-2 py-1.5 border-r" style="border-color:var(--line);">
                             <span class="text-xs text-slate-400 whitespace-nowrap">Cash</span>
                             <input type="number" min="0" max="100" step="1"
                               v-model.number="form.profit.mixed_cash_pct[yi]"
@@ -180,7 +175,7 @@
                           <div class="h-full transition-all duration-200"
                             style="background:#22d3ee;"
                             :style="`width: ${form.profit.mixed_cash_pct[yi] || 50}%`"></div>
-                          <div class="h-full flex-1" style="background:#334155;"></div>
+                          <div class="h-full flex-1" style="background:var(--surface-3);"></div>
                         </div>
                       </div>
                       <div v-else-if="row.type !== 'select'" class="relative">
@@ -201,35 +196,35 @@
         </div>
 
         <!-- ══ SECTION 3 — CBE CORRIDOR & LENDING MARGINS ═════════════════════ -->
-        <div class="rounded-xl overflow-hidden" style="background:#0C1829; border:1px solid rgba(34, 211, 238, 0.5);">
-          <div class="flex items-center justify-between px-6 py-4" style="border-bottom:1px solid #334155;">
+        <div class="rounded-xl overflow-hidden" style="background:var(--card); border:1px solid rgba(34, 211, 238, 0.5);">
+          <div class="flex items-center justify-between px-6 py-4" style="border-bottom:1px solid var(--line);">
             <div>
               <p class="text-xs font-semibold uppercase tracking-widest text-blue-400">CBE Corridor & Banks Lending Margins & Interest Rates</p>
               <p class="text-xs text-slate-300 mt-0.5">Monthly CBE rates + product lending margins. Net CBE = Corridor + Changes (auto-calculated).</p>
             </div>
             <button @click="sections.cbe = !sections.cbe"
               class="text-xs px-3 py-1.5 rounded-lg"
-              style="background:#0c1525; border:1px solid #1e4060; color:#e2e8f0;">
+              style="background:var(--surface-2); border:1px solid var(--line); color:var(--ink);">
               {{ sections.cbe ? 'Hide' : 'Show' }}
             </button>
           </div>
           <div v-show="sections.cbe" class="overflow-x-auto">
             <table class="text-sm" style="min-width:max-content; width:100%;">
               <thead>
-                <tr style="background:#0f172a; border-bottom:1px solid #334155;">
+                <tr style="background:var(--surface-2); border-bottom:1px solid var(--line);">
                   <th class="sticky left-0 z-10 text-left px-4 py-3 text-xs font-semibold text-cyan-400 uppercase tracking-wider"
-                    style="background:#0a1020; min-width:260px; border-right:1px solid #334155;">Item</th>
+                    style="background:var(--surface-2); min-width:260px; border-right:1px solid var(--line);">Item</th>
                   <template v-for="yr in studyYears" :key="yr">
                     <th v-for="(mo, mi) in monthsForYear(yr)" :key="`h-${yr}-${mi}`"
                       class="px-1.5 py-3 text-center text-xs font-semibold"
                       style="min-width:88px;"
                       :style="mi === 0
-                        ? 'border-left:2px solid #22d3ee; color:#22d3ee;'
-                        : 'color:#94a3b8;'">
+                        ? 'border-left:2px solid #22d3ee; color:color-mix(in srgb, var(--cyan) 72%, var(--ink));'
+                        : 'color:var(--mute);'">
                       {{ mo }}
                     </th>
                     <th class="px-2 py-3 text-center text-xs font-bold text-cyan-300"
-                      style="min-width:82px; border-left:1px solid #1e3a5a; background:#0a1020;">
+                      style="min-width:82px; border-left:1px solid var(--line); background:var(--surface-2);">
                       Yr.{{ yr }}
                     </th>
                   </template>
@@ -237,10 +232,10 @@
               </thead>
               <tbody>
                 <tr v-for="row in cbeRows" :key="row.key"
-                  style="border-bottom:1px solid #1e3a5a;"
+                  style="border-bottom:1px solid var(--line);"
                   :class="row.computed ? 'bg-[#0d1a2e]/60' : ''">
                   <td class="sticky left-0 z-10 px-4 py-2.5 text-sm font-semibold"
-                    style="background:#0C1829; min-width:260px; border-right:1px solid #334155;"
+                    style="background:var(--card); min-width:260px; border-right:1px solid var(--line);"
                     :class="row.computed ? 'text-cyan-300' : 'text-white'">
                     {{ row.label }}
                   </td>
@@ -268,7 +263,7 @@
                     </td>
                     <!-- Year average -->
                     <td class="px-2 py-2 text-center text-xs font-bold"
-                      style="background:#0a1020; border-left:1px solid #1e3a5a;"
+                      style="background:var(--surface-2); border-left:1px solid var(--line);"
                       :class="row.computed ? 'text-cyan-300' : 'text-white'">
                       {{ fmtPct(row.computed ? avgComputedCBE(yi) : yearAvg('cbe', row.key, yi)) }}
                     </td>
@@ -280,31 +275,31 @@
         </div>
 
         <!-- ══ SECTION 4 — MINIMUM CASH BALANCE POLICY ═══════════════════════ -->
-        <div class="rounded-xl overflow-hidden" style="background:#0C1829; border:1px solid rgba(34, 211, 238, 0.5);">
-          <div class="flex items-center justify-between px-6 py-4" style="border-bottom:1px solid #334155;">
+        <div class="rounded-xl overflow-hidden" style="background:var(--card); border:1px solid rgba(34, 211, 238, 0.5);">
+          <div class="flex items-center justify-between px-6 py-4" style="border-bottom:1px solid var(--line);">
             <div>
               <p class="text-xs font-semibold uppercase tracking-widest text-blue-400">Minimum Cash Balance Policy</p>
               <p class="text-xs text-slate-300 mt-0.5">Monthly minimum cash reserves to maintain throughout the study period.</p>
             </div>
             <button @click="sections.cash = !sections.cash"
               class="text-xs px-3 py-1.5 rounded-lg"
-              style="background:#0c1525; border:1px solid #1e4060; color:#e2e8f0;">
+              style="background:var(--surface-2); border:1px solid var(--line); color:var(--ink);">
               {{ sections.cash ? 'Hide' : 'Show' }}
             </button>
           </div>
           <div v-show="sections.cash" class="overflow-x-auto">
             <table class="text-sm" style="min-width:max-content; width:100%;">
               <thead>
-                <tr style="background:#0a1020; border-bottom:1px solid #334155;">
+                <tr style="background:var(--surface-2); border-bottom:1px solid var(--line);">
                   <th class="sticky left-0 z-10 text-left px-4 py-3 text-xs font-semibold text-cyan-400 uppercase"
-                    style="background:#0a1020; min-width:240px; border-right:1px solid #334155;">Item</th>
+                    style="background:var(--surface-2); min-width:240px; border-right:1px solid var(--line);">Item</th>
                   <th class="px-4 py-3 text-center text-xs font-semibold text-cyan-400 uppercase"
                     style="min-width:140px;">OF</th>
                   <template v-for="yr in studyYears" :key="yr">
                     <th v-for="(mo, mi) in monthsForYear(yr)" :key="`ch-${yr}-${mi}`"
                       class="px-1.5 py-3 text-center text-xs font-semibold"
                       style="min-width:100px;"
-                      :style="mi === 0 ? 'border-left:2px solid #22d3ee; color:#22d3ee;' : 'color:#94a3b8;'">
+                      :style="mi === 0 ? 'border-left:2px solid #22d3ee; color:color-mix(in srgb, var(--cyan) 72%, var(--ink));' : 'color:var(--mute);'">
                       {{ mo }}
                     </th>
                   </template>
@@ -312,9 +307,9 @@
               </thead>
               <tbody>
                 <!-- Row 1: From Disbursement -->
-                <tr style="border-bottom:1px solid #1e3a5a;">
+                <tr style="border-bottom:1px solid var(--line);">
                   <td class="sticky left-0 z-10 px-4 py-3 text-sm font-semibold text-white"
-                    style="background:#0C1829; min-width:240px; border-right:1px solid #334155;">
+                    style="background:var(--card); min-width:240px; border-right:1px solid var(--line);">
                     From Disbursement of
                   </td>
                   <td class="px-4 py-3 text-center">
@@ -343,9 +338,9 @@
                 </tr>
 
                 <!-- Row 2: As % of Costs -->
-                <tr style="border-bottom:1px solid #1e3a5a;">
+                <tr style="border-bottom:1px solid var(--line);">
                   <td class="sticky left-0 z-10 px-4 py-3 text-sm font-semibold text-white"
-                    style="background:#0C1829; min-width:240px; border-right:1px solid #334155;">
+                    style="background:var(--card); min-width:240px; border-right:1px solid var(--line);">
                     As % of All Costs & Expenses
                   </td>
                   <td class="px-4 py-3 text-center">
@@ -376,7 +371,7 @@
                 <!-- Row 3: Fixed Amount -->
                 <tr>
                   <td class="sticky left-0 z-10 px-4 py-3 text-sm font-semibold text-white"
-                    style="background:#0C1829; min-width:240px; border-right:1px solid #334155;">
+                    style="background:var(--card); min-width:240px; border-right:1px solid var(--line);">
                     Fixed Amount
                   </td>
                   <td class="px-4 py-3 text-center text-slate-400 text-sm font-medium">—</td>
@@ -405,12 +400,12 @@
 
         <!-- ── BOTTOM BAR ── -->
         <div class="flex items-center justify-between rounded-xl px-6 py-4"
-          style="background:#0C1829; border:1px solid rgba(34, 211, 238, 0.5);">
+          style="background:var(--card); border:1px solid rgba(34, 211, 238, 0.5);">
           <p class="text-xs text-slate-300 font-medium">All assumptions can be updated at any time before generating results.</p>
           <div class="flex items-center gap-3">
             <button @click="submitForm('save')" :disabled="saving"
               class="text-sm font-medium px-4 py-2 rounded-lg disabled:opacity-50"
-              style="background:#0f172a; border:1px solid #475569; color:#94a3b8;">
+              style="background:var(--surface-2); border:1px solid var(--line); color:var(--mute);">
               Save & Exit
             </button>
             <button @click="submitForm('next')" :disabled="saving"
@@ -423,15 +418,15 @@
 
       </div>
     </div>
-  </AuthenticatedLayout>
+  </ZaveroLayout>
 </template>
 
 <script setup>
 import { ref, reactive, computed } from 'vue'
 import { Head, Link, router, usePage } from '@inertiajs/vue3'
-import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue'
+import ZaveroLayout from '@/Layouts/ZaveroLayout.vue'
 import StudyWriteup from '@/Pages/FinancialStudies/StudyWriteup.vue'
-import StudyNav from '@/Components/Study/StudyNav.vue'
+import StudyBar from '@/Components/Zavero/StudyBar.vue'
 import { restoreSeries } from '@/Utils/restoreSeries.js'
 import { studyTotalMonths, studyCalendarYears, studyMonthIndex, studyMonthsOfYear } from '@/Utils/studyCalendar.js'
 
@@ -780,15 +775,15 @@ function submitForm(button) {
 .field-label {
   display: block; font-size: 0.72rem; font-weight: 700;
   text-transform: uppercase; letter-spacing: 0.09em;
-  color: #22d3ee; margin-bottom: 0.45rem;
+  color: color-mix(in srgb, var(--cyan) 72%, var(--ink)); margin-bottom: 0.45rem;
 }
 
 /* ── Reserve section: full-width % inputs ───────────────────────────────── */
 .fv-num-input {
   width: 100%;
-  background: #0c1525;
-  border: 1px solid #1e4060;
-  color: #ffffff;
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  color: var(--ink);
   border-radius: 0.5rem;
   padding: 0.6rem 2.4rem 0.6rem 0.9rem;
   font-size: 0.9rem;
@@ -800,23 +795,23 @@ function submitForm(button) {
   border-color: #22d3ee;
   box-shadow: 0 0 0 3px rgba(34,211,238,0.15);
 }
-.fv-num-input::placeholder { color: #334155; }
+.fv-num-input::placeholder { color: var(--faint); }
 
 .input-suffix {
   position: absolute; right: 0.7rem; top: 50%; transform: translateY(-50%);
-  font-size: 0.78rem; color: #22d3ee; font-weight: 600; pointer-events: none;
+  font-size: 0.78rem; color: color-mix(in srgb, var(--cyan) 72%, var(--ink)); font-weight: 600; pointer-events: none;
 }
 .input-suffix-sm {
   position: absolute; right: 0.45rem; top: 50%; transform: translateY(-50%);
-  font-size: 0.72rem; color: #22d3ee; font-weight: 600; pointer-events: none;
+  font-size: 0.72rem; color: color-mix(in srgb, var(--cyan) 72%, var(--ink)); font-weight: 600; pointer-events: none;
 }
 
 /* ── Profit section: year-column inputs ─────────────────────────────────── */
 .profit-num-input {
   width: 130px;
-  background: #0c1525;
-  border: 1px solid #1e4060;
-  color: #ffffff;
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  color: var(--ink);
   border-radius: 0.4rem;
   padding: 0.38rem 2rem 0.38rem 0.6rem;
   font-size: 0.85rem;
@@ -825,12 +820,12 @@ function submitForm(button) {
   transition: border-color 0.15s;
 }
 .profit-num-input:focus { outline: none; border-color: #22d3ee; box-shadow: 0 0 0 2px rgba(34,211,238,0.15); }
-.profit-num-input::placeholder { color: #334155; }
+.profit-num-input::placeholder { color: var(--faint); }
 
 .profit-select {
-  background: #0c1525;
-  border: 1px solid #1e4060;
-  color: #ffffff;
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  color: var(--ink);
   border-radius: 0.4rem;
   padding: 0.38rem 0.6rem;
   font-size: 0.82rem;
@@ -838,14 +833,14 @@ function submitForm(button) {
   transition: border-color 0.15s;
 }
 .profit-select:focus { outline: none; border-color: #22d3ee; }
-.profit-select option { background: #0f172a; color: #fff; }
+.profit-select option { background: var(--surface-2); color: var(--ink); }
 
 /* ── CBE / cash: compact monthly cells ─────────────────────────────────── */
 .cbe-input {
   width: 78px;
-  background: #0c1525;
-  border: 1px solid #1e4060;
-  color: #ffffff;
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  color: var(--ink);
   border-radius: 0.3rem;
   padding: 0.25rem 1.5rem 0.25rem 0.4rem;
   font-size: 0.78rem;
@@ -854,19 +849,19 @@ function submitForm(button) {
   transition: border-color 0.15s;
 }
 .cbe-input:focus { outline: none; border-color: #22d3ee; box-shadow: 0 0 0 2px rgba(34,211,238,0.12); }
-.cbe-input::placeholder { color: #1e3a5a; }
+.cbe-input::placeholder { color: var(--blue-ink); }
 
 .cbe-suffix {
   position: absolute; right: 0.32rem; top: 50%; transform: translateY(-50%);
-  font-size: 0.68rem; color: #22d3ee; font-weight: 700; pointer-events: none;
+  font-size: 0.68rem; color: color-mix(in srgb, var(--cyan) 72%, var(--ink)); font-weight: 700; pointer-events: none;
 }
 
 /* ── Fixed amount input ─────────────────────────────────────────────────── */
 .amt-input {
   width: 105px;
-  background: #0c1525;
-  border: 1px solid #1e4060;
-  color: #ffffff;
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  color: var(--ink);
   border-radius: 0.3rem;
   padding: 0.25rem 0.5rem;
   font-size: 0.78rem;
@@ -878,9 +873,9 @@ function submitForm(button) {
 
 /* ── Cash OF selects ────────────────────────────────────────────────────── */
 .cash-select {
-  background: #0c1525;
-  border: 1px solid #1e4060;
-  color: #ffffff;
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  color: var(--ink);
   border-radius: 0.4rem;
   padding: 0.32rem 0.5rem;
   font-size: 0.78rem;
@@ -889,11 +884,11 @@ function submitForm(button) {
   transition: border-color 0.15s;
 }
 .cash-select:focus { outline: none; border-color: #22d3ee; }
-.cash-select option { background: #0f172a; color: #fff; }
+.cash-select option { background: var(--surface-2); color: var(--ink); }
 
 /* ── Copy-forward dots (year columns) ───────────────────────────────────── */
 .copy-dots {
-  font-size: 0.68rem; color: #22d3ee; background: transparent;
+  font-size: 0.68rem; color: color-mix(in srgb, var(--cyan) 72%, var(--ink)); background: transparent;
   border: none; cursor: pointer; letter-spacing: 0.12em; line-height: 1;
   padding: 0 2px; opacity: 0.6; transition: opacity 0.15s;
 }
@@ -901,7 +896,7 @@ function submitForm(button) {
 
 /* ── Copy-forward dots (monthly cells) ─────────────────────────────────── */
 .copy-dots-xs {
-  font-size: 0.62rem; color: #22d3ee; background: transparent;
+  font-size: 0.62rem; color: color-mix(in srgb, var(--cyan) 72%, var(--ink)); background: transparent;
   border: none; cursor: pointer; letter-spacing: 0.08em; line-height: 1;
   padding: 0; opacity: 0.35; transition: opacity 0.15s;
 }
@@ -912,14 +907,14 @@ function submitForm(button) {
   width: 38px;
   background: transparent;
   border: none;
-  color: #ffffff;
+  color: var(--ink);
   font-size: 0.78rem;
   font-weight: 600;
   text-align: center;
   padding: 0;
 }
 .mixed-pct-input:focus { outline: none; }
-.mixed-pct-input::placeholder { color: #334155; }
+.mixed-pct-input::placeholder { color: var(--faint); }
 
 /* ── Remove number spinners ─────────────────────────────────────────────── */
 input[type="number"]::-webkit-inner-spin-button,

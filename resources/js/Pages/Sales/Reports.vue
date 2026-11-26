@@ -1,6 +1,6 @@
 <template>
   <Head :title="`Portfolio Reports — ${company.name}`" />
-  <AuthenticatedLayout>
+  <ZaveroLayout legacy>
     <div class="min-h-screen bg-[#0c203d] text-white">
 
       <!-- HEADER -->
@@ -568,13 +568,13 @@
       </div>
     </Teleport>
 
-  </AuthenticatedLayout>
+  </ZaveroLayout>
 </template>
 
 <script setup>
 import { ref, computed, watch, nextTick } from 'vue'
 import { Head, Link } from '@inertiajs/vue3'
-import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue'
+import ZaveroLayout from '@/Layouts/ZaveroLayout.vue'
 import axios from 'axios'
 
 const props = defineProps({

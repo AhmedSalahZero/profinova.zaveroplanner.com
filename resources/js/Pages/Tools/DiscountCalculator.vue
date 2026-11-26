@@ -1,7 +1,7 @@
 <script setup>
 import { ref, computed, watch } from 'vue'
 import { Head } from '@inertiajs/vue3'
-import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue'
+import ZaveroLayout from '@/Layouts/ZaveroLayout.vue'
 import axios from 'axios'
 
 // ── Form state ────────────────────────────────────────────────────────────────
@@ -126,8 +126,8 @@ function reset() {
 <template>
     <Head title="Discount Calculator — FinVero" />
 
-    <AuthenticatedLayout>
-        <div class="min-h-screen py-8 px-4 md:px-8" style="background-color: #0c203d;">
+    <ZaveroLayout legacy>
+        <div class="min-h-screen py-8 px-4 md:px-8" style="background-color: var(--bg);">
 
             <!-- ══ PAGE HEADER ══════════════════════════════════════════════ -->
             <div class="max-w-7xl mx-auto mb-8">
@@ -135,7 +135,7 @@ function reset() {
                     <div class="flex items-center gap-3">
                         <!-- Icon -->
                         <div class="w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0"
-                             style="background: linear-gradient(135deg, #1e3a5f 0%, #1e2d45 100%); border: 1px solid #1490A8;">
+                             style="background: linear-gradient(135deg, var(--blue-soft) 0%, var(--blue-soft) 100%); border: 1px solid var(--line);">
                             <svg class="w-5 h-5 text-blue-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"
                                     d="M7 7h.01M17 17h.01M6.5 17.5l11-11M12 3a9 9 0 100 18A9 9 0 0012 3z"/>
@@ -236,7 +236,7 @@ function reset() {
                             <div class="flex items-center justify-between rounded-lg px-3 py-2.5"
                                  style="background: rgba(59,130,246,0.08); border: 1px solid rgba(59,130,246,0.2);">
                                 <span class="text-xs font-medium" style="color: var(--fv-muted);">Client Rate (CBE + Spread)</span>
-                                <span class="text-sm font-bold" style="color: #60a5fa;">{{ liveClientRate }}%</span>
+                                <span class="text-sm font-bold" style="color: var(--blue-ink);">{{ liveClientRate }}%</span>
                             </div>
 
                         </div>
@@ -303,7 +303,7 @@ function reset() {
 
                     <!-- Error -->
                     <div v-if="error" class="rounded-lg px-4 py-3 text-sm"
-                         style="background: rgba(239,68,68,0.1); border: 1px solid rgba(239,68,68,0.3); color: #f87171;">
+                         style="background: rgba(239,68,68,0.1); border: 1px solid rgba(239,68,68,0.3); color: var(--red-ink);">
                         {{ error }}
                     </div>
 
@@ -316,7 +316,7 @@ function reset() {
                     <div v-if="!hasResult && liveNetDisb"
                          class="fv-card border-dashed"
                          style="border-color: rgba(59,130,246,0.3);">
-                        <div class="fv-card-header" style="color: #60a5fa;">
+                        <div class="fv-card-header" style="color: var(--blue-ink);">
                             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"
                                     d="M15 12a3 3 0 11-6 0 3 3 0 016 0M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/>
@@ -426,7 +426,7 @@ function reset() {
                                 <!-- Funding summary bar -->
                                 <div v-if="result.funding.mode !== 'self'"
                                      class="mt-4 rounded-lg px-4 py-3 grid grid-cols-2 md:grid-cols-4 gap-4"
-                                     style="background: rgba(16,30,50,0.6); border: 1px solid var(--fv-border);">
+                                     style="background: color-mix(in srgb, var(--blue-soft) 60%, transparent); border: 1px solid var(--fv-border);">
                                     <div>
                                         <p class="text-xs mb-1" style="color: var(--fv-muted);">Funding Mode</p>
                                         <p class="text-sm font-bold uppercase"
@@ -601,15 +601,15 @@ function reset() {
                 </div><!-- /right column -->
             </div><!-- /grid -->
         </div>
-    </AuthenticatedLayout>
+    </ZaveroLayout>
 </template>
 
 <style scoped>
 /* ── Cards ─────────────────────────────────────────────────────────────── */
 .fv-card {
     border-radius: 0.75rem;
-    background-color: var(--fv-card, #1e2d45);
-    border: 1px solid #1490A8;
+    background-color: var(--fv-card, var(--blue-soft));
+    border: 1px solid var(--line);
     overflow: hidden;
 }
 .fv-card-header {
@@ -620,9 +620,9 @@ function reset() {
     font-size: 0.8125rem;
     font-weight: 700;
     letter-spacing: 0.01em;
-    color: var(--fv-text, #E2E8F0);
-    border-bottom: 1px solid var(--fv-border, #2d4163);
-    background-color: rgba(11,17,32,0.3);
+    color: var(--fv-text, var(--ink));
+    border-bottom: 1px solid var(--fv-border, var(--line));
+    background-color: color-mix(in srgb, var(--bg) 30%, transparent);
 }
 .fv-card-body {
     padding: 1rem;
@@ -637,16 +637,16 @@ function reset() {
     font-size: 0.75rem;
     font-weight: 600;
     margin-bottom: 0.35rem;
-    color: #ffffff;
+    color: var(--ink);
 }
 .fv-input {
     width: 100%;
-    background-color: #162032;
+    background-color: var(--field);
     border: 1px solid  #4e7fd4;
     border-radius: 0.5rem;
     padding: 0.5rem 0.75rem;
     font-size: 0.875rem;
-    color: #ffffff;
+    color: var(--ink);
     outline: none;
     transition: border-color 0.15s;
 }
@@ -659,35 +659,35 @@ function reset() {
     font-size: 0.75rem;
     font-weight: 600;
     border-radius: 0.4rem;
-    border: 1px solid var(--fv-border, #2d4163);
-    background: var(--fv-input, #162032);
-    color: var(--fv-muted, #7fa8c9);
+    border: 1px solid var(--fv-border, var(--line));
+    background: var(--fv-input, var(--field));
+    color: var(--fv-muted, var(--blue-ink));
     cursor: pointer;
     transition: all 0.15s;
 }
-.fv-mode-btn:hover { border-color: #3B82F6; color: #93c5fd; }
+.fv-mode-btn:hover { border-color: #3B82F6; color: var(--blue-ink); }
 .fv-mode-active {
     background: rgba(59,130,246,0.15) !important;
     border-color: #3B82F6 !important;
-    color: #60a5fa !important;
+    color: var(--blue-ink) !important;
 }
 
 /* ── Buttons ────────────────────────────────────────────────────────────── */
 .fv-btn-primary {
-    background-color: #0C1829;
+    background-color: var(--card);
     border: 1px solid #6366f1;
-    color: #7dd7e9;
+    color: color-mix(in srgb, var(--cyan) 72%, var(--ink));
     border-radius: 0.6rem;
     cursor: pointer;
     transition: all 0.15s;
 }
-.fv-btn-primary:hover:not(:disabled) { background-color: #1e4080; border-color: #818cf8; color: #c7d2fe; }
+.fv-btn-primary:hover:not(:disabled) { background-color: #1e4080; border-color: #818cf8; color: var(--blue-ink); }
 .fv-btn-primary:disabled { opacity: 0.5; cursor: not-allowed; }
 
 .fv-btn-secondary {
     background-color: rgba(16,185,129,0.1);
     border: 1px solid rgba(16,185,129,0.3);
-    color: #6ee7b7;
+    color: var(--green-ink);
     border-radius: 0.6rem;
     cursor: pointer;
     transition: all 0.15s;
@@ -697,8 +697,8 @@ function reset() {
 
 .fv-btn-ghost {
     background: transparent;
-    border: 1px solid var(--fv-border, #2d4163);
-    color: var(--fv-muted, #7fa8c9);
+    border: 1px solid var(--fv-border, var(--line));
+    color: var(--fv-muted, var(--blue-ink));
     border-radius: 0.6rem;
     cursor: pointer;
     transition: all 0.15s;
@@ -709,33 +709,33 @@ function reset() {
 .fv-kpi-card {
     border-radius: 0.75rem;
     padding: 0.875rem 1rem;
-    background-color: #0C1829;
-    border: 1px solid #1490A8;
+    background-color: var(--card);
+    border: 1px solid var(--line);
     display: flex; flex-direction: column; gap: 0.25rem;
 }
 .fv-kpi-label {
     font-size: 0.7rem;
     font-weight: 400;
-    color: #6ee7b7;
+    color: var(--green-ink);
     text-transform: uppercase;
     letter-spacing: 0.04em;
 }
 .fv-kpi-value {
     font-size: 1.125rem;
     font-weight: 400;
-    color: #ffffff;
+    color: var(--ink);
     line-height: 1.2;
 }
 .fv-kpi-sub {
     font-size: 0.68rem;
-    color:  #1a91f3;
+    color:  var(--blue-ink);
 }
 
 /* ── Stat cells ─────────────────────────────────────────────────────────── */
 .fv-stat-cell {
     display: flex; flex-direction: column; gap: 0.2rem;
     padding: 0.75rem; border-radius: 0.5rem;
-    background: rgba(11,17,32,0.5); border: 1px solid var(--fv-border);
+    background: color-mix(in srgb, var(--bg) 50%, transparent); border: 1px solid var(--fv-border);
 }
 .fv-stat-label {
     font-size: 0.68rem; font-weight: 600;
@@ -767,7 +767,7 @@ function reset() {
 }
 .fv-tab:hover { color: var(--fv-text); }
 .fv-tab-active {
-    color: #60a5fa !important;
+    color: var(--blue-ink) !important;
     border-bottom-color: #3B82F6 !important;
 }
 
@@ -785,14 +785,14 @@ function reset() {
     text-transform: uppercase;
     letter-spacing: 0.04em;
     color: var(--fv-muted);
-    background-color: rgba(11,17,32,0.5);
-    border-bottom: 1px solid var(--fv-border, #2d4163);
+    background-color: color-mix(in srgb, var(--bg) 50%, transparent);
+    border-bottom: 1px solid var(--fv-border, var(--line));
     white-space: nowrap;
 }
 .fv-table td {
     padding: 0.45rem 0.75rem;
-    color: var(--fv-text, #E2E8F0);
-    border-bottom: 1px solid rgba(45,65,99,0.3);
+    color: var(--fv-text, var(--ink));
+    border-bottom: 1px solid color-mix(in srgb, var(--line) 30%, transparent);
     white-space: nowrap;
 }
 .fv-table tbody tr:hover td {
@@ -804,7 +804,7 @@ function reset() {
 }
 .fv-row-disb td {
     background-color: rgba(16,185,129,0.06) !important;
-    color: #6ee7b7 !important;
+    color: var(--green-ink) !important;
     font-style: italic;
 }
 </style>

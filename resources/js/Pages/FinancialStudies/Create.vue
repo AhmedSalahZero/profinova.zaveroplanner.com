@@ -1,20 +1,14 @@
 <template>
   <Head :title="study?.id ? `Edit Study — ${form.name}` : `New Financial Study — ${company.name}`" />
-  <AuthenticatedLayout>
-    <div class="min-h-screen" style="background:#0c203d; color:#e2e8f0; position:relative; z-index:1;">
+  <ZaveroLayout legacy>
+    <template #subnav>
+      <StudyBar v-if="study?.id" :company-id="company.id" :study-id="study.id" :study-name="study.name" current-page="setup" :streams="revenueStreams" :statuses="sectionStatuses" />
+    </template>
+    <div class="min-h-screen" style="background:var(--bg); color:var(--ink); position:relative; z-index:1;">
 
-      <!-- ── STUDY NAV BAR — only shown when editing an existing study ── -->
-      <StudyNav
-        v-if="study?.id"
-        :company-id="company.id"
-        :study-id="study.id"
-        current-page="setup"
-        :streams="revenueStreams"
-        :statuses="sectionStatuses"
-      />
 
       <!-- ── HEADER ── -->
-      <div style="background:#0c203d; border-bottom:1px solid rgba(34, 211, 238, 0.5);">
+      <div style="background:var(--bg); border-bottom:1px solid rgba(34, 211, 238, 0.5);">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5">
 
           <!-- Back link -->
@@ -32,14 +26,14 @@
               <h1 class="text-2xl font-bold text-white">
                 {{ study?.id ? 'Edit Study Setup' : 'New Study — Setup & Revenue Streams' }}
               </h1>
-              <p class="text-sm mt-0.5" style="color:#94a3b8;">
+              <p class="text-sm mt-0.5" style="color:var(--mute);">
                 {{ company.name }}
               </p>
             </div>
             <div class="flex items-center gap-3">
               <button type="button" @click="submitForm('save')" :disabled="processing"
                 class="flex items-center gap-2 text-sm font-medium px-4 py-2 rounded-lg transition-colors disabled:opacity-50"
-                style="background:#0C1829; border:1px solid #3b82f6; color:#ffffff;">
+                style="background:var(--card); border:1px solid #3b82f6; color:var(--ink);">
                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                     d="M8 7H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-3m-1 4l-3 3m0 0l-3-3m3 3V4"/>
@@ -48,7 +42,7 @@
               </button>
               <button type="button" @click="submitForm('next')" :disabled="processing"
                 class="flex items-center gap-1.5 text-sm font-semibold px-4 py-2 rounded-lg disabled:opacity-50"
-                style="background:#1e3a5f; border:1px solid #6366f1; color:#a5b4fc;">
+                style="background:var(--blue-soft); border:1px solid #6366f1; color:var(--blue-ink);">
                 <svg v-if="processing" class="animate-spin w-4 h-4" fill="none" viewBox="0 0 24 24">
                   <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/>
                   <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z"/>
@@ -67,9 +61,9 @@
           <!-- ═══════════════════════════════════════
                SECTION 1 — STUDY INFO
           ════════════════════════════════════════ -->
-          <div class="rounded-xl overflow-hidden" style="background:#0C1829; border:1px solid  #1490A8;">
-            <div class="px-6 py-4" style="border-bottom:1px solid #1490A8;">
-              <p class="text-xs font-semibold uppercase tracking-widest" style="color:#facc15;">Study Info</p>
+          <div class="rounded-xl overflow-hidden" style="background:var(--card); border:1px solid  var(--line);">
+            <div class="px-6 py-4" style="border-bottom:1px solid var(--line);">
+              <p class="text-xs font-semibold uppercase tracking-widest" style="color:var(--amber-ink);">Study Info</p>
             </div>
             <div class="p-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
 
@@ -105,7 +99,7 @@
                 <!-- Annual plan: locked to 1 year -->
                 <div v-if="isAnnual"
                   class="w-full rounded-lg px-4 py-2.5 text-sm flex items-center gap-2"
-                  style="background:#0C1829; border:1px solid  #1490A8; color:#94a3b8; cursor:not-allowed;">
+                  style="background:var(--card); border:1px solid  var(--line); color:var(--mute); cursor:not-allowed;">
                   <svg class="w-4 h-4 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/>
                   </svg>
@@ -124,19 +118,19 @@
 
               <!-- Operation Start (phase 6, as Vero): optional, inside the study -->
               <div>
-                <label class="field-label">Operation Start <span class="text-xs font-normal normal-case" style="color:#94a3b8;">(optional — empty = study start)</span></label>
+                <label class="field-label">Operation Start <span class="text-xs font-normal normal-case" style="color:var(--mute);">(optional — empty = study start)</span></label>
                 <input type="month" v-model="form.operation_start_date" data-test="operation-start"
                   :min="form.start_date || undefined" :class="inputClass(errors.operation_start_date)" />
-                <p class="mt-1 text-xs" style="color:#64748b;">Before it there is no minimum cash to hold, and assets bought before it depreciate from it.</p>
+                <p class="mt-1 text-xs" style="color:var(--mute);">Before it there is no minimum cash to hold, and assets bought before it depreciate from it.</p>
                 <p v-if="errors.operation_start_date" class="mt-1 text-xs text-red-400">{{ errors.operation_start_date }}</p>
               </div>
 
               <!-- End Date (auto-calculated) -->
               <div>
-                <label class="field-label">Study End Date <span class="text-xs font-normal normal-case" style="color:#94a3b8;">(auto-calculated)</span></label>
+                <label class="field-label">Study End Date <span class="text-xs font-normal normal-case" style="color:var(--mute);">(auto-calculated)</span></label>
                 <input type="text" :value="computedEndDate || '—'" readonly
                   class="w-full rounded-lg px-4 py-2.5 text-sm cursor-not-allowed"
-                  style="background:#0C1829; border:1px solid  #1490A8; color:#94a3b8;" />
+                  style="background:var(--card); border:1px solid  var(--line); color:var(--mute);" />
               </div>
 
             </div>
@@ -145,10 +139,10 @@
           <!-- ═══════════════════════════════════════
                SECTION 2 — TAX & PAYROLL RATES
           ════════════════════════════════════════ -->
-          <div class="rounded-xl overflow-hidden" style="background:#0C1829; border:1px solid  #1490A8;">
-            <div class="px-6 py-4" style="border-bottom:1px solid #1490A8;">
-              <p class="text-xs font-semibold uppercase tracking-widest" style="color:#facc15;">Tax & Payroll Rates</p>
-              <p class="text-xs mt-0.5" style="color:#94a3b8;">These rates apply globally across all projections in this study.</p>
+          <div class="rounded-xl overflow-hidden" style="background:var(--card); border:1px solid  var(--line);">
+            <div class="px-6 py-4" style="border-bottom:1px solid var(--line);">
+              <p class="text-xs font-semibold uppercase tracking-widest" style="color:var(--amber-ink);">Tax & Payroll Rates</p>
+              <p class="text-xs mt-0.5" style="color:var(--mute);">These rates apply globally across all projections in this study.</p>
             </div>
             <div class="p-6 grid grid-cols-1 sm:grid-cols-3 gap-5">
 
@@ -158,10 +152,10 @@
                 <div class="relative">
                   <input type="number" step="0.01" min="0" max="100" v-model="form.corporate_tax_rate"
                     placeholder="22.5" :class="inputClass(errors.corporate_tax_rate)" />
-                  <span class="absolute right-3 top-1/2 -translate-y-1/2 text-sm" style="color:#94a3b8;">%</span>
+                  <span class="absolute right-3 top-1/2 -translate-y-1/2 text-sm" style="color:var(--mute);">%</span>
                 </div>
                 <p v-if="errors.corporate_tax_rate" class="mt-1 text-xs text-red-400">{{ errors.corporate_tax_rate }}</p>
-                <p class="mt-1 text-xs" style="color:#94a3b8;">Egypt standard: 22.5%</p>
+                <p class="mt-1 text-xs" style="color:var(--mute);">Egypt standard: 22.5%</p>
               </div>
 
               <!-- Salary Tax -->
@@ -170,10 +164,10 @@
                 <div class="relative">
                   <input type="number" step="0.01" min="0" max="100" v-model="form.salary_tax_rate"
                     placeholder="10" :class="inputClass(errors.salary_tax_rate)" />
-                  <span class="absolute right-3 top-1/2 -translate-y-1/2 text-sm" style="color:#94a3b8;">%</span>
+                  <span class="absolute right-3 top-1/2 -translate-y-1/2 text-sm" style="color:var(--mute);">%</span>
                 </div>
                 <p v-if="errors.salary_tax_rate" class="mt-1 text-xs text-red-400">{{ errors.salary_tax_rate }}</p>
-                <p class="mt-1 text-xs" style="color:#94a3b8;">Avg effective payroll tax</p>
+                <p class="mt-1 text-xs" style="color:var(--mute);">Avg effective payroll tax</p>
               </div>
 
               <!-- Social Insurance -->
@@ -182,10 +176,10 @@
                 <div class="relative">
                   <input type="number" step="0.01" min="0" max="100" v-model="form.social_insurance_rate"
                     placeholder="26" :class="inputClass(errors.social_insurance_rate)" />
-                  <span class="absolute right-3 top-1/2 -translate-y-1/2 text-sm" style="color:#94a3b8;">%</span>
+                  <span class="absolute right-3 top-1/2 -translate-y-1/2 text-sm" style="color:var(--mute);">%</span>
                 </div>
                 <p v-if="errors.social_insurance_rate" class="mt-1 text-xs text-red-400">{{ errors.social_insurance_rate }}</p>
-                <p class="mt-1 text-xs" style="color:#94a3b8;">Employer contribution (Egypt ~26%)</p>
+                <p class="mt-1 text-xs" style="color:var(--mute);">Employer contribution (Egypt ~26%)</p>
               </div>
 
             </div>
@@ -204,11 +198,11 @@
             leave-to-class="opacity-0 -translate-y-2">
 
             <div v-if="form.duration_years > 2"
-              class="rounded-xl overflow-hidden" style="background:#0C1829; border:1px solid  #1490A8;">
-              <div class="px-6 py-4 flex items-start justify-between gap-4" style="border-bottom:1px solid #1490A8;">
+              class="rounded-xl overflow-hidden" style="background:var(--card); border:1px solid  var(--line);">
+              <div class="px-6 py-4 flex items-start justify-between gap-4" style="border-bottom:1px solid var(--line);">
                 <div>
-                  <p class="text-xs font-semibold uppercase tracking-widest" style="color:#8b5cf6;">Valuation Multipliers & Discount Rate</p>
-                  <p class="text-xs mt-0.5" style="color:#94a3b8;">Used to calculate terminal value and weighted valuation. Weights must sum to 100%.</p>
+                  <p class="text-xs font-semibold uppercase tracking-widest" style="color:var(--k4);">Valuation Multipliers & Discount Rate</p>
+                  <p class="text-xs mt-0.5" style="color:var(--mute);">Used to calculate terminal value and weighted valuation. Weights must sum to 100%.</p>
                 </div>
                 <!-- Weight sum indicator -->
                 <div :class="[
@@ -225,7 +219,7 @@
                 <!-- Three multiplier rows -->
                 <div v-for="m in multipliers" :key="m.key"
                   class="rounded-lg p-4 grid grid-cols-1 sm:grid-cols-3 gap-4 items-end"
-                  style="background:#0C1829; border:1px solid  #1490A8;">
+                  style="background:var(--card); border:1px solid  var(--line);">
 
                   <!-- Label -->
                   <div class="sm:col-span-3 flex items-center gap-2">
@@ -240,7 +234,7 @@
                       <input type="number" step="0.1" min="0" v-model="form[m.key]"
                         :placeholder="m.placeholder"
                         :class="inputClass(errors[m.key])" />
-                      <span class="absolute right-3 top-1/2 -translate-y-1/2 text-xs" style="color:#94a3b8;">x</span>
+                      <span class="absolute right-3 top-1/2 -translate-y-1/2 text-xs" style="color:var(--mute);">x</span>
                     </div>
                     <p v-if="errors[m.key]" class="mt-1 text-xs text-red-400">{{ errors[m.key] }}</p>
                   </div>
@@ -252,13 +246,13 @@
                       <input type="number" step="1" min="0" max="100" v-model="form[m.weightKey]"
                         placeholder="33"
                         :class="inputClass(errors[m.weightKey])" />
-                      <span class="absolute right-3 top-1/2 -translate-y-1/2 text-xs" style="color:#94a3b8;">%</span>
+                      <span class="absolute right-3 top-1/2 -translate-y-1/2 text-xs" style="color:var(--mute);">%</span>
                     </div>
                     <p v-if="errors[m.weightKey]" class="mt-1 text-xs text-red-400">{{ errors[m.weightKey] }}</p>
                   </div>
 
                   <!-- Hint -->
-                  <div class="text-xs" style="color:#94a3b8;">
+                  <div class="text-xs" style="color:var(--mute);">
                     <p>{{ m.hint }}</p>
                   </div>
                 </div>
@@ -266,7 +260,7 @@
                 <!-- Weights > 100 warning -->
                 <div v-if="!weightsValid && totalWeight > 0"
                   class="flex items-center gap-2 rounded-lg px-4 py-3 text-xs"
-                  style="background:rgba(245,158,11,0.12); border:1px solid rgba(245,158,11,0.3); color:#fbbf24;">
+                  style="background:rgba(245,158,11,0.12); border:1px solid rgba(245,158,11,0.3); color:var(--amber-ink);">
                   ⚠️ Multiplier weights exceed 100%. Reduce them so DCF gets at least 0%.
                 </div>
 
@@ -278,10 +272,10 @@
                       <input type="number" step="0.1" min="0" max="100" v-model="form.cost_of_equity_pct"
                         placeholder="e.g. 20"
                         :class="inputClass(errors.cost_of_equity_pct)" />
-                      <span class="absolute right-3 top-1/2 -translate-y-1/2 text-xs" style="color:#94a3b8;">%</span>
+                      <span class="absolute right-3 top-1/2 -translate-y-1/2 text-xs" style="color:var(--mute);">%</span>
                     </div>
                     <p v-if="errors.cost_of_equity_pct" class="mt-1 text-xs text-red-400">{{ errors.cost_of_equity_pct }}</p>
-                    <p class="mt-1 text-xs" style="color:#94a3b8;">Required return on equity (CAPM or investor hurdle rate)</p>
+                    <p class="mt-1 text-xs" style="color:var(--mute);">Required return on equity (CAPM or investor hurdle rate)</p>
                   </div>
 
                   <!-- DCF Weight — auto-calculated -->
@@ -289,18 +283,18 @@
                     <label class="field-label">
                       DCF Weight %
                       <span class="ml-1 px-1.5 py-0.5 rounded text-xs font-normal normal-case"
-                        style="background:rgba(99,102,241,0.2); border:1px solid rgba(99,102,241,0.4); color:#a5b4fc;">auto</span>
+                        style="background:rgba(99,102,241,0.2); border:1px solid rgba(99,102,241,0.4); color:var(--blue-ink);">auto</span>
                     </label>
                     <div class="relative">
                       <div class="w-full rounded-lg px-4 py-2.5 text-sm flex items-center justify-between"
                         :style="dcfWeight === 0
-                          ? 'background:#0C1829; border:1px solid #ef4444; color:#fca5a5;'
-                          : 'background:#0C1829; border:1px solid #4f46e5; color:#a5b4fc;'">
+                          ? 'background:var(--card); border:1px solid #ef4444; color:var(--red-ink);'
+                          : 'background:var(--card); border:1px solid #4f46e5; color:var(--blue-ink);'">
                         <span class="font-semibold text-base">{{ dcfWeight }}%</span>
                         <span class="text-xs opacity-60">= 100 − {{ totalWeight }}</span>
                       </div>
                     </div>
-                    <p class="mt-1 text-xs" style="color:#94a3b8;">Remainder after multiplier weights — used in Valuation Dashboard</p>
+                    <p class="mt-1 text-xs" style="color:var(--mute);">Remainder after multiplier weights — used in Valuation Dashboard</p>
                   </div>
 
                   <div>
@@ -309,10 +303,10 @@
                       <input type="number" step="0.1" min="0" max="15" v-model="form.perpetual_growth_rate_pct"
                         placeholder="e.g. 4"
                         :class="inputClass(errors.perpetual_growth_rate_pct)" />
-                      <span class="absolute right-3 top-1/2 -translate-y-1/2 text-xs" style="color:#94a3b8;">%</span>
+                      <span class="absolute right-3 top-1/2 -translate-y-1/2 text-xs" style="color:var(--mute);">%</span>
                     </div>
                     <p v-if="errors.perpetual_growth_rate_pct" class="mt-1 text-xs text-red-400">{{ errors.perpetual_growth_rate_pct }}</p>
-                    <p class="mt-1 text-xs" style="color:#94a3b8;">Recommended 2.5% – 5% (terminal growth assumption)</p>
+                    <p class="mt-1 text-xs" style="color:var(--mute);">Recommended 2.5% – 5% (terminal growth assumption)</p>
                   </div>
                 </div>
 
@@ -325,7 +319,7 @@
             class="flex items-start gap-3 rounded-xl px-5 py-4"
             style="background:rgba(245,158,11,0.1); border:1px solid rgba(245,158,11,0.3);">
             <span class="text-lg flex-shrink-0">ℹ️</span>
-            <p class="text-sm" style="color:#fbbf24;">
+            <p class="text-sm" style="color:var(--amber-ink);">
               <strong>Valuation Multipliers & Discount Rate</strong> are not applicable for studies of 1–2 years.
               Terminal Value and Weighted Valuation will be hidden in Results.
             </p>
@@ -334,10 +328,10 @@
           <!-- ═══════════════════════════════════════
                SECTION 4 — REVENUE STREAMS
           ════════════════════════════════════════ -->
-          <div class="rounded-xl overflow-hidden" style="background:#0C1829; border:1px solid  #1490A8;">
-            <div class="px-6 py-4" style="border-bottom:1px solid #1490A8;">
-              <p class="text-xs font-semibold uppercase tracking-widest" style="color:#facc15;">Revenue Streams <span class="text-red-400">*</span></p>
-              <p class="text-xs mt-0.5" style="color:#94a3b8;">Select all NBFS product types this study will project. At least one required.</p>
+          <div class="rounded-xl overflow-hidden" style="background:var(--card); border:1px solid  var(--line);">
+            <div class="px-6 py-4" style="border-bottom:1px solid var(--line);">
+              <p class="text-xs font-semibold uppercase tracking-widest" style="color:var(--amber-ink);">Revenue Streams <span class="text-red-400">*</span></p>
+              <p class="text-xs mt-0.5" style="color:var(--mute);">Select all NBFS product types this study will project. At least one required.</p>
             </div>
 
             <div class="p-6">
@@ -354,14 +348,14 @@
                   class="flex items-center gap-4 rounded-xl p-4 cursor-pointer transition-all"
                   :style="form.revenue_streams.includes(stream.key)
                     ? 'background:rgba(59,130,246,0.15); border:1px solid #3b82f6;'
-                    : 'background:#0C1829; border:1px solid  #1490A8;'">
+                    : 'background:var(--card); border:1px solid  var(--line);'">
                   <input type="checkbox" v-model="form.revenue_streams" :value="stream.key"
                     class="w-4 h-4 rounded flex-shrink-0" style="accent-color:#facc15;" />
                   <div class="flex items-center gap-3 min-w-0">
                     <span class="text-xl flex-shrink-0">{{ stream.icon }}</span>
                     <div>
                       <p class="text-sm font-semibold text-white">{{ stream.label }}</p>
-                      <p class="text-xs mt-0.5" style="color:#94a3b8;">{{ stream.desc }}</p>
+                      <p class="text-xs mt-0.5" style="color:var(--mute);">{{ stream.desc }}</p>
                     </div>
                   </div>
                 </label>
@@ -371,7 +365,7 @@
               <div class="rounded-xl overflow-hidden"
                 :style="form.revenue_streams.includes('micro_finance')
                   ? 'border:1px solid #8b5cf6; background:rgba(139,92,246,0.08);'
-                  : 'border:1px solid #1a2a40; background:#0a1020;'">
+                  : 'border:1px solid var(--line); background:var(--surface-2);'">
 
                 <!-- Microfinance toggle row -->
                 <label class="flex items-center gap-4 p-4 cursor-pointer">
@@ -381,13 +375,13 @@
                     <span class="text-xl">🏘️</span>
                     <div>
                       <p class="text-sm font-semibold text-white">Microfinance</p>
-                      <p class="text-xs mt-0.5" style="color:#94a3b8;">Small loan products delivered through branch network</p>
+                      <p class="text-xs mt-0.5" style="color:var(--mute);">Small loan products delivered through branch network</p>
                     </div>
                   </div>
                   <!-- Purple badge -->
                   <span v-if="form.revenue_streams.includes('micro_finance')"
                     class="flex-shrink-0 text-xs font-semibold px-2.5 py-1 rounded-full"
-                    style="background:rgba(139,92,246,0.25); color:#c4b5fd; border:1px solid rgba(139,92,246,0.4);">
+                    style="background:rgba(139,92,246,0.25); color:var(--k4); border:1px solid rgba(139,92,246,0.4);">
                     Selected
                   </span>
                 </label>
@@ -404,7 +398,7 @@
                   <div v-if="form.revenue_streams.includes('micro_finance')"
                     class="px-5 pb-5" style="border-top:1px solid rgba(139,92,246,0.3);">
 
-                    <p class="text-xs font-semibold uppercase tracking-widest mt-4 mb-3" style="color:#8b5cf6;">
+                    <p class="text-xs font-semibold uppercase tracking-widest mt-4 mb-3" style="color:var(--k4);">
                       How to project Microfinance revenue?
                     </p>
 
@@ -414,31 +408,31 @@
                         class="flex flex-col gap-2 p-3.5 rounded-lg cursor-pointer transition-all"
                         :style="form.micro_mode === mode.value
                           ? 'background:rgba(139,92,246,0.2); border:1px solid #8b5cf6;'
-                          : 'background:#0C1829; border:1px solid  #1490A8;'">
+                          : 'background:var(--card); border:1px solid  var(--line);'">
                         <input type="radio" v-model="form.micro_mode" :value="mode.value" class="sr-only" />
                         <div class="flex items-center gap-2">
                           <span class="text-lg">{{ mode.icon }}</span>
                           <span class="text-sm font-semibold text-white">{{ mode.label }}</span>
                         </div>
-                        <p class="text-xs" style="color:#94a3b8;">{{ mode.desc }}</p>
+                        <p class="text-xs" style="color:var(--mute);">{{ mode.desc }}</p>
                       </label>
                     </div>
 
                     <!-- By Branches — branch selector -->
                     <div v-if="form.micro_mode === 'by_branch'">
                       <div class="flex items-center justify-between mb-2">
-                        <label class="text-xs font-semibold uppercase tracking-widest" style="color:#8b5cf6;">
+                        <label class="text-xs font-semibold uppercase tracking-widest" style="color:var(--k4);">
                           Select Branches for this Study
                         </label>
                         <div class="flex gap-2">
                           <button type="button" @click="selectAllBranches"
                             class="text-xs px-2.5 py-1 rounded transition-colors"
-                            style="background:#0C1829; color:#94a3b8; border:1px solid #475569;">
+                            style="background:var(--card); color:var(--mute); border:1px solid var(--line);">
                             All
                           </button>
                           <button type="button" @click="form.micro_branches = []"
                             class="text-xs px-2.5 py-1 rounded transition-colors"
-                            style="background:#0C1829; color:#94a3b8; border:1px solid #475569;">
+                            style="background:var(--card); color:var(--mute); border:1px solid var(--line);">
                             None
                           </button>
                         </div>
@@ -449,7 +443,7 @@
                         class="flex items-center gap-3 rounded-lg px-4 py-3"
                         style="background:rgba(245,158,11,0.1); border:1px solid rgba(245,158,11,0.3);">
                         <span class="text-base">⚠️</span>
-                        <p class="text-xs" style="color:#fbbf24;">
+                        <p class="text-xs" style="color:var(--amber-ink);">
                           No branches found that opened before the study start date
                           <strong>({{ form.start_date || 'not set yet' }})</strong>.
                           Please add branches in Company Settings → Microfinance Branches first,
@@ -463,12 +457,12 @@
                           class="flex items-center gap-3 px-4 py-2.5 rounded-lg cursor-pointer transition-all"
                           :style="form.micro_branches.includes(branch.id)
                             ? 'background:rgba(139,92,246,0.15); border:1px solid rgba(139,92,246,0.5);'
-                            : 'background:#0C1829; border:1px solid  #1490A8;'">
+                            : 'background:var(--card); border:1px solid  var(--line);'">
                           <input type="checkbox" v-model="form.micro_branches" :value="branch.id"
                             class="w-4 h-4 rounded flex-shrink-0" style="accent-color:#8b5cf6;" />
                           <div class="min-w-0">
                             <p class="text-sm font-medium text-white truncate">{{ branch.name }}</p>
-                            <p class="text-xs" style="color:#94a3b8;">
+                            <p class="text-xs" style="color:var(--mute);">
                               Opened: {{ formatBranchDate(branch.start_date) }}
                             </p>
                           </div>
@@ -485,7 +479,7 @@
                       class="flex items-start gap-3 rounded-lg px-4 py-3"
                       style="background:rgba(139,92,246,0.1); border:1px solid rgba(139,92,246,0.3);">
                       <span class="text-base flex-shrink-0">ℹ️</span>
-                      <p class="text-xs" style="color:#c4b5fd;">
+                      <p class="text-xs" style="color:var(--k4);">
                         Revenue will be projected by <strong>microfinance product category</strong>
                         (e.g. Nano, Micro, Small). Categories are pulled from your company's Microfinance Products settings.
                         You'll configure amounts in the next step.
@@ -497,7 +491,7 @@
                       class="flex items-start gap-3 rounded-lg px-4 py-3"
                       style="background:rgba(139,92,246,0.1); border:1px solid rgba(139,92,246,0.3);">
                       <span class="text-base flex-shrink-0">ℹ️</span>
-                      <p class="text-xs" style="color:#c4b5fd;">
+                      <p class="text-xs" style="color:var(--k4);">
                         Revenue will be projected as a <strong>single consolidated portfolio</strong> across all
                         {{ eligibleBranches.length > 0 ? eligibleBranches.length : '' }} branches that were open
                         before the study start date. No branch-level breakdown in results.
@@ -514,22 +508,22 @@
           <!-- ═══════════════════════════════════════
                SECTION 5 — INTRODUCTION (collapsible)
           ════════════════════════════════════════ -->
-          <div class="rounded-xl overflow-hidden" style="background:#0C1829; border:1px solid  #1490A8;">
+          <div class="rounded-xl overflow-hidden" style="background:var(--card); border:1px solid  var(--line);">
             <button type="button" @click="showIntro = !showIntro"
               class="w-full px-6 py-4 flex items-center justify-between transition-colors"
-              style="border-bottom:1px solid #1490A8;"
+              style="border-bottom:1px solid var(--line);"
               :style="showIntro ? 'background:rgba(59,130,246,0.05);' : ''">
               <div>
-                <p class="text-xs font-semibold uppercase tracking-widest text-left" style="color:#facc15;">
+                <p class="text-xs font-semibold uppercase tracking-widest text-left" style="color:var(--amber-ink);">
                   Study Introduction
-                  <span class="ml-2 text-xs font-normal normal-case" style="color:#94a3b8;">(optional)</span>
+                  <span class="ml-2 text-xs font-normal normal-case" style="color:var(--mute);">(optional)</span>
                 </p>
-                <p v-if="!showIntro" class="text-xs mt-0.5 text-left" style="color:#94a3b8;">
+                <p v-if="!showIntro" class="text-xs mt-0.5 text-left" style="color:var(--mute);">
                   Add a background paragraph about this study — appears on the cover page of the report.
                 </p>
               </div>
               <svg :class="['w-4 h-4 transition-transform flex-shrink-0', showIntro ? 'rotate-180' : '']"
-                style="color:#94a3b8;" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                style="color:var(--mute);" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
               </svg>
             </button>
@@ -538,7 +532,7 @@
                 @input="form.intro_paragraph = $event.target.innerHTML"
                 v-html="introInitialHtml"
                 class="min-h-[140px] rounded-lg px-5 py-4 text-white text-sm leading-relaxed focus:outline-none"
-                style="background:#0C1829; border:1px solid  #1490A8; focus-ring-color:#facc15;"
+                style="background:var(--card); border:1px solid  var(--line); focus-ring-color:#facc15;"
                 data-placeholder="Write a brief introduction about this study, the company's background, the purpose of the plan, and key assumptions...">
               </div>
             </div>
@@ -546,7 +540,7 @@
 
           <!-- ── BOTTOM ACTION BAR ── -->
           <div class="flex items-center justify-between rounded-xl px-6 py-4"
-            style="background:#0C1829; border:1px solid  #1490A8;">
+            style="background:var(--card); border:1px solid  var(--line);">
             <div>
               <p v-if="hasErrors" class="text-sm text-red-400 flex items-center gap-2">
                 <svg class="w-4 h-4 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -555,14 +549,14 @@
                 </svg>
                 {{ errors._general || 'Please fix the errors highlighted above.' }}
               </p>
-              <p v-else class="text-xs" style="color:#94a3b8;">
+              <p v-else class="text-xs" style="color:var(--mute);">
                 All fields marked <span class="text-red-400">*</span> are required
               </p>
             </div>
             <div class="flex items-center gap-3">
               <button type="button" @click="submitForm('save')" :disabled="processing"
                 class="flex items-center gap-2 text-sm font-medium px-4 py-2 rounded-lg transition-colors disabled:opacity-50"
-                style="background:#0C1829; border:1px solid #475569; color:#94a3b8;">
+                style="background:var(--card); border:1px solid var(--line); color:var(--mute);">
                 Save & Exit
               </button>
               <button type="button" @click="submitForm('next')" :disabled="processing"
@@ -580,7 +574,7 @@
         </div>
       </form>
     </div>
-  </AuthenticatedLayout>
+  </ZaveroLayout>
 </template>
 
 <script setup>
@@ -588,8 +582,8 @@ import cleanHtml from '@/Utils/safeHtml.js'
 import { studyEndLabel } from '@/Utils/studyCalendar.js'
 import { ref, computed, watch } from 'vue'
 import { Head, Link, useForm } from '@inertiajs/vue3'
-import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue'
-import StudyNav from '@/Components/Study/StudyNav.vue'
+import ZaveroLayout from '@/Layouts/ZaveroLayout.vue'
+import StudyBar from '@/Components/Zavero/StudyBar.vue'
 
 // ── Props ──────────────────────────────────────────────
 const props = defineProps({
@@ -914,7 +908,7 @@ const currencies = {
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.08em;
-  color: #ffffff;
+  color: var(--ink);
   margin-bottom: 0.5rem;
 }
 
@@ -925,9 +919,9 @@ input[type="number"],
 input[type="month"],
 select,
 textarea {
-  background: #0f172a;
-  border-color: #1490A8;
-  color: #e2e8f0;
+  background: var(--surface-2);
+  border-color: var(--line);
+  color: var(--ink);
 }
 input[type="text"]:focus,
 input[type="number"]:focus,
@@ -938,8 +932,8 @@ select:focus {
   box-shadow: 0 0 0 2px rgba(59,130,246,0.2);
 }
 select option {
-  background: #0C1829;
-  color: #e2e8f0;
+  background: var(--card);
+  color: var(--ink);
 }
 input[type="month"]::-webkit-calendar-picker-indicator {
   filter: invert(0.5);
@@ -947,7 +941,7 @@ input[type="month"]::-webkit-calendar-picker-indicator {
 
 [contenteditable]:empty:before {
   content: attr(data-placeholder);
-  color: #3a4a62;
+  color: var(--faint);
   pointer-events: none;
 }
 [contenteditable]:focus {

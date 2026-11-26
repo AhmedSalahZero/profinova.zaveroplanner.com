@@ -1,7 +1,7 @@
 <template>
   <Head title="Loan Calculator" />
-  <AuthenticatedLayout>
-    <div class="min-h-screen" style="background:#0c203d; color:#e2e8f0;">
+  <ZaveroLayout legacy>
+    <div class="min-h-screen" style="background:var(--bg); color:var(--ink);">
       <div class="max-w-screen-2xl mx-auto px-4 sm:px-6 lg:px-8 py-7">
 
         <!-- ── PAGE HEADER ─────────────────────────────────────────────── -->
@@ -10,7 +10,7 @@
             <h1 class="text-2xl font-bold text-white flex items-center gap-2">
               🧮 Loan Calculator
             </h1>
-            <p class="text-sm mt-1" style="color:#94a3b8;">
+            <p class="text-sm mt-1" style="color:var(--mute);">
               Day-count: Actual days / 360 &nbsp;·&nbsp;
               All schedule types &nbsp;·&nbsp;
               CBE corridor changes &nbsp;·&nbsp;
@@ -19,14 +19,14 @@
           </div>
 
           <!-- Mode switcher tabs -->
-          <div class="flex gap-1 rounded-xl p-1" style="background:#0C1829; border:1px solid #1490A8;">
+          <div class="flex gap-1 rounded-xl p-1" style="background:var(--card); border:1px solid var(--line);">
             <button
               v-for="mode in modes" :key="mode.value"
               @click="form.schedule_type = mode.value; result = null"
               class="px-4 py-2 rounded-lg text-sm font-semibold transition-all"
               :style="form.schedule_type === mode.value
                 ? 'background:' + mode.color + '; color:#fff;'
-                : 'color:#94a3b8;'">
+                : 'color:var(--mute);'">
               {{ mode.label }}
             </button>
           </div>
@@ -40,7 +40,7 @@
           <div class="xl:col-span-1 space-y-4">
 
             <!-- ── Basic Parameters ─────────────────────────────────── -->
-            <div class="rounded-xl p-5" style="background:#0C1829; border:1px solid #1490A8;">
+            <div class="rounded-xl p-5" style="background:var(--card); border:1px solid var(--line);">
               <h2 class="section-title mb-4">Loan Parameters</h2>
               <div class="space-y-3">
 
@@ -79,7 +79,7 @@
                     <option value="quarterly">Quarterly (every 3 months)</option>
                     <option value="semi_annual">Semi-Annual (every 6 months)</option>
                   </select>
-                  <p class="text-xs mt-1" style="color:#22d3ee;">
+                  <p class="text-xs mt-1" style="color:color-mix(in srgb, var(--cyan) 72%, var(--ink));">
                     {{ derivedPeriods }} period{{ derivedPeriods !== 1 ? 's' : '' }}
                     · {{ form.term_months }} months ÷ {{ intervalMonths }} mo/period
                   </p>
@@ -115,7 +115,7 @@
                 <div v-if="hasGrace">
                   <label class="field-label">
                     Grace Period (months)
-                    <span style="color:#64748b; font-weight:400;">— multiple of {{ intervalMonths }}</span>
+                    <span style="color:var(--mute); font-weight:400;">— multiple of {{ intervalMonths }}</span>
                   </label>
                   <input v-model.number="form.grace_months" type="number" min="0"
                     :step="intervalMonths" class="calc-input w-full" placeholder="6" />
@@ -127,28 +127,28 @@
             <div v-if="form.schedule_type === 'variable'"
               class="rounded-xl p-4"
               style="background:rgba(34,211,238,0.07); border:1px solid rgba(34,211,238,0.25);">
-              <p class="text-xs font-bold uppercase tracking-widest mb-2" style="color:#22d3ee;">
+              <p class="text-xs font-bold uppercase tracking-widest mb-2" style="color:color-mix(in srgb, var(--cyan) 72%, var(--ink));">
                 Variable Schedule Logic
               </p>
-              <div class="space-y-1.5 text-xs" style="color:#94a3b8;">
+              <div class="space-y-1.5 text-xs" style="color:var(--mute);">
                 <p>
-                  <span style="color:#e2e8f0; font-weight:600;">Principal per period</span>
+                  <span style="color:var(--ink); font-weight:600;">Principal per period</span>
                   = Total Principal ÷ {{ derivedPeriods - gracePeriods }} amort. periods
                 </p>
                 <p>
-                  <span style="color:#e2e8f0; font-weight:600;">Interest per period</span>
+                  <span style="color:var(--ink); font-weight:600;">Interest per period</span>
                   = Opening Balance × (Rate × Actual Days / 360)
                 </p>
                 <p>
-                  <span style="color:#e2e8f0; font-weight:600;">Installment</span>
+                  <span style="color:var(--ink); font-weight:600;">Installment</span>
                   = Fixed Principal + Actual Interest
                 </p>
-                <p class="pt-1" style="color:#facc15;">
+                <p class="pt-1" style="color:var(--amber-ink);">
                   ⚡ CBE corridor changes affect only the interest — principal per period stays fixed.
                 </p>
                 <div v-if="form.principal > 0 && derivedPeriods > gracePeriods"
                   class="mt-2 p-2 rounded-lg" style="background:rgba(34,211,238,0.1);">
-                  <p style="color:#22d3ee; font-weight:700;">
+                  <p style="color:color-mix(in srgb, var(--cyan) 72%, var(--ink)); font-weight:700;">
                     Fixed principal / period:
                     {{ fmtNum(form.principal / (derivedPeriods - gracePeriods)) }}
                   </p>
@@ -160,7 +160,7 @@
                 <label class="field-label">Grace Period (months)</label>
                 <input v-model.number="form.grace_months" type="number" min="0"
                   :step="intervalMonths" class="calc-input w-full" placeholder="0" />
-                <p class="text-xs mt-1" style="color:#94a3b8;">
+                <p class="text-xs mt-1" style="color:var(--mute);">
                   During grace: interest only paid, principal deferred.
                 </p>
               </div>
@@ -168,15 +168,15 @@
 
             <!-- ── Step Parameters ──────────────────────────────────── -->
             <div v-if="hasSteps" class="rounded-xl p-5"
-              style="background:#0C1829; border:1px solid #1490A8;">
+              style="background:var(--card); border:1px solid var(--line);">
               <h2 class="section-title mb-2">Step Parameters</h2>
-              <p class="text-xs mb-3" style="color:#64748b; line-height:1.5;">
-                The <strong style="color:#fff;">installment amount</strong> steps up or down
+              <p class="text-xs mb-3" style="color:var(--mute); line-height:1.5;">
+                The <strong style="color:var(--ink);">installment amount</strong> steps up or down
                 by a fixed % at each interval. Interest rate stays constant.
               </p>
               <div class="space-y-3">
                 <div>
-                  <label class="field-label">Step % <span style="color:#64748b; font-weight:400;">(per step)</span></label>
+                  <label class="field-label">Step % <span style="color:var(--mute); font-weight:400;">(per step)</span></label>
                   <div class="relative">
                     <input v-model.number="form.step_pct" type="number"
                       step="0.5" min="0" max="50"
@@ -194,13 +194,13 @@
                 </div>
                 <!-- Step group preview -->
                 <div v-if="form.step_pct > 0 && form.term_months > 0">
-                  <p class="text-xs mb-1" style="color:#475569;">Installment groups:</p>
+                  <p class="text-xs mb-1" style="color:var(--faint);">Installment groups:</p>
                   <div class="space-y-1 max-h-36 overflow-y-auto">
                     <div v-for="(g, i) in stepGroupPreview" :key="i"
                       class="flex justify-between text-xs px-2 py-1 rounded"
                       :style="i === 0
-                        ? 'background:rgba(59,130,246,0.15); color:#93c5fd;'
-                        : 'background:rgba(255,255,255,0.04); color:#94a3b8;'">
+                        ? 'background:rgba(59,130,246,0.15); color:var(--blue-ink);'
+                        : 'background:rgba(255,255,255,0.04); color:var(--mute);'">
                       <span>Group {{ i + 1 }} (p. {{ g.from }}–{{ g.to }})</span>
                       <span class="font-semibold">× {{ g.multiplier.toFixed(4) }}</span>
                     </div>
@@ -210,21 +210,21 @@
             </div>
 
             <!-- ── CBE Corridor Changes ─────────────────────────────── -->
-            <div class="rounded-xl p-5" style="background:#0C1829; border:1px solid #1490A8;">
+            <div class="rounded-xl p-5" style="background:var(--card); border:1px solid var(--line);">
               <div class="flex items-center justify-between mb-3">
                 <h2 class="section-title">CBE Corridor Changes</h2>
                 <button @click="addCorridorChange"
                   class="text-xs px-2.5 py-1 rounded-lg font-semibold"
                   style="background:#1d4ed8; color:#fff;">+ Add</button>
               </div>
-              <p v-if="form.corridor_changes.length === 0" class="text-xs" style="color:#475569;">
+              <p v-if="form.corridor_changes.length === 0" class="text-xs" style="color:var(--faint);">
                 No changes — base rate applies throughout.
               </p>
               <div v-for="(change, i) in form.corridor_changes" :key="i"
-                class="rounded-lg p-3 mb-2" style="background:#0f172a; border:1px solid #334155;">
+                class="rounded-lg p-3 mb-2" style="background:var(--surface-2); border:1px solid var(--line);">
                 <div class="flex justify-between mb-2">
-                  <span class="text-xs" style="color:#64748b;">Change {{ i + 1 }}</span>
-                  <button @click="removeCorridorChange(i)" class="text-xs" style="color:#f87171;">✕</button>
+                  <span class="text-xs" style="color:var(--mute);">Change {{ i + 1 }}</span>
+                  <button @click="removeCorridorChange(i)" class="text-xs" style="color:var(--red-ink);">✕</button>
                 </div>
                 <div class="grid grid-cols-3 gap-2">
                   <div class="col-span-3">
@@ -241,7 +241,7 @@
                   </div>
                   <div>
                     <label class="field-label-xs">Net Rate</label>
-                    <div class="calc-input-sm w-full font-bold" style="color:#22d3ee; cursor:default;">
+                    <div class="calc-input-sm w-full font-bold" style="color:color-mix(in srgb, var(--cyan) 72%, var(--ink)); cursor:default;">
                       {{ ((change.corridor_rate || 0) + (change.margin || 0)).toFixed(2) }}%
                     </div>
                   </div>
@@ -258,7 +258,7 @@
 
             <button v-if="result" @click="exportExcel" :disabled="exporting"
               class="w-full py-3 rounded-xl font-semibold text-white transition disabled:opacity-50 flex items-center justify-center gap-2"
-              style="background:#065f46;">
+              style="background:var(--green-soft);">
               <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                   d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
@@ -267,7 +267,7 @@
             </button>
 
             <div v-if="error" class="rounded-xl px-4 py-3 text-sm"
-              style="background:rgba(239,68,68,0.1); border:1px solid rgba(239,68,68,0.3); color:#f87171;">
+              style="background:rgba(239,68,68,0.1); border:1px solid rgba(239,68,68,0.3); color:var(--red-ink);">
               {{ error }}
             </div>
 
@@ -282,61 +282,61 @@
             <div v-if="result" class="grid grid-cols-2 md:grid-cols-4 gap-3">
               <div class="summary-card">
                 <div class="summary-label">Principal</div>
-                <div class="summary-value" style="color:#60a5fa;">{{ fmt(result.summary.original_principal) }}</div>
+                <div class="summary-value" style="color:var(--blue-ink);">{{ fmt(result.summary.original_principal) }}</div>
               </div>
               <div class="summary-card">
                 <div class="summary-label">
                   {{ result.params.is_variable ? 'Principal / Period' : (result.params.is_stepped ? 'Base PMT (Grp 1)' : 'PMT') }}
-                  <span class="text-xs font-normal" style="color:#475569;">({{ result.params.installment_interval }})</span>
+                  <span class="text-xs font-normal" style="color:var(--faint);">({{ result.params.installment_interval }})</span>
                 </div>
-                <div class="summary-value" style="color:#34d399;">{{ fmt(result.params.pmt_base) }}</div>
+                <div class="summary-value" style="color:var(--green-ink);">{{ fmt(result.params.pmt_base) }}</div>
               </div>
               <div class="summary-card">
                 <div class="summary-label">Total Interest</div>
-                <div class="summary-value" style="color:#facc15;">{{ fmt(result.summary.total_interest) }}</div>
+                <div class="summary-value" style="color:var(--amber-ink);">{{ fmt(result.summary.total_interest) }}</div>
               </div>
               <div class="summary-card">
                 <div class="summary-label">Total Paid</div>
-                <div class="summary-value" style="color:#c084fc;">{{ fmt(result.summary.total_installments) }}</div>
+                <div class="summary-value" style="color:var(--k4);">{{ fmt(result.summary.total_installments) }}</div>
               </div>
             </div>
 
             <!-- Meta strip -->
             <div v-if="result" class="rounded-xl px-4 py-3 text-xs flex flex-wrap gap-x-4 gap-y-1"
-              style="background:#0C1829; border:1px solid #1490A8; color:#64748b;">
-              <span><span style="color:#475569;">Basis:</span> {{ result.params.day_count_basis }}</span>
-              <span><span style="color:#475569;">Interval:</span> {{ result.params.installment_interval }} ({{ result.params.months_per_period }} mo/period)</span>
-              <span><span style="color:#475569;">Periods:</span> {{ result.params.total_periods }}</span>
-              <span><span style="color:#475569;">Grace:</span> {{ result.params.grace_periods }} periods</span>
-              <span v-if="!result.params.is_variable"><span style="color:#475569;">Timing:</span> {{ result.params.payment_timing }}</span>
-              <span><span style="color:#475569;">Type:</span> {{ result.params.schedule_type }}</span>
-              <span v-if="result.params.is_variable" style="color:#22d3ee; font-weight:700;">
+              style="background:var(--card); border:1px solid var(--line); color:var(--mute);">
+              <span><span style="color:var(--faint);">Basis:</span> {{ result.params.day_count_basis }}</span>
+              <span><span style="color:var(--faint);">Interval:</span> {{ result.params.installment_interval }} ({{ result.params.months_per_period }} mo/period)</span>
+              <span><span style="color:var(--faint);">Periods:</span> {{ result.params.total_periods }}</span>
+              <span><span style="color:var(--faint);">Grace:</span> {{ result.params.grace_periods }} periods</span>
+              <span v-if="!result.params.is_variable"><span style="color:var(--faint);">Timing:</span> {{ result.params.payment_timing }}</span>
+              <span><span style="color:var(--faint);">Type:</span> {{ result.params.schedule_type }}</span>
+              <span v-if="result.params.is_variable" style="color:color-mix(in srgb, var(--cyan) 72%, var(--ink)); font-weight:700;">
                 ↳ Variable: fixed principal {{ fmt(result.params.principal_per_period) }} / period · interest varies by actual days & rate
               </span>
-              <span v-if="result.params.is_stepped" style="color:#ffffff; font-weight:500;">
+              <span v-if="result.params.is_stepped" style="color:var(--ink); font-weight:500;">
                 ↳ Step: {{ (result.params.step_pct * 100).toFixed(1) }}%
                 every {{ result.params.step_interval_periods }} period(s)
                 · Base PMT = {{ fmt(result.params.pmt_base) }}
               </span>
-              <span v-if="isExpanded" style="color:#fb923c; font-weight:700;">
+              <span v-if="isExpanded" style="color:var(--amber-ink); font-weight:700;">
                 ↳ Expanded: accrual rows shown between payment rows
               </span>
             </div>
 
             <!-- ── SCHEDULE TABLE ─────────────────────────────────────── -->
-            <div v-if="result" class="rounded-xl overflow-hidden" style="background:#0C1829; border:1px solid #1490A8;">
+            <div v-if="result" class="rounded-xl overflow-hidden" style="background:var(--card); border:1px solid var(--line);">
 
               <!-- Table header bar with export button -->
-              <div class="flex items-center justify-between px-4 py-2.5" style="background:#0a1020; border-bottom:1px solid #334155;">
+              <div class="flex items-center justify-between px-4 py-2.5" style="background:var(--surface-2); border-bottom:1px solid var(--line);">
                 <div class="flex items-center gap-2">
-                  <span class="text-xs font-bold uppercase tracking-widest" style="color:#22d3ee;">Amortisation Schedule</span>
-                  <span class="text-xs px-2 py-0.5 rounded-full font-semibold" style="background:rgba(34,211,238,0.1); color:#22d3ee; border:1px solid rgba(34,211,238,0.2);">
+                  <span class="text-xs font-bold uppercase tracking-widest" style="color:color-mix(in srgb, var(--cyan) 72%, var(--ink));">Amortisation Schedule</span>
+                  <span class="text-xs px-2 py-0.5 rounded-full font-semibold" style="background:rgba(34,211,238,0.1); color:color-mix(in srgb, var(--cyan) 72%, var(--ink)); border:1px solid rgba(34,211,238,0.2);">
                     {{ result.schedule.length }} rows
                   </span>
                 </div>
                 <button @click="exportExcel" :disabled="exporting"
                   class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all disabled:opacity-50"
-                  style="background:#065f46; border:1px solid rgba(16,185,129,0.35); color:#6ee7b7;">
+                  style="background:var(--green-soft); border:1px solid rgba(16,185,129,0.35); color:var(--green-ink);">
                   <svg v-if="!exporting" class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                       d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
@@ -352,7 +352,7 @@
               <div class="overflow-x-auto">
                 <table class="w-full text-xs" style="min-width:max-content;">
                   <thead>
-                    <tr style="background:#0a1020; border-bottom:1px solid #334155;">
+                    <tr style="background:var(--surface-2); border-bottom:1px solid var(--line);">
                       <th class="th">#</th>
                       <th class="th">Date</th>
                       <th class="th text-right">Days</th>
@@ -378,22 +378,22 @@
                   <tbody>
                     <tr v-for="(row, idx) in result.schedule" :key="idx"
                       :class="rowClass(row)"
-                      style="border-bottom:1px solid #0C1829;">
+                      style="border-bottom:1px solid var(--line);">
 
-                      <td class="td" style="color:#475569;">
-                        <span v-if="row.row_type === 'disbursement'" style="color:#60a5fa; font-weight:700;">D</span>
+                      <td class="td" style="color:var(--faint);">
+                        <span v-if="row.row_type === 'disbursement'" style="color:var(--blue-ink); font-weight:700;">D</span>
                         <span v-else>{{ row.month_num }}</span>
                       </td>
                       <td class="td font-medium">{{ row.period_label }}</td>
-                      <td class="td text-right" style="color:#475569;">{{ row.days_in_period || '—' }}</td>
-                      <td class="td text-right" style="color:#93c5fd;">
+                      <td class="td text-right" style="color:var(--faint);">{{ row.days_in_period || '—' }}</td>
+                      <td class="td text-right" style="color:var(--blue-ink);">
                         {{ row.row_type === 'disbursement' ? '—' : row.annual_rate }}
                       </td>
                       <td class="td text-right">{{ fmt(row.opening_balance) }}</td>
 
                       <!-- Monthly interest -->
                       <template v-if="!isExpanded">
-                        <td class="td text-right" style="color:#fde68a;">
+                        <td class="td text-right" style="color:var(--amber-ink);">
                           {{ row.row_type === 'disbursement' ? '—' : fmt(row.interest) }}
                         </td>
                       </template>
@@ -401,41 +401,41 @@
                       <!-- Expanded: accrued + payment -->
                       <template v-else>
                         <td class="td text-right"
-                          :style="row.row_type === 'accrual' ? 'color:#fb923c;' : 'color:#475569;'">
+                          :style="row.row_type === 'accrual' ? 'color:var(--amber-ink);' : 'color:var(--faint);'">
                           {{ row.row_type === 'disbursement' ? '—' : fmt(row.monthly_interest) }}
                         </td>
-                        <td class="td text-right" style="color:#fde68a;">
+                        <td class="td text-right" style="color:var(--amber-ink);">
                           {{ (row.row_type === 'payment' && !row.is_grace) ? fmt(row.interest_payment) : (row.row_type === 'disbursement' ? '—' : '0.00') }}
                         </td>
                       </template>
 
-                      <td class="td text-right" style="color:#86efac;">
+                      <td class="td text-right" style="color:var(--green-ink);">
                         {{ row.row_type === 'disbursement' ? '—' : fmt(row.principal) }}
                       </td>
                       <td class="td text-right font-semibold"
-                        :style="row.row_type === 'disbursement' ? 'color:#93c5fd;' : (row.is_adjusted ? 'color:#facc15;' : '')">
+                        :style="row.row_type === 'disbursement' ? 'color:var(--blue-ink);' : (row.is_adjusted ? 'color:var(--amber-ink);' : '')">
                         {{ row.row_type === 'disbursement' ? fmt(row.disbursement) : fmt(row.installment) }}
                       </td>
                       <td class="td text-right"
-                        :style="row.closing_balance < 1 && row.closing_balance >= 0 ? 'color:#34d399; font-weight:700;' : ''">
+                        :style="row.closing_balance < 1 && row.closing_balance >= 0 ? 'color:var(--green-ink); font-weight:700;' : ''">
                         {{ fmt(row.closing_balance) }}
                       </td>
                       <td class="td" :style="noteStyle(row)">{{ row.note }}</td>
                     </tr>
                   </tbody>
                   <tfoot>
-                    <tr style="background:#0a1020; border-top:2px solid #334155; font-weight:500; font-size:0.75rem;">
-                      <td class="td" colspan="4" style="color:#fff;">TOTALS</td>
+                    <tr style="background:var(--surface-2); border-top:2px solid var(--line); font-weight:500; font-size:0.75rem;">
+                      <td class="td" colspan="4" style="color:var(--ink);">TOTALS</td>
                       <td class="td"></td>
                       <template v-if="!isExpanded">
-                        <td class="td text-right" style="color:#fde68a;">{{ fmt(result.summary.total_interest) }}</td>
+                        <td class="td text-right" style="color:var(--amber-ink);">{{ fmt(result.summary.total_interest) }}</td>
                       </template>
                       <template v-else>
                         <td class="td"></td>
-                        <td class="td text-right" style="color:#fde68a;">{{ fmt(result.summary.total_interest) }}</td>
+                        <td class="td text-right" style="color:var(--amber-ink);">{{ fmt(result.summary.total_interest) }}</td>
                       </template>
-                      <td class="td text-right" style="color:#86efac;">{{ fmt(result.summary.total_principal_paid) }}</td>
-                      <td class="td text-right" style="color:#e2e8f0;">{{ fmt(result.summary.total_installments) }}</td>
+                      <td class="td text-right" style="color:var(--green-ink);">{{ fmt(result.summary.total_principal_paid) }}</td>
+                      <td class="td text-right" style="color:var(--ink);">{{ fmt(result.summary.total_installments) }}</td>
                       <td class="td"></td>
                       <td class="td"></td>
                     </tr>
@@ -447,19 +447,19 @@
             <!-- Empty state -->
             <div v-if="!result && !loading"
               class="rounded-xl p-16 text-center"
-              style="background:#0C1829; border:1px solid #1490A8;">
+              style="background:var(--card); border:1px solid var(--line);">
               <div class="text-5xl mb-4">📊</div>
-              <p style="color:#94a3b8;">Select a schedule type and click <strong style="color:#fff;">Calculate Schedule</strong></p>
-              <p class="text-sm mt-2" style="color:#475569;">The full amortisation table will appear here</p>
+              <p style="color:var(--mute);">Select a schedule type and click <strong style="color:var(--ink);">Calculate Schedule</strong></p>
+              <p class="text-sm mt-2" style="color:var(--faint);">The full amortisation table will appear here</p>
 
               <!-- Quick type reference -->
               <div class="mt-8 grid grid-cols-2 md:grid-cols-4 gap-3 text-left max-w-2xl mx-auto">
                 <div v-for="t in typeReference" :key="t.value"
                   class="rounded-lg p-3 cursor-pointer transition-all"
-                  style="background:#0f172a; border:1px solid #1e3a5a;"
+                  style="background:var(--surface-2); border:1px solid var(--line);"
                   @click="form.schedule_type = t.value; result = null">
                   <p class="text-xs font-bold mb-1" :style="`color:${t.color};`">{{ t.label }}</p>
-                  <p class="text-xs" style="color:#475569;">{{ t.desc }}</p>
+                  <p class="text-xs" style="color:var(--faint);">{{ t.desc }}</p>
                 </div>
               </div>
             </div>
@@ -468,13 +468,13 @@
         </div>
       </div>
     </div>
-  </AuthenticatedLayout>
+  </ZaveroLayout>
 </template>
 
 <script setup>
 import { ref, computed } from 'vue'
 import { Head } from '@inertiajs/vue3'
-import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue'
+import ZaveroLayout from '@/Layouts/ZaveroLayout.vue'
 import axios from 'axios'
 
 // ── Quick mode tabs ──────────────────────────────────────────────────
@@ -659,24 +659,24 @@ function fmtNum(val) {
 .section-title {
   font-size: 0.65rem; font-weight: 500;
   text-transform: uppercase; letter-spacing: 0.1em;
-  color: #22d3ee;
+  color: color-mix(in srgb, var(--cyan) 72%, var(--ink));
 }
 .field-label {
   display: block; font-size: 0.68rem; font-weight: 500;
   text-transform: uppercase; letter-spacing: 0.07em;
-  color: #ffffff; margin-bottom: 0.3rem;
+  color: var(--ink); margin-bottom: 0.3rem;
 }
 .field-label-xs {
   display: block; font-size: 0.62rem; font-weight: 500;
   text-transform: uppercase; letter-spacing: 0.06em;
-  color: #ffffff; margin-bottom: 0.25rem;
+  color: var(--ink); margin-bottom: 0.25rem;
 }
 
 /* ── Inputs ─────────────────────────────────────────────────────────── */
 .calc-input {
-  background: #0f172a;
-  border: 1px solid #1e3a5a;
-  color: #e2e8f0;
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  color: var(--ink);
   border-radius: 0.45rem;
   padding: 0.45rem 0.7rem;
   font-size: 0.85rem;
@@ -687,13 +687,13 @@ function fmtNum(val) {
   border-color: #22d3ee;
   box-shadow: 0 0 0 2px rgba(34,211,238,0.12);
 }
-.calc-input::placeholder { color: #1e3a5a; }
-select.calc-input option { background: #0f172a; color: #e2e8f0; }
+.calc-input::placeholder { color: var(--blue-ink); }
+select.calc-input option { background: var(--surface-2); color: var(--ink); }
 
 .calc-input-sm {
-  background: #0a1020;
-  border: 1px solid #1e3a5a;
-  color: #ffffff;
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  color: var(--ink);
   border-radius: 0.35rem;
   padding: 0.32rem 0.55rem;
   font-size: 0.78rem;
@@ -703,21 +703,21 @@ select.calc-input option { background: #0f172a; color: #e2e8f0; }
   outline: none;
   border-color: #22d3ee;
 }
-.calc-input-sm option { background: #0a1020; color: #ffffff; }
+.calc-input-sm option { background: var(--surface-2); color: var(--ink); }
 
 .input-suffix-right {
   position: absolute; right: 0.65rem; top: 50%; transform: translateY(-50%);
-  font-size: 0.75rem; color: #22d3ee; font-weight: 700; pointer-events: none;
+  font-size: 0.75rem; color: color-mix(in srgb, var(--cyan) 72%, var(--ink)); font-weight: 700; pointer-events: none;
 }
 
 /* ── Summary cards ───────────────────────────────────────────────────── */
 .summary-card {
-  background: #0C1829;
-  border: 1px solid #1490A8;
+  background: var(--card);
+  border: 1px solid var(--line);
   border-radius: 0.75rem;
   padding: 1rem;
 }
-.summary-label { font-size: 0.68rem; color: #ffffff; margin-bottom: 0.3rem; }
+.summary-label { font-size: 0.68rem; color: var(--ink); margin-bottom: 0.3rem; }
 .summary-value { font-size: 1.1rem; font-weight: 500; }
 
 /* ── Table ───────────────────────────────────────────────────────────── */
@@ -725,14 +725,14 @@ select.calc-input option { background: #0f172a; color: #e2e8f0; }
   padding: 0.6rem 0.75rem;
   font-size: 0.65rem; font-weight: 700;
   text-transform: uppercase; letter-spacing: 0.07em;
-  color: #22d3ee; white-space: nowrap;
+  color: color-mix(in srgb, var(--cyan) 72%, var(--ink)); white-space: nowrap;
   text-align: left;
 }
 .td {
   padding: 0.35rem 0.75rem;
   font-size: 0.75rem;
   white-space: nowrap;
-  color: #ffffff;
+  color: var(--ink);
 }
 
 /* ── Row types ────────────────────────────────────────────────────────── */

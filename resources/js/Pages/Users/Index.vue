@@ -1,6 +1,6 @@
 <template>
   <Head :title="`${t('users.subtitle')} — ProFinova NBFS`" />
-  <AuthenticatedLayout>
+  <ZaveroLayout legacy>
     <div class="min-h-screen bg-[#0c203d] text-white">
 
       <!-- ══ PAGE HEADER ══════════════════════════════════════════════════════ -->
@@ -196,14 +196,14 @@
       </Transition>
 
     </div>
-  </AuthenticatedLayout>
+  </ZaveroLayout>
 </template>
 
 <script setup>
 import { ref, computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { Head, Link, router } from '@inertiajs/vue3'
-import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue'
+import ZaveroLayout from '@/Layouts/ZaveroLayout.vue'
 
 const { t } = useI18n()
 
@@ -283,37 +283,37 @@ function doDelete() {
 </script>
 
 <style scoped>
-.fv-bg          { background-color: #0C1829; }
-.fv-header-bg   { background-color: #0d1426; }
-.fv-border      { border-color: #1490A8; }
-.fv-divide > * + * { border-color: #1e2d45; }
-.fv-text-primary { color: #f1f5f9; }
+.fv-bg          { background-color: var(--card); }
+.fv-header-bg   { background-color: var(--surface-2); }
+.fv-border      { border-color: var(--line); }
+.fv-divide > * + * { border-color: var(--line); }
+.fv-text-primary { color: var(--ink); }
 
 .fv-card {
-  background-color: #0C1829;
-  border: 1px solid #1490A8;
+  background-color: var(--card);
+  border: 1px solid var(--line);
   border-radius: 0.75rem;
 }
 
 .fv-modal {
-  background-color: #0C1829;
-  border: 1px solid #1490A8;
+  background-color: var(--card);
+  border: 1px solid var(--line);
   border-radius: 0.75rem;
   box-shadow: 0 25px 50px -12px rgba(0,0,0,0.6);
 }
 
 .fv-input {
-  background-color: #0C1829;
-  border: 1px solid #1490A8;
+  background-color: var(--card);
+  border: 1px solid var(--line);
   border-radius: 0.5rem;
   padding: 0.5rem 0.75rem;
   font-size: 0.875rem;
-  color: #f1f5f9;
+  color: var(--ink);
   transition: border-color 0.15s;
   outline: none;
 }
 .fv-input:focus { border-color: #3B82F6; }
-.fv-input option { background-color: #0C1829; }
+.fv-input option { background-color: var(--card); }
 
 .fv-avatar {
   width: 2.25rem;
@@ -353,10 +353,10 @@ function doDelete() {
 
 .fv-btn-ghost {
   padding: 0.5rem 1rem; border-radius: 0.5rem; font-size: 0.875rem; font-weight: 500;
-  background-color: transparent; border: 1px solid #1e2d45; color: #94a3b8;
+  background-color: transparent; border: 1px solid var(--line); color: var(--mute);
   cursor: pointer; transition: all 0.15s;
 }
-.fv-btn-ghost:hover { border-color: #334155; color: #f1f5f9; }
+.fv-btn-ghost:hover { border-color: var(--line); color: var(--ink); }
 
 .fv-btn-danger {
   padding: 0.5rem 1rem; border-radius: 0.5rem; font-size: 0.875rem; font-weight: 600;
@@ -368,12 +368,12 @@ function doDelete() {
 .fv-badge-inactive {
   font-size: 0.65rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em;
   padding: 0.125rem 0.5rem; border-radius: 9999px;
-  background-color: rgba(239,68,68,0.1); color: #f87171; border: 1px solid rgba(239,68,68,0.25);
+  background-color: rgba(239,68,68,0.1); color: var(--red-ink); border: 1px solid rgba(239,68,68,0.25);
 }
 
 .fv-alert-success {
   background-color: rgba(16,185,129,0.1); border: 1px solid rgba(16,185,129,0.25);
-  color: #6ee7b7; border-radius: 0.5rem; padding: 0.75rem 1rem; font-size: 0.875rem; font-weight: 500;
+  color: var(--green-ink); border-radius: 0.5rem; padding: 0.75rem 1rem; font-size: 0.875rem; font-weight: 500;
 }
 
 /* Modal transition */

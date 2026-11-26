@@ -1,19 +1,14 @@
 <template>
   <Head :title="`Portfolio Mortgage — ${study.name}`" />
-  <AuthenticatedLayout>
-    <div class="min-h-screen" style="background:#0c203d; color:#e2e8f0; position:relative; z-index:1;">
+  <ZaveroLayout legacy>
+    <template #subnav>
+      <StudyBar :company-id="company.id" :study-id="study.id" :study-name="study.name" current-page="portfolio_mortgage" :streams="revenueStreams" :statuses="sectionStatuses" />
+    </template>
+    <div class="min-h-screen" style="background:var(--bg); color:var(--ink); position:relative; z-index:1;">
 
-      <!-- ── STUDY NAV ──────────────────────────────────────────────────────── -->
-      <StudyNav
-        :company-id="company.id"
-        :study-id="study.id"
-        current-page="portfolio_mortgage"
-        :streams="revenueStreams"
-        :statuses="sectionStatuses"
-      />
 
       <!-- ── HEADER ─────────────────────────────────────────────────────────── -->
-      <div style="background:#0c203d; border-bottom:1px solid #1490A8;">
+      <div style="background:var(--bg); border-bottom:1px solid var(--line);">
         <div class="w-full px-4 sm:px-6 lg:px-8 py-5">
           <Link :href="`/companies/${company.id}/financial-studies`"
             class="flex items-center gap-2 text-sm text-cyan-400 hover:text-white transition-colors mb-4 w-fit">
@@ -37,7 +32,7 @@
               <!-- Write-up -->
               <button @click="writeupOpen = true"
                 class="flex items-center gap-2 text-xs font-semibold px-3 py-2 rounded-lg"
-                style="background:#1e3a5f; border:1px solid #3b82f6; color:#93c5fd;">
+                style="background:var(--blue-soft); border:1px solid #3b82f6; color:var(--blue-ink);">
                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                     d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414A1 1 0 0119 9.414V19a2 2 0 01-2 2z"/>
@@ -48,7 +43,7 @@
               <!-- Save -->
               <button @click="saveRows" :disabled="saving"
                 class="flex items-center gap-2 text-sm font-medium px-4 py-2 rounded-lg disabled:opacity-50"
-                style="background:#0C1829; border:1px solid #475569; color:#94a3b8;">
+                style="background:var(--card); border:1px solid var(--line); color:var(--mute);">
                 <svg v-if="saving" class="animate-spin w-4 h-4" fill="none" viewBox="0 0 24 24">
                   <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/>
                   <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z"/>
@@ -72,7 +67,7 @@
                 @click="saveAndNext"
                 :disabled="savingAndNext || saving"
                 class="flex items-center gap-1.5 text-sm font-semibold px-4 py-2 rounded-lg disabled:opacity-50"
-                style="background:#0C1829; border:1px solid #6366f1; color:#a5b4fc;">
+                style="background:var(--card); border:1px solid #6366f1; color:var(--blue-ink);">
                 <svg v-if="savingAndNext" class="animate-spin w-4 h-4" fill="none" viewBox="0 0 24 24">
                   <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/>
                   <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z"/>
@@ -97,16 +92,16 @@
         <div v-if="flash"
           class="flex items-center gap-3 rounded-lg px-4 py-3 text-sm"
           :style="flash.type === 'success'
-            ? 'background:rgba(16,185,129,0.1); border:1px solid rgba(16,185,129,0.25); color:#34d399;'
-            : 'background:rgba(239,68,68,0.1); border:1px solid rgba(239,68,68,0.25); color:#f87171;'">
+            ? 'background:rgba(16,185,129,0.1); border:1px solid rgba(16,185,129,0.25); color:var(--green-ink);'
+            : 'background:rgba(239,68,68,0.1); border:1px solid rgba(239,68,68,0.25); color:var(--red-ink);'">
           {{ flash.message }}
         </div>
 
         <!-- ══════════════════════════════════════════════════════════════════
              SECTION 1 — PORTFOLIO MORTGAGE REVENUE STREAMS (row config)
         ═══════════════════════════════════════════════════════════════════ -->
-        <div class="rounded-xl overflow-hidden" style="background:#0C1829; border:1px solid #1490A8;">
-          <div class="flex items-center justify-between px-6 py-4" style="border-bottom:1px solid #334155;">
+        <div class="rounded-xl overflow-hidden" style="background:var(--card); border:1px solid var(--line);">
+          <div class="flex items-center justify-between px-6 py-4" style="border-bottom:1px solid var(--line);">
             <div>
               <p class="text-xs font-semibold uppercase tracking-widest text-amber-400">Portfolio Mortgage Revenue Streams</p>
               <p class="text-xs text-white mt-0.5">
@@ -116,7 +111,7 @@
             </div>
             <button @click="addRow"
               class="flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-lg"
-              style="background:#1e3a5f; border:1px solid #3b82f6; color:#93c5fd;">
+              style="background:var(--blue-soft); border:1px solid #3b82f6; color:var(--blue-ink);">
               <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/>
               </svg>
@@ -127,7 +122,7 @@
           <div class="p-4 overflow-x-auto">
             <table class="w-full text-xs" style="min-width:860px;">
               <thead>
-                <tr style="background:#0c1525;">
+                <tr style="background:var(--surface-2);">
                   <th class="w-7 px-2 py-2 text-cyan-300">#</th>
                   <th class="px-2 py-2 text-left text-cyan-300 font-semibold" style="min-width:200px;">Portfolio Name</th>
                   <th class="px-2 py-2 text-center text-cyan-300 font-semibold" style="min-width:150px;">Total Face Value (EGP)</th>
@@ -140,12 +135,12 @@
               </thead>
               <tbody>
                 <tr v-for="(row, ri) in rows" :key="row._id"
-                  :style="ri % 2 === 0 ? 'background:#0f1d2e;' : 'background:#111827;'">
+                  :style="ri % 2 === 0 ? 'background:var(--surface-2);' : 'background:var(--surface-2);'">
 
                   <!-- # -->
                   <td class="px-2 py-2 text-center">
                     <span class="inline-flex items-center justify-center w-5 h-5 rounded-full text-xs font-bold"
-                      style="background:#2d1f00; color:#f59e0b;">{{ ri + 1 }}</span>
+                      style="background:var(--amber-soft); color:var(--amber-ink);">{{ ri + 1 }}</span>
                   </td>
 
                   <!-- Portfolio Name -->
@@ -204,7 +199,7 @@
                   <td class="px-2 py-2 text-right">
                     <button @click="removeRow(ri)"
                       class="text-xs px-2 py-1 rounded-md"
-                      style="background:rgba(239,68,68,0.1); border:1px solid rgba(239,68,68,0.3); color:#f87171;">
+                      style="background:rgba(239,68,68,0.1); border:1px solid rgba(239,68,68,0.3); color:var(--red-ink);">
                       ✕
                     </button>
                   </td>
@@ -224,9 +219,9 @@
              SECTION 2 — MONTHLY CHECK SCHEDULE (read-only, auto-calculated)
         ═══════════════════════════════════════════════════════════════════ -->
         <div id="monthly-schedule" class="rounded-xl overflow-hidden"
-          style="background:#0C1829; border:1px solid #f59e0b;">
+          style="background:var(--card); border:1px solid #f59e0b;">
 
-          <div class="flex items-center justify-between px-6 py-4" style="border-bottom:1px solid #334155;">
+          <div class="flex items-center justify-between px-6 py-4" style="border-bottom:1px solid var(--line);">
             <div>
               <p class="text-xs font-semibold uppercase tracking-widest text-amber-400">
                 Portfolio Mortgage — Monthly Check Maturity Schedule
@@ -239,7 +234,7 @@
             </div>
             <button @click="sections.schedule = !sections.schedule"
               class="text-xs px-3 py-1.5 rounded-lg"
-              style="background:#0c1525; border:1px solid #1e4060; color:#e2e8f0;">
+              style="background:var(--surface-2); border:1px solid var(--line); color:var(--ink);">
               {{ sections.schedule ? 'Hide' : 'Show' }}
             </button>
           </div>
@@ -247,9 +242,9 @@
           <div v-show="sections.schedule" class="p-4 overflow-x-auto">
             <table class="w-full text-xs" style="min-width:1000px;">
               <thead>
-                <tr style="background:#0c1525;">
+                <tr style="background:var(--surface-2);">
                   <th class="text-left px-3 py-2 text-cyan-300 font-semibold sticky left-0 z-10"
-                    style="background:#0c1525; min-width:180px;">Portfolio</th>
+                    style="background:var(--surface-2); min-width:180px;">Portfolio</th>
                   <template v-for="yr in studyYears" :key="yr">
                     <th v-for="{ mn } in monthsOf(yr)" :key="`h-${yr}-${mn}`"
                       class="text-center px-1 py-2 text-cyan-300 font-semibold"
@@ -257,26 +252,26 @@
                       {{ calMonth(yr, mn).name }}<br><span class="text-white font-normal">{{ calMonth(yr, mn).year }}</span>
                     </th>
                     <th class="text-center px-2 py-2 font-semibold"
-                      style="min-width:90px; color:#34d399; background:#0a1f12; border-left:1px solid #1e4060;">
-                      {{ yr }}<br><span class="font-normal" style="color:#6ee7b7;">Total</span>
+                      style="min-width:90px; color:var(--green-ink); background:var(--green-soft); border-left:1px solid var(--line);">
+                      {{ yr }}<br><span class="font-normal" style="color:var(--green-ink);">Total</span>
                     </th>
                   </template>
                   <th class="text-center px-2 py-2 font-semibold"
-                    style="min-width:100px; color:#f59e0b; background:#1a1400; border-left:1px solid #3b3000;">
-                    Grand<br><span class="font-normal" style="color:#fbbf24;">Total</span>
+                    style="min-width:100px; color:var(--amber-ink); background:var(--card); border-left:1px solid color-mix(in srgb, var(--amber-ink) 35%, var(--line));">
+                    Grand<br><span class="font-normal" style="color:var(--amber-ink);">Total</span>
                   </th>
                 </tr>
               </thead>
               <tbody>
                 <tr v-for="(row, ri) in rows" :key="row._id"
-                  :style="ri % 2 === 0 ? 'background:#0f1d2e;' : 'background:#111827;'">
+                  :style="ri % 2 === 0 ? 'background:var(--surface-2);' : 'background:var(--surface-2);'">
 
                   <td class="px-2 py-3 text-left font-medium sticky left-0 z-10"
                     style="min-width:180px; vertical-align:middle;"
-                    :style="ri % 2 === 0 ? 'background:#0f1d2e;' : 'background:#111827;'">
+                    :style="ri % 2 === 0 ? 'background:var(--surface-2);' : 'background:var(--surface-2);'">
                     <div class="flex items-start gap-2">
                       <span class="inline-flex items-center justify-center w-5 h-5 rounded-full text-xs font-bold flex-shrink-0 mt-0.5"
-                        style="background:#2d1f00; color:#f59e0b;">{{ ri + 1 }}</span>
+                        style="background:var(--amber-soft); color:var(--amber-ink);">{{ ri + 1 }}</span>
                       <div class="text-xs leading-tight">
                         <p class="text-white font-semibold">{{ row.portfolio_name || 'Portfolio ' + (ri + 1) }}</p>
                         <p class="text-white">{{ row.tenor_months }}M · {{ row.spread_rate }}% spread</p>
@@ -289,18 +284,18 @@
                     <td v-for="{ mn, mni } in monthsOf(yr)" :key="`c-${ri}-${yr}-${mn}`"
                       class="px-1 py-2 text-center">
                       <span class="font-normal text-xs"
-                        :style="checkAmount(row, yr, mni) > 0 ? 'color:#f59e0b;' : 'color:#334155;'">
+                        :style="checkAmount(row, yr, mni) > 0 ? 'color:var(--amber-ink);' : 'color:var(--faint);'">
                         {{ checkAmount(row, yr, mni) > 0 ? fmtNum(checkAmount(row, yr, mni)) : '—' }}
                       </span>
                     </td>
                     <td class="px-2 py-2 text-center font-normal "
-                      style="background:#0a1f12; border-left:1px solid #1e4060; color:#34d399; vertical-align:middle;">
+                      style="background:var(--green-soft); border-left:1px solid var(--line); color:var(--green-ink); vertical-align:middle;">
                       {{ fmtNum(scheduleYearTotal(row, yr)) }}
                     </td>
                   </template>
 
                   <td class="px-2 py-2 text-center font-normal "
-                    style="background:#1a1400; border-left:1px solid #3b3000; color:#f59e0b; vertical-align:middle;">
+                    style="background:var(--card); border-left:1px solid color-mix(in srgb, var(--amber-ink) 35%, var(--line)); color:var(--amber-ink); vertical-align:middle;">
                     {{ fmtNum(row.total_face_value) }}
                   </td>
                 </tr>
@@ -318,15 +313,15 @@
         <!-- ══════════════════════════════════════════════════════════════════
              SECTION 3 — ADMINISTRATION FEE RATE & ECL RATE
         ═══════════════════════════════════════════════════════════════════ -->
-        <div class="rounded-xl overflow-hidden" style="background:#0C1829; border:1px solid #1490A8;">
-          <div class="flex items-center justify-between px-6 py-4" style="border-bottom:1px solid #334155;">
+        <div class="rounded-xl overflow-hidden" style="background:var(--card); border:1px solid var(--line);">
+          <div class="flex items-center justify-between px-6 py-4" style="border-bottom:1px solid var(--line);">
             <div>
               <p class="text-xs font-semibold uppercase tracking-widest text-amber-400">Administration Fee Rate &amp; ECL Rate</p>
               <p class="text-xs text-white mt-0.5">Applied monthly across all portfolios. Use <strong class="text-cyan-400">•••</strong> to repeat to end of year.</p>
             </div>
             <button @click="sections.adminFee = !sections.adminFee"
               class="text-xs px-3 py-1.5 rounded-lg"
-              style="background:#0c1525; border:1px solid #1e4060; color:#e2e8f0;">
+              style="background:var(--surface-2); border:1px solid var(--line); color:var(--ink);">
               {{ sections.adminFee ? 'Hide' : 'Show' }}
             </button>
           </div>
@@ -334,7 +329,7 @@
           <div v-show="sections.adminFee" class="p-4 overflow-x-auto">
             <table class="w-full text-xs" style="min-width:900px;">
               <thead>
-                <tr style="background:#0c1525;">
+                <tr style="background:var(--surface-2);">
                   <th class="text-left px-3 py-2 text-cyan-300 font-semibold w-56">Item</th>
                   <template v-for="yr in studyYears" :key="yr">
                     <th v-for="{ mn } in monthsOf(yr)" :key="`ra-${yr}-${mn}`"
@@ -346,7 +341,7 @@
               </thead>
               <tbody>
                 <tr v-for="(gRow, ri) in globalRateRows" :key="ri"
-                  :style="ri % 2 === 0 ? 'background:#0f1d2e;' : 'background:#111827;'">
+                  :style="ri % 2 === 0 ? 'background:var(--surface-2);' : 'background:var(--surface-2);'">
                   <td class="px-3 py-2 text-slate-300 font-medium">{{ gRow.label }}</td>
                   <td v-for="mi in monthIndexes" :key="mi" class="px-1 py-1 text-center">
                     <div class="flex flex-col items-center gap-1">
@@ -354,7 +349,7 @@
                         <input type="number" step="0.01" min="0" max="100"
                           v-model.number="globalRates[gRow.key][mi]"
                           class="w-12 text-center text-xs rounded px-1 py-1"
-                          style="background:#1e3a5f; border:1px solid #1e4060; color:#e2e8f0; outline:none;"
+                          style="background:var(--blue-soft); border:1px solid var(--line); color:var(--ink); outline:none;"
                           @focus="$event.target.select()" />
                         <span class="ml-0.5 text-white text-xs">%</span>
                       </div>
@@ -374,8 +369,8 @@
              SECTION 4 — PORTFOLIO FUNDING STRUCTURE
              3 rows: Equity % | Bank Debt % | Bank MTL Lending Rate %
         ═══════════════════════════════════════════════════════════════════ -->
-        <div class="rounded-xl overflow-hidden" style="background:#0C1829; border:1px solid #1490A8;">
-          <div class="flex items-center justify-between px-6 py-4" style="border-bottom:1px solid #334155;">
+        <div class="rounded-xl overflow-hidden" style="background:var(--card); border:1px solid var(--line);">
+          <div class="flex items-center justify-between px-6 py-4" style="border-bottom:1px solid var(--line);">
             <div>
               <p class="text-xs font-semibold uppercase tracking-widest text-amber-400">Portfolio New Funding Structure</p>
               <p class="text-xs text-white mt-0.5">
@@ -384,7 +379,7 @@
             </div>
             <button @click="sections.funding = !sections.funding"
               class="text-xs px-3 py-1.5 rounded-lg"
-              style="background:#0c1525; border:1px solid #1e4060; color:#e2e8f0;">
+              style="background:var(--surface-2); border:1px solid var(--line); color:var(--ink);">
               {{ sections.funding ? 'Hide' : 'Show' }}
             </button>
           </div>
@@ -392,7 +387,7 @@
           <div v-show="sections.funding" class="p-4 overflow-x-auto">
             <table class="w-full text-xs" style="min-width:900px;">
               <thead>
-                <tr style="background:#0c1525;">
+                <tr style="background:var(--surface-2);">
                   <th class="text-left px-3 py-2 text-cyan-300 font-semibold w-56">Item</th>
                   <template v-for="yr in studyYears" :key="yr">
                     <th v-for="{ mn } in monthsOf(yr)" :key="`rf-${yr}-${mn}`"
@@ -405,15 +400,15 @@
               <tbody>
 
                 <!-- ROW 1: Equity Funding % -->
-                <tr style="background:#0f1d2e;">
-                  <td class="px-3 py-2 font-medium" style="color:#93c5fd;">Equity Funding (%)</td>
+                <tr style="background:var(--surface-2);">
+                  <td class="px-3 py-2 font-medium" style="color:var(--blue-ink);">Equity Funding (%)</td>
                   <td v-for="mi in monthIndexes" :key="mi" class="px-1 py-1 text-center">
                     <div class="flex flex-col items-center gap-1">
                       <div class="relative inline-flex items-center">
                         <input type="number" step="0.1" min="0" max="100"
                           v-model.number="funding.equity_pct[mi]"
                           class="w-12 text-center text-xs rounded px-1 py-1"
-                          style="background:#1e3a5f; border:1px solid #1e4060; color:#e2e8f0; outline:none;"
+                          style="background:var(--blue-soft); border:1px solid var(--line); color:var(--ink); outline:none;"
                           @focus="$event.target.select()" />
                         <span class="ml-0.5 text-white text-xs">%</span>
                       </div>
@@ -425,15 +420,15 @@
                 </tr>
 
                 <!-- ROW 2: Bank Debt % — auto = 100 − Equity % -->
-                <tr style="background:#111827;">
-                  <td class="px-3 py-2 font-medium" style="color:#6ee7b7;">
+                <tr style="background:var(--surface-2);">
+                  <td class="px-3 py-2 font-medium" style="color:var(--green-ink);">
                     Bank Debt Funding (%)
                     <span class="ml-1 text-xs text-white">(auto = 100 − Equity %)</span>
                   </td>
                   <td v-for="mi in monthIndexes" :key="mi" class="px-1 py-1 text-center">
                     <div class="inline-flex items-center justify-center gap-0.5 rounded px-2 py-1"
-                      style="background:#0c1f18; border:1px solid #1a3a2a;">
-                      <span class="font-normal text-xs " style="color:#6ee7b7;">
+                      style="background:var(--green-soft); border:1px solid color-mix(in srgb, var(--green-ink) 35%, var(--line));">
+                      <span class="font-normal text-xs " style="color:var(--green-ink);">
                         {{ (100 - (funding.equity_pct[mi] || 0)).toFixed(1) }}
                       </span>
                       <span class="text-white text-xs">%</span>
@@ -442,21 +437,21 @@
                 </tr>
 
                 <!-- ROW 3: Bank MTL Lending Rate % — auto = Net Corridor + PM Margin (from GA) -->
-                <tr style="background:#0f1d2e;">
-                  <td class="px-3 py-2 font-medium" style="color:#a78bfa;">
+                <tr style="background:var(--surface-2);">
+                  <td class="px-3 py-2 font-medium" style="color:var(--k4);">
                     Portfolio Bank MTL Lending Rate (% pa)
                     <span class="ml-1 text-xs text-white">(Net Corridor Rate + PM Margin)</span>
                   </td>
                   <td v-for="mi in monthIndexes" :key="mi" class="px-1 py-1 text-center">
                     <div class="flex flex-col items-center gap-0.5">
                       <div class="inline-flex items-center justify-center gap-0.5 rounded px-2 py-1"
-                        style="background:#1a1535; border:1px solid #2e2060;">
-                        <span class="font-normal text-xs " style="color:#ffffff;">
+                        style="background:var(--blue-soft); border:1px solid color-mix(in srgb, var(--k4) 35%, var(--line));">
+                        <span class="font-normal text-xs " style="color:var(--ink);">
                           {{ totalLendingRate[mi].toFixed(2) }}
                         </span>
                         <span class="text-white text-xs">%</span>
                       </div>
-                      <div class="text-xs" style="color:#64748b; font-size:0.6rem; white-space:nowrap;">
+                      <div class="text-xs" style="color:var(--mute); font-size:0.6rem; white-space:nowrap;">
                         {{ netCorridorRate[mi].toFixed(2) }}% + {{ (parseFloat(props.gaMarginPM[mi] ?? 0)).toFixed(2) }}%
                       </div>
                     </div>
@@ -464,7 +459,7 @@
                 </tr>
 
                 <!-- Auto-calculated EGP value rows -->
-                <tr style="background:#0a1520; border-top:1px solid #1e4060;">
+                <tr style="background:var(--surface-2); border-top:1px solid var(--line);">
                   <td class="px-3 py-2 text-white font-medium text-xs italic">Equity Funding Value (auto)</td>
                   <td v-for="mi in monthIndexes" :key="mi" class="px-1 py-1 text-center">
                     <span class="text-cyan-400 font-normal text-xs">
@@ -472,7 +467,7 @@
                     </span>
                   </td>
                 </tr>
-                <tr style="background:#0a1520;">
+                <tr style="background:var(--surface-2);">
                   <td class="px-3 py-2 text-white font-medium text-xs italic">Bank Debt Funding Value (auto)</td>
                   <td v-for="mi in monthIndexes" :key="mi" class="px-1 py-1 text-center">
                     <span class="text-cyan-400 font-normal text-xs">
@@ -490,15 +485,15 @@
              SECTION 5 — RESULTS (shown only after calculation)
         ═══════════════════════════════════════════════════════════════════ -->
         <div v-if="results.length > 0" class="rounded-xl overflow-hidden"
-          style="background:#0C1829; border:1px solid #1490A8;">
-          <div class="flex items-center justify-between px-6 py-4" style="border-bottom:1px solid #334155;">
+          style="background:var(--card); border:1px solid var(--line);">
+          <div class="flex items-center justify-between px-6 py-4" style="border-bottom:1px solid var(--line);">
             <div>
               <p class="text-xs font-semibold uppercase tracking-widest text-amber-400">Portfolio Mortgage Revenue Projection By Category</p>
               <p class="text-xs text-white mt-0.5">Monthly results across all portfolios combined. Deferred Revenue is a B/S liability; Bank Interest Expense is a monthly P&amp;L charge.</p>
             </div>
             <button @click="sections.results = !sections.results"
               class="text-xs px-3 py-1.5 rounded-lg"
-              style="background:#0c1525; border:1px solid #1e4060; color:#e2e8f0;">
+              style="background:var(--surface-2); border:1px solid var(--line); color:var(--ink);">
               {{ sections.results ? 'Hide' : 'Show' }}
             </button>
           </div>
@@ -506,15 +501,15 @@
           <div v-show="sections.results" class="p-4 overflow-x-auto">
             <table class="w-full text-xs" style="min-width:1000px; border-collapse:collapse;">
               <thead>
-                <tr style="background:#0c1525;">
+                <tr style="background:var(--surface-2);">
                   <th class="text-left px-3 py-2.5 text-cyan-300 font-semibold sticky left-0 z-10"
-                    style="background:#0c1525; min-width:220px;">Metric</th>
+                    style="background:var(--surface-2); min-width:220px;">Metric</th>
                   <th v-for="(result, ri) in results" :key="ri"
                     class="text-center px-1 py-2 text-cyan-300 font-semibold min-w-[90px]">
                     {{ formatResultMonth(result.month) }}
                   </th>
                   <th class="text-center px-3 py-2 font-semibold"
-                    style="min-width:100px; color:#f59e0b; background:#1a1400; border-left:1px solid #3b3000;">
+                    style="min-width:100px; color:var(--amber-ink); background:var(--card); border-left:1px solid color-mix(in srgb, var(--amber-ink) 35%, var(--line));">
                     Total
                   </th>
                 </tr>
@@ -528,7 +523,7 @@
                       <span v-if="metric.badge" class="text-xs">{{ metric.badge }}</span>
                       {{ metric.label }}
                     </div>
-                    <p v-if="metric.note" class="text-xs font-normal mt-0.5" style="color:#64748b;">{{ metric.note }}</p>
+                    <p v-if="metric.note" class="text-xs font-normal mt-0.5" style="color:var(--mute);">{{ metric.note }}</p>
                   </td>
                   <td v-for="(result, ri) in results" :key="ri" class="px-1 py-1 text-center">
                     <span class="text-xs font-normal" :style="metricValueStyle(metric, result[metric.key])">
@@ -536,7 +531,7 @@
                     </span>
                   </td>
                   <td class="px-3 py-1 text-center"
-                    style="background:#1a1400; border-left:1px solid #3b3000;">
+                    style="background:var(--card); border-left:1px solid color-mix(in srgb, var(--amber-ink) 35%, var(--line));">
                     <span class="text-amber-400 text-xs font-normal">
                       <template v-if="metric.isCount">
                         {{ Math.max(...results.map(r => r[metric.key] || 0)) }}
@@ -560,10 +555,10 @@
           style="background:rgba(0,0,0,0.65); z-index:9999;">
           <div class="absolute inset-0" @click="writeupOpen = false"></div>
           <div class="relative h-full flex flex-col overflow-y-auto"
-            style="width:min(98vw,560px); background:#0b1120; border-left:2px solid #1e3a5a; z-index:10000;">
+            style="width:min(98vw,560px); background:var(--bg); border-left:2px solid var(--line); z-index:10000;">
 
             <div class="flex items-center justify-between px-6 py-4 flex-shrink-0"
-              style="background:#111827; border-bottom:1px solid #1e3a5a;">
+              style="background:var(--surface-2); border-bottom:1px solid var(--line);">
               <div>
                 <p class="text-xs text-amber-400 font-semibold uppercase tracking-widest">Write-up</p>
                 <p class="text-sm font-bold text-white mt-0.5">Portfolio Mortgage — Projection Notes</p>
@@ -581,7 +576,7 @@
               <p class="text-xs font-semibold uppercase tracking-widest text-amber-400 mb-3">Portfolio Summary</p>
               <table class="w-full text-xs mb-5" style="border-collapse:collapse;">
                 <thead>
-                  <tr style="background:#0c1525;">
+                  <tr style="background:var(--surface-2);">
                     <th class="text-left px-3 py-2 text-cyan-300">Portfolio</th>
                     <th class="text-center px-2 py-2 text-cyan-300">Tenor</th>
                     <th class="text-center px-2 py-2 text-cyan-300">Spread</th>
@@ -591,7 +586,7 @@
                 </thead>
                 <tbody>
                   <tr v-for="(row, ri) in rows" :key="ri"
-                    :style="ri % 2 === 0 ? 'background:#0f1d2e;' : 'background:#111827;'">
+                    :style="ri % 2 === 0 ? 'background:var(--surface-2);' : 'background:var(--surface-2);'">
                     <td class="px-3 py-2 text-white">{{ row.portfolio_name || 'Portfolio ' + (ri+1) }}</td>
                     <td class="px-2 py-2 text-center text-slate-300">{{ row.tenor_months }}m</td>
                     <td class="px-2 py-2 text-center text-slate-300">{{ row.spread_rate }}%</td>
@@ -607,7 +602,7 @@
                 <p class="text-xs font-semibold uppercase tracking-widest text-amber-400 mb-3">Key Totals</p>
                 <div class="grid grid-cols-2 gap-3">
                   <div v-for="m in resultMetrics.filter(x => !x.isCount)" :key="m.key"
-                    class="rounded-lg p-3" style="background:#0c1525; border:1px solid #1e4060;">
+                    class="rounded-lg p-3" style="background:var(--surface-2); border:1px solid var(--line);">
                     <p class="text-xs text-white mb-1">{{ m.label }}</p>
                     <p class="text-sm font-bold text-white">
                       {{ fmtNum(results.reduce((s, r) => s + (parseFloat(r[m.key]) || 0), 0)) }}
@@ -620,11 +615,11 @@
               <textarea v-model="writeupText" rows="8"
                 placeholder="Add commentary about the portfolio composition, discount rate assumptions, CBE corridor sensitivity and expected cash collections…"
                 class="w-full rounded-lg px-3 py-2 text-sm resize-y"
-                style="background:#0c1525; border:1px solid #334155; color:#e2e8f0; outline:none;">
+                style="background:var(--surface-2); border:1px solid var(--line); color:var(--ink); outline:none;">
               </textarea>
             </div>
 
-            <div class="px-6 py-4" style="border-top:1px solid #334155;">
+            <div class="px-6 py-4" style="border-top:1px solid var(--line);">
               <button @click="writeupOpen = false"
                 class="w-full text-white text-sm font-semibold py-2 rounded-lg"
                 style="background:#1d4ed8;">Done</button>
@@ -634,14 +629,14 @@
       </transition>
 
     </div>
-  </AuthenticatedLayout>
+  </ZaveroLayout>
 </template>
 
 <script setup>
 import { ref, reactive, computed, watch } from 'vue'
 import { Head, Link, router } from '@inertiajs/vue3'
-import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue'
-import StudyNav from '@/Components/Study/StudyNav.vue'
+import ZaveroLayout from '@/Layouts/ZaveroLayout.vue'
+import StudyBar from '@/Components/Zavero/StudyBar.vue'
 import { nextStepAfter } from '@/Utils/streamOrder.js'
 import { restoreSeries } from '@/Utils/restoreSeries.js'
 import { studyMonthAt, operationStartIndex, beforeOperationTitle, studyTotalMonths, studyCalendarYears, studyMonthIndex, studyMonthsOfYear } from '@/Utils/studyCalendar.js'
@@ -1050,9 +1045,9 @@ function calculate() {
 
 <style scoped>
 .cell-select {
-  background: #1e3a5f;
-  border: 1px solid #1e4060;
-  color: #e2e8f0;
+  background: var(--blue-soft);
+  border: 1px solid var(--line);
+  color: var(--ink);
   border-radius: 6px;
   padding: 3px 6px;
   font-size: 0.7rem;
@@ -1062,9 +1057,9 @@ function calculate() {
 .cell-select:focus { border-color: #3b82f6; }
 
 .cell-input {
-  background: #1e3a5f;
-  border: 1px solid #1e4060;
-  color: #e2e8f0;
+  background: var(--blue-soft);
+  border: 1px solid var(--line);
+  color: var(--ink);
   border-radius: 6px;
   padding: 3px 6px;
   font-size: 0.7rem;

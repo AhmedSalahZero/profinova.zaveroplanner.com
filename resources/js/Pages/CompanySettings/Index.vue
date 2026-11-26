@@ -1,5 +1,5 @@
 <template>
-  <AuthenticatedLayout>
+  <ZaveroLayout legacy>
     <div class="max-w-7xl mx-auto px-4 py-8">
 
       <!-- Header -->
@@ -694,13 +694,13 @@
       </div>
 
     </div>
-  </AuthenticatedLayout>
+  </ZaveroLayout>
 </template>
 
 <script setup>
 import { ref, reactive, computed } from 'vue'
 import { router } from '@inertiajs/vue3'
-import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue'
+import ZaveroLayout from '@/Layouts/ZaveroLayout.vue'
 
 const props = defineProps({
   company: Object,
@@ -1019,25 +1019,25 @@ const saveWeights = () => {
 </script>
 
 <style scoped>
-.card        { background: #0C1829; border:1px solid #1490A8; border-radius: 0.75rem; padding: 1.25rem; margin-bottom: 1rem; }
-.input-sm    { background:#0C1829; border:1px solid #334155; color:#ffffff; font-size:0.875rem; border-radius:0.5rem; padding:0.375rem 0.75rem; outline:none; }
+.card        { background: var(--card); border:1px solid var(--line); border-radius: 0.75rem; padding: 1.25rem; margin-bottom: 1rem; }
+.input-sm    { background:var(--card); border:1px solid var(--line); color:var(--ink); font-size:0.875rem; border-radius:0.5rem; padding:0.375rem 0.75rem; outline:none; }
 .input-sm:focus { border-color:#3b82f6; }
-.input-xs    { background:#0C1829; border:1px solid #334155; color:#ffffff; font-size:0.75rem; border-radius:0.375rem; padding:0.25rem 0.5rem; outline:none; }
+.input-xs    { background:var(--card); border:1px solid var(--line); color:var(--ink); font-size:0.75rem; border-radius:0.375rem; padding:0.25rem 0.5rem; outline:none; }
 .input-xs:focus { border-color:#3b82f6; }
 .btn-primary  { background:#2563eb; color:#ffffff; border-radius:0.5rem; font-weight:500; transition:background 0.15s; }
 .btn-primary:hover { background:#1d4ed8; }
-.btn-secondary { background:#0C1829; color:#ffffff;border:1px solid #1490A8; border-radius:0.5rem; font-weight:500; padding:0.5rem 1rem; transition:background 0.15s; }
-.btn-secondary:hover { background:#475569; }
-.btn-outline  { border:1px solid #334155; color:#94a3b8; border-radius:0.5rem; font-weight:500; transition:all 0.15s; }
-.btn-outline:hover { border-color:#3b82f6; color:#60a5fa; }
-.btn-ghost    { background:rgba(51,65,85,0.5); color:#94a3b8; border-radius:0.5rem; font-weight:500; transition:background 0.15s; }
-.btn-ghost:hover { background:#334155; }
+.btn-secondary { background:var(--card); color:var(--ink);border:1px solid var(--line); border-radius:0.5rem; font-weight:500; padding:0.5rem 1rem; transition:background 0.15s; }
+.btn-secondary:hover { background:var(--surface-3); }
+.btn-outline  { border:1px solid var(--line); color:var(--mute); border-radius:0.5rem; font-weight:500; transition:all 0.15s; }
+.btn-outline:hover { border-color:#3b82f6; color:var(--blue-ink); }
+.btn-ghost    { background:color-mix(in srgb, var(--surface-3) 50%, transparent); color:var(--mute); border-radius:0.5rem; font-weight:500; transition:background 0.15s; }
+.btn-ghost:hover { background:var(--surface-3); }
 .btn-sm  { padding:0.375rem 0.75rem; font-size:0.875rem; }
 .btn-xs  { padding:0.25rem 0.5rem; font-size:0.75rem; }
-.icon-btn    { color:#64748b; font-size:0.875rem; padding:0 0.25rem; transition:color 0.15s; }
-.icon-btn:hover { color:#f1f5f9; }
-.icon-btn-xs { color:#64748b; font-size:0.75rem; padding:0 0.25rem; transition:color 0.15s; }
-.icon-btn-xs:hover { color:#f1f5f9; }
-.badge-cc    { font-size:0.7rem; padding:0.15rem 0.5rem; border-radius:9999px; background:#0C1829; color:#93c5fd; }
-.badge-cc-xs { font-size:0.65rem; padding:0.1rem 0.4rem; border-radius:9999px; background:#0C1829; color:#64748b; }
+.icon-btn    { color:var(--mute); font-size:0.875rem; padding:0 0.25rem; transition:color 0.15s; }
+.icon-btn:hover { color:var(--ink); }
+.icon-btn-xs { color:var(--mute); font-size:0.75rem; padding:0 0.25rem; transition:color 0.15s; }
+.icon-btn-xs:hover { color:var(--ink); }
+.badge-cc    { font-size:0.7rem; padding:0.15rem 0.5rem; border-radius:9999px; background:var(--card); color:var(--blue-ink); }
+.badge-cc-xs { font-size:0.65rem; padding:0.1rem 0.4rem; border-radius:9999px; background:var(--card); color:var(--mute); }
 </style>

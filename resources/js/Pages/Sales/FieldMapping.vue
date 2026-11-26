@@ -1,6 +1,6 @@
 <template>
   <Head :title="`Field Mapping — ${company.name}`" />
-  <AuthenticatedLayout>
+  <ZaveroLayout legacy>
     <div class="min-h-screen bg-[#0c203d] text-white">
 
       <!-- HEADER -->
@@ -140,13 +140,13 @@
 
       </div>
     </div>
-  </AuthenticatedLayout>
+  </ZaveroLayout>
 </template>
 
 <script setup>
 import { ref, computed } from 'vue'
 import { Head, Link, useForm } from '@inertiajs/vue3'
-import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue'
+import ZaveroLayout from '@/Layouts/ZaveroLayout.vue'
 
 const props = defineProps({
   company: Object,

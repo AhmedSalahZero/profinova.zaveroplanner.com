@@ -1,6 +1,6 @@
 <template>
   <Head :title="`KPI Entry — ${company.name}`" />
-  <AuthenticatedLayout>
+  <ZaveroLayout legacy>
     <div class="min-h-screen bg-[#0c203d] text-white">
 
       <!-- PAGE HEADER -->
@@ -181,14 +181,14 @@
 
       </div>
     </div>
-  </AuthenticatedLayout>
+  </ZaveroLayout>
 </template>
 
 
 <script setup>
 import { computed } from 'vue'
 import { Head, Link, router, useForm } from '@inertiajs/vue3'
-import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue'
+import ZaveroLayout from '@/Layouts/ZaveroLayout.vue'
 
 const props = defineProps({
   company:     Object,

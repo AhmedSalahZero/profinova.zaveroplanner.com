@@ -164,13 +164,13 @@ describe('every screen with the study menu names its own place correctly', () =>
 describe('with the real menu in place, a stream screen highlights Sales Projections', () => {
   const SCREENS = {
     leasing: { load: () => import('@/Pages/FinancialStudies/Sales/LeasingProjection.vue'), zavero: true },
-    direct_factoring: { load: () => import('@/Pages/FinancialStudies/Sales/DirectFactoringProjection.vue') },
-    reverse_factoring: { load: () => import('@/Pages/FinancialStudies/Sales/ReverseFactoringProjection.vue') },
+    direct_factoring: { load: () => import('@/Pages/FinancialStudies/Sales/DirectFactoringProjection.vue'), zavero: true },
+    reverse_factoring: { load: () => import('@/Pages/FinancialStudies/Sales/ReverseFactoringProjection.vue'), zavero: true },
     ijara_mortgage: { load: () => import('@/Pages/FinancialStudies/Sales/IjaraProjection.vue'), zavero: true },
-    portfolio_mortgage: { load: () => import('@/Pages/FinancialStudies/Sales/PortfolioMortgageProjection.vue') },
-    consumer_finance: { load: () => import('@/Pages/FinancialStudies/Sales/ConsumerFinanceProjection.vue') },
-    sukuk: { load: () => import('@/Pages/FinancialStudies/Sales/SukukProjection.vue') },
-    securitization: { load: () => import('@/Pages/FinancialStudies/Sales/SecuritizationProjection.vue') },
+    portfolio_mortgage: { load: () => import('@/Pages/FinancialStudies/Sales/PortfolioMortgageProjection.vue'), zavero: true },
+    consumer_finance: { load: () => import('@/Pages/FinancialStudies/Sales/ConsumerFinanceProjection.vue'), zavero: true },
+    sukuk: { load: () => import('@/Pages/FinancialStudies/Sales/SukukProjection.vue'), zavero: true },
+    securitization: { load: () => import('@/Pages/FinancialStudies/Sales/SecuritizationProjection.vue'), zavero: true },
   }
 
   it.for(Object.keys(SCREENS))('%s screen', async (key, ctx) => {

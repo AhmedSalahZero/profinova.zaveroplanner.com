@@ -1,6 +1,6 @@
 <template>
   <Head :title="`Report — ${study.name}`" />
-  <AuthenticatedLayout>
+  <ZaveroLayout legacy>
     <div class="min-h-screen bg-[#0C1829] text-white">
 
       <!-- ── HEADER ── -->
@@ -45,7 +45,7 @@
       <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8" id="report-body">
 
         <!-- ── COVER BLOCK ── -->
-        <div class="bg-gradient-to-br from-gray-900 to-gray-800 border border-blue-700/50 rounded-2xl p-8 print:border-gray-300">
+        <div class="bg-[#0C1829] border border-blue-700/50 rounded-2xl p-8 print:border-gray-300">
           <div class="flex items-start justify-between flex-wrap gap-4">
             <div>
               <p class="text-xs font-semibold text-blue-400 uppercase tracking-widest mb-2">Financial Feasibility Study</p>
@@ -124,7 +124,7 @@
                     <td v-for="col in section.tableData.columns" :key="col.key"
                       :class="['py-2 px-4 font-bold whitespace-nowrap',
                         col.align === 'right' ? 'text-right font-mono' : 'text-left']"
-                      :style="col.totalColor ? { color: col.totalColor } : { color: '#9ca3af' }">
+                      :style="col.totalColor ? { color: col.totalColor } : { color: 'var(--mute)' }">
                       {{ section.tableData.totals[col.key] ?? '' }}
                     </td>
                   </tr>
@@ -168,13 +168,13 @@
 
       </div><!-- /report-body -->
     </div>
-  </AuthenticatedLayout>
+  </ZaveroLayout>
 </template>
 
 <script setup>
 import { computed } from 'vue'
 import { Head, Link } from '@inertiajs/vue3'
-import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue'
+import ZaveroLayout from '@/Layouts/ZaveroLayout.vue'
 import { grossSalary } from '@/Utils/salaryGrossUp.js'
 
 // ── Props ──────────────────────────────────────────────────────────────────

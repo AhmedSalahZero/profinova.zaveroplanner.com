@@ -101,7 +101,7 @@
                   <tr>
                     <td v-for="col in summaryColumns" :key="col.key"
                       :class="['py-2 px-3 font-bold text-xs', col.align === 'right' ? 'text-right' : 'text-left']"
-                      :style="col.totalColor ? { color: col.totalColor } : { color: '#9ca3af' }">
+                      :style="col.totalColor ? { color: col.totalColor } : { color: 'var(--mute)' }">
                       {{ summaryTotals[col.key] ?? '' }}
                     </td>
                   </tr>

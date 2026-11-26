@@ -2,6 +2,8 @@
 @import 'tailwindcss/components';
 @import './zavero/index.css';
 @import 'tailwindcss/utilities';
+/* after the utilities: maps the old pages' Tailwind colours onto the ZAVERO tokens */
+@import './zavero/legacy-bridge.css';
 
 /* ZAVERO pages: use design-system font (imported in zavero/index.css) for Tailwind utilities. */
 html.zv {
@@ -168,7 +170,7 @@ html.zv body {
   padding: 0.2rem 0.6rem;
   border-radius: 9999px;
 }
-.fv-badge-active   { background: rgba(16,185,129,0.12); color: #34d399; border: 1px solid rgba(16,185,129,0.25); }
+.fv-badge-active   { background: rgba(16,185,129,0.12); color: var(--fv-green-text, #34d399); border: 1px solid rgba(16,185,129,0.25); }
 .fv-badge-inactive { background: rgba(100,116,139,0.12); color: #64748b; border: 1px solid rgba(100,116,139,0.2); }
 
 /* ── Tags ──────────────────────────────────────────────────────── */
@@ -176,7 +178,7 @@ html.zv body {
   font-size: 0.65rem;
   font-weight: 600;
   background: var(--fv-blue-dim);
-  color: #60a5fa;
+  color: var(--fv-blue-text, #60a5fa);
   border: 1px solid var(--fv-blue-border);
   padding: 0.15rem 0.5rem;
   border-radius: 0.35rem;
@@ -211,17 +213,17 @@ html.zv body {
   cursor: pointer;
 }
 .fv-action-btn:hover {
-  color: #93c5fd;
+  color: var(--fv-blue-text, #93c5fd);
   background: rgba(59,130,246,0.08);
   border-color: rgba(59,130,246,0.2);
 }
 .fv-action-btn-danger:hover {
-  color: #f87171;
+  color: var(--fv-red-text, #f87171);
   background: rgba(239,68,68,0.08);
   border-color: rgba(239,68,68,0.2);
 }
 .fv-action-btn-settings:hover {
-  color: #a78bfa;
+  color: var(--fv-purple-text, #a78bfa);
   background: rgba(139,92,246,0.08);
   border-color: rgba(139,92,246,0.2);
 }
@@ -236,7 +238,7 @@ html.zv body {
 }
 .fv-btn-secondary:hover {
   border-color: var(--fv-blue);
-  color: #93c5fd;
+  color: var(--fv-blue-text, #93c5fd);
 }
 
 /* ── Modals ────────────────────────────────────────────────────── */

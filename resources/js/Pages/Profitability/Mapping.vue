@@ -1,6 +1,6 @@
 <template>
   <Head :title="`P&L Mapping — ${company.name}`" />
-  <AuthenticatedLayout>
+  <ZaveroLayout legacy>
     <div class="min-h-screen bg-[#0c203d] text-white">
 
       <!-- HEADER -->
@@ -102,7 +102,7 @@
               <!-- Category name -->
               <div class="flex items-center gap-3 min-w-0 flex-1">
                 <span class="w-2.5 h-2.5 rounded-full flex-shrink-0"
-                  :style="`background:${localMappings[cat] ? lineColor(localMappings[cat]) : '#4b5563'}`"></span>
+                  :style="`background:${localMappings[cat] ? lineColor(localMappings[cat]) : 'var(--surface-3)'}`"></span>
                 <span class="text-white font-medium text-sm truncate">{{ cat }}</span>
               </div>
 
@@ -136,13 +136,13 @@
 
       </div>
     </div>
-  </AuthenticatedLayout>
+  </ZaveroLayout>
 </template>
 
 <script setup>
 import { ref, computed, reactive } from 'vue'
 import { Head, Link } from '@inertiajs/vue3'
-import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue'
+import ZaveroLayout from '@/Layouts/ZaveroLayout.vue'
 import axios from 'axios'
 
 const props = defineProps({

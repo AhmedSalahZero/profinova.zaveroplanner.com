@@ -1,6 +1,6 @@
 <template>
   <Head :title="`${t('users.editUser')} ${user.name} — FinVero NBFS`" />
-  <AuthenticatedLayout>
+  <ZaveroLayout legacy>
     <div class="min-h-screen bg-[#0c203d] text-white">
 
       <!-- ══ PAGE HEADER ══════════════════════════════════════════════════════ -->
@@ -39,14 +39,14 @@
       </div>
 
     </div>
-  </AuthenticatedLayout>
+  </ZaveroLayout>
 </template>
 
 <script setup>
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { Head, Link, useForm } from '@inertiajs/vue3'
-import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue'
+import ZaveroLayout from '@/Layouts/ZaveroLayout.vue'
 import UserForm from './UserForm.vue'
 
 const { t } = useI18n()
@@ -80,17 +80,17 @@ function submit() {
 </script>
 
 <style scoped>
-.fv-bg          { background-color: #0B1120; }
-.fv-header-bg   { background-color: #0d1426; }
-.fv-border      { border-color: #1e2d45; }
-.fv-text-primary { color: #f1f5f9; }
+.fv-bg          { background-color: var(--bg); }
+.fv-header-bg   { background-color: var(--surface-2); }
+.fv-border      { border-color: var(--line); }
+.fv-text-primary { color: var(--ink); }
 
 .fv-back-btn {
   width: 2.25rem; height: 2.25rem;
   display: flex; align-items: center; justify-content: center;
-  background-color: #0C1829; border: 1px solid #1490A8;
-  border-radius: 0.5rem; color: #64748b;
+  background-color: var(--card); border: 1px solid var(--line);
+  border-radius: 0.5rem; color: var(--mute);
   transition: all 0.15s; flex-shrink: 0; text-decoration: none;
 }
-.fv-back-btn:hover { border-color: #3B82F6; color: #93c5fd; }
+.fv-back-btn:hover { border-color: #3B82F6; color: var(--blue-ink); }
 </style>

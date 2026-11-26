@@ -1,19 +1,14 @@
 <template>
   <Head :title="`Securitization — ${study.name}`" />
-  <AuthenticatedLayout>
-    <div class="min-h-screen" style="background:#0c203d; color:#e2e8f0; position:relative; z-index:1;">
+  <ZaveroLayout legacy>
+    <template #subnav>
+      <StudyBar :company-id="company.id" :study-id="study.id" :study-name="study.name" current-page="securitization" :streams="revenueStreams" :statuses="sectionStatuses" />
+    </template>
+    <div class="min-h-screen" style="background:var(--bg); color:var(--ink); position:relative; z-index:1;">
 
-      <!-- ── STUDY NAV ─────────────────────────────────────────────────────── -->
-      <StudyNav
-        :company-id="company.id"
-        :study-id="study.id"
-        current-page="securitization"
-        :streams="revenueStreams"
-        :statuses="sectionStatuses"
-      />
 
       <!-- ── HEADER ────────────────────────────────────────────────────────── -->
-      <div style="background:#0c203d; border-bottom:1px solid #1490A8;">
+      <div style="background:var(--bg); border-bottom:1px solid var(--line);">
         <div class="w-full px-4 sm:px-6 lg:px-8 py-5">
           <Link :href="`/companies/${company.id}/financial-studies`"
             class="flex items-center gap-2 text-sm text-cyan-400 hover:text-white transition-colors mb-4 w-fit">
@@ -37,7 +32,7 @@
               <!-- Save -->
               <button @click="saveRows" :disabled="saving || calculating || hasDuplicates"
                 class="flex items-center gap-2 text-sm font-medium px-4 py-2 rounded-lg disabled:opacity-50"
-                style="background:#0C1829; border:1px solid #475569; color:#94a3b8;">
+                style="background:var(--card); border:1px solid var(--line); color:var(--mute);">
                 <svg v-if="saving" class="animate-spin w-4 h-4" fill="none" viewBox="0 0 24 24">
                   <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/>
                   <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z"/>
@@ -60,7 +55,7 @@
               <button @click="saveAndNext"
                 :disabled="savingAndNext || saving || calculating || hasDuplicates"
                 class="flex items-center gap-1.5 text-sm font-semibold px-4 py-2 rounded-lg disabled:opacity-50"
-                style="background:#1e3a5f; border:1px solid #6366f1; color:#a5b4fc;">
+                style="background:var(--blue-soft); border:1px solid #6366f1; color:var(--blue-ink);">
                 <svg v-if="savingAndNext" class="animate-spin w-4 h-4" fill="none" viewBox="0 0 24 24">
                   <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/>
                   <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z"/>
@@ -80,8 +75,8 @@
           <div v-if="flashMsg"
             class="mt-3 text-xs px-3 py-2 rounded-md"
             :style="flashMsg.type === 'error'
-              ? 'background:rgba(239,68,68,0.15);border:1px solid rgba(239,68,68,0.3);color:#fca5a5;'
-              : 'background:rgba(34,197,94,0.12);border:1px solid rgba(34,197,94,0.3);color:#86efac;'">
+              ? 'background:rgba(239,68,68,0.15);border:1px solid rgba(239,68,68,0.3);color:var(--red-ink);'
+              : 'background:rgba(34,197,94,0.12);border:1px solid rgba(34,197,94,0.3);color:var(--green-ink);'">
             {{ flashMsg.text }}
           </div>
         </div>
@@ -91,21 +86,21 @@
       <div class="w-full px-4 sm:px-6 lg:px-8 py-8 space-y-8">
 
         <!-- ══ SECTION 1 — INPUT GRID ════════════════════════════════════════ -->
-        <div class="rounded-xl overflow-hidden" style="background:#0f1c2e; border:1px solid #1e3a5f;">
+        <div class="rounded-xl overflow-hidden" style="background:var(--surface-2); border:1px solid var(--line);">
           <!-- Section header -->
           <div class="flex items-center justify-between px-5 py-3"
-            style="background:#0c1525; border-bottom:1px solid #1e3a5f;">
+            style="background:var(--surface-2); border-bottom:1px solid var(--line);">
             <div class="flex items-center gap-3">
               <span class="text-xs font-bold uppercase tracking-widest text-red-400">Section 1</span>
               <span class="text-sm font-semibold text-white">Securitization Entries</span>
               <span class="text-xs px-2 py-0.5 rounded-full font-medium"
-                style="background:rgba(239,68,68,0.15); border:1px solid rgba(239,68,68,0.3); color:#fca5a5;">
+                style="background:rgba(239,68,68,0.15); border:1px solid rgba(239,68,68,0.3); color:var(--red-ink);">
                 Last Step — Always
               </span>
             </div>
             <button @click="addRow"
               class="flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-lg transition-colors"
-              style="background:rgba(34,197,94,0.12); border:1px solid rgba(34,197,94,0.3); color:#86efac;">
+              style="background:rgba(34,197,94,0.12); border:1px solid rgba(34,197,94,0.3); color:var(--green-ink);">
               <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/>
               </svg>
@@ -122,7 +117,7 @@
           <!-- Duplicate warning banner -->
           <div v-if="hasDuplicates"
             class="mx-5 mt-4 mb-1 flex items-start gap-3 rounded-lg px-4 py-3 text-xs leading-relaxed"
-            style="background:rgba(251,191,36,0.10); border:1px solid rgba(251,191,36,0.35); color:#fde68a;">
+            style="background:rgba(251,191,36,0.10); border:1px solid rgba(251,191,36,0.35); color:var(--amber-ink);">
             <svg class="w-4 h-4 mt-0.5 shrink-0 text-amber-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                 d="M12 9v4m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/>
@@ -138,7 +133,7 @@
           <div class="overflow-x-auto">
             <table class="w-full text-xs" style="border-collapse:collapse;">
               <thead>
-                <tr style="background:#0c1525; border-bottom:1px solid #1e3a5f;">
+                <tr style="background:var(--surface-2); border-bottom:1px solid var(--line);">
                   <th class="px-2 py-3 text-center text-white font-semibold w-8">+/−</th>
                   <th class="px-3 py-3 text-left text-white font-semibold" style="min-width:160px;">Revenue Stream</th>
                   <th class="px-3 py-3 text-left text-white font-semibold" style="min-width:140px;">Disbursement Date</th>
@@ -152,16 +147,16 @@
               <tbody>
                 <tr v-for="(row, idx) in rows" :key="idx"
                   :style="[
-                    idx % 2 === 0 ? 'background:#0f1c2e;' : 'background:#0c1830;',
+                    idx % 2 === 0 ? 'background:var(--surface-2);' : 'background:var(--surface-2);',
                     duplicateWarnings[idx] ? 'outline:1px solid rgba(251,191,36,0.5); outline-offset:-1px;' : ''
                   ]"
-                  style="border-bottom:1px solid #1e3a5f;">
+                  style="border-bottom:1px solid var(--line);">
 
                   <!-- Delete -->
                   <td class="px-2 py-2 text-center">
                     <button @click="removeRow(idx)"
                       class="w-6 h-6 rounded-full flex items-center justify-center mx-auto transition-colors"
-                      style="background:rgba(239,68,68,0.12); border:1px solid rgba(239,68,68,0.3); color:#f87171;">
+                      style="background:rgba(239,68,68,0.12); border:1px solid rgba(239,68,68,0.3); color:var(--red-ink);">
                       <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
                       </svg>
@@ -172,8 +167,8 @@
                   <td class="px-3 py-2">
                     <select v-model="row.revenue_stream"
                       class="w-full rounded-md text-xs px-2 py-1.5 focus:outline-none"
-                      style="background:#0C1829; border:1px solid #1490A8; color:#e2e8f0;">
-                      <option v-for="s in eligibleStreamOptions" :key="s.key" :value="s.key" style="background:#0C1829; color:#e2e8f0;">{{ s.label }}</option>
+                      style="background:var(--card); border:1px solid var(--line); color:var(--ink);">
+                      <option v-for="s in eligibleStreamOptions" :key="s.key" :value="s.key" style="background:var(--card); color:var(--ink);">{{ s.label }}</option>
                     </select>
                   </td>
 
@@ -181,9 +176,9 @@
                   <td class="px-3 py-2">
                     <select v-model="row.disbursement_date"
                       class="w-full rounded-md text-xs px-2 py-1.5 focus:outline-none"
-                      style="background:#0C1829; border:1px solid #1490A8; color:#e2e8f0;">
+                      style="background:var(--card); border:1px solid var(--line); color:var(--ink);">
                       <option value="">— Select month —</option>
-                      <option v-for="m in studyMonths" :key="m.value" :value="m.value" :disabled="m.beforeOperation" :title="m.beforeOperation ? beforeOperationTitle(study) : undefined" style="background:#0C1829; color:#e2e8f0;">{{ m.label }}</option>
+                      <option v-for="m in studyMonths" :key="m.value" :value="m.value" :disabled="m.beforeOperation" :title="m.beforeOperation ? beforeOperationTitle(study) : undefined" style="background:var(--card); color:var(--ink);">{{ m.label }}</option>
                     </select>
                   </td>
 
@@ -191,9 +186,9 @@
                   <td class="px-3 py-2">
                     <select v-model="row.securitization_date"
                       class="w-full rounded-md text-xs px-2 py-1.5 focus:outline-none"
-                      style="background:#0C1829; border:1px solid #1490A8; color:#e2e8f0;">
+                      style="background:var(--card); border:1px solid var(--line); color:var(--ink);">
                       <option value="">— Select month —</option>
-                      <option v-for="m in studyMonths" :key="m.value" :value="m.value + '-01'" :disabled="m.beforeOperation" :title="m.beforeOperation ? beforeOperationTitle(study) : undefined" style="background:#0C1829; color:#e2e8f0;">{{ m.label }}</option>
+                      <option v-for="m in studyMonths" :key="m.value" :value="m.value + '-01'" :disabled="m.beforeOperation" :title="m.beforeOperation ? beforeOperationTitle(study) : undefined" style="background:var(--card); color:var(--ink);">{{ m.label }}</option>
                     </select>
                   </td>
 
@@ -202,7 +197,7 @@
                     <div class="flex items-center gap-1 justify-end">
                       <input type="number" v-model.number="row.annual_discount_rate" min="0" max="100" step="0.01"
                         class="rounded-md text-xs px-2 py-1.5 text-right focus:outline-none"
-                        style="background:#0C1829; border:1px solid #1490A8; color:#e2e8f0; width:80px;">
+                        style="background:var(--card); border:1px solid var(--line); color:var(--ink); width:80px;">
                       <span class="text-white">%</span>
                     </div>
                   </td>
@@ -212,7 +207,7 @@
                     <div class="flex items-center gap-1 justify-end">
                       <input type="number" v-model.number="row.collection_revenue_rate" min="0" max="100" step="0.01"
                         class="rounded-md text-xs px-2 py-1.5 text-right focus:outline-none"
-                        style="background:#0C1829; border:1px solid #1490A8; color:#e2e8f0; width:80px;">
+                        style="background:var(--card); border:1px solid var(--line); color:var(--ink); width:80px;">
                       <span class="text-white">%</span>
                     </div>
                   </td>
@@ -222,7 +217,7 @@
                     <div class="flex items-center gap-1 justify-end">
                       <input type="number" v-model.number="row.mtl_early_settlement_rate" min="0" max="100" step="0.01"
                         class="rounded-md text-xs px-2 py-1.5 text-right focus:outline-none"
-                        style="background:#0C1829; border:1px solid #1490A8; color:#e2e8f0; width:80px;">
+                        style="background:var(--card); border:1px solid var(--line); color:var(--ink); width:80px;">
                       <span class="text-white">%</span>
                     </div>
                   </td>
@@ -231,14 +226,14 @@
                   <td class="px-3 py-2">
                     <input type="number" v-model.number="row.securitization_expense" min="0" step="1"
                       class="w-full rounded-md text-xs px-2 py-1.5 text-right focus:outline-none"
-                      style="background:#0C1829; border:1px solid #1490A8; color:#e2e8f0;">
+                      style="background:var(--card); border:1px solid var(--line); color:var(--ink);">
                   </td>
                 </tr>
 
                 <!-- Inline duplicate warning for this row -->
                 <tr v-if="duplicateWarnings[idx]" style="border-bottom:1px solid rgba(251,191,36,0.25);">
                   <td colspan="8" class="px-4 py-1.5">
-                    <div class="flex items-center gap-2 text-xs" style="color:#fbbf24;">
+                    <div class="flex items-center gap-2 text-xs" style="color:var(--amber-ink);">
                       <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                           d="M12 9v4m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/>
@@ -259,9 +254,9 @@
           </div>
 
           <!-- Info box -->
-          <div class="px-5 py-4" style="border-top:1px solid #1e3a5f;">
+          <div class="px-5 py-4" style="border-top:1px solid var(--line);">
             <div class="rounded-lg px-4 py-3 text-xs leading-relaxed"
-              style="background:rgba(239,68,68,0.07); border:1px solid rgba(239,68,68,0.2); color:#fca5a5;">
+              style="background:rgba(239,68,68,0.07); border:1px solid rgba(239,68,68,0.2); color:var(--red-ink);">
               <strong class="text-red-300">How securitization works:</strong>
               Select a revenue stream and the month loans were disbursed. Enter the securitization date — all installments
               from that date onward will be discounted to NPV. Once calculated, the affected loans are virtually tagged:
@@ -272,18 +267,18 @@
         </div>
 
         <!-- ══ SECTION 2 — RESULTS TABLE ═════════════════════════════════════ -->
-        <div v-if="hasResults" class="rounded-xl overflow-hidden" style="background:#0f1c2e; border:1px solid #1e3a5f;">
+        <div v-if="hasResults" class="rounded-xl overflow-hidden" style="background:var(--surface-2); border:1px solid var(--line);">
 
           <!-- Section header -->
           <div class="flex items-center justify-between px-5 py-3"
-            style="background:#0c1525; border-bottom:1px solid #1e3a5f;">
+            style="background:var(--surface-2); border-bottom:1px solid var(--line);">
             <div class="flex items-center gap-3">
               <span class="text-xs font-bold uppercase tracking-widest text-emerald-400">Section 2</span>
               <span class="text-sm font-semibold text-white">Securitization Calculation Results</span>
             </div>
             <button @click="resultsVisible = !resultsVisible"
               class="text-xs font-medium px-3 py-1.5 rounded-lg transition-colors"
-              style="background:#0C1829; border:1px solid #1490A8; color:#94a3b8;">
+              style="background:var(--card); border:1px solid var(--line); color:var(--mute);">
               {{ resultsVisible ? 'Hide' : 'Show' }}
             </button>
           </div>
@@ -291,7 +286,7 @@
           <div v-show="resultsVisible" class="overflow-x-auto">
             <table class="w-full text-xs" style="border-collapse:collapse;">
               <thead>
-                <tr style="background:#0c1525; border-bottom:1px solid #1e3a5f;">
+                <tr style="background:var(--surface-2); border-bottom:1px solid var(--line);">
                   <th class="px-3 py-3 text-left text-white font-semibold" style="min-width:140px;">Revenue Stream</th>
                   <th class="px-3 py-3 text-center text-white font-semibold" style="min-width:110px;">Disb. Month</th>
                   <th class="px-3 py-3 text-right text-white font-semibold" style="min-width:130px;">Disbursement Amount</th>
@@ -307,8 +302,8 @@
               <tbody>
                 <template v-for="(res, idx) in resultRows" :key="idx">
                   <!-- Main result row -->
-                  <tr :style="idx % 2 === 0 ? 'background:#0f1c2e;' : 'background:#0c1830;'"
-                    style="border-bottom:1px solid #1e3a5f;">
+                  <tr :style="idx % 2 === 0 ? 'background:var(--surface-2);' : 'background:var(--surface-2);'"
+                    style="border-bottom:1px solid var(--line);">
 
                     <!-- Stream label -->
                     <td class="px-3 py-2.5">
@@ -331,42 +326,42 @@
                     <td class="px-3 py-2.5 text-center text-slate-300">{{ fmtDate(res.securitization_date) }}</td>
 
                     <!-- NPV -->
-                    <td class="px-3 py-2.5 text-right font-normal" style="color:#38bdf8;">{{ fmt(res.net_present_value) }}</td>
+                    <td class="px-3 py-2.5 text-right font-normal" style="color:color-mix(in srgb, var(--cyan) 72%, var(--ink));">{{ fmt(res.net_present_value) }}</td>
 
                     <!-- Profit / Loss -->
                     <td class="px-3 py-2.5 text-right font-normal "
-                      :style="res.profit_or_loss >= 0 ? 'color:#86efac;' : 'color:#fca5a5;'">
+                      :style="res.profit_or_loss >= 0 ? 'color:var(--green-ink);' : 'color:var(--red-ink);'">
                       {{ res.profit_or_loss >= 0 ? '+' : '' }}{{ fmt(res.profit_or_loss) }}
                     </td>
 
                     <!-- Collection Revenue (with expand toggle) -->
                     <td class="px-3 py-2.5 text-right">
                       <div class="flex items-center justify-end gap-2">
-                        <span class="font-normal" style="color:#fbbf24;">{{ fmt(res.collection_revenue_total) }}</span>
+                        <span class="font-normal" style="color:var(--amber-ink);">{{ fmt(res.collection_revenue_total) }}</span>
                         <button v-if="res.collection_revenue_total > 0"
                           @click="toggleCollExpand(idx)"
                           class="text-xs px-1.5 py-0.5 rounded font-medium transition-colors"
-                          style="background:rgba(251,191,36,0.12); border:1px solid rgba(251,191,36,0.3); color:#fbbf24;">
+                          style="background:rgba(251,191,36,0.12); border:1px solid rgba(251,191,36,0.3); color:var(--amber-ink);">
                           {{ expandedColl[idx] ? '▲' : '▼' }}
                         </button>
                       </div>
                     </td>
 
                     <!-- Settlement Expense -->
-                    <td class="px-3 py-2.5 text-right font-normal" style="color:#f87171;">
+                    <td class="px-3 py-2.5 text-right font-normal" style="color:var(--red-ink);">
                       {{ res.settlement_expense > 0 ? fmt(res.settlement_expense) : '—' }}
                     </td>
 
                     <!-- Sec Expense -->
-                    <td class="px-3 py-2.5 text-right font-normal" style="color:#f87171;">
+                    <td class="px-3 py-2.5 text-right font-normal" style="color:var(--red-ink);">
                       {{ res.securitization_expense > 0 ? fmt(res.securitization_expense) : '—' }}
                     </td>
                   </tr>
 
                   <!-- Monthly collection revenue breakdown (expandable) -->
                   <tr v-if="expandedColl[idx] && res.collection_revenue_total > 0"
-                    :style="idx % 2 === 0 ? 'background:#0f1c2e;' : 'background:#0c1830;'"
-                    style="border-bottom:1px solid #1e3a5f;">
+                    :style="idx % 2 === 0 ? 'background:var(--surface-2);' : 'background:var(--surface-2);'"
+                    style="border-bottom:1px solid var(--line);">
                     <td colspan="10" class="px-6 py-0">
                       <div class="py-3">
                         <p class="text-xs font-semibold text-amber-400 mb-2 uppercase tracking-wider">
@@ -387,7 +382,7 @@
                               <tr>
                                 <td v-for="(amt, ym) in res.collection_revenue_monthly" :key="ym"
                                   class="px-3 py-1.5 text-right font-normal"
-                                  style="border:1px solid #1e3a5f; color:#fde68a;">
+                                  style="border:1px solid var(--line); color:var(--amber-ink);">
                                   {{ fmtCompact(amt) }}
                                 </td>
                               </tr>
@@ -400,26 +395,26 @@
                 </template>
 
                 <!-- Grand Total row -->
-                <tr style="background:#0c1525; border-top:2px solid #3b82f6;">
+                <tr style="background:var(--surface-2); border-top:2px solid #3b82f6;">
                   <td class="px-3 py-3 font-bold text-white" colspan="2">TOTAL</td>
                   <td class="px-3 py-3 text-right  font-normal text-white">{{ fmt(totals.disbursement_amount) }}</td>
                   <td class="px-3 py-3 text-right  font-normal text-white">{{ fmt(totals.schedule_amounts) }}</td>
                   <td class="px-3 py-3"></td>
-                  <td class="px-3 py-3 text-right  font-normal" style="color:#38bdf8;">{{ fmt(totals.net_present_value) }}</td>
+                  <td class="px-3 py-3 text-right  font-normal" style="color:color-mix(in srgb, var(--cyan) 72%, var(--ink));">{{ fmt(totals.net_present_value) }}</td>
                   <td class="px-3 py-3 text-right  font-normal"
-                    :style="totals.profit_or_loss >= 0 ? 'color:#86efac;' : 'color:#fca5a5;'">
+                    :style="totals.profit_or_loss >= 0 ? 'color:var(--green-ink);' : 'color:var(--red-ink);'">
                     {{ totals.profit_or_loss >= 0 ? '+' : '' }}{{ fmt(totals.profit_or_loss) }}
                   </td>
-                  <td class="px-3 py-3 text-right  font-normal" style="color:#fbbf24;">{{ fmt(totals.collection_revenue_total) }}</td>
-                  <td class="px-3 py-3 text-right  font-normal" style="color:#f87171;">{{ fmt(totals.settlement_expense) }}</td>
-                  <td class="px-3 py-3 text-right  font-normal" style="color:#f87171;">{{ fmt(totals.securitization_expense) }}</td>
+                  <td class="px-3 py-3 text-right  font-normal" style="color:var(--amber-ink);">{{ fmt(totals.collection_revenue_total) }}</td>
+                  <td class="px-3 py-3 text-right  font-normal" style="color:var(--red-ink);">{{ fmt(totals.settlement_expense) }}</td>
+                  <td class="px-3 py-3 text-right  font-normal" style="color:var(--red-ink);">{{ fmt(totals.securitization_expense) }}</td>
                 </tr>
               </tbody>
             </table>
           </div>
 
           <!-- Impact Note -->
-          <div v-show="resultsVisible" class="px-5 py-4" style="border-top:1px solid #1e3a5f;">
+          <div v-show="resultsVisible" class="px-5 py-4" style="border-top:1px solid var(--line);">
             <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
               <div class="rounded-lg px-4 py-3" style="background:rgba(239,68,68,0.07); border:1px solid rgba(239,68,68,0.2);">
                 <p class="text-xs font-bold text-red-300 uppercase tracking-wider mb-1">Balance Sheet Impact</p>
@@ -439,14 +434,14 @@
 
       </div><!-- end main content -->
     </div>
-  </AuthenticatedLayout>
+  </ZaveroLayout>
 </template>
 
 <script setup>
 import { ref, computed, reactive } from 'vue'
 import { Head, Link, router, usePage } from '@inertiajs/vue3'
-import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue'
-import StudyNav from '@/Components/Study/StudyNav.vue'
+import ZaveroLayout from '@/Layouts/ZaveroLayout.vue'
+import StudyBar from '@/Components/Zavero/StudyBar.vue'
 import { nextStepAfter } from '@/Utils/streamOrder.js'
 import { operationStartIndex, beforeOperationTitle, studyTotalMonths } from '@/Utils/studyCalendar.js'
 

@@ -338,8 +338,8 @@ const barColor = computed(() => {
 
 <style scoped>
 .fv-section {
-  background-color: #0C1829;
-  border: 1px solid #1490A8;
+  background-color: var(--card);
+  border: 1px solid var(--line);
   border-radius: 0.75rem;
   padding: 1.5rem;
 }
@@ -347,40 +347,40 @@ const barColor = computed(() => {
 .fv-section-title {
   display: flex; align-items: center; gap: 0.625rem;
   font-size: 0.8125rem; font-weight: 700; text-transform: uppercase;
-  letter-spacing: 0.08em; color: #ffffff; margin-bottom: 1.25rem;
+  letter-spacing: 0.08em; color: var(--ink); margin-bottom: 1.25rem;
 }
 
 .fv-section-icon {
   width: 1.75rem; height: 1.75rem;
-  background: #0C1829; border: 1px solid #1490A8;
+  background: var(--card); border: 1px solid var(--line);
   border-radius: 0.375rem; display: flex; align-items: center; justify-content: center;
-  color: #60a5fa; flex-shrink: 0;
+  color: var(--blue-ink); flex-shrink: 0;
 }
 
 .fv-grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 1rem; }
 .fv-field  { display: flex; flex-direction: column; gap: 0.375rem; }
 
 .fv-label {
-  font-size: 0.9rem; font-weight: 500; color: #78daee;
+  font-size: 0.9rem; font-weight: 500; color: color-mix(in srgb, var(--cyan) 72%, var(--ink));
 }
 
 .fv-input {
-  background-color: #0C1829; border: 1px solid #4d8ef0;
+  background-color: var(--card); border: 1px solid #4d8ef0;
   border-radius: 0.5rem; padding: 0.5rem 0.75rem;
-  font-size: 0.875rem; color: #f1f5f9;
+  font-size: 0.875rem; color: var(--ink);
   transition: border-color 0.15s; outline: none; width: 100%;
 }
 .fv-input:focus       { border-color: #3B82F6; }
 .fv-input-error       { border-color: #ef4444 !important; }
 .fv-input:disabled    { opacity: 0.5; cursor: not-allowed; }
-.fv-input option      { background-color: #101827; }
+.fv-input option      { background-color: var(--surface-2); }
 
 /* Hide browser number input spinners */
 .fv-input[type=number]::-webkit-inner-spin-button,
 .fv-input[type=number]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
 .fv-input[type=number] { -moz-appearance: textfield; }
 
-.fv-error { font-size: 0.75rem; color: #f87171; margin-top: 0.125rem; }
+.fv-error { font-size: 0.75rem; color: var(--red-ink); margin-top: 0.125rem; }
 
 .fv-btn-primary {
   display: inline-flex; align-items: center; gap: 0.5rem;
@@ -394,10 +394,10 @@ const barColor = computed(() => {
 .fv-btn-ghost {
   display: inline-flex; align-items: center;
   padding: 0.5rem 1.25rem; border-radius: 0.5rem; font-size: 0.875rem; font-weight: 500;
-  background-color: transparent; border: 1px solid #1e2d45; color: #94a3b8;
+  background-color: transparent; border: 1px solid var(--line); color: var(--mute);
   text-decoration: none; cursor: pointer; transition: all 0.15s;
 }
-.fv-btn-ghost:hover { border-color: #334155; color: #f1f5f9; }
+.fv-btn-ghost:hover { border-color: var(--line); color: var(--ink); }
 
-.fv-text-primary { color: #f1f5f9; }
+.fv-text-primary { color: var(--ink); }
 </style>

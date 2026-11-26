@@ -1,6 +1,6 @@
 <template>
   <Head :title="`${series.name} — Statistica`" />
-  <AuthenticatedLayout>
+  <ZaveroLayout legacy>
     <div class="min-h-screen bg-[#0C1829] text-white">
 
       <!-- PAGE HEADER -->
@@ -551,13 +551,13 @@
       </div>
     </Teleport>
 
-  </AuthenticatedLayout>
+  </ZaveroLayout>
 </template>
 
 <script setup>
 import { ref, computed, reactive } from 'vue'
 import { Head, Link, router, usePage } from '@inertiajs/vue3'
-import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue'
+import ZaveroLayout from '@/Layouts/ZaveroLayout.vue'
 
 const props = defineProps({
   company:  Object,

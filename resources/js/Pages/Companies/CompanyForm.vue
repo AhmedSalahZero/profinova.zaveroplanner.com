@@ -111,8 +111,8 @@
       <!-- Grouped by Analysis / Planning / Tools -->
       <div v-for="group in featureGroups" :key="group.label" class="mt-5">
         <div class="flex items-center gap-2 mb-2.5">
-          <span class="text-xs font-bold uppercase tracking-widest" style="color: #3B82F6;">{{ group.label }}</span>
-          <div class="flex-1 h-px" style="background: #1e2d45;"></div>
+          <span class="text-xs font-bold uppercase tracking-widest" style="color: var(--blue-ink);">{{ group.label }}</span>
+          <div class="flex-1 h-px" style="background: var(--blue-soft);"></div>
         </div>
         <div class="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
           <label
@@ -139,12 +139,12 @@
 
       <!-- Settings always-on notice -->
       <div class="mt-4 flex items-center gap-2 px-3 py-2 rounded-lg" style="background: rgba(99,102,241,0.06); border: 1px solid rgba(99,102,241,0.2);">
-        <svg class="w-3.5 h-3.5 flex-shrink-0" style="color: #818cf8;" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <svg class="w-3.5 h-3.5 flex-shrink-0" style="color: var(--blue-ink);" fill="none" stroke="currentColor" viewBox="0 0 24 24">
           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
             d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/>
           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
         </svg>
-        <span class="text-xs" style="color: #818cf8;"><strong>Settings</strong> is always visible and cannot be disabled.</span>
+        <span class="text-xs" style="color: var(--blue-ink);"><strong>Settings</strong> is always visible and cannot be disabled.</span>
       </div>
     </div>
 
@@ -389,14 +389,14 @@ const months = [
 </script>
 
 <style scoped>
-.fv-text-primary { color: #f1f5f9; }
-.fv-text-muted   { color: #64748b; }
-.fv-border       { border-color: #1e2d45; }
+.fv-text-primary { color: var(--ink); }
+.fv-text-muted   { color: var(--mute); }
+.fv-border       { border-color: var(--line); }
 
 /* Section wrapper */
 .fv-section {
-  background-color: #101827;
-  border: 1px solid #1e2d45;
+  background-color: var(--surface-2);
+  border: 1px solid var(--line);
   border-radius: 0.875rem;
   padding: 1.5rem;
 }
@@ -418,14 +418,14 @@ const months = [
 
 /* Field */
 .fv-field { display: flex; flex-direction: column; gap: 0.375rem; }
-.fv-label { font-size: 0.75rem; font-weight: 600; color: #94a3b8; }
-.fv-error { font-size: 0.7rem; color: #f87171; margin-top: 0.2rem; }
+.fv-label { font-size: 0.75rem; font-weight: 600; color: var(--mute); }
+.fv-error { font-size: 0.7rem; color: var(--red-ink); margin-top: 0.2rem; }
 
 /* Input / Select / Textarea */
 .fv-input, .fv-select {
-  background-color: #0d1626;
-  border: 1px solid #1e2d45;
-  color: #f1f5f9;
+  background-color: var(--surface-2);
+  border: 1px solid var(--line);
+  color: var(--ink);
   border-radius: 0.5rem;
   padding: 0.625rem 0.875rem;
   font-size: 0.875rem;
@@ -437,30 +437,30 @@ const months = [
   border-color: #3B82F6;
   box-shadow: 0 0 0 3px rgba(59,130,246,0.08);
 }
-.fv-input::placeholder { color: #334155; }
+.fv-input::placeholder { color: var(--faint); }
 
 /* Checkbox Cards (Product Types + Features) */
 .fv-checkbox-card {
   display: flex;
   align-items: center;
   gap: 0.5rem;
-  background-color: #0d1626;
-  border: 1px solid #1e2d45;
+  background-color: var(--surface-2);
+  border: 1px solid var(--line);
   border-radius: 0.5rem;
   padding: 0.625rem 0.875rem;
   cursor: pointer;
   transition: all 0.15s ease;
-  color: #64748b;
+  color: var(--mute);
   user-select: none;
 }
 .fv-checkbox-card:hover {
   border-color: rgba(59,130,246,0.3);
-  color: #94a3b8;
+  color: var(--mute);
 }
 .fv-checkbox-card-active {
   background-color: rgba(59,130,246,0.08);
   border-color: rgba(59,130,246,0.4);
-  color: #93c5fd;
+  color: var(--blue-ink);
 }
 
 /* Mini Select/Clear All buttons */
@@ -469,15 +469,15 @@ const months = [
   font-weight: 600;
   padding: 0.2rem 0.625rem;
   border-radius: 0.375rem;
-  border: 1px solid #1e2d45;
-  background-color: #0d1626;
-  color: #64748b;
+  border: 1px solid var(--line);
+  background-color: var(--surface-2);
+  color: var(--mute);
   cursor: pointer;
   transition: all 0.15s ease;
 }
 .fv-mini-btn:hover {
   border-color: rgba(59,130,246,0.4);
-  color: #93c5fd;
+  color: var(--blue-ink);
 }
 
 /* Toggle */
@@ -491,7 +491,7 @@ const months = [
   flex-shrink: 0;
 }
 .fv-toggle-on  { background-color: #3B82F6; }
-.fv-toggle-off { background-color: #1e2d45; }
+.fv-toggle-off { background-color: var(--blue-soft); }
 .fv-toggle-thumb {
   position: absolute;
   top: 0.1875rem;
@@ -516,13 +516,13 @@ const months = [
 
 .fv-btn-secondary {
   display: inline-block;
-  background-color: #101827;
-  border: 1px solid #1e2d45;
-  color: #94a3b8;
+  background-color: var(--surface-2);
+  border: 1px solid var(--line);
+  color: var(--mute);
   cursor: pointer;
   text-align: center;
   text-decoration: none;
   transition: all 0.15s ease;
 }
-.fv-btn-secondary:hover { border-color: #3B82F6; color: #93c5fd; }
+.fv-btn-secondary:hover { border-color: #3B82F6; color: var(--blue-ink); }
 </style>

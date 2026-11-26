@@ -1,6 +1,6 @@
 <template>
   <Head :title="`${company.name} — FinVero NBFS`" />
-  <AuthenticatedLayout>
+  <ZaveroLayout legacy>
     <div class="min-h-screen fv-bg text-white">
 
       <!-- ══ PAGE HEADER ══════════════════════════════════════════════════════ -->
@@ -179,13 +179,13 @@
       </div>
     </Transition>
 
-  </AuthenticatedLayout>
+  </ZaveroLayout>
 </template>
 
 <script setup>
 import { ref, computed } from 'vue'
 import { Head, Link, router } from '@inertiajs/vue3'
-import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue'
+import ZaveroLayout from '@/Layouts/ZaveroLayout.vue'
 
 const props = defineProps({
   company: Object,
@@ -227,20 +227,20 @@ function monthName(n) {
 </script>
 
 <style scoped>
-.fv-bg         { background-color: #0B1120; }
-.fv-header-bg  { background-color: #0d1426; }
-.fv-border     { border-color: #1e2d45; }
-.fv-text-primary { color: #f1f5f9; }
-.fv-text-muted   { color: #64748b; }
+.fv-bg         { background-color: var(--bg); }
+.fv-header-bg  { background-color: var(--surface-2); }
+.fv-border     { border-color: var(--line); }
+.fv-text-primary { color: var(--ink); }
+.fv-text-muted   { color: var(--mute); }
 
 .fv-back-btn {
   width: 2.25rem; height: 2.25rem;
   display: flex; align-items: center; justify-content: center;
-  background-color: #101827; border: 1px solid #1e2d45;
-  border-radius: 0.5rem; color: #64748b;
+  background-color: var(--surface-2); border: 1px solid var(--line);
+  border-radius: 0.5rem; color: var(--mute);
   transition: all 0.15s ease; flex-shrink: 0; text-decoration: none;
 }
-.fv-back-btn:hover { border-color: #3B82F6; color: #93c5fd; }
+.fv-back-btn:hover { border-color: #3B82F6; color: var(--blue-ink); }
 
 /* Avatars */
 .fv-avatar-lg {
@@ -264,39 +264,39 @@ function monthName(n) {
 
 /* Card */
 .fv-card {
-  background-color: #101827; border: 1px solid #1e2d45;
+  background-color: var(--surface-2); border: 1px solid var(--line);
   border-radius: 0.875rem; padding: 1.5rem;
 }
-.fv-card-title { font-size: 0.8rem; font-weight: 700; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.08em; }
-.fv-inner-card { background-color: #0d1626; border: 1px solid #1a2640; }
+.fv-card-title { font-size: 0.8rem; font-weight: 700; color: var(--mute); text-transform: uppercase; letter-spacing: 0.08em; }
+.fv-inner-card { background-color: var(--surface-2); border: 1px solid var(--line); }
 
 /* Detail rows */
 .fv-detail-row { display: flex; flex-direction: column; gap: 0.2rem; }
-.fv-detail-label { font-size: 0.7rem; font-weight: 600; color: #475569; text-transform: uppercase; letter-spacing: 0.07em; }
-.fv-detail-value { font-size: 0.875rem; color: #cbd5e1; }
+.fv-detail-label { font-size: 0.7rem; font-weight: 600; color: var(--faint); text-transform: uppercase; letter-spacing: 0.07em; }
+.fv-detail-value { font-size: 0.875rem; color: var(--ink); }
 
 /* Badge */
 .fv-badge { font-size: 0.65rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; padding: 0.2rem 0.6rem; border-radius: 9999px; }
-.fv-badge-active   { background: rgba(16,185,129,0.12); color: #34d399; border: 1px solid rgba(16,185,129,0.25); }
-.fv-badge-inactive { background: rgba(100,116,139,0.12); color: #64748b; border: 1px solid rgba(100,116,139,0.2); }
+.fv-badge-active   { background: rgba(16,185,129,0.12); color: var(--green-ink); border: 1px solid rgba(16,185,129,0.25); }
+.fv-badge-inactive { background: rgba(100,116,139,0.12); color: var(--mute); border: 1px solid color-mix(in srgb, var(--line-2) 20%, transparent); }
 
 /* Tags */
-.fv-tag { font-size: 0.7rem; font-weight: 600; background: rgba(59,130,246,0.1); color: #60a5fa; border: 1px solid rgba(59,130,246,0.2); padding: 0.25rem 0.625rem; border-radius: 0.375rem; }
+.fv-tag { font-size: 0.7rem; font-weight: 600; background: rgba(59,130,246,0.1); color: var(--blue-ink); border: 1px solid rgba(59,130,246,0.2); padding: 0.25rem 0.625rem; border-radius: 0.375rem; }
 
 /* Buttons */
 .fv-btn-secondary {
-  background-color: #101827; border: 1px solid #1e2d45; color: #94a3b8;
+  background-color: var(--surface-2); border: 1px solid var(--line); color: var(--mute);
   cursor: pointer; text-align: center; text-decoration: none; display: inline-flex; align-items: center;
   transition: all 0.15s ease;
 }
-.fv-btn-secondary:hover { border-color: #3B82F6; color: #93c5fd; }
-.fv-btn-danger { background-color: rgba(239,68,68,0.08); border: 1px solid rgba(239,68,68,0.25); color: #f87171; cursor: pointer; transition: all 0.15s ease; }
+.fv-btn-secondary:hover { border-color: #3B82F6; color: var(--blue-ink); }
+.fv-btn-danger { background-color: rgba(239,68,68,0.08); border: 1px solid rgba(239,68,68,0.25); color: var(--red-ink); cursor: pointer; transition: all 0.15s ease; }
 .fv-btn-danger:hover { background-color: rgba(239,68,68,0.15); }
 
-.fv-link { color: #3b82f6; text-decoration: none; transition: color 0.15s; }
-.fv-link:hover { color: #93c5fd; }
+.fv-link { color: var(--blue-ink); text-decoration: none; transition: color 0.15s; }
+.fv-link:hover { color: var(--blue-ink); }
 
-.fv-modal { background-color: #131e30; border: 1px solid #1e2d45; box-shadow: 0 25px 50px rgba(0,0,0,0.6); }
+.fv-modal { background-color: var(--blue-soft); border: 1px solid var(--line); box-shadow: 0 25px 50px rgba(0,0,0,0.6); }
 
 .modal-enter-active, .modal-leave-active { transition: opacity 0.2s ease; }
 .modal-enter-from, .modal-leave-to { opacity: 0; }

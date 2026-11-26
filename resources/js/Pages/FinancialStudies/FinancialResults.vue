@@ -1,40 +1,36 @@
 <template>
   <Head :title="`Financial Results — ${study.name}`" />
-  <AuthenticatedLayout>
+  <ZaveroLayout legacy>
+    <template #subnav>
+      <StudyBar :company-id="company.id" :study-id="study.id" :study-name="study.name" current-page="results" :streams="revenueStreams" :statuses="sectionStatuses" />
+    </template>
 
-    <StudyNav
-      :company-id="company.id"
-      :study-id="study.id"
-      current-page="results"
-      :streams="revenueStreams"
-      :statuses="sectionStatuses"
-    />
 
-    <div class="min-h-screen" style="background:#0c203d; color:#e2e8f0;">
+    <div class="min-h-screen" style="background:var(--bg); color:var(--ink);">
 
       <!-- ── HEADER ── -->
-      <div style="background:#0c203d; border-bottom:1px solid #1490A8;">
+      <div style="background:var(--bg); border-bottom:1px solid var(--line);">
         <div class="max-w-full mx-auto px-6 py-5">
           <a :href="`/companies/${company.id}/financial-studies/${study.id}/opening-balance`"
-            style="display:inline-flex;align-items:center;gap:6px;font-size:13px;color:#64748b;text-decoration:none;margin-bottom:12px;"
-            onmouseover="this.style.color='#e2e8f0'" onmouseout="this.style.color='#64748b'">
+            style="display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--mute);text-decoration:none;margin-bottom:12px;"
+            onmouseover="this.style.color='var(--ink)'" onmouseout="this.style.color='var(--mute)'">
             ← Back to Opening Balance
           </a>
 
           <div style="display:flex;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;gap:16px;">
             <div>
-              <h1 style="font-size:22px;font-weight:700;color:#fff;">📊 Financial Results</h1>
-              <p style="color:#64748b;font-size:13px;margin-top:4px;">
+              <h1 style="font-size:22px;font-weight:700;color:var(--ink);">📊 Financial Results</h1>
+              <p style="color:var(--mute);font-size:13px;margin-top:4px;">
                 {{ company.name }} · {{ study.name }} · {{ study.duration_years }}-Year Projection · {{ study.study_currency }}
               </p>
             </div>
             <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
 
               <!-- Granularity toggle -->
-              <div style="display:flex;background:#0C1829;border:1px solid #1490A8;border-radius:8px;overflow:hidden;">
+              <div style="display:flex;background:var(--card);border:1px solid var(--line);border-radius:8px;overflow:hidden;">
                 <button v-for="g in ['Monthly','Annual']" :key="g" @click="granularity = g"
                   :style="`padding:7px 16px;font-size:12px;font-weight:600;border:none;cursor:pointer;transition:all .15s;
-                    background:${granularity===g?'#0e7490':'transparent'};color:${granularity===g?'#fff':'#94a3b8'};`">
+                    background:${granularity===g?'#0e7490':'transparent'};color:${granularity===g?'#fff':'var(--mute)'};`">
                   {{ g }}
                 </button>
               </div>
@@ -53,14 +49,14 @@
 
               <!-- Export -->
               <a :href="`/companies/${company.id}/financial-studies/${study.id}/results/export`"
-                style="display:flex;align-items:center;gap:6px;background:#166534;color:#fff;border-radius:8px;padding:8px 16px;font-size:13px;font-weight:600;text-decoration:none;">
+                style="display:flex;align-items:center;gap:6px;background:var(--green-soft);color:var(--ink);border-radius:8px;padding:8px 16px;font-size:13px;font-weight:600;text-decoration:none;">
                 ⬇ Export
               </a>
 
               <!-- Valuation — only for 3+ year studies -->
               <a v-if="study.duration_years >= 3"
                 :href="`/companies/${company.id}/financial-studies/${study.id}/valuation`"
-                style="display:flex;align-items:center;gap:6px;background:#1e3a5f;border:1px solid #6366f1;color:#a5b4fc;border-radius:8px;padding:8px 16px;font-size:13px;font-weight:600;text-decoration:none;">
+                style="display:flex;align-items:center;gap:6px;background:var(--blue-soft);border:1px solid #6366f1;color:var(--blue-ink);border-radius:8px;padding:8px 16px;font-size:13px;font-weight:600;text-decoration:none;">
                 💎 Valuation
               </a>
             </div>
@@ -71,28 +67,28 @@
       <div class="max-w-full px-6 py-6">
 
         <!-- ── EXECUTIVE SUMMARY TABLE ── -->
-        <div style="background:#0C1829;border:1px solid #1490A8;border-radius:12px;overflow:hidden;margin-bottom:24px;">
-          <div style="padding:14px 20px;border-bottom:1px solid #1490A8;display:flex;align-items:center;justify-content:space-between;">
+        <div style="background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden;margin-bottom:24px;">
+          <div style="padding:14px 20px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;">
             <div>
-              <p style="font-size:13px;font-weight:700;color:#fff;margin:0;">Executive Summary</p>
-              <p style="font-size:11px;color:#64748b;margin-top:2px;">All figures in {{ study.study_currency }} · {{ study.duration_years }}-Year Projection</p>
+              <p style="font-size:13px;font-weight:700;color:var(--ink);margin:0;">Executive Summary</p>
+              <p style="font-size:11px;color:var(--mute);margin-top:2px;">All figures in {{ study.study_currency }} · {{ study.duration_years }}-Year Projection</p>
             </div>
-            <span style="font-size:11px;color:#475569;background:#0C1829;border-radius:6px;padding:4px 10px;">
+            <span style="font-size:11px;color:var(--faint);background:var(--card);border-radius:6px;padding:4px 10px;">
               {{ studyYearColumns.length }} {{ studyYearColumns.length === 1 ? 'year' : 'years' }}
             </span>
           </div>
           <div style="overflow-x:auto;">
             <table style="width:100%;border-collapse:collapse;min-width:600px;">
               <thead>
-                <tr style="background:#0C1829;">
-                  <th style="text-align:left;font-size:11px;color:#64748b;padding:10px 20px;position:sticky;left:0;background:#0C1829;z-index:10;min-width:220px;text-transform:uppercase;letter-spacing:.05em;">
+                <tr style="background:var(--card);">
+                  <th style="text-align:left;font-size:11px;color:var(--mute);padding:10px 20px;position:sticky;left:0;background:var(--card);z-index:10;min-width:220px;text-transform:uppercase;letter-spacing:.05em;">
                     Metric
                   </th>
                   <th v-for="yc in studyYearColumns" :key="yc.key"
-                    style="text-align:right;font-size:13px;font-weight:700;color:#FFA500;padding:10px 18px;white-space:nowrap;min-width:120px;">
+                    style="text-align:right;font-size:13px;font-weight:700;color:var(--amber-ink);padding:10px 18px;white-space:nowrap;min-width:120px;">
                     {{ yc.label }}
                   </th>
-                  <th style="text-align:right;font-size:13px;font-weight:700;color:#94a3b8;padding:10px 18px;white-space:nowrap;min-width:120px;border-left:1px solid #1490A8;">
+                  <th style="text-align:right;font-size:13px;font-weight:700;color:var(--mute);padding:10px 18px;white-space:nowrap;min-width:120px;border-left:1px solid var(--line);">
                     {{ studyYearColumns.length === 1 ? 'Total' : 'Total / Avg' }}
                   </th>
                 </tr>
@@ -100,9 +96,9 @@
               <tbody>
                 <template v-for="row in execSummaryRows" :key="row.key ?? row.section ?? row.spacerKey">
                   <!-- Band header -->
-                  <tr v-if="row.isBand" style="background:#0c1a2e;">
+                  <tr v-if="row.isBand" style="background:var(--surface-2);">
                     <td :colspan="2 + studyYearColumns.length"
-                      style="padding:10px 20px 4px;font-size:10px;font-weight:700;color:#334155;text-transform:uppercase;letter-spacing:.08em;position:sticky;left:0;">
+                      style="padding:10px 20px 4px;font-size:10px;font-weight:700;color:var(--faint);text-transform:uppercase;letter-spacing:.08em;position:sticky;left:0;">
                       {{ row.label }}
                     </td>
                   </tr>
@@ -110,9 +106,9 @@
                   <tr v-else-if="row.isSpacer" style="height:4px;"><td :colspan="2 + studyYearColumns.length"></td></tr>
                   <!-- Data row -->
                   <tr v-else
-                    :style="`border-bottom:1px solid #1490A8;${row.isTotal ? 'background:#0C1829;font-weight:700;' : ''}`">
+                    :style="`border-bottom:1px solid var(--line);${row.isTotal ? 'background:var(--card);font-weight:700;' : ''}`">
                     <td style="padding:10px 20px;font-size:13px;position:sticky;left:0;z-index:5;"
-                      :style="`background:${row.isTotal ? '#0d1827' : '#0f172a'};color:${row.isTotal ? '#e2e8f0' : '#94a3b8'};`">
+                      :style="`background:${row.isTotal ? 'var(--surface-2)' : 'var(--surface-2)'};color:${row.isTotal ? 'var(--ink)' : 'var(--mute)'};`">
                       {{ row.label }}
                     </td>
                     <!-- Per-year cells -->
@@ -126,7 +122,7 @@
                       </span>
                     </td>
                     <!-- Total / Avg cell -->
-                    <td style="text-align:right;padding:10px 18px;font-family:monospace;font-size:13px;white-space:nowrap;border-left:1px solid #1490A8;"
+                    <td style="text-align:right;padding:10px 18px;font-family:monospace;font-size:13px;white-space:nowrap;border-left:1px solid var(--line);"
                       :style="`color:${execTotalColor(row)};`">
                       {{ fmtCell(getExecTotal(row)) }}
                     </td>
@@ -138,36 +134,36 @@
         </div>
 
         <!-- ── STATEMENT TABS ── -->
-        <div style="display:flex;gap:4px;margin-bottom:20px;border-bottom:1px solid #0C1829;">
+        <div style="display:flex;gap:4px;margin-bottom:20px;border-bottom:1px solid var(--line);">
           <button v-for="tab in statementTabs" :key="tab.key" @click="activeStatement = tab.key"
             :style="`padding:10px 20px;font-size:16px;font-weight:600;border:none;cursor:pointer;
               border-bottom:2px solid ${activeStatement===tab.key?'#3b82f6':'transparent'};
-              background:transparent;color:${activeStatement===tab.key?'#ffffff':'#3b82f6'};transition:all .15s;`">
+              background:transparent;color:${activeStatement===tab.key?'var(--ink)':'var(--blue-ink)'};transition:all .15s;`">
             {{ tab.label }}
           </button>
         </div>
 
         <!-- ══ INCOME STATEMENT ══ -->
-        <div v-show="activeStatement==='income'" style="background:#0C1829;border:1px solid #1490A8;border-radius:12px;overflow:hidden;">
-          <div style="padding:16px 20px;border-bottom:1px solid #1490A8;display:flex;align-items:center;justify-content:space-between;">
+        <div v-show="activeStatement==='income'" style="background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden;">
+          <div style="padding:16px 20px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;">
             <div>
-              <p style="font-size:14px;font-weight:700;color:#fff;">Income Statement (P&L)</p>
-              <p style="font-size:12px;color:#3b82f6;margin-top:2px;">All figures in {{ study.study_currency }} — {{ granularity }} view</p>
+              <p style="font-size:14px;font-weight:700;color:var(--ink);">Income Statement (P&L)</p>
+              <p style="font-size:12px;color:var(--blue-ink);margin-top:2px;">All figures in {{ study.study_currency }} — {{ granularity }} view</p>
             </div>
             <button @click="expandAllStreams = !expandAllStreams"
-              style="font-size:12px;color:#64748b;background:#0C1829;border:1px solid #1490A8;border-radius:6px;padding:5px 12px;cursor:pointer;">
+              style="font-size:12px;color:var(--mute);background:var(--card);border:1px solid var(--line);border-radius:6px;padding:5px 12px;cursor:pointer;">
               {{ expandAllStreams ? '▲ Collapse All' : '▼ Expand All' }}
             </button>
           </div>
           <div style="overflow-x:auto;">
             <table style="width:100%;border-collapse:collapse;" :style="granularity==='Monthly'?'min-width:1800px':''">
               <thead>
-                <tr style="background:#0C1829;">
-                  <th style="text-align:left;font-size:12px;color:#94a3b8;padding:10px 20px;position:sticky;left:0;background:#0C1829;z-index:10;width:260px;min-width:260px;">
+                <tr style="background:var(--card);">
+                  <th style="text-align:left;font-size:12px;color:var(--mute);padding:10px 20px;position:sticky;left:0;background:var(--card);z-index:10;width:260px;min-width:260px;">
                     Line Item
                   </th>
                   <th v-for="col in displayColumns" :key="col.key"
-                    style="text-align:right;font-size:14px;font-weight:700;color:#FFA500;padding:10px 16px;white-space:nowrap;min-width:110px;">
+                    style="text-align:right;font-size:14px;font-weight:700;color:var(--amber-ink);padding:10px 16px;white-space:nowrap;min-width:110px;">
                     {{ col.label }}
                   </th>
                 </tr>
@@ -175,41 +171,41 @@
               <tbody>
                 <template v-for="(row, ri) in incomeStatementRows" :key="ri">
                   <tr v-if="row.spacer" style="height:6px;"><td :colspan="1+displayColumns.length"></td></tr>
-                  <tr v-else-if="row.section" style="background:#0C1829;">
-                    <td style="padding:8px 20px;font-size:14px;font-weight:700;color:#22d3ee;text-transform:uppercase;letter-spacing:.06em;position:sticky;left:0;background:#0C1829;z-index:5;">
+                  <tr v-else-if="row.section" style="background:var(--card);">
+                    <td style="padding:8px 20px;font-size:14px;font-weight:700;color:color-mix(in srgb, var(--cyan) 72%, var(--ink));text-transform:uppercase;letter-spacing:.06em;position:sticky;left:0;background:var(--card);z-index:5;">
                       {{ row.section }}
                     </td>
                     <td v-for="col in displayColumns" :key="col.key" style="padding:8px 16px;"></td>
                   </tr>
                   <tr v-else-if="row.groupHeader"
-                    style="background:#0c1525;cursor:pointer;border-bottom:1px solid #0C1829;"
+                    style="background:var(--surface-2);cursor:pointer;border-bottom:1px solid var(--line);"
                     @click="toggleGroup(row.groupKey)">
-                    <td style="padding:8px 20px;font-size:14px;font-weight:600;color:#ffffff;position:sticky;left:0;background:#0c1525;z-index:5;display:flex;align-items:center;gap:8px;">
-                      <span style="font-size:10px;color:#475569;">{{ expandedGroups[row.groupKey] ? '▼' : '▶' }}</span>
+                    <td style="padding:8px 20px;font-size:14px;font-weight:600;color:var(--ink);position:sticky;left:0;background:var(--surface-2);z-index:5;display:flex;align-items:center;gap:8px;">
+                      <span style="font-size:10px;color:var(--faint);">{{ expandedGroups[row.groupKey] ? '▼' : '▶' }}</span>
                       {{ row.label }}
                     </td>
                     <td v-for="col in displayColumns" :key="col.key"
-                      style="text-align:right;padding:8px 16px;font-family:monospace;font-size:14px;color:#22d3ee;font-weight:600;">
+                      style="text-align:right;padding:8px 16px;font-family:monospace;font-size:14px;color:color-mix(in srgb, var(--cyan) 72%, var(--ink));font-weight:600;">
                       {{ fmtCell(getVal(col.key, row.totalKey)) }}
                     </td>
                   </tr>
                   <tr v-else-if="row.streamDetail"
                     v-show="expandedGroups[row.groupKey]"
-                    style="border-bottom:1px solid #0f172a;">
-                    <td style="padding:7px 20px 7px 36px;font-size:14px;color:#22d3ee;position:sticky;left:0;background:#080f1e;z-index:5;">
+                    style="border-bottom:1px solid var(--line);">
+                    <td style="padding:7px 20px 7px 36px;font-size:14px;color:color-mix(in srgb, var(--cyan) 72%, var(--ink));position:sticky;left:0;background:var(--card);z-index:5;">
                       · {{ row.label }}
                     </td>
                     <td v-for="col in displayColumns" :key="col.key"
-                      style="text-align:right;padding:7px 16px;font-family:monospace;font-size:14px;color:#ffffff;background:#080f1e;">
+                      style="text-align:right;padding:7px 16px;font-family:monospace;font-size:14px;color:var(--ink);background:var(--card);">
                       {{ fmtCell(getVal(col.key, row.key)) }}
                     </td>
                   </tr>
                   <tr v-else
-                    style="border-bottom:1px solid #0C1829;"
-                    :style="row.isTotal?'background:#0d1827;font-weight:700;':''">
+                    style="border-bottom:1px solid var(--line);"
+                    :style="row.isTotal?'background:var(--surface-2);font-weight:700;':''">
                     <td style="padding:9px 20px;font-size:13px;position:sticky;left:0;z-index:5;"
-                      :style="`background:${row.isTotal?'#0d1827':'#0f172a'};
-                               color:${row.isTotal?'#fff':'#ffffff'};
+                      :style="`background:${row.isTotal?'var(--surface-2)':'var(--surface-2)'};
+                               color:${row.isTotal?'var(--ink)':'var(--ink)'};
                                font-size:${row.isSubTotal?'12px':'14px'};`">
                       {{ row.label }}
                     </td>
@@ -228,18 +224,18 @@
         </div>
 
         <!-- ══ BALANCE SHEET ══ -->
-        <div v-show="activeStatement==='balance'" style="background:#0C1829;border:1px solid #1490A8;border-radius:12px;overflow:hidden;">
-          <div style="padding:16px 20px;border-bottom:1px solid #1490A8;">
-            <p style="font-size:14px;font-weight:700;color:#fff;">Balance Sheet</p>
-            <p style="font-size:12px;color:#3b82f6;margin-top:2px;">End-of-month positions in {{ study.study_currency }}</p>
+        <div v-show="activeStatement==='balance'" style="background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden;">
+          <div style="padding:16px 20px;border-bottom:1px solid var(--line);">
+            <p style="font-size:14px;font-weight:700;color:var(--ink);">Balance Sheet</p>
+            <p style="font-size:12px;color:var(--blue-ink);margin-top:2px;">End-of-month positions in {{ study.study_currency }}</p>
           </div>
           <div style="overflow-x:auto;">
             <table style="width:100%;border-collapse:collapse;" :style="granularity==='Monthly'?'min-width:1800px':''">
               <thead>
-                <tr style="background:#0C1829;">
-                  <th style="text-align:left;font-size:12px;color:#94a3b8;padding:10px 20px;position:sticky;left:0;background:#0C1829;z-index:10;width:260px;min-width:260px;">Line Item</th>
+                <tr style="background:var(--card);">
+                  <th style="text-align:left;font-size:12px;color:var(--mute);padding:10px 20px;position:sticky;left:0;background:var(--card);z-index:10;width:260px;min-width:260px;">Line Item</th>
                   <th v-for="col in displayColumns" :key="col.key"
-                    style="text-align:right;font-size:14px;font-weight:700;color:#FFA500;padding:10px 16px;white-space:nowrap;min-width:110px;">
+                    style="text-align:right;font-size:14px;font-weight:700;color:var(--amber-ink);padding:10px 16px;white-space:nowrap;min-width:110px;">
                     {{ col.label }}
                   </th>
                 </tr>
@@ -247,8 +243,8 @@
               <tbody>
                 <template v-for="(row, ri) in balanceSheetRows" :key="ri">
                   <tr v-if="row.spacer" style="height:6px;"><td :colspan="1+displayColumns.length"></td></tr>
-                  <tr v-else-if="row.section" style="background:#0C1829;">
-                    <td style="padding:8px 20px;font-size:14px;font-weight:700;color:#22d3ee;text-transform:uppercase;letter-spacing:.06em;position:sticky;left:0;background:#0C1829;z-index:5;">
+                  <tr v-else-if="row.section" style="background:var(--card);">
+                    <td style="padding:8px 20px;font-size:14px;font-weight:700;color:color-mix(in srgb, var(--cyan) 72%, var(--ink));text-transform:uppercase;letter-spacing:.06em;position:sticky;left:0;background:var(--card);z-index:5;">
                       {{ row.section }}
                     </td>
                     <td v-for="col in displayColumns" :key="col.key" style="padding:8px;"></td>
@@ -256,14 +252,14 @@
 
                   <!-- Collapsible group header (Other Debtors / Other Creditors) -->
                   <tr v-else-if="row.isBsGroup"
-                    style="border-bottom:1px solid #0C1829;cursor:pointer;"
+                    style="border-bottom:1px solid var(--line);cursor:pointer;"
                     @click="toggleGroup(row.groupKey)">
-                    <td style="padding:9px 20px;font-size:14px;position:sticky;left:0;z-index:5;background:#0c1525;color:#cbd5e1;display:flex;align-items:center;gap:8px;">
-                      <span style="font-size:10px;color:#475569;">{{ expandedGroups[row.groupKey] ? '▼' : '▶' }}</span>
+                    <td style="padding:9px 20px;font-size:14px;position:sticky;left:0;z-index:5;background:var(--surface-2);color:var(--ink);display:flex;align-items:center;gap:8px;">
+                      <span style="font-size:10px;color:var(--faint);">{{ expandedGroups[row.groupKey] ? '▼' : '▶' }}</span>
                       {{ row.label }}
                     </td>
                     <td v-for="col in displayColumns" :key="col.key"
-                      style="text-align:right;padding:9px 16px;font-family:monospace;font-size:14px;white-space:nowrap;background:#0c1525;"
+                      style="text-align:right;padding:9px 16px;font-family:monospace;font-size:14px;white-space:nowrap;background:var(--surface-2);"
                       :style="`color:${bsCellColor(col.key, row.key, false)};`">
                       {{ fmtCell(getVal(col.key, row.key)) }}
                     </td>
@@ -271,10 +267,10 @@
 
                   <!-- Regular / sub-stream / total rows -->
                   <tr v-else-if="row.isTotal || row.isSubStream || row.key === 'bs_check' || !allZero(row.key)"
-                    style="border-bottom:1px solid #0C1829;" :style="row.isTotal?'font-weight:700;background:#0d1827;':''">
+                    style="border-bottom:1px solid var(--line);" :style="row.isTotal?'font-weight:700;background:var(--surface-2);':''">
                     <td style="padding:9px 20px;font-size:14px;position:sticky;left:0;z-index:5;"
-                      :style="`background:${row.isTotal?'#0d1827':'#0f172a'};
-                               color:${row.isTotal?'#fff':(row.isSubStream?'#26C6DA':'#cbd5e1')};
+                      :style="`background:${row.isTotal?'var(--surface-2)':'var(--surface-2)'};
+                               color:${row.isTotal?'var(--ink)':(row.isSubStream?'color-mix(in srgb, var(--cyan) 72%, var(--ink))':'var(--ink)')};
                                font-size:${row.isSubStream?'12px':'14px'};
                                padding-left:${row.isSubStream?'40px':'20px'};`">
                       {{ row.label }}
@@ -282,7 +278,7 @@
                     <td v-for="col in displayColumns" :key="col.key"
                       style="text-align:right;padding:9px 16px;font-family:monospace;white-space:nowrap;"
                       :style="`font-size:${row.isSubStream?'14px':'14px'};
-                               color:${row.isSubStream?'#26C6DA':bsCellColor(col.key, row.key, row.isTotal)};`">
+                               color:${row.isSubStream?'color-mix(in srgb, var(--cyan) 72%, var(--ink))':bsCellColor(col.key, row.key, row.isTotal)};`">
                       {{ fmtCell(getVal(col.key, row.key)) }}
                     </td>
                   </tr>
@@ -293,25 +289,25 @@
         </div>
 
         <!-- ══ CASH FLOW ══ -->
-        <div v-show="activeStatement==='cashflow'" style="background:#0C1829;border:1px solid #1490A8;border-radius:12px;overflow:hidden;">
-          <div style="padding:16px 20px;border-bottom:1px solid #1490A8;display:flex;align-items:center;justify-content:space-between;">
+        <div v-show="activeStatement==='cashflow'" style="background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden;">
+          <div style="padding:16px 20px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;">
             <div>
-              <p style="font-size:14px;font-weight:700;color:#ffffff;">Cash Flow Statement</p>
-              <p style="font-size:12px;color:#3b82f6;margin-top:2px;">Monthly cash movements in {{ study.study_currency }}</p>
+              <p style="font-size:14px;font-weight:700;color:var(--ink);">Cash Flow Statement</p>
+              <p style="font-size:12px;color:var(--blue-ink);margin-top:2px;">Monthly cash movements in {{ study.study_currency }}</p>
             </div>
             <button
               @click="Object.keys(cfSectionOpen).forEach(k => { cfSectionOpen[k] = !Object.values(cfSectionOpen).every(v => v) })"
-              style="font-size:12px;color:#ffffff;background:#0C1829;border:1px solid #1490A8;border-radius:6px;padding:5px 12px;cursor:pointer;">
+              style="font-size:12px;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:6px;padding:5px 12px;cursor:pointer;">
               {{ Object.values(cfSectionOpen).every(v => v) ? '▲ Collapse All' : '▼ Expand All' }}
             </button>
           </div>
           <div style="overflow-x:auto;">
             <table style="width:100%;border-collapse:collapse;" :style="granularity==='Monthly'?'min-width:1800px':''">
               <thead>
-                <tr style="background:#0C1829;">
-                  <th style="text-align:left;font-size:12px;color:#94a3b8;padding:10px 20px;position:sticky;left:0;background:#0C1829;z-index:10;width:260px;min-width:260px;">Line Item</th>
+                <tr style="background:var(--card);">
+                  <th style="text-align:left;font-size:12px;color:var(--mute);padding:10px 20px;position:sticky;left:0;background:var(--card);z-index:10;width:260px;min-width:260px;">Line Item</th>
                   <th v-for="col in displayColumns" :key="col.key"
-                    style="text-align:right;font-size:14px;font-weight:700;color:#FFA500;padding:10px 16px;white-space:nowrap;min-width:110px;">
+                    style="text-align:right;font-size:14px;font-weight:700;color:var(--amber-ink);padding:10px 16px;white-space:nowrap;min-width:110px;">
                     {{ col.label }}
                   </th>
                 </tr>
@@ -325,21 +321,21 @@
 
                   <!-- Collapsible Section Header -->
                   <tr v-else-if="row.cfSectionHeader"
-                    style="background:#0C1829;cursor:pointer;"
+                    style="background:var(--card);cursor:pointer;"
                     @click="cfSectionOpen[row.cfSectionKey] = !cfSectionOpen[row.cfSectionKey]">
-                    <td style="padding:8px 20px;font-size:14px;font-weight:700;color:#22d3ee;text-transform:uppercase;letter-spacing:.06em;position:sticky;left:0;background:#0C1829;z-index:5;display:flex;align-items:center;gap:8px;">
-                      <span style="font-size:11px;color:#475569;min-width:12px;">{{ cfSectionOpen[row.cfSectionKey] ? '▼' : '▶' }}</span>
+                    <td style="padding:8px 20px;font-size:14px;font-weight:700;color:color-mix(in srgb, var(--cyan) 72%, var(--ink));text-transform:uppercase;letter-spacing:.06em;position:sticky;left:0;background:var(--card);z-index:5;display:flex;align-items:center;gap:8px;">
+                      <span style="font-size:11px;color:var(--faint);min-width:12px;">{{ cfSectionOpen[row.cfSectionKey] ? '▼' : '▶' }}</span>
                       {{ row.label }}
                     </td>
-                    <td v-for="col in displayColumns" :key="col.key" style="padding:8px;background:#0C1829;"></td>
+                    <td v-for="col in displayColumns" :key="col.key" style="padding:8px;background:var(--card);"></td>
                   </tr>
 
                   <!-- Editable row: Extra Equity Injection — only shown when section open + Monthly view -->
                   <tr v-else-if="row.isEditable && granularity === 'Monthly' && cfSectionOpen[row.cfSection ?? 'policy']"
-                    style="border-bottom:1px solid #0C1829;background:#0c1a2e;">
-                    <td style="padding:9px 20px;font-size:14px;color:#a5b4fc;font-weight:600;position:sticky;left:0;background:#0c1a2e;z-index:5;">
+                    style="border-bottom:1px solid var(--line);background:var(--surface-2);">
+                    <td style="padding:9px 20px;font-size:14px;color:var(--blue-ink);font-weight:600;position:sticky;left:0;background:var(--surface-2);z-index:5;">
                       {{ row.label }}
-                      <span style="font-size:10px;color:#475569;margin-left:6px;">✏️ editable</span>
+                      <span style="font-size:10px;color:var(--faint);margin-left:6px;">✏️ editable</span>
                     </td>
                     <td v-for="col in displayColumns" :key="col.key"
                       style="padding:6px 8px;text-align:right;">
@@ -349,8 +345,8 @@
                         v-model="equityRaw[col.key]"
                         @blur="onEquityBlur(col.key, $event)"
                         @focus="onEquityFocus(col.key, $event)"
-                        style="width:100%;text-align:right;background:#0f172a;border:1px solid #334155;border-radius:4px;
-                               color:#a5b4fc;font-family:monospace;font-size:13px;padding:4px 6px;"
+                        style="width:100%;text-align:right;background:var(--surface-2);border:1px solid var(--line);border-radius:4px;
+                               color:var(--blue-ink);font-family:monospace;font-size:13px;padding:4px 6px;"
                         placeholder="0"
                       />
                     </td>
@@ -358,23 +354,23 @@
 
                   <!-- Editable row in Annual view: show as read-only summed value -->
                   <tr v-else-if="row.isEditable && granularity === 'Annual' && cfSectionOpen[row.cfSection ?? 'policy']"
-                    style="border-bottom:1px solid #0C1829;">
-                    <td style="padding:9px 20px;font-size:14px;color:#a5b4fc;font-weight:600;position:sticky;left:0;background:#0f172a;z-index:5;">
+                    style="border-bottom:1px solid var(--line);">
+                    <td style="padding:9px 20px;font-size:14px;color:var(--blue-ink);font-weight:600;position:sticky;left:0;background:var(--surface-2);z-index:5;">
                       {{ row.label }}
                     </td>
                     <td v-for="col in displayColumns" :key="col.key"
-                      style="text-align:right;padding:9px 16px;font-family:monospace;font-size:14px;color:#a5b4fc;">
+                      style="text-align:right;padding:9px 16px;font-family:monospace;font-size:14px;color:var(--blue-ink);">
                       {{ fmtCell(getEquityAnnual(col)) }}
                     </td>
                   </tr>
 
                   <!-- Regular row — hidden when section is collapsed or all-zero -->
                   <tr v-else-if="!row.spacer && !row.cfSectionHeader && (!row.cfSection || cfSectionOpen[row.cfSection]) && (row.isTotal || row.isPolicyBlock || row.isLiveODA || row.isLiveNet || row.isLiveCum || row.isLiveBegin || !allZero(row.key))"
-                    style="border-bottom:1px solid #0C1829;"
-                    :style="row.isTotal ? 'font-weight:700;background:#0d1827;' : (row.isPolicyBlock ? 'background:#081420;' : '')">
+                    style="border-bottom:1px solid var(--line);"
+                    :style="row.isTotal ? 'font-weight:700;background:var(--surface-2);' : (row.isPolicyBlock ? 'background:var(--card);' : '')">
                     <td style="padding:9px 20px;font-size:14px;position:sticky;left:0;z-index:5;"
-                      :style="`background:${row.isTotal ? '#0d1827' : (row.isPolicyBlock ? '#081420' : '#0f172a')};
-                               color:${row.isTotal ? '#FFA500' : (row.isPolicyBlock ? '#94a3b8' : '#ffffff')};
+                      :style="`background:${row.isTotal ? 'var(--surface-2)' : (row.isPolicyBlock ? 'var(--card)' : 'var(--surface-2)')};
+                               color:${row.isTotal ? 'var(--amber-ink)' : (row.isPolicyBlock ? 'var(--mute)' : 'var(--ink)')};
                                padding-left:${row.isIndented ? '36px' : '20px'};`">
                       {{ row.label }}
                     </td>
@@ -426,30 +422,30 @@
           </div>
 
           <!-- Save Extra Equity button (only meaningful in Monthly view) -->
-          <div v-if="granularity === 'Monthly'" style="padding:16px 20px;border-top:1px solid #0C1829;display:flex;align-items:center;gap:12px;">
+          <div v-if="granularity === 'Monthly'" style="padding:16px 20px;border-top:1px solid var(--line);display:flex;align-items:center;gap:12px;">
             <button @click="saveEquityInjections" :disabled="equitySaving"
-              style="background:#1e3a5f;border:1px solid #6366f1;color:#a5b4fc;font-size:13px;font-weight:600;
+              style="background:var(--blue-soft);border:1px solid #6366f1;color:var(--blue-ink);font-size:13px;font-weight:600;
                      padding:8px 20px;border-radius:8px;cursor:pointer;display:flex;align-items:center;gap:6px;">
               <span v-if="equitySaving">Saving…</span>
               <span v-else>💾 Save Equity Injections</span>
             </button>
-            <span v-if="equitySaveMsg" style="font-size:12px;color:#22c55e;">{{ equitySaveMsg }}</span>
+            <span v-if="equitySaveMsg" style="font-size:12px;color:var(--green-ink);">{{ equitySaveMsg }}</span>
           </div>
         </div>
 
         <!-- ══ ODA STATEMENT ══ -->
-        <div v-show="activeStatement==='oda'" style="background:#0C1829;border:1px solid #1490A8;border-radius:12px;overflow:hidden;margin-top:0;">
-          <div style="padding:16px 20px;border-bottom:1px solid #1490A8;">
-            <p style="font-size:14px;font-weight:700;color:#fff;">ODAs Statement</p>
-            <p style="font-size:12px;color:#3b82f6;margin-top:2px;">ODA facility movements in {{ study.study_currency }}</p>
+        <div v-show="activeStatement==='oda'" style="background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden;margin-top:0;">
+          <div style="padding:16px 20px;border-bottom:1px solid var(--line);">
+            <p style="font-size:14px;font-weight:700;color:var(--ink);">ODAs Statement</p>
+            <p style="font-size:12px;color:var(--blue-ink);margin-top:2px;">ODA facility movements in {{ study.study_currency }}</p>
           </div>
           <div style="overflow-x:auto;">
             <table style="width:100%;border-collapse:collapse;" :style="granularity==='Monthly'?'min-width:1800px':''">
               <thead>
-                <tr style="background:#0C1829;">
-                  <th style="text-align:left;font-size:12px;color:#94a3b8;padding:10px 20px;position:sticky;left:0;background:#0C1829;z-index:10;width:260px;min-width:260px;">Line Item</th>
+                <tr style="background:var(--card);">
+                  <th style="text-align:left;font-size:12px;color:var(--mute);padding:10px 20px;position:sticky;left:0;background:var(--card);z-index:10;width:260px;min-width:260px;">Line Item</th>
                   <th v-for="col in displayColumns" :key="col.key"
-                    style="text-align:right;font-size:14px;font-weight:700;color:#FFA500;padding:10px 16px;white-space:nowrap;min-width:110px;">
+                    style="text-align:right;font-size:14px;font-weight:700;color:var(--amber-ink);padding:10px 16px;white-space:nowrap;min-width:110px;">
                     {{ col.label }}
                   </th>
                 </tr>
@@ -457,10 +453,10 @@
               <tbody>
                 <template v-for="(row, ri) in odaStatementRows" :key="ri">
                   <tr v-if="row.spacer" style="height:6px;"><td :colspan="1+displayColumns.length"></td></tr>
-                  <tr v-else style="border-bottom:1px solid #0C1829;" :style="row.isTotal ? 'font-weight:700;background:#0d1827;' : ''">
+                  <tr v-else style="border-bottom:1px solid var(--line);" :style="row.isTotal ? 'font-weight:700;background:var(--surface-2);' : ''">
                     <td style="padding:9px 20px;font-size:14px;position:sticky;left:0;z-index:5;"
-                      :style="`background:${row.isTotal ? '#0d1827' : '#0f172a'};
-                               color:${row.isTotal ? '#fff' : '#cbd5e1'};`">
+                      :style="`background:${row.isTotal ? 'var(--surface-2)' : 'var(--surface-2)'};
+                               color:${row.isTotal ? 'var(--ink)' : 'var(--ink)'};`">
                       {{ row.label }}
                     </td>
                     <td v-for="col in displayColumns" :key="col.key"
@@ -482,11 +478,11 @@
           <!-- Summary cards with sparklines -->
           <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px;margin-bottom:24px;">
             <div v-for="rc in ratioCards" :key="rc.key"
-              style="background:#0C1829;border:1px solid #1490A8;border-radius:12px;padding:16px;">
+              style="background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;">
               <div style="display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:8px;">
                 <div>
-                  <p style="font-size:10px;color:#ffffff;text-transform:uppercase;letter-spacing:.06em;margin-bottom:4px;">{{ rc.category }}</p>
-                  <p style="font-size:12px;color:#ffffff;margin:0;">{{ rc.label }}</p>
+                  <p style="font-size:10px;color:var(--ink);text-transform:uppercase;letter-spacing:.06em;margin-bottom:4px;">{{ rc.category }}</p>
+                  <p style="font-size:12px;color:var(--ink);margin:0;">{{ rc.label }}</p>
                 </div>
                 <span style="font-size:10px;padding:2px 8px;border-radius:4px;"
                   :style="`background:${rc.badgeBg};color:${rc.badgeColor};`">
@@ -505,45 +501,45 @@
                   :style="`height:${ratioSparkHeight(rc.key, yc.key)}%;background:${rc.sparkColor};opacity:0.7;`">
                 </div>
               </div>
-              <p v-if="rc.hint" style="font-size:10px;color:#334155;margin-top:6px;">{{ rc.hint }}</p>
+              <p v-if="rc.hint" style="font-size:10px;color:var(--faint);margin-top:6px;">{{ rc.hint }}</p>
             </div>
           </div>
 
           <!-- Detail table -->
-          <div style="background:#0C1829;border:1px solid #1490A8;border-radius:12px;overflow:hidden;">
-            <div style="padding:14px 20px;border-bottom:1px solid #1490A8;">
-              <p style="font-size:13px;font-weight:500;color:#ffffff;margin:0;">Year-by-Year Ratio Detail</p>
-              <p style="font-size:11px;color:#ffffff;margin-top:2px;">All percentages are annualised · % figures shown to 1 decimal</p>
+          <div style="background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden;">
+            <div style="padding:14px 20px;border-bottom:1px solid var(--line);">
+              <p style="font-size:13px;font-weight:500;color:var(--ink);margin:0;">Year-by-Year Ratio Detail</p>
+              <p style="font-size:11px;color:var(--ink);margin-top:2px;">All percentages are annualised · % figures shown to 1 decimal</p>
             </div>
             <div style="overflow-x:auto;">
               <table style="width:100%;border-collapse:collapse;min-width:500px;">
                 <thead>
-                  <tr style="background:#0C1829;">
-                    <th style="text-align:left;font-size:14px;color:#1490A8;padding:10px 20px;position:sticky;left:0;background:#0C1829;z-index:10;min-width:260px;text-transform:uppercase;letter-spacing:.05em;">
+                  <tr style="background:var(--card);">
+                    <th style="text-align:left;font-size:14px;color:var(--line);padding:10px 20px;position:sticky;left:0;background:var(--card);z-index:10;min-width:260px;text-transform:uppercase;letter-spacing:.05em;">
                       Ratio
                     </th>
                     <th v-for="yc in studyYearColumns" :key="yc.key"
-                      style="text-align:right;font-size:13px;font-weight:500;color:#FFA500;padding:10px 18px;white-space:nowrap;min-width:110px;">
+                      style="text-align:right;font-size:13px;font-weight:500;color:var(--amber-ink);padding:10px 18px;white-space:nowrap;min-width:110px;">
                       {{ yc.label }}
                     </th>
-                    <th style="text-align:right;font-size:13px;color:#475569;padding:10px 18px;white-space:nowrap;border-left:1px solid #0C1829;min-width:100px;">
+                    <th style="text-align:right;font-size:13px;color:var(--faint);padding:10px 18px;white-space:nowrap;border-left:1px solid var(--line);min-width:100px;">
                       Benchmark
                     </th>
                   </tr>
                 </thead>
                 <tbody>
                   <template v-for="row in ratioTableRows" :key="row.key ?? row.band ?? row.spacerKey">
-                    <tr v-if="row.isBand" style="background:#0c1a2e;">
+                    <tr v-if="row.isBand" style="background:var(--surface-2);">
                       <td :colspan="2 + studyYearColumns.length"
-                        style="padding:10px 20px 4px;font-size:14px;font-weight:500;color:#e0de34;text-transform:uppercase;letter-spacing:.08em;position:sticky;left:0;">
+                        style="padding:10px 20px 4px;font-size:14px;font-weight:500;color:var(--amber-ink);text-transform:uppercase;letter-spacing:.08em;position:sticky;left:0;">
                         {{ row.label }}
                       </td>
                     </tr>
                     <tr v-else-if="row.isSpacer" style="height:4px;">
                       <td :colspan="2 + studyYearColumns.length"></td>
                     </tr>
-                    <tr v-else style="border-bottom:1px solid #1490A8;">
-                      <td style="padding:9px 20px;font-weight:400;font-size:14px;color:#ffffff;position:sticky;left:0;background:#0C1829;z-index:5;">
+                    <tr v-else style="border-bottom:1px solid var(--line);">
+                      <td style="padding:9px 20px;font-weight:400;font-size:14px;color:var(--ink);position:sticky;left:0;background:var(--card);z-index:5;">
                         {{ row.label }}
                       </td>
                       <td v-for="yc in studyYearColumns" :key="yc.key"
@@ -551,7 +547,7 @@
                         :style="`color:${ratioDetailColor(row, yc.key)};`">
                         {{ fmtRatio(getRatioVal(row, yc.key), row.fmt) }}
                       </td>
-                      <td style="text-align:right;padding:9px 18px;font-size:11px;white-space:nowrap;border-left:1px solid #0C1829;color:#475569;">
+                      <td style="text-align:right;padding:9px 18px;font-size:11px;white-space:nowrap;border-left:1px solid var(--line);color:var(--faint);">
                         {{ row.benchmark ?? '—' }}
                       </td>
                     </tr>
@@ -565,14 +561,14 @@
 
       </div><!-- /px-6 -->
     </div>
-  </AuthenticatedLayout>
+  </ZaveroLayout>
 </template>
 
 <script setup>
 import { ref, computed, reactive, watch } from 'vue'
 import { Head, router } from '@inertiajs/vue3'
-import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue'
-import StudyNav from '@/Components/Study/StudyNav.vue'
+import ZaveroLayout from '@/Layouts/ZaveroLayout.vue'
+import StudyBar from '@/Components/Zavero/StudyBar.vue'
 
 const props = defineProps({
   company:                { type: Object, required: true },

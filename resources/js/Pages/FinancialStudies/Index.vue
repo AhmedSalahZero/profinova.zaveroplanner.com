@@ -1,6 +1,6 @@
 <template>
   <Head :title="`Financial Studies — ${company.name}`" />
-  <AuthenticatedLayout>
+  <ZaveroLayout legacy>
     <div class="min-h-screen fv-bg">
 
       <!-- ══ PAGE HEADER ══════════════════════════════════════════════════════ -->
@@ -853,13 +853,13 @@
       </div>
     </Teleport>
 
-  </AuthenticatedLayout>
+  </ZaveroLayout>
 </template>
 
 <script setup>
 import { ref, reactive, computed } from 'vue'
 import { Head, Link, router } from '@inertiajs/vue3'
-import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue'
+import ZaveroLayout from '@/Layouts/ZaveroLayout.vue'
 
 const props = defineProps({
   company:   { type: Object, required: true },
