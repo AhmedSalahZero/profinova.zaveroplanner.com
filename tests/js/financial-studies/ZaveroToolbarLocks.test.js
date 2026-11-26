@@ -2,7 +2,7 @@
 //  FinVero NBFS - JavaScript tests: one toolbar action at a time
 //  Location: tests/js/financial-studies/ZaveroToolbarLocks.test.js
 //
-//  On the Leasing and Ijara pages, Save, Calculate and Save & Next are Inertia
+//  On the Sales pages ported to ZAVERO, Save, Calculate and Save & Next are Inertia
 //  visits. A second visit cancels the one still in flight, so while one of them
 //  runs the other buttons stay locked; after Save & Next they stay locked until
 //  the next page has loaded.
@@ -14,12 +14,16 @@ import { inertia } from '../helpers/inertia.js'
 import { mountPage, findButton, STREAM_ORDER } from '../helpers/pages.js'
 import Ijara from '@/Pages/FinancialStudies/Sales/IjaraProjection.vue'
 import Leasing from '@/Pages/FinancialStudies/Sales/LeasingProjection.vue'
+import PortfolioMortgage from '@/Pages/FinancialStudies/Sales/PortfolioMortgageProjection.vue'
+import ConsumerFinance from '@/Pages/FinancialStudies/Sales/ConsumerFinanceProjection.vue'
 
 const row = { property_type: 'Residential', investing_category: 'Real Estate', loan_nature: 'fixed_at_end', loan_type: 'normal',
   installment_interval: 'monthly', tenor_months: 12, grace_months: 0, spread_rate: 2, portfolio_by_year: [1000000] }
+const portfolio = { portfolio_name: 'A', total_face_value: 1200000, tenor_months: 12, spread_rate: 2, purchase_month: 0 }
+const product = { product_id: 1, product_name: 'A', tenor_months: 24, funded_by: 'by_bank', flat_rate_monthly: [30], portfolio_by_year: [1000000] }
 
-function open(Page) {
-  const w = mountPage(Page, { savedRows: [row], revenueStreams: STREAM_ORDER })
+function open(Page, saved) {
+  const w = mountPage(Page, { savedRows: [saved], revenueStreams: STREAM_ORDER })
   const locked = () => ({
     save: findButton(w, /^\s*(Save|Saving…)\s*$/).attributes('disabled') !== undefined,   // the label is 'Saving…' while it runs
     calculate: findButton(w, /Calculat/).attributes('disabled') !== undefined,
@@ -30,9 +34,14 @@ function open(Page) {
 const NONE = { save: false, calculate: false, saveAndNext: false }
 const ALL = { save: true, calculate: true, saveAndNext: true }
 
-describe.each([['Ijara', Ijara], ['Leasing', Leasing]])('%s toolbar', (_name, Page) => {
+describe.each([
+  ['Ijara', Ijara, row],
+  ['Leasing', Leasing, row],
+  ['Portfolio Mortgage', PortfolioMortgage, portfolio],
+  ['Consumer Finance', ConsumerFinance, product],
+])('%s toolbar', (_name, Page, saved) => {
   it('keeps every action locked after Save & Next until the next page has loaded', async () => {
-    const { w, locked } = open(Page)
+    const { w, locked } = open(Page, saved)
     expect(locked()).toEqual(NONE)
 
     await findButton(w, /Save\s*&\s*Next/).trigger('click')
@@ -52,7 +61,7 @@ describe.each([['Ijara', Ijara], ['Leasing', Leasing]])('%s toolbar', (_name, Pa
   })
 
   it('unlocks after Save & Next when the server refuses the save', async () => {
-    const { w, locked } = open(Page)
+    const { w, locked } = open(Page, saved)
     await findButton(w, /Save\s*&\s*Next/).trigger('click')
     const post = inertia.router.post.mock.calls[0][2]
     post.onError({})
@@ -63,7 +72,7 @@ describe.each([['Ijara', Ijara], ['Leasing', Leasing]])('%s toolbar', (_name, Pa
   })
 
   it('locks Calculate and Save & Next while Save runs', async () => {
-    const { w, locked } = open(Page)
+    const { w, locked } = open(Page, saved)
     await findButton(w, /^\s*Save\s*$/).trigger('click')
     expect(locked()).toEqual({ save: true, calculate: true, saveAndNext: true })
 
@@ -73,7 +82,7 @@ describe.each([['Ijara', Ijara], ['Leasing', Leasing]])('%s toolbar', (_name, Pa
   })
 
   it('locks Save and Save & Next while Calculate runs', async () => {
-    const { w, locked } = open(Page)
+    const { w, locked } = open(Page, saved)
     await findButton(w, /Calculat/).trigger('click')
     expect(locked()).toEqual({ save: true, calculate: true, saveAndNext: true })
 

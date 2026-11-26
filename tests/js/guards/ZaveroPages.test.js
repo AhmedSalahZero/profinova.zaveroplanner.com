@@ -93,9 +93,13 @@ describe('every page is on the ZAVERO shell', () => {
     expect(pages.filter((p) => /<StudyNav\b/.test(p.src)).map((p) => p.file)).toEqual([])
   })
 
-  it('the three pages already ported are not marked legacy', () => {
+  // the progress of the full ports: a page joins this list when it drops "legacy"
+  it('the pages already ported are not marked legacy', () => {
     const names = ported.map((p) => path.basename(p.file))
-    expect(names).toEqual(expect.arrayContaining(['IjaraProjection.vue', 'LeasingProjection.vue', 'MicrofinanceProjection.vue']))
+    expect(names).toEqual(expect.arrayContaining([
+      'IjaraProjection.vue', 'LeasingProjection.vue', 'MicrofinanceProjection.vue',
+      'PortfolioMortgageProjection.vue', 'ConsumerFinanceProjection.vue',
+    ]))
   })
 })
 
@@ -105,6 +109,9 @@ describe('a fully ported page carries no old colours', () => {
     expect(template.match(COLOUR_CLASS) ?? []).toEqual([])
     expect(template.match(HEX) ?? []).toEqual([])
     expect(template).not.toMatch(/class="[^"]*(?<![\w-])in(?![\w-])/)
+    // nor in its script or its own styles: colours come from the tokens
+    expect(page.src.match(HEX) ?? []).toEqual([])
+    expect(page.src.match(/rgba?\(/g) ?? []).toEqual([])
   })
 })
 
@@ -134,8 +141,10 @@ const OLD_FILES = [
 describe('the colour bridge covers the old pages', () => {
   const files = OLD_FILES
 
+  // 74 pages are on the shell: the old ones still marked legacy, and the ones fully ported leave this list
   it('finds the old pages', () => {
-    expect(legacy.length).toBeGreaterThanOrEqual(70)
+    expect(legacy.length + ported.length).toBeGreaterThanOrEqual(74)
+    expect(legacy.length).toBeGreaterThan(0)
   })
 
   it('has a rule for every old colour class the old pages still use', () => {

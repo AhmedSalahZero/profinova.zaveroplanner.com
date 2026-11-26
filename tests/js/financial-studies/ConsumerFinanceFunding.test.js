@@ -38,21 +38,21 @@ describe('consumer finance funding', () => {
   it('shows each table its own equity share, from the debt share saved for it', () => {
     const w = mount([row({ funding_equity_pct: filled(30), funding_loans_pct: filled(70), funding_oda_pct: filled(90) })])
 
-    expect(w.find('[data-test="mtl-equity-pct"]').element.value).toBe('30')
-    expect(w.find('[data-test="oda-equity-pct"]').element.value).toBe('10')
+    expect(w.find('[data-test="mtl-equity-pct"] input').element.value).toBe('30')
+    expect(w.find('[data-test="oda-equity-pct"] input').element.value).toBe('10')
   })
 
   it('gives both tables the one share of a row saved before', () => {
     const w = mount([row({ funding_equity_pct: filled(25) })])
 
-    expect(w.find('[data-test="mtl-equity-pct"]').element.value).toBe('25')
-    expect(w.find('[data-test="oda-equity-pct"]').element.value).toBe('25')
+    expect(w.find('[data-test="mtl-equity-pct"] input').element.value).toBe('25')
+    expect(w.find('[data-test="oda-equity-pct"] input').element.value).toBe('25')
   })
 
   it('saves the ODA share from the ODA table and the bank share from the bank table', async () => {
     const w = mount([row({ funding_equity_pct: filled(20), funding_loans_pct: filled(80), funding_oda_pct: filled(80) })])
 
-    await w.findAll('[data-test="oda-equity-pct"]')[0].setValue(10)
+    await w.findAll('[data-test="oda-equity-pct"] input')[0].setValue(10)
     const sent = await saved(w)
 
     expect(sent.funding_oda_pct[0]).toBe(90)      // 100 − 10
