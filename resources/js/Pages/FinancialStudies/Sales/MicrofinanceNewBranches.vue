@@ -1,510 +1,355 @@
 <template>
   <Head :title="`Microfinance — New Branches`" />
-  <ZaveroLayout legacy>
-    <template #subnav>
-      <StudyBar :company-id="company.id" :study-id="study.id" :study-name="study.name" current-page="micro_finance" :streams="revenueStreams" :statuses="sectionStatuses" />
-    </template>
-    <div class="min-h-screen" style="background:var(--bg); color:var(--ink); position:relative; z-index:1;">
+  <ZaveroLayout accent="violet">
+    <template #subnav><StudyBar :company-id="company.id" :study-id="study.id" :study-name="study.name" current-page="micro_finance" :streams="revenueStreams" :statuses="sectionStatuses" /></template>
 
-
-      <!-- ── HEADER ─────────────────────────────────────────────────────────── -->
-      <div style="background:var(--bg); border-bottom:1px solid var(--line);">
-        <div class="w-full px-4 sm:px-6 lg:px-8 py-5">
-          <Link :href="`/companies/${company.id}/financial-studies/${study.id}/sales/microfinance`"
-            class="flex items-center gap-2 text-sm text-cyan-400 hover:text-white transition-colors mb-4 w-fit">
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/>
-            </svg>
-            ← Back to Existing Branches
-          </Link>
-
-          <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
-            <div>
-              <div class="flex items-center gap-2 mb-1">
-                <span class="text-xs font-semibold uppercase tracking-widest text-emerald-400">Microfinance — New Branches</span>
-              </div>
-              <h1 class="text-2xl font-bold text-white">New Branches Planning</h1>
-              <p class="text-sm mt-0.5 text-slate-300">{{ company.name }} · {{ study.name }}</p>
-            </div>
-            <div class="flex items-center gap-3 flex-wrap">
-              <button @click="saveData" :disabled="saving"
-                class="flex items-center gap-2 text-sm font-medium px-4 py-2 rounded-lg disabled:opacity-50"
-                style="background:var(--card); border:1px solid var(--line); color:var(--mute);">
-                <svg v-if="saving" class="animate-spin w-4 h-4" fill="none" viewBox="0 0 24 24">
-                  <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/>
-                  <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z"/>
-                </svg>
-                {{ saving ? 'Saving…' : 'Save' }}
-              </button>
-              <button @click="calculate" :disabled="calculating || nbRows.length === 0"
-                class="flex items-center gap-2 text-white text-sm font-semibold px-5 py-2 rounded-lg disabled:opacity-50"
-                style="background:#1d4ed8;">
-                <svg v-if="calculating" class="animate-spin w-4 h-4" fill="none" viewBox="0 0 24 24">
-                  <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/>
-                  <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z"/>
-                </svg>
-                {{ calculating ? 'Calculating…' : 'Calculate' }}
-              </button>
-
-              <!-- Loan Report button — shows when rows are saved -->
-              <button v-if="nbRows.length > 0"
-                @click="openLoanReport"
-                :disabled="reportLoading"
-                class="flex items-center gap-2 text-sm font-semibold px-4 py-2 rounded-lg disabled:opacity-50"
-                style="background:var(--green-soft); border:1px solid #10b981; color:var(--green-ink);">
-                <svg v-if="reportLoading" class="animate-spin w-4 h-4" fill="none" viewBox="0 0 24 24">
-                  <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/>
-                  <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z"/>
-                </svg>
-                <svg v-else class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                    d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414A1 1 0 0119 9.414V19a2 2 0 01-2 2z"/>
-                </svg>
-                {{ reportLoading ? 'Loading…' : 'Loan Report' }}
-              </button>
-
-              <Link :href="`/companies/${company.id}/financial-studies/${study.id}/sales/microfinance/funding`"
-                class="flex items-center gap-1.5 text-sm font-semibold px-5 py-2 rounded-lg"
-                style="background:var(--card); border:1px solid #6366f1; color:var(--ink);">
-                Next: Portfolio Funding →
-              </Link>
-            </div>
-          </div>
-        </div>
+    <div class="pagehead">
+      <div>
+        <Link :href="`/companies/${company.id}/financial-studies/${study.id}/sales/microfinance`" class="backlink">← Back to Existing Branches</Link>
+        <p class="eyebrow mt2">Microfinance — New Branches</p>
+        <h2>New Branches Planning</h2>
+        <p class="lead mb0">{{ company.name }} · {{ study.name }}</p>
       </div>
+    </div>
 
-      <!-- ── BODY ───────────────────────────────────────────────────────────── -->
-      <div class="w-full px-4 sm:px-6 lg:px-8 py-7 space-y-6">
-
-        <!-- Flash -->
-        <div v-if="flash"
-          class="flex items-center gap-3 rounded-lg px-4 py-3 text-sm"
-          :style="flash.type === 'success'
-            ? 'background:rgba(16,185,129,0.1); border:1px solid rgba(16,185,129,0.25); color:var(--green-ink);'
-            : 'background:rgba(239,68,68,0.1); border:1px solid rgba(239,68,68,0.25); color:var(--red-ink);'">
-          {{ flash.message }}
-        </div>
+    <div class="nb-page">
 
         <!-- ══════════════════════════════════════════════════════════════════
              SECTION 1 — NEW BRANCH OPENINGS PROJECTION REPEATER
         ═══════════════════════════════════════════════════════════════════ -->
-        <div class="rounded-xl overflow-hidden" style="background:var(--card); border:1px solid #10b981;">
-          <div class="flex items-center justify-between px-6 py-4" style="border-bottom:1px solid var(--line);">
-            <div>
-              <p class="text-xs font-semibold uppercase tracking-widest text-emerald-400">
-                Section 1 — New Branches Openings Projection
-              </p>
-              <p class="text-xs text-white mt-0.5">
-                Plan to open new branches at different points in time. Each row = one batch of branches opening on a given month.
-              </p>
-            </div>
-            <button @click="addBranchOpening"
-              class="flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-lg"
-              style="background:var(--green-soft); border:1px solid #10b981; color:var(--green-ink);">
-              + Add Branch Opening
-            </button>
-          </div>
+        <section class="card">
+          <h3>Section 1 — New Branches Openings Projection</h3>
+          <p class="mute small">
+            Plan to open new branches at different points in time. Each row = one batch of branches opening on a given month.
+          </p>
 
-          <div class="p-4">
-            <table class="w-full text-xs" style="min-width:700px;">
+          <div class="tw nomax mt3">
+            <table class="nb-grid openings-grid">
               <thead>
-                <tr style="background:var(--surface-2);">
-                  <th class="px-2 py-2 text-emerald-300 w-8">✕</th>
-                  <th class="px-3 py-2 text-left text-emerald-300 font-semibold" style="min-width:60px;">Batch #</th>
-                  <th class="px-3 py-2 text-center text-emerald-300 font-semibold" style="min-width:100px;"># Branches<br>Opening</th>
-                  <th class="px-3 py-2 text-center text-emerald-300 font-semibold" style="min-width:130px;">Opening Month<br>(Construction Start)</th>
-                  <th class="px-3 py-2 text-center text-emerald-300 font-semibold" style="min-width:130px;">Operation Start<br>Month</th>
-                  <th class="px-3 py-2 text-center text-emerald-300 font-semibold" style="min-width:130px;">ROU Rent Amount<br>(EGP / Branch)</th>
-                  <th class="px-3 py-2 text-center text-emerald-300 font-semibold" style="min-width:90px;">ROU Duration<br>(Months)</th>
-                  <th class="px-3 py-2 text-center text-emerald-300 font-semibold" style="min-width:90px;">Annual<br>Increase %</th>
-                  <th class="px-3 py-2 text-center text-emerald-300 font-semibold" style="min-width:90px;">Discount<br>Rate %</th>
+                <tr>
+                  <th class="action-col"><span class="vh">Remove</span></th>
+                  <th class="tc">Batch #</th>
+                  <th class="tc"># Branches<br>Opening</th>
+                  <th class="tc">Opening Month<br>(Construction Start)</th>
+                  <th class="tc">Operation Start<br>Month</th>
+                  <th class="tc">ROU Rent Amount<br>(EGP / Branch)</th>
+                  <th class="tc">ROU Duration<br>(Months)</th>
+                  <th class="tc">Annual<br>Increase %</th>
+                  <th class="tc">Discount<br>Rate %</th>
                 </tr>
               </thead>
               <tbody>
-                <tr v-for="(batch, bi) in branchOpenings" :key="bi"
-                  :style="bi % 2 === 0 ? 'background:var(--surface-2);' : 'background:var(--surface-2);'">
-                  <td class="px-2 py-2 text-center">
-                    <button @click="branchOpenings.splice(bi, 1)"
-                      class="text-xs px-1.5 py-0.5 rounded"
-                      style="background:rgba(239,68,68,0.1); border:1px solid rgba(239,68,68,0.3); color:var(--red-ink);">✕</button>
+                <tr v-for="(batch, bi) in branchOpenings" :key="bi">
+                  <td class="tc">
+                    <button type="button" class="xbtn" aria-label="Remove branch opening" @click="askRemove('batch', bi)">✕</button>
                   </td>
-                  <td class="px-3 py-2 text-center text-white font-semibold">{{ bi + 1 }}</td>
-                  <td class="px-3 py-2 text-center">
-                    <input type="number" min="1" v-model.number="batch.count"
-                      class="cell-input w-16 text-center" @focus="$event.target.select()" />
+                  <td class="tc"><span class="chip row-chip">{{ bi + 1 }}</span></td>
+                  <td class="tc">
+                    <input type="number" min="1" v-model.number="batch.count" data-test="batch-count"
+                      class="inp compact" @focus="$event.target.select()" />
                   </td>
-                  <td class="px-3 py-2 text-center">
-                    <input type="month" v-model="batch.start_date" :min="operationStartMonth"
-                      class="cell-input w-full text-center" />
+                  <td class="tc">
+                    <input type="month" v-model="batch.start_date" :min="operationStartMonth" class="inp date-input" />
                   </td>
-                  <td class="px-3 py-2 text-center">
-                    <input type="month" v-model="batch.operation_date"
-                      class="cell-input w-full text-center" />
+                  <td class="tc">
+                    <input type="month" v-model="batch.operation_date" class="inp date-input" />
                   </td>
-                  <td class="px-3 py-2 text-center">
+                  <td class="tc">
                     <input type="number" min="0" v-model.number="batch.rou_amount"
-                      class="cell-input w-28 text-center" @focus="$event.target.select()" />
+                      class="inp amount-input" @focus="$event.target.select()" />
                   </td>
-                  <td class="px-3 py-2 text-center">
+                  <td class="tc">
                     <input type="number" min="1" v-model.number="batch.rou_duration_months"
-                      class="cell-input w-16 text-center" @focus="$event.target.select()" />
+                      class="inp compact" @focus="$event.target.select()" />
                   </td>
-                  <td class="px-3 py-2 text-center">
-                    <div class="flex items-center gap-0.5">
-                      <input type="number" step="0.01" min="0" v-model.number="batch.rou_annual_increase_pct"
-                        class="cell-input w-16 text-center" @focus="$event.target.select()" />
-                      <span class="text-white text-xs">%</span>
-                    </div>
+                  <td class="tc">
+                    <CopyInput v-model="batch.rou_annual_increase_pct" input-class="compact" :min="0" step="0.01" suffix="%" :copy="false" />
                   </td>
-                  <td class="px-3 py-2 text-center">
-                    <div class="flex items-center gap-0.5">
-                      <input type="number" step="0.01" min="0" v-model.number="batch.rou_discount_rate_pct"
-                        class="cell-input w-16 text-center" @focus="$event.target.select()" />
-                      <span class="text-white text-xs">%</span>
-                    </div>
+                  <td class="tc">
+                    <CopyInput v-model="batch.rou_discount_rate_pct" input-class="compact" :min="0" step="0.01" suffix="%" :copy="false" />
                   </td>
                 </tr>
                 <tr v-if="branchOpenings.length === 0">
-                  <td colspan="9" class="px-4 py-8 text-center text-white">
+                  <td colspan="9" class="empty-state">
                     No new branch openings planned. Click "+ Add Branch Opening" to plan.
                   </td>
                 </tr>
               </tbody>
             </table>
           </div>
-        </div>
+          <button type="button" class="btn btn-line sm mt3" @click="addBranchOpening">+ Add Branch Opening</button>
+        </section>
 
         <!-- ═══════════════════════════════════════════════════════════════════
              SECTION 2 — NEW BRANCHES PRODUCT MIX CONFIGURATION
         ═══════════════════════════════════════════════════════════════════ -->
-        <div class="rounded-xl overflow-hidden" style="background:var(--card); border:1px solid #3b82f6;">
-          <div class="flex items-center justify-between px-6 py-4" style="border-bottom:1px solid var(--line);">
+        <details class="fold" :open="sections.productMix" @toggle="sections.productMix = $event.currentTarget.open">
+          <summary>
             <div>
-              <p class="text-xs font-semibold uppercase tracking-widest text-blue-400">
-                Section 2 — New Branches Product Mix Configuration
-              </p>
-              <p class="text-xs text-white mt-0.5">
+              <h3>Section 2 — New Branches Product Mix Configuration</h3>
+              <p class="mute small">
                 One row per product. Columns are relative months (Mth-0 = branch operation start). Mix % per month must total 100% across all products.
               </p>
             </div>
-            <div class="flex items-center gap-2">
-              <button @click="addNbRow"
-                class="flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-lg"
-                style="background:var(--blue-soft); border:1px solid #3b82f6; color:var(--blue-ink);">
-                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/>
-                </svg>
-                Add Product Row
-              </button>
-              <button @click="sections.productMix = !sections.productMix"
-                class="text-xs px-3 py-1.5 rounded-lg"
-                style="background:var(--surface-2); border:1px solid var(--line); color:var(--ink);">
-                {{ sections.productMix ? 'Hide' : 'Show' }}
-              </button>
+            <div class="actions">
+              <button type="button" class="btn btn-line sm" @click.stop.prevent="addNbRow">+ Add Product Row</button>
+              <span class="badge">{{ sections.productMix ? 'Hide' : 'Show' }}</span>
+            </div>
+          </summary>
+
+          <div class="fold-body">
+            <div class="tw nomax">
+              <table class="nb-grid product-grid">
+                <thead>
+                  <tr>
+                    <th class="idx">#</th>
+                    <th class="product-col">Product</th>
+                    <th class="num">Tenor<br>(Months)</th>
+                    <th class="num">Early Pmnt<br>Installments</th>
+                    <th class="num">Avg Loan<br>Amount</th>
+                    <th>Funded By</th>
+                    <th v-for="mo in newBranchMonths" :key="`nbph-${mo}`" class="tc month-col">Mth-{{ mo }}</th>
+                    <th class="right action-col">Del</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <template v-for="(row, ri) in nbRows" :key="row._id">
+
+                    <!-- Row A: Product config + Mix % -->
+                    <tr class="product-config">
+                      <td class="idx" rowspan="2">
+                        <span class="chip row-chip">{{ ri + 1 }}</span>
+                      </td>
+                      <td rowspan="2">
+                        <!-- a long Arabic name is written right to left, so its start shows (it was cut off) -->
+                        <select v-model="row.product_name" class="sel product-select"
+                          :dir="textDirection(row.product_name)" :title="row.product_name || undefined">
+                          <option value="">-- Select Product --</option>
+                          <option v-for="p in mfProducts" :key="p.id" :value="p.name">{{ p.name }}</option>
+                        </select>
+                      </td>
+                      <td class="num" rowspan="2">
+                        <input type="number" min="1" max="120" v-model.number="row.tenor_months"
+                          class="inp compact" @focus="$event.target.select()" @change="nbAutoFundedBy(row)" />
+                      </td>
+                      <td class="num" rowspan="2">
+                        <input type="number" min="0" v-model.number="row.early_payment_installments_count"
+                          class="inp compact" @focus="$event.target.select()" />
+                      </td>
+                      <td class="num" rowspan="2">
+                        <input type="number" min="0" v-model.number="row.avg_loan_amount"
+                          class="inp amount-input" @focus="$event.target.select()" />
+                      </td>
+                      <td rowspan="2">
+                        <select v-model="row.funded_by" class="sel">
+                          <option value="by_odas">By ODAs</option>
+                          <option value="by_bank">By MTLs</option>
+                        </select>
+                      </td>
+                      <!-- Row A label -->
+                      <td :colspan="newBranchMonths.length + 1" class="group-label mix-label">
+                        ▸ Mix % (product contribution per month — must total 100%)
+                      </td>
+                    </tr>
+
+                    <!-- Row B: Mix % inputs -->
+                    <tr class="product-values">
+                      <td v-for="mo in newBranchMonths" :key="`nbmix-${ri}-${mo}`" class="month-cell">
+                        <div class="month-input-stack">
+                          <div class="cin">
+                            <input type="number" step="0.1" min="0" max="100"
+                              v-model.number="row.product_mix_monthly[mo]"
+                              class="inp compact" @focus="$event.target.select()" />
+                            <span class="cin-suffix">%</span>
+                          </div>
+                          <span class="badge" :class="Math.abs(nbColMixTotal(mo) - 100) < 0.1 ? 'b-green' : 'b-red'">
+                            Σ {{ nbColMixTotal(mo).toFixed(0) }}%
+                          </span>
+                          <button type="button" class="cin-dots" title="Repeat to end" @click="nbRepeatMix(ri, mo)">⋯</button>
+                        </div>
+                      </td>
+                      <td class="right">
+                        <button type="button" class="xbtn" aria-label="Remove product" @click="askRemove('product', ri)">✕</button>
+                      </td>
+                    </tr>
+
+                    <!-- Row C: Flat Rate % label -->
+                    <tr class="rate-label-row">
+                      <td :colspan="newBranchMonths.length + 8" class="group-label rate-label">▸ Flat Rate % (annual)</td>
+                    </tr>
+
+                    <!-- Row D: Flat Rate % inputs -->
+                    <tr class="product-values">
+                      <td colspan="6"></td>
+                      <td v-for="mo in newBranchMonths" :key="`nbflat-${ri}-${mo}`" class="month-cell">
+                        <div class="month-input-stack">
+                          <div class="cin">
+                            <input type="number" step="0.01" min="0" max="100"
+                              v-model.number="row.flat_rate_monthly[mo]"
+                              class="inp compact" @focus="$event.target.select()" />
+                            <span class="cin-suffix">%</span>
+                          </div>
+                          <button type="button" class="cin-dots" title="Repeat to end" @click="nbRepeatFlat(ri, mo)">⋯</button>
+                        </div>
+                      </td>
+                      <td></td>
+                    </tr>
+
+                    <!-- Row E: Setup Fee Rate % inputs (collapsible) -->
+                    <tr v-if="row.showSetupFees" class="setup-row">
+                      <td colspan="6" class="setup-label">
+                        Setup Fee Rate % ({{ row.product_name || 'Product ' + (ri + 1) }})
+                      </td>
+                      <td v-for="mo in newBranchMonths" :key="`nbsfr-${ri}-${mo}`" class="month-cell">
+                        <div class="month-input-stack">
+                          <div class="cin">
+                            <input type="number" step="0.01" min="0"
+                              v-model.number="row.setup_fee_rate_monthly[mo]"
+                              class="inp compact" @focus="$event.target.select()" />
+                            <span class="cin-suffix">%</span>
+                          </div>
+                          <button type="button" class="cin-dots" title="Repeat to end" @click="nbRepeatSetupFeeRate(ri, mo)">⋯</button>
+                        </div>
+                      </td>
+                      <td></td>
+                    </tr>
+
+                    <!-- Row F: Setup Fee Duration inputs (collapsible) -->
+                    <tr v-if="row.showSetupFees" class="setup-row">
+                      <td colspan="6" class="setup-label">Setup Fee Duration (Months)</td>
+                      <td v-for="mo in newBranchMonths" :key="`nbsfd-${ri}-${mo}`" class="month-cell">
+                        <div class="month-input-stack">
+                          <div class="cin">
+                            <input type="number" min="1" max="60"
+                              v-model.number="row.setup_fee_duration_monthly[mo]"
+                              class="inp compact" @focus="$event.target.select()" />
+                            <span class="cin-suffix">m</span>
+                          </div>
+                          <button type="button" class="cin-dots" title="Repeat to end" @click="nbRepeatSetupFeeDur(ri, mo)">⋯</button>
+                        </div>
+                      </td>
+                      <td></td>
+                    </tr>
+
+                    <!-- Row G: Setup Fees toggle -->
+                    <tr class="setup-toggle-row">
+                      <td :colspan="newBranchMonths.length + 8">
+                        <button type="button" class="btn btn-line sm" @click="row.showSetupFees = !row.showSetupFees">
+                          {{ row.showSetupFees ? '▲ Hide Setup Fees' : '▼ Setup Fees & Duration' }}
+                        </button>
+                      </td>
+                    </tr>
+
+                  </template>
+                  <tr v-if="nbRows.length === 0">
+                    <td :colspan="newBranchMonths.length + 8" class="empty-state">
+                      No products configured yet. Click “+ Add Product Row” to begin.
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
             </div>
           </div>
-
-          <div v-show="sections.productMix" class="p-4 overflow-x-auto">
-            <table class="w-full text-xs" style="min-width:1400px;">
-              <thead>
-                <tr style="background:var(--surface-2);">
-                  <th class="w-7 px-2 py-2 text-cyan-300">#</th>
-                  <th class="px-2 py-2 text-left text-cyan-300 font-semibold" style="min-width:200px;">Product</th>
-                  <th class="px-2 py-2 text-center text-cyan-300 font-semibold" style="min-width:80px;">Tenor<br>(Months)</th>
-                  <th class="px-2 py-2 text-center text-cyan-300 font-semibold" style="min-width:100px;">Early Pmnt<br>Installments</th>
-                  <th class="px-2 py-2 text-center text-cyan-300 font-semibold" style="min-width:90px;">Avg Loan<br>Amount</th>
-                  <th class="px-2 py-2 text-center text-cyan-300 font-semibold" style="min-width:100px;">Funded By</th>
-                  <th v-for="mo in newBranchMonths" :key="`nbph-${mo}`"
-                    class="text-center px-1 py-2 text-cyan-300 font-semibold" style="min-width:90px;">
-                    Mth-{{ mo }}
-                  </th>
-                  <th class="px-2 py-2 text-right text-cyan-300 font-semibold" style="min-width:60px;">Del</th>
-                </tr>
-              </thead>
-              <tbody>
-                <template v-for="(row, ri) in nbRows" :key="row._id">
-
-                  <!-- Row A: Product config + Mix % -->
-                  <tr :style="ri % 2 === 0 ? 'background:var(--surface-2);' : 'background:var(--surface-2);'">
-                    <td class="px-1 py-3 text-center" rowspan="2"
-                      style="border-right:2px solid var(--line); vertical-align:middle;">
-                      <span class="inline-flex items-center justify-center w-6 h-6 rounded-full text-xs font-bold"
-                        style="background:var(--blue-soft); color:var(--blue-ink);">{{ ri + 1 }}</span>
-                    </td>
-                    <td class="px-1 py-1" rowspan="2" style="border-right:1px solid var(--line); vertical-align:middle;">
-                      <select v-model="row.product_name" class="cell-select w-full">
-                        <option value="">-- Select Product --</option>
-                        <option v-for="p in mfProducts" :key="p.id" :value="p.name">{{ p.name }}</option>
-                      </select>
-                    </td>
-                    <td class="px-1 py-1 text-center" rowspan="2" style="vertical-align:middle;">
-                      <input type="number" min="1" max="120" v-model.number="row.tenor_months"
-                        class="cell-input w-14 text-center" @focus="$event.target.select()" @change="nbAutoFundedBy(row)" />
-                    </td>
-                    <td class="px-1 py-1 text-center" rowspan="2" style="vertical-align:middle;">
-                      <input type="number" min="0" v-model.number="row.early_payment_installments_count"
-                        class="cell-input w-14 text-center" @focus="$event.target.select()" />
-                    </td>
-                    <td class="px-1 py-1 text-center" rowspan="2" style="vertical-align:middle;">
-                      <input type="number" min="0" v-model.number="row.avg_loan_amount"
-                        class="cell-input w-20 text-center" @focus="$event.target.select()" />
-                    </td>
-                    <td class="px-1 py-1 text-center" rowspan="2" style="border-right:2px solid var(--line); vertical-align:middle;">
-                      <select v-model="row.funded_by" class="cell-select">
-                        <option value="by_odas">By ODAs</option>
-                        <option value="by_bank">By MTLs</option>
-                      </select>
-                    </td>
-                    <!-- Row A label -->
-                    <td :colspan="newBranchMonths.length + 1" class="px-2 py-1.5" style="background:var(--surface-2); border-bottom:1px solid var(--line);">
-                      <span class="text-xs font-semibold" style="color:var(--amber-ink);">&#9658; Mix % (product contribution per month — must total 100%)</span>
-                    </td>
-                  </tr>
-
-                  <!-- Row B: Mix % inputs -->
-                  <tr :style="ri % 2 === 0 ? 'background:var(--surface-2);' : 'background:var(--surface-2);'">
-                    <td v-for="mo in newBranchMonths" :key="`nbmix-${ri}-${mo}`"
-                      class="px-1 py-2 text-center" style="min-width:90px; border-bottom:1px solid var(--line);">
-                      <div class="flex flex-col items-center gap-1">
-                        <div class="flex items-center gap-0.5">
-                          <input type="number" step="0.1" min="0" max="100"
-                            v-model.number="row.product_mix_monthly[mo]"
-                            class="cell-input w-14 text-center"
-                            style="color:var(--amber-ink); border-color:color-mix(in srgb, var(--amber-ink) 35%, var(--line));"
-                            @focus="$event.target.select()" />
-                          <span class="text-amber-400 text-xs font-bold">%</span>
-                        </div>
-                        <div class="text-xs font-semibold"
-                          :style="Math.abs(nbColMixTotal(mo) - 100) < 0.1 ? 'color:var(--green-ink);' : 'color:var(--red-ink);'">
-                          Σ {{ nbColMixTotal(mo).toFixed(0) }}%
-                        </div>
-                        <button class="text-amber-400 hover:text-amber-200 text-xs leading-none"
-                          @click="nbRepeatMix(ri, mo)" title="Repeat to end">&#8226;&#8226;&#8226;</button>
-                      </div>
-                    </td>
-                    <td class="px-2 py-2 text-right">
-                      <button @click="nbRows.splice(ri, 1)"
-                        class="text-xs px-2 py-1 rounded-md"
-                        style="background:rgba(239,68,68,0.1); border:1px solid rgba(239,68,68,0.3); color:var(--red-ink);">
-                        ✕
-                      </button>
-                    </td>
-                  </tr>
-
-                  <!-- Row C: Flat Rate % label -->
-                  <tr :style="ri % 2 === 0 ? 'background:var(--surface-2);' : 'background:var(--surface-2);'">
-                    <td :colspan="newBranchMonths.length + 8" class="px-2 py-1.5" style="background:var(--surface-2); border-bottom:1px solid var(--line); border-top:1px solid var(--line);">
-                      <span class="text-xs font-semibold" style="color:color-mix(in srgb, var(--cyan) 72%, var(--ink));">&#9658; Flat Rate % (annual)</span>
-                    </td>
-                  </tr>
-
-                  <!-- Row D: Flat Rate % inputs -->
-                  <tr :style="ri % 2 === 0 ? 'background:var(--surface-2);' : 'background:var(--surface-2);'">
-                    <td colspan="6"></td>
-                    <td v-for="mo in newBranchMonths" :key="`nbflat-${ri}-${mo}`"
-                      class="px-1 py-2 text-center">
-                      <div class="flex flex-col items-center gap-1">
-                        <div class="flex items-center gap-0.5">
-                          <input type="number" step="0.01" min="0" max="100"
-                            v-model.number="row.flat_rate_monthly[mo]"
-                            class="cell-input w-14 text-center"
-                            style="color:color-mix(in srgb, var(--cyan) 72%, var(--ink)); border-color:color-mix(in srgb, var(--cyan) 35%, var(--line));"
-                            @focus="$event.target.select()" />
-                          <span class="text-cyan-400 text-xs font-bold">%</span>
-                        </div>
-                        <button class="text-cyan-400 hover:text-cyan-200 text-xs leading-none"
-                          @click="nbRepeatFlat(ri, mo)" title="Repeat to end">&#8226;&#8226;&#8226;</button>
-                      </div>
-                    </td>
-                    <td></td>
-                  </tr>
-
-                  <!-- Row E: Setup Fee Rate % inputs (collapsible) -->
-                  <tr v-if="row.showSetupFees" :style="ri % 2 === 0 ? 'background:var(--surface-2);' : 'background:var(--surface-2);'">
-                    <td colspan="6" class="px-3 py-2 text-amber-300 text-xs font-semibold sticky left-0">
-                      Setup Fee Rate % ({{ row.product_name || 'Product ' + (ri + 1) }})
-                    </td>
-                    <td v-for="mo in newBranchMonths" :key="`nbsfr-${ri}-${mo}`" class="px-1 py-1 text-center">
-                      <div class="flex flex-col items-center gap-0.5">
-                        <div class="flex items-center gap-0.5">
-                          <input type="number" step="0.01" min="0"
-                            v-model.number="row.setup_fee_rate_monthly[mo]"
-                            class="cell-input w-12 text-center"
-                            @focus="$event.target.select()" />
-                          <span class="text-amber-400 text-xs">%</span>
-                        </div>
-                        <button class="text-amber-400 text-xs leading-none"
-                          @click="nbRepeatSetupFeeRate(ri, mo)" title="Repeat to end">&#8226;&#8226;&#8226;</button>
-                      </div>
-                    </td>
-                    <td></td>
-                  </tr>
-
-                  <!-- Row F: Setup Fee Duration inputs (collapsible) -->
-                  <tr v-if="row.showSetupFees" :style="ri % 2 === 0 ? 'background:var(--surface-2);' : 'background:var(--surface-2);'">
-                    <td colspan="6" class="px-3 py-2 text-amber-300 text-xs font-semibold sticky left-0">
-                      Setup Fee Duration (Months)
-                    </td>
-                    <td v-for="mo in newBranchMonths" :key="`nbsfd-${ri}-${mo}`" class="px-1 py-1 text-center">
-                      <div class="flex flex-col items-center gap-0.5">
-                        <div class="flex items-center gap-0.5">
-                          <input type="number" min="1" max="60"
-                            v-model.number="row.setup_fee_duration_monthly[mo]"
-                            class="cell-input w-12 text-center"
-                            @focus="$event.target.select()" />
-                          <span class="text-white text-xs">m</span>
-                        </div>
-                        <button class="text-amber-400 text-xs leading-none"
-                          @click="nbRepeatSetupFeeDur(ri, mo)" title="Repeat to end">&#8226;&#8226;&#8226;</button>
-                      </div>
-                    </td>
-                    <td></td>
-                  </tr>
-
-                  <!-- Row G: Setup Fees toggle -->
-                  <tr :style="ri % 2 === 0 ? 'background:var(--surface-2);' : 'background:var(--surface-2);'">
-                    <td :colspan="newBranchMonths.length + 8" class="px-3 py-1">
-                      <button @click="row.showSetupFees = !row.showSetupFees"
-                        class="text-xs text-amber-400 hover:text-amber-200">
-                        {{ row.showSetupFees ? '▲ Hide Setup Fees' : '▼ Setup Fees & Duration' }}
-                      </button>
-                    </td>
-                  </tr>
-
-                </template>
-                <tr v-if="nbRows.length === 0">
-                  <td :colspan="newBranchMonths.length + 8" class="px-4 py-8 text-center text-white">
-                    No products configured yet. Click “+ Add Product Row” to begin.
-                  </td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-        </div>
+        </details>
 
         <!-- ══════════════════════════════════════════════════════════════════
              SECTION 3 — NEW BRANCHES MANPOWER HIRING
         ═══════════════════════════════════════════════════════════════════ -->
-        <div class="rounded-xl overflow-hidden" style="background:var(--card); border:1px solid var(--line);">
-          <div class="flex items-center justify-between px-6 py-4" style="border-bottom:1px solid var(--line);">
+        <details class="fold" :open="sections.manpower" @toggle="sections.manpower = $event.currentTarget.open">
+          <summary>
             <div>
-              <p class="text-xs font-semibold uppercase tracking-widest text-emerald-400">
-                Section 3 — New Branches Staff Hiring
-              </p>
-              <p class="text-xs text-white mt-0.5">
+              <h3>Section 3 — New Branches Staff Hiring</h3>
+              <p class="mute small">
                 Month columns are relative: Mth-0 = branch operation start month. Amounts are per branch (will be multiplied by branch count).
               </p>
             </div>
-            <button @click="sections.manpower = !sections.manpower"
-              class="text-xs px-3 py-1.5 rounded-lg"
-              style="background:var(--surface-2); border:1px solid var(--line); color:var(--ink);">
-              {{ sections.manpower ? 'Hide' : 'Show' }}
-            </button>
+            <span class="badge">{{ sections.manpower ? 'Hide' : 'Show' }}</span>
+          </summary>
+
+          <div class="fold-body">
+            <div class="tw nomax">
+              <table class="nb-grid">
+                <thead>
+                  <tr>
+                    <th class="num">Initial<br>Count</th>
+                    <th class="num">Net Salary<br><span class="mute small">(EGP/mo)</span></th>
+                    <th class="position-col">Position Title</th>
+                    <th v-for="mo in newBranchMonths" :key="`mph-${mo}`" class="tc month-col">
+                      Mth-{{ mo }}<br><span class="mute small">Hiring #</span>
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr v-for="(pos, pi) in generalPositions" :key="pi">
+                    <td class="num">
+                      <input type="number" min="0" v-model.number="pos.initial_count"
+                        class="inp compact" @focus="$event.target.select()" />
+                    </td>
+                    <td class="num">
+                      <input type="number" min="0" v-model.number="pos.net_salary"
+                        class="inp amount-input" @focus="$event.target.select()" placeholder="0" />
+                    </td>
+                    <td><span class="chip">{{ pos.title }}</span></td>
+                    <td v-for="mo in newBranchMonths" :key="`mpc-${pi}-${mo}`" class="month-cell">
+                      <div class="month-input-stack">
+                        <input type="number" min="0"
+                          v-model.number="pos.hiring[mo]" :disabled="beforeOperation(mo)" :title="beforeOperation(mo) ? beforeOperationTitle(study) : undefined"
+                          class="inp compact" @focus="$event.target.select()" />
+                        <button v-if="!beforeOperation(mo)" type="button" class="cin-dots" title="Repeat to end" @click="repeatHiringNew(pos, mo)">⋯</button>
+                      </div>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
           </div>
-          <div v-show="sections.manpower" class="p-4 overflow-x-auto">
-            <table class="w-full text-xs" style="min-width:1000px;">
-              <thead>
-                <tr style="background:var(--surface-2);">
-                  <th class="text-center px-2 py-2 text-cyan-300 font-semibold" style="min-width:80px;">Initial<br>Count</th>
-                  <th class="text-center px-2 py-2 text-cyan-300 font-semibold" style="min-width:110px;">Net Salary<br><span class="text-white font-normal text-xs">(EGP/mo)</span></th>
-                  <th class="text-left px-3 py-2 text-cyan-300 font-semibold" style="min-width:160px;">Position Title</th>
-                  <th v-for="mo in newBranchMonths" :key="`mph-${mo}`"
-                    class="text-center px-2 py-2 text-cyan-300 font-semibold" style="min-width:70px;">
-                    Mth-{{ mo }}<br><span class="text-white font-normal text-xs">Hiring #</span>
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr v-for="(pos, pi) in generalPositions" :key="pi"
-                  :style="pi % 2 === 0 ? 'background:var(--surface-2);' : 'background:var(--surface-2);'">
-                  <td class="px-2 py-2 text-center">
-                    <input type="number" min="0" v-model.number="pos.initial_count"
-                      class="cell-input w-14 text-center" @focus="$event.target.select()" />
-                  </td>
-                  <td class="px-2 py-2 text-center">
-                    <input type="number" min="0" v-model.number="pos.net_salary"
-                      class="cell-input w-24 text-center" @focus="$event.target.select()"
-                      placeholder="0" />
-                  </td>
-                  <td class="px-3 py-2">
-                    <span class="inline-block px-3 py-1 rounded text-xs font-semibold"
-                      style="background:var(--blue-soft); color:var(--blue-ink);">{{ pos.title }}</span>
-                  </td>
-                  <td v-for="mo in newBranchMonths" :key="`mpc-${pi}-${mo}`" class="px-1 py-1 text-center">
-                    <div class="flex flex-col items-center gap-0.5">
-                      <input type="number" min="0"
-                        v-model.number="pos.hiring[mo]" :disabled="beforeOperation(mo)" :title="beforeOperation(mo) ? beforeOperationTitle(study) : undefined" :class="{ 'opacity-30 cursor-not-allowed': beforeOperation(mo) }"
-                        class="cell-input w-12 text-center" @focus="$event.target.select()" />
-                      <button class="text-blue-400 text-xs leading-none"
-                        v-if="!beforeOperation(mo)" @click="repeatHiringNew(pos, mo)">•••</button>
-                    </div>
-                  </td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-        </div>
+        </details>
 
         <!-- ══════════════════════════════════════════════════════════════════
              SECTION 4 — NEW BRANCHES LOAN OFFICERS HIRING
         ═══════════════════════════════════════════════════════════════════ -->
-        <div class="rounded-xl overflow-hidden" style="background:var(--card); border:1px solid var(--line);">
-          <div class="flex items-center justify-between px-6 py-4" style="border-bottom:1px solid var(--line);">
+        <details class="fold" :open="sections.loanOfficers" @toggle="sections.loanOfficers = $event.currentTarget.open">
+          <summary>
             <div>
-              <p class="text-xs font-semibold uppercase tracking-widest text-emerald-400">
-                Section 4 — New Branches Loan Officers Hiring &amp; Cases
-              </p>
-              <p class="text-xs text-white mt-0.5">
-                Per new branch. Mth-0 = operation start. Cases ramp up as officers gain experience.
-              </p>
+              <h3>Section 4 — New Branches Loan Officers Hiring &amp; Cases</h3>
+              <p class="mute small">Per new branch. Mth-0 = operation start. Cases ramp up as officers gain experience.</p>
             </div>
-            <button @click="sections.loanOfficers = !sections.loanOfficers"
-              class="text-xs px-3 py-1.5 rounded-lg"
-              style="background:var(--surface-2); border:1px solid var(--line); color:var(--ink);">
-              {{ sections.loanOfficers ? 'Hide' : 'Show' }}
-            </button>
-          </div>
-          <div v-show="sections.loanOfficers" class="p-6 space-y-6">
+            <span class="badge">{{ sections.loanOfficers ? 'Hide' : 'Show' }}</span>
+          </summary>
 
+          <div class="fold-body officers-body">
             <!-- New LO Hiring -->
             <div>
-              <p class="text-xs font-semibold text-emerald-400 mb-2">New Loan Officers Hiring (Per New Branch)</p>
-              <div class="overflow-x-auto">
-                <table class="w-full text-xs" style="min-width:900px;">
+              <h4>New Loan Officers Hiring (Per New Branch)</h4>
+              <div class="tw nomax">
+                <table class="nb-grid">
                   <thead>
-                    <tr style="background:var(--surface-2);">
-                      <th class="text-center px-2 py-2 text-cyan-300 font-semibold" style="min-width:80px;">Initial<br>Count</th>
-                      <th class="text-center px-2 py-2 text-cyan-300 font-semibold" style="min-width:110px;">Net Salary<br><span class="text-white font-normal text-xs">(EGP/mo)</span></th>
-                      <th class="text-left px-3 py-2 text-cyan-300 font-semibold" style="min-width:160px;">Position</th>
-                      <th v-for="mo in newBranchMonths" :key="`loh-${mo}`"
-                        class="text-center px-2 py-2 text-cyan-300 font-semibold" style="min-width:70px;">
-                        Mth-{{ mo }}<br><span class="text-white font-normal text-xs">Hiring #</span>
+                    <tr>
+                      <th class="num">Initial<br>Count</th>
+                      <th class="num">Net Salary<br><span class="mute small">(EGP/mo)</span></th>
+                      <th class="position-col">Position</th>
+                      <th v-for="mo in newBranchMonths" :key="`loh-${mo}`" class="tc month-col">
+                        Mth-{{ mo }}<br><span class="mute small">Hiring #</span>
                       </th>
                     </tr>
                   </thead>
                   <tbody>
-                    <tr v-for="(pos, pi) in loanOfficerPositions" :key="pi"
-                      :style="pi % 2 === 0 ? 'background:var(--surface-2);' : 'background:var(--surface-2);'">
-                      <td class="px-2 py-2 text-center">
+                    <tr v-for="(pos, pi) in loanOfficerPositions" :key="pi">
+                      <td class="num">
                         <input type="number" min="0" v-model.number="pos.initial_count"
-                          class="cell-input w-14 text-center" @focus="$event.target.select()" />
+                          class="inp compact" @focus="$event.target.select()" />
                       </td>
-                      <td class="px-2 py-2 text-center">
+                      <td class="num">
                         <input type="number" min="0" v-model.number="pos.net_salary"
-                          class="cell-input w-24 text-center" @focus="$event.target.select()"
-                          placeholder="0" />
+                          class="inp amount-input" @focus="$event.target.select()" placeholder="0" />
                       </td>
-                      <td class="px-3 py-2">
-                        <span class="inline-block px-3 py-1 rounded text-xs font-semibold"
-                          style="background:var(--green-soft); color:var(--green-ink);">{{ pos.title }}</span>
-                      </td>
-                      <td v-for="mo in newBranchMonths" :key="`loc-${pi}-${mo}`" class="px-1 py-1 text-center">
-                        <div class="flex flex-col items-center gap-0.5">
+                      <td><span class="chip m">{{ pos.title }}</span></td>
+                      <td v-for="mo in newBranchMonths" :key="`loc-${pi}-${mo}`" class="month-cell">
+                        <div class="month-input-stack">
                           <input type="number" min="0"
-                            v-model.number="pos.hiring[mo]" :disabled="beforeOperation(mo)" :title="beforeOperation(mo) ? beforeOperationTitle(study) : undefined" :class="{ 'opacity-30 cursor-not-allowed': beforeOperation(mo) }"
-                            class="cell-input w-12 text-center" @focus="$event.target.select()" />
-                          <button class="text-emerald-400 text-xs leading-none"
-                            v-if="!beforeOperation(mo)" @click="repeatLOHiring(pos, mo)">•••</button>
+                            v-model.number="pos.hiring[mo]" :disabled="beforeOperation(mo)" :title="beforeOperation(mo) ? beforeOperationTitle(study) : undefined"
+                            class="inp compact" @focus="$event.target.select()" />
+                          <button v-if="!beforeOperation(mo)" type="button" class="cin-dots" title="Repeat to end" @click="repeatLOHiring(pos, mo)">⋯</button>
                         </div>
                       </td>
                     </tr>
@@ -515,32 +360,26 @@
 
             <!-- New LO Cases -->
             <div>
-              <p class="text-xs font-semibold text-emerald-400 mb-2">New Loan Officers Cases Projection (Per New Branch, From Operation Date)</p>
-              <div class="overflow-x-auto">
-                <table class="w-full text-xs" style="min-width:900px;">
+              <h4>New Loan Officers Cases Projection (Per New Branch, From Operation Date)</h4>
+              <div class="tw nomax">
+                <table class="nb-grid">
                   <thead>
-                    <tr style="background:var(--surface-2);">
-                      <th class="text-left px-3 py-2 text-cyan-300 font-semibold" style="min-width:160px;">Position</th>
-                      <th v-for="mo in newBranchMonths" :key="`lch-${mo}`"
-                        class="text-center px-2 py-2 text-cyan-300 font-semibold" style="min-width:70px;">
-                        Mth-{{ mo }}<br><span class="text-white font-normal text-xs">Cases #</span>
+                    <tr>
+                      <th class="position-col">Position</th>
+                      <th v-for="mo in newBranchMonths" :key="`lch-${mo}`" class="tc month-col">
+                        Mth-{{ mo }}<br><span class="mute small">Cases #</span>
                       </th>
                     </tr>
                   </thead>
                   <tbody>
-                    <tr v-for="(pos, pi) in loanOfficerPositions" :key="pi"
-                      :style="pi % 2 === 0 ? 'background:var(--surface-2);' : 'background:var(--surface-2);'">
-                      <td class="px-3 py-2">
-                        <span class="inline-block px-3 py-1 rounded text-xs font-semibold"
-                          style="background:var(--green-soft); color:var(--green-ink);">{{ pos.title }}</span>
-                      </td>
-                      <td v-for="mo in newBranchMonths" :key="`lcm-${pi}-${mo}`" class="px-1 py-1 text-center">
-                        <div class="flex flex-col items-center gap-0.5">
+                    <tr v-for="(pos, pi) in loanOfficerPositions" :key="pi">
+                      <td><span class="chip m">{{ pos.title }}</span></td>
+                      <td v-for="mo in newBranchMonths" :key="`lcm-${pi}-${mo}`" class="month-cell">
+                        <div class="month-input-stack">
                           <input type="number" min="0"
-                            v-model.number="pos.cases[mo]" :disabled="beforeOperation(mo)" :title="beforeOperation(mo) ? beforeOperationTitle(study) : undefined" :class="{ 'opacity-30 cursor-not-allowed': beforeOperation(mo) }"
-                            class="cell-input w-12 text-center" @focus="$event.target.select()" />
-                          <button class="text-emerald-400 text-xs leading-none"
-                            v-if="!beforeOperation(mo)" @click="repeatLOCases(pos, mo)">•••</button>
+                            v-model.number="pos.cases[mo]" :disabled="beforeOperation(mo)" :title="beforeOperation(mo) ? beforeOperationTitle(study) : undefined"
+                            class="inp compact" @focus="$event.target.select()" />
+                          <button v-if="!beforeOperation(mo)" type="button" class="cin-dots" title="Repeat to end" @click="repeatLOCases(pos, mo)">⋯</button>
                         </div>
                       </td>
                     </tr>
@@ -549,502 +388,392 @@
               </div>
             </div>
           </div>
-        </div>
+        </details>
 
         <!-- ══════════════════════════════════════════════════════════════════
              SECTION 5 — NEW BRANCHES EXPENSES (per branch)
         ═══════════════════════════════════════════════════════════════════ -->
-        <div class="rounded-xl overflow-hidden" style="background:var(--card); border:1px solid var(--line);">
-          <div class="flex items-center justify-between px-6 py-4" style="border-bottom:1px solid var(--line);">
+        <details class="fold" :open="sections.expenses" @toggle="sections.expenses = $event.currentTarget.open">
+          <summary>
             <div>
-              <p class="text-xs font-semibold uppercase tracking-widest text-emerald-400">
-                Section 5 — New Branch Expenses
-              </p>
-              <p class="text-xs text-white mt-0.5">
-                Average expense per new branch. Will be multiplied by the number of new branches at each opening.
-              </p>
+              <h3>Section 5 — New Branch Expenses</h3>
+              <p class="mute small">Average expense per new branch. Will be multiplied by the number of new branches at each opening.</p>
             </div>
-            <div class="flex items-center gap-2">
-              <button @click="addNewBranchExpense"
-                class="text-xs px-3 py-1.5 rounded-lg"
-                style="background:var(--green-soft); border:1px solid #10b981; color:var(--green-ink);">
-                + Add Expense
-              </button>
-              <button @click="sections.expenses = !sections.expenses"
-                class="text-xs px-3 py-1.5 rounded-lg"
-                style="background:var(--surface-2); border:1px solid var(--line); color:var(--ink);">
-                {{ sections.expenses ? 'Hide' : 'Show' }}
-              </button>
+            <div class="actions">
+              <button type="button" class="btn btn-line sm" @click.stop.prevent="addNewBranchExpense">+ Add Expense</button>
+              <span class="badge">{{ sections.expenses ? 'Hide' : 'Show' }}</span>
             </div>
-          </div>
-          <div v-show="sections.expenses" class="p-4 overflow-x-auto">
-            <table class="w-full text-xs" style="min-width:980px;">
-              <thead>
-                <tr style="background:var(--surface-2);">
-                  <th class="px-2 py-2 text-cyan-300 w-8">✕</th>
-                  <th class="px-2 py-2 text-left text-cyan-300 font-semibold" style="min-width:150px;">Expense Category</th>
-                  <th class="px-2 py-2 text-left text-cyan-300 font-semibold" style="min-width:160px;">Expense Name</th>
-                  <th class="px-2 py-2 text-center text-cyan-300 font-semibold" style="min-width:110px;">Monthly Amount<br>(Per Branch)</th>
-                  <th class="px-2 py-2 text-center text-cyan-300 font-semibold" style="min-width:130px;">Payment Terms</th>
-                  <th class="px-2 py-2 text-center text-cyan-300 font-semibold" style="min-width:80px;">VAT %</th>
-                  <th class="px-2 py-2 text-center text-cyan-300 font-semibold" style="min-width:90px;">Withhold %</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr v-for="(exp, ei) in newBranchExpenses" :key="ei"
-                  :style="ei % 2 === 0 ? 'background:var(--surface-2);' : 'background:var(--surface-2);'">
-                  <td class="px-2 py-2 text-center">
-                    <button @click="newBranchExpenses.splice(ei, 1)"
-                      class="text-xs px-1.5 py-0.5 rounded"
-                      style="background:rgba(239,68,68,0.1); border:1px solid rgba(239,68,68,0.3); color:var(--red-ink);">✕</button>
-                  </td>
-                  <td class="px-2 py-2">
-                    <select v-model="exp.expense_category_id"
-                      @change="onNbExpenseCategoryChange(exp)"
-                      class="cell-select w-full">
-                      <option :value="null" disabled>— Select Category —</option>
-                      <option v-for="cat in branchExpenseCategories" :key="cat.id" :value="cat.id"
-                        style="background:var(--card); color:var(--ink);">
-                        {{ cat.name }}
-                      </option>
-                    </select>
-                  </td>
-                  <td class="px-2 py-2">
-                    <select v-model="exp.expense_item_id"
-                      @change="onNbExpenseItemChange(exp)"
-                      class="cell-select w-full"
-                      :disabled="!exp.expense_category_id">
-                      <option :value="null" disabled>— Select Expense —</option>
-                      <option v-for="item in nbExpenseItemsForCategory(exp.expense_category_id)"
-                        :key="item.id" :value="item.id"
-                        style="background:var(--card); color:var(--ink);">
-                        {{ item.name }}
-                      </option>
-                    </select>
-                  </td>
-                  <td class="px-2 py-2 text-center">
-                    <input type="number" min="0" v-model.number="exp.monthly_amount"
-                      class="cell-input w-full text-center" @focus="$event.target.select()" />
-                  </td>
-                  <td class="px-2 py-2 text-center">
-                    <button @click="openNbPolicyModal(exp)"
-                      class="text-xs font-semibold px-3 py-1.5 rounded-lg w-full"
-                      style="background:var(--card); border:1px solid #6366f1; color:var(--blue-ink);">
-                      {{ nbPolicyLabel(exp) }}
-                    </button>
-                  </td>
-                  <td class="px-2 py-2 text-center">
-                    <div class="flex items-center gap-0.5">
-                      <input type="number" step="0.01" min="0" v-model.number="exp.vat_rate"
-                        class="cell-input w-14 text-center" @focus="$event.target.select()" />
-                      <span class="text-white text-xs">%</span>
-                    </div>
-                  </td>
-                  <td class="px-2 py-2 text-center">
-                    <div class="flex items-center gap-0.5">
-                      <input type="number" step="0.01" min="0" v-model.number="exp.withhold_rate"
-                        class="cell-input w-14 text-center" @focus="$event.target.select()" />
-                      <span class="text-white text-xs">%</span>
-                    </div>
-                  </td>
-                </tr>
-                <tr v-if="newBranchExpenses.length === 0">
-                  <td colspan="7" class="px-4 py-6 text-center text-white">No expenses added yet.</td>
-                </tr>
-                <tr v-if="branchExpenseCategories.length === 0">
-                  <td colspan="7" class="px-4 py-4 text-center">
-                    <span class="text-xs px-3 py-1.5 rounded-lg" style="background:rgba(251,191,36,0.1); border:1px solid rgba(251,191,36,0.3); color:var(--amber-ink);">
-                      ⚠️ No branch expense items found in Company Settings → Costs & Expenses. Tag items as "Branch Expense" to populate this selector.
-                    </span>
-                  </td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-        </div>
+          </summary>
 
-        <!-- Bottom navigation -->
-        <div class="flex items-center justify-between pt-2 pb-8">
-          <Link :href="`/companies/${company.id}/financial-studies/${study.id}/sales/microfinance`"
-            class="text-sm text-cyan-400 hover:text-white">
-            ← Existing Branches
-          </Link>
-          <Link :href="`/companies/${company.id}/financial-studies/${study.id}/sales/microfinance/funding`"
-            class="flex items-center gap-1.5 text-sm font-semibold px-5 py-2.5 rounded-lg"
-            style="background:var(--blue-soft); border:1px solid #6366f1; color:var(--blue-ink);">
-            Next: Portfolio Funding Structure →
-          </Link>
-        </div>
-
-      </div><!-- /body -->
-    </div>
-
-    <!-- ── PAYMENT POLICY MODAL ──────────────────────────────────────────────── -->
-    <Teleport to="body">
-      <div v-if="nbPolicyModalRow && nbPolicyDraft"
-        class="fixed inset-0 z-[10000] flex items-center justify-center"
-        style="background:rgba(0,0,0,0.7);"
-        @click.self="closeNbPolicyModal">
-
-        <div class="w-full max-w-md rounded-2xl shadow-2xl overflow-hidden"
-          style="background:var(--surface-2); border:1px solid var(--line); max-height:90vh; display:flex; flex-direction:column;">
-
-          <!-- Header -->
-          <div class="flex items-center justify-between px-6 py-4"
-            style="background:var(--surface-2); border-bottom:1px solid var(--line);">
-            <div>
-              <p class="text-base font-bold text-white">Payment Policy</p>
-              <p class="text-xs mt-0.5" style="color:var(--mute);">Expense</p>
-            </div>
-            <button @click="closeNbPolicyModal" class="p-1.5 rounded-lg transition-colors"
-              style="color:var(--mute);" onmouseenter="this.style.color='var(--ink)'" onmouseleave="this.style.color='var(--mute)'">
-              <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
-              </svg>
-            </button>
-          </div>
-
-          <div class="p-4 space-y-4" style="overflow-y:auto; flex:1;">
-
-            <!-- Presets -->
-            <div>
-              <p class="text-xs font-bold uppercase tracking-widest mb-2" style="color:var(--blue-ink);">Select Preset</p>
-              <div class="flex flex-wrap gap-2">
-                <button v-for="p in ['cash','quarterly','semi_annual','annual','custom']" :key="p"
-                  type="button"
-                  @click="nbPolicyDraft.preset = p"
-                  class="px-3 py-1.5 rounded-lg text-sm font-semibold transition-all"
-                  :style="nbPolicyDraft.preset === p
-                    ? 'background:#7c3aed; color:#fff; border:1px solid #7c3aed;'
-                    : 'background:var(--card); color:var(--mute); border:1px solid var(--line);'">
-                  {{ p === 'cash' ? 'Cash' : p === 'quarterly' ? 'Quarterly' : p === 'semi_annual' ? 'Semi-Annual' : p === 'annual' ? 'Annual' : 'Custom' }}
-                </button>
-              </div>
-            </div>
-
-            <!-- Custom tranches -->
-            <div v-if="nbPolicyDraft.preset === 'custom'">
-              <p class="text-xs font-bold uppercase tracking-widest mb-1" style="color:var(--blue-ink);">Custom Payment Tranches</p>
-              <p class="text-xs mb-2" style="color:var(--mute);">3 tranches must sum to 100%. Days = days after invoice date.</p>
-              <div class="space-y-2">
-                <div v-for="(t, ti) in nbPolicyDraft.tranches" :key="ti"
-                  class="rounded-lg p-3" style="background:var(--surface-2); border:1px solid var(--line);">
-                  <p class="text-xs font-semibold mb-2" style="color:var(--mute);">Tranche {{ ti + 1 }}</p>
-                  <div class="grid grid-cols-2 gap-2">
-                    <div>
-                      <label class="block text-xs mb-1" style="color:var(--mute);">Percentage %</label>
-                      <div class="flex items-center gap-1">
-                        <input type="number" min="0" max="100" step="1"
-                          v-model.number="t.pct"
-                          class="cell-input w-full text-center"/>
-                        <span class="text-xs" style="color:var(--mute);">%</span>
-                      </div>
-                    </div>
-                    <div>
-                      <label class="block text-xs mb-1" style="color:var(--mute);">Due in (days)</label>
-                      <input type="number" min="0" step="1"
-                        v-model.number="t.days"
-                        class="cell-input w-full text-center"/>
-                    </div>
-                  </div>
-                </div>
-              </div>
-              <!-- Validation -->
-              <div class="mt-2 flex items-center gap-2 text-xs font-medium"
-                :style="nbTranchesValid ? 'color:var(--green-ink);' : 'color:var(--amber-ink);'">
-                <span class="inline-block w-2 h-2 rounded-full flex-shrink-0"
-                  :style="nbTranchesValid ? 'background:#22c55e;' : 'background:#f97316;'"></span>
-                Tranches sum to {{ nbTrancheSum }}%
-                <span v-if="nbTranchesValid"> ✓</span>
-                <span v-else> (must equal 100%)</span>
-              </div>
-            </div>
-
-          </div>
-
-          <!-- Footer -->
-          <div class="flex items-center justify-end gap-3 px-4 py-3" style="border-top:1px solid var(--line);">
-            <button @click="closeNbPolicyModal"
-              class="px-4 py-2 text-sm transition-colors" style="color:var(--mute);"
-              onmouseenter="this.style.color='var(--ink)'" onmouseleave="this.style.color='var(--mute)'">
-              Cancel
-            </button>
-            <button @click="applyNbPolicy"
-              :disabled="nbPolicyDraft.preset === 'custom' && !nbTranchesValid"
-              class="px-5 py-2 text-sm font-bold rounded-lg disabled:opacity-40 transition-colors"
-              style="background:#7c3aed; color:#fff; border:none;"
-              onmouseenter="this.style.background='#6d28d9'" onmouseleave="this.style.background='#7c3aed'">
-              Apply Policy
-            </button>
-          </div>
-        </div>
-      </div>
-    </Teleport>
-
-
-        <!-- ══════════════════════════════════════════════════════════════════
-             RESULTS TABLE — NEW BRANCHES REVENUE PROJECTION
-        ═══════════════════════════════════════════════════════════════════ -->
-        <div v-if="results.length > 0" class="rounded-xl overflow-hidden" style="background:var(--card); border:1px solid var(--line);">
-          <div class="flex items-center justify-between px-6 py-4" style="border-bottom:1px solid var(--line);">
-            <div>
-              <p class="text-xs font-semibold uppercase tracking-widest text-emerald-400">New Branches Revenue Projection By Category</p>
-              <p class="text-xs text-white mt-0.5">Aggregated monthly output from calculation engine — new branches only.</p>
-            </div>
-            <button @click="sections.results = !sections.results"
-              class="text-xs px-3 py-1.5 rounded-lg"
-              style="background:var(--surface-2); border:1px solid var(--line); color:var(--ink);">
-              {{ sections.results ? 'Hide' : 'Show' }}
-            </button>
-          </div>
-
-          <div v-show="sections.results" class="overflow-x-auto">
-            <table class="w-full text-xs" style="min-width:1200px; border-collapse:collapse;">
-              <thead>
-                <tr style="background:var(--surface-2);">
-                  <th class="text-left px-4 py-2.5 text-white font-semibold sticky left-0" style="background:var(--surface-2); min-width:160px;">Item</th>
-                  <template v-for="(r, mi) in results" :key="mi">
-                    <th class="text-right px-3 py-1 text-cyan-300 font-semibold whitespace-nowrap" style="min-width:90px;">
-                      {{ monthLabel(mi) }}<br>
-                      <span class="text-white font-normal text-xs">{{ yearLabel(mi) }}</span>
-                    </th>
-                  </template>
-                  <th class="text-right px-4 py-2.5 font-semibold whitespace-nowrap" style="color:color-mix(in srgb, var(--cyan) 72%, var(--ink)); background:var(--surface-2); min-width:100px;">Total</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr v-for="row in resultRows" :key="row.key"
-                  :style="row.bold
-                    ? 'background:var(--surface-2); border-top:1px solid var(--line); border-bottom:1px solid var(--line);'
-                    : 'border-bottom:1px solid var(--line);'"
-                  class="hover:bg-slate-800/30">
-                  <td class="px-4 py-2 sticky left-0 font-medium"
-                    :style="(row.bold ? 'font-weight:700; ' : '') + (row.color ? 'color:' + row.color + ';' : 'color:var(--ink);') + 'background:' + (row.bold ? 'var(--surface-2)' : 'var(--card)') + ';'">
-                    {{ row.label }}
-                  </td>
-                  <td v-for="(r, mi) in results" :key="mi" class="px-3 py-2 text-right font-normal tabular-nums"
-                    :style="(row.bold ? 'font-weight:700;' : '') + (row.color ? 'color:' + row.color : 'color:var(--mute)')">
-                    {{ r[row.key] ? fmtNum(r[row.key]) : '—' }}
-                  </td>
-                  <td class="px-4 py-2 text-right font-normal tabular-nums"
-                    :style="'color:' + (row.color || '#22d3ee') + '; background:var(--surface-2);'">
-                    {{ fmtNum(results.reduce((s, r) => s + (parseFloat(r[row.key]) || 0), 0)) }}
-                  </td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-        </div>
-
-
-      <!-- ══ LOAN REPORT SLIDE PANEL ═══════════════════════════════════════════ -->
-      <transition name="slide">
-        <div v-if="reportOpen" class="fixed inset-0 z-50 flex justify-end"
-          style="background:rgba(0,0,0,0.65);">
-          <div class="absolute inset-0" @click="reportOpen = false"></div>
-          <div class="relative h-full flex flex-col"
-            style="width:min(98vw,1280px); background:var(--bg); border-left:2px solid var(--line); z-index:1;">
-
-            <!-- Panel header -->
-            <div class="flex items-center justify-between px-6 py-3 flex-shrink-0"
-              style="background:var(--surface-2); border-bottom:1px solid var(--line);">
-              <div>
-                <p class="text-xs text-emerald-400 font-semibold uppercase tracking-widest">Microfinance Loan Report — New Branches</p>
-                <p class="text-sm font-bold text-white mt-0.5">All Disbursement Cohorts — Client &amp; Funding Schedule</p>
-                <p class="text-xs text-white mt-0.5">{{ reportLoans.length }} cohort(s) · Click a row to expand its full schedule</p>
-                <p class="text-xs mt-1 px-2 py-1 rounded" style="background:var(--card); border:1px solid color-mix(in srgb, var(--amber-ink) 35%, var(--line)); color:var(--amber-ink);">
-                  Indicative only. The ODA cost in the financial statements comes from the ODA Statement (Net CBE + ODA margin).
-                </p>
-              </div>
-              <div class="flex items-center gap-3">
-                <a :href="`/companies/${company.id}/financial-studies/${study.id}/sales/microfinance/new-branches/report/export`"
-                  target="_blank"
-                  class="flex items-center gap-2 text-xs font-semibold px-4 py-2 rounded-lg"
-                  style="background:var(--green-soft); border:1px solid #16a34a; color:var(--green-ink);">
-                  <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                      d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414A1 1 0 0119 9.414V19a2 2 0 01-2 2z"/>
-                  </svg>
-                  Export to Excel
-                </a>
-                <button @click="reportOpen = false"
-                  class="flex items-center justify-center w-9 h-9 rounded-lg text-slate-300 hover:text-white hover:bg-slate-700 transition-colors">
-                  <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
-                  </svg>
-                </button>
-              </div>
-            </div>
-
-            <!-- Legend -->
-            <div class="flex items-center gap-6 px-6 py-2 flex-shrink-0"
-              style="background:var(--surface-2); border-bottom:1px solid var(--line);">
-              <div class="flex items-center gap-2"><div class="w-3 h-3 rounded" style="background:var(--blue-soft);"></div><span class="text-xs text-white">Client Loan (Company → Borrower)</span></div>
-              <div class="flex items-center gap-2"><div class="w-3 h-3 rounded" style="background:var(--green-soft);"></div><span class="text-xs text-white">ODA / Bank MTL (Funder → Company)</span></div>
-              <div class="flex items-center gap-2"><div class="w-2 h-2 rounded-full bg-amber-400"></div><span class="text-xs text-white">Grace period</span></div>
-              <div class="flex items-center gap-2"><div class="w-2 h-2 rounded-full bg-emerald-400"></div><span class="text-xs text-white">Disbursement row</span></div>
-              <div class="flex items-center gap-2"><div class="w-2 h-2 rounded-full" style="background:#c4b5fd;"></div><span class="text-xs text-white">Early payment bundle</span></div>
-            </div>
-
-            <!-- Summary table -->
-            <div class="flex-1 overflow-y-auto overflow-x-auto">
-              <table class="w-full text-xs" style="min-width:960px; border-collapse:collapse;">
-                <thead class="sticky top-0 z-10">
-                  <tr style="background:var(--surface-2);">
-                    <th class="w-8 px-3 py-2.5"></th>
-                    <th class="text-left px-3 py-2.5 text-cyan-300 font-semibold whitespace-nowrap">Product</th>
-                    <th class="text-center px-2 py-2.5 text-cyan-300 font-semibold whitespace-nowrap">Disb. Month</th>
-                    <th class="text-center px-2 py-2.5 text-cyan-300 font-semibold whitespace-nowrap">Tenor</th>
-                    <th class="text-center px-2 py-2.5 text-cyan-300 font-semibold whitespace-nowrap">Grace</th>
-                    <th class="text-center px-2 py-2.5 text-cyan-300 font-semibold whitespace-nowrap"># Loans</th>
-                    <th class="text-right px-3 py-2.5 font-semibold whitespace-nowrap" style="color:var(--mute); background:var(--surface-2);">Total Disbursed</th>
-                    <th class="text-center px-2 py-2.5 font-semibold whitespace-nowrap" style="color:var(--amber-ink); background:var(--card);">Flat Rate %</th>
-                    <th class="text-center px-2 py-2.5 font-semibold whitespace-nowrap" style="color:var(--amber-ink); background:var(--card);">Dec. Rate %</th>
-                    <th class="text-right px-2 py-2.5 font-semibold whitespace-nowrap" style="color:var(--amber-ink); background:var(--card);">Client Interest</th>
-                    <th class="text-center px-2 py-2.5 font-semibold whitespace-nowrap" style="color:var(--green-ink); background:var(--green-soft);">Funded By</th>
-                    <th class="text-center px-2 py-2.5 font-semibold whitespace-nowrap" style="color:var(--green-ink); background:var(--green-soft);">Debt %</th>
-                    <th class="text-right px-3 py-2.5 font-semibold whitespace-nowrap" style="color:var(--green-ink); background:var(--green-soft);">Funding Principal</th>
-                    <th class="text-center px-2 py-2.5 font-semibold whitespace-nowrap" style="color:var(--green-ink); background:var(--green-soft);">Funding Rate %</th>
-                    <th class="text-right px-2 py-2.5 font-semibold whitespace-nowrap" style="color:var(--green-ink); background:var(--green-soft);">Funding Interest</th>
+          <div class="fold-body">
+            <div class="tw nomax">
+              <table class="nb-grid expense-grid">
+                <thead>
+                  <tr>
+                    <th class="action-col"><span class="vh">Remove</span></th>
+                    <th>Expense Category</th>
+                    <th>Expense Name</th>
+                    <th class="num">Monthly Amount<br>(Per Branch)</th>
+                    <th>Payment Terms</th>
+                    <th class="num">VAT %</th>
+                    <th class="num">Withhold %</th>
                   </tr>
                 </thead>
                 <tbody>
-                  <template v-for="(loan, li) in reportLoans" :key="li">
-                    <tr @click="toggleReportRow(li)" class="cursor-pointer"
-                      :style="expandedReportRows.has(li)
-                        ? 'background:var(--blue-soft); border-left:3px solid #3b82f6;'
-                        : (li % 2 === 0 ? 'background:var(--surface-2);' : 'background:var(--surface-2);')"
-                      style="border-bottom:1px solid var(--line);">
-                      <td class="px-3 py-2 text-center text-white">
-                        <svg class="w-3.5 h-3.5 inline transition-transform duration-200"
-                          :style="expandedReportRows.has(li) ? 'transform:rotate(90deg)' : ''"
-                          fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/>
-                        </svg>
-                      </td>
-                      <td class="px-3 py-2 font-medium text-white whitespace-nowrap">{{ loan.product_name }}</td>
-                      <td class="px-2 py-2 text-center text-slate-300 whitespace-nowrap">{{ loan.disb_month_label }}</td>
-                      <td class="px-2 py-2 text-center text-white">
-                        {{ loan.tenor_months }}m
-                        <span v-if="loan.early_count > 0"
-                          class="ml-1 text-xs px-1 py-0.5 rounded font-bold"
-                          style="background:#3b1f6e; color:var(--k4); font-size:0.65rem; letter-spacing:0.02em;">
-                          E{{ loan.early_count }}
-                        </span>
-                      </td>
-                      <td class="px-2 py-2 text-center text-white">{{ loan.grace_months > 0 ? loan.grace_months + 'm' : '—' }}</td>
-                      <td class="px-2 py-2 text-center font-normal text-cyan-300">{{ loan.num_loans }}</td>
-                      <td class="px-3 py-2 text-right font-normal text-slate-300 whitespace-nowrap" style="background:color-mix(in srgb, var(--surface-2) 50%, transparent);">{{ fmtNum(loan.client_principal) }}</td>
-                      <td class="px-2 py-2 text-center font-normal whitespace-nowrap" style="background:color-mix(in srgb, var(--card) 50%, transparent); color:var(--amber-ink);">{{ loan.flat_rate_pct?.toFixed(2) }}%</td>
-                      <td class="px-2 py-2 text-center font-normal whitespace-nowrap" style="background:color-mix(in srgb, var(--card) 50%, transparent); color:var(--amber-ink);">{{ loan.client_rate_pct?.toFixed(2) }}%</td>
-                      <td class="px-2 py-2 text-right font-normal whitespace-nowrap" style="background:color-mix(in srgb, var(--card) 50%, transparent); color:var(--amber-ink);">{{ fmtNum(loan.client_summary?.total_interest) }}</td>
-                      <td class="px-2 py-2 text-center whitespace-nowrap" style="background:color-mix(in srgb, var(--card) 40%, transparent);">
-                        <span class="text-xs px-1.5 py-0.5 rounded font-semibold"
-                          :style="loan.funded_by === 'by_odas' ? 'background:var(--amber-soft); color:var(--amber-ink);' : 'background:var(--green-soft); color:var(--green-ink);'">
-                          {{ loan.funded_by === 'by_odas' ? 'ODA' : 'Bank MTL' }}
-                        </span>
-                      </td>
-                      <td class="px-2 py-2 text-center font-normal text-emerald-300 whitespace-nowrap" style="background:color-mix(in srgb, var(--card) 40%, transparent);">{{ loan.debt_pct?.toFixed(0) }}%</td>
-                      <td class="px-3 py-2 text-right font-normal text-emerald-200 whitespace-nowrap" style="background:color-mix(in srgb, var(--card) 40%, transparent);">{{ fmtNum(loan.funding_principal) }}</td>
-                      <td class="px-2 py-2 text-center font-normal text-emerald-300 whitespace-nowrap" style="background:color-mix(in srgb, var(--card) 40%, transparent);">{{ loan.funding_rate_pct?.toFixed(2) }}%</td>
-                      <td class="px-2 py-2 text-right font-normal text-emerald-200 whitespace-nowrap" style="background:color-mix(in srgb, var(--card) 40%, transparent);">{{ fmtNum(loan.funding_summary?.total_interest) }}</td>
-                    </tr>
-
-                    <!-- Expanded schedules -->
-                    <tr v-if="expandedReportRows.has(li)"
-                      style="background:var(--card); border-bottom:2px solid var(--line);">
-                      <td colspan="15" class="p-0">
-                        <div class="overflow-x-auto">
-                          <table class="w-full text-xs" style="min-width:1100px; border-collapse:collapse;">
-                            <thead>
-                              <tr>
-                                <td colspan="7" class="px-3 py-1.5 font-semibold text-blue-300 text-xs uppercase tracking-wider"
-                                  style="background:var(--blue-soft); border-bottom:1px solid var(--line);">
-                                  🏢 CLIENT LOAN — {{ fmtNum(loan.client_principal) }} EGP @ {{ loan.flat_rate_pct?.toFixed(2) }}% flat ({{ loan.client_rate_pct?.toFixed(2) }}% decreasing)
-                                  <span v-if="loan.early_count > 0"
-                                    style="margin-left:10px; color:var(--k4); font-size:0.65rem; font-weight:700; background:#3b1f6e; padding:2px 6px; border-radius:4px; text-transform:none; letter-spacing:0;">
-                                    ⚡ Early payment: first {{ loan.early_count }} installment{{ loan.early_count > 1 ? 's' : '' }} bundled at disbursement
-                                  </span>
-                                </td>
-                                <td class="px-2 py-1.5" style="background:var(--card); width:24px;"></td>
-                                <td colspan="6" class="px-3 py-1.5 font-semibold text-emerald-300 text-xs uppercase tracking-wider"
-                                  style="background:var(--green-soft); border-bottom:1px solid var(--line);">
-                                  {{ loan.funded_by === 'by_odas' ? '🌍 ODA LOAN' : '🏦 BANK MTL LOAN' }} — {{ fmtNum(loan.funding_principal) }} EGP @ {{ loan.funding_rate_pct?.toFixed(2) }}% · {{ loan.debt_pct?.toFixed(0) }}% of disbursement
-                                </td>
-                              </tr>
-                              <tr style="background:var(--surface-2);">
-                                <th class="px-2 py-1.5 text-left text-white font-medium w-16">Period</th>
-                                <th class="px-2 py-1.5 text-center text-white font-medium w-24">Date</th>
-                                <th class="px-2 py-1.5 text-right text-white font-medium">Opening Bal</th>
-                                <th class="px-2 py-1.5 text-right text-blue-300 font-medium">Interest</th>
-                                <th class="px-2 py-1.5 text-right text-cyan-300 font-medium">Principal</th>
-                                <th class="px-2 py-1.5 text-right text-white font-medium">Installment</th>
-                                <th class="px-2 py-1.5 text-right text-white font-medium">Closing Bal</th>
-                                <th style="background:var(--card); width:24px;"></th>
-                                <th class="px-2 py-1.5 text-left text-white font-medium w-16">Period</th>
-                                <th class="px-2 py-1.5 text-center text-white font-medium w-24">Date</th>
-                                <th class="px-2 py-1.5 text-right text-white font-medium">Opening Bal</th>
-                                <th class="px-2 py-1.5 text-right text-emerald-300 font-medium">Interest</th>
-                                <th class="px-2 py-1.5 text-right text-cyan-300 font-medium">Principal</th>
-                                <th class="px-2 py-1.5 text-right text-white font-medium">Installment</th>
-                              </tr>
-                            </thead>
-                            <tbody>
-                              <tr v-for="(_, si) in Array(Math.max(loan.client_schedule?.length ?? 0, loan.funding_schedule?.length ?? 0))" :key="si"
-                                :style="rptRowStyle(loan, si)">
-                                <template v-if="loan.client_schedule?.[si]">
-                                  <td class="px-2 py-1 font-normal" :style="rptCellStyle(loan.client_schedule[si], 'client')">
-                                    <template v-if="loan.client_schedule[si].is_early_bundle">
-                                      <span style="color:var(--k4); font-weight:700; font-size:0.7rem;">
-                                        {{ loan.client_schedule[si].period_label }}
-                                      </span>
-                                    </template>
-                                    <template v-else>
-                                      {{ loan.client_schedule[si].period ?? 'D' }}
-                                    </template>
-                                  </td>
-                                  <td class="px-2 py-1 text-center font-normal text-white" style="background:color-mix(in srgb, var(--blue-soft) 40%, transparent);">{{ (loan.client_schedule[si].date ?? loan.client_schedule[si].period_end ?? '').slice(0,7) }}</td>
-                                  <td class="px-2 py-1 text-right font-normal text-slate-300" style="background:color-mix(in srgb, var(--blue-soft) 40%, transparent);">{{ fmtNum(loan.client_schedule[si].opening_balance) }}</td>
-                                  <td class="px-2 py-1 text-right font-normal" style="color:var(--blue-ink); background:color-mix(in srgb, var(--blue-soft) 40%, transparent);">{{ fmtNum(loan.client_schedule[si].interest ?? loan.client_schedule[si].interest_payment) }}</td>
-                                  <td class="px-2 py-1 text-right font-normal" style="color:color-mix(in srgb, var(--cyan) 72%, var(--ink)); background:color-mix(in srgb, var(--blue-soft) 40%, transparent);">{{ fmtNum(loan.client_schedule[si].principal) }}</td>
-                                  <td class="px-2 py-1 text-right font-normal text-slate-300" style="background:color-mix(in srgb, var(--blue-soft) 40%, transparent);">{{ fmtNum(loan.client_schedule[si].installment) }}</td>
-                                  <td class="px-2 py-1 text-right font-normal" style="background:color-mix(in srgb, var(--blue-soft) 40%, transparent);"
-                                    :style="(loan.client_schedule[si].closing_balance ?? 0) < 1 ? 'color:var(--green-ink);' : 'color:var(--mute);'">{{ fmtNum(loan.client_schedule[si].closing_balance) }}</td>
-                                </template>
-                                <template v-else><td colspan="7" style="background:color-mix(in srgb, var(--blue-soft) 20%, transparent);"></td></template>
-                                <td style="background:var(--card);"></td>
-                                <template v-if="loan.funding_schedule?.[si]">
-                                  <td class="px-2 py-1 font-normal" :style="rptCellStyle(loan.funding_schedule[si], 'funding')">{{ loan.funding_schedule[si].period ?? 'D' }}</td>
-                                  <td class="px-2 py-1 text-center font-normal text-white" style="background:color-mix(in srgb, var(--green-soft) 40%, transparent);">{{ (loan.funding_schedule[si].date ?? loan.funding_schedule[si].period_end ?? '').slice(0,7) }}</td>
-                                  <td class="px-2 py-1 text-right font-normal text-slate-300" style="background:color-mix(in srgb, var(--green-soft) 40%, transparent);">{{ fmtNum(loan.funding_schedule[si].opening_balance) }}</td>
-                                  <td class="px-2 py-1 text-right font-normal font-semibold" style="color:var(--green-ink); background:color-mix(in srgb, var(--green-soft) 40%, transparent);">{{ fmtNum(loan.funding_schedule[si].interest ?? loan.funding_schedule[si].interest_payment) }}</td>
-                                  <td class="px-2 py-1 text-right font-normal" style="color:color-mix(in srgb, var(--cyan) 72%, var(--ink)); background:color-mix(in srgb, var(--green-soft) 40%, transparent);">{{ fmtNum(loan.funding_schedule[si].principal) }}</td>
-                                  <td class="px-2 py-1 text-right font-normal text-slate-300" style="background:color-mix(in srgb, var(--green-soft) 40%, transparent);">{{ fmtNum(loan.funding_schedule[si].installment) }}</td>
-                                </template>
-                                <template v-else><td colspan="6" style="background:color-mix(in srgb, var(--green-soft) 20%, transparent);"></td></template>
-                              </tr>
-                            </tbody>
-                          </table>
-                        </div>
-                      </td>
-                    </tr>
-                  </template>
+                  <tr v-for="(exp, ei) in newBranchExpenses" :key="ei">
+                    <td class="tc">
+                      <button type="button" class="xbtn" aria-label="Remove expense" @click="askRemove('expense', ei)">✕</button>
+                    </td>
+                    <td>
+                      <select v-model="exp.expense_category_id" @change="onNbExpenseCategoryChange(exp)" class="sel expense-select">
+                        <option :value="null" disabled>— Select Category —</option>
+                        <option v-for="cat in branchExpenseCategories" :key="cat.id" :value="cat.id">{{ cat.name }}</option>
+                      </select>
+                    </td>
+                    <td>
+                      <select v-model="exp.expense_item_id" @change="onNbExpenseItemChange(exp)" class="sel expense-select"
+                        :disabled="!exp.expense_category_id">
+                        <option :value="null" disabled>— Select Expense —</option>
+                        <option v-for="item in nbExpenseItemsForCategory(exp.expense_category_id)" :key="item.id" :value="item.id">
+                          {{ item.name }}
+                        </option>
+                      </select>
+                    </td>
+                    <td class="num">
+                      <input type="number" min="0" v-model.number="exp.monthly_amount" data-test="expense-amount"
+                        class="inp amount-input" @focus="$event.target.select()" />
+                    </td>
+                    <td>
+                      <button type="button" class="btn btn-line sm policy-button" @click="openNbPolicyModal(exp)">
+                        {{ nbPolicyLabel(exp) }}
+                      </button>
+                    </td>
+                    <td class="num">
+                      <CopyInput v-model="exp.vat_rate" input-class="compact" :min="0" step="0.01" suffix="%" :copy="false" />
+                    </td>
+                    <td class="num">
+                      <CopyInput v-model="exp.withhold_rate" input-class="compact" :min="0" step="0.01" suffix="%" :copy="false" />
+                    </td>
+                  </tr>
+                  <tr v-if="newBranchExpenses.length === 0">
+                    <td colspan="7" class="empty-state">No expenses added yet.</td>
+                  </tr>
+                  <tr v-if="branchExpenseCategories.length === 0">
+                    <td colspan="7">
+                      <div class="note">
+                        ⚠️ No branch expense items found in Company Settings → Costs & Expenses. Tag items as "Branch Expense" to populate this selector.
+                      </div>
+                    </td>
+                  </tr>
                 </tbody>
               </table>
             </div>
           </div>
+        </details>
+
+        <!-- ══════════════════════════════════════════════════════════════════
+             RESULTS TABLE — NEW BRANCHES REVENUE PROJECTION
+        ═══════════════════════════════════════════════════════════════════ -->
+        <details v-if="results.length > 0" class="fold" :open="sections.results" @toggle="sections.results = $event.currentTarget.open">
+          <summary>
+            <div>
+              <h3>New Branches Revenue Projection By Category</h3>
+              <p class="mute small">Aggregated monthly output from calculation engine — new branches only.</p>
+            </div>
+            <span class="badge">{{ sections.results ? 'Hide' : 'Show' }}</span>
+          </summary>
+
+          <div class="fold-body">
+            <div class="tw nomax">
+              <table class="nb-grid results-grid">
+                <thead>
+                  <tr>
+                    <th class="result-item-col">Item</th>
+                    <th v-for="(r, mi) in results" :key="mi" class="num month-col">
+                      {{ monthLabel(mi) }}<br><span class="mute small">{{ yearLabel(mi) }}</span>
+                    </th>
+                    <th class="num total-col">Total</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr v-for="row in resultRows" :key="row.key" :class="{ sub: row.bold }">
+                    <td :class="row.tone">{{ row.label }}</td>
+                    <td v-for="(r, mi) in results" :key="mi" class="num" :class="row.tone || 'mute'">
+                      {{ r[row.key] ? fmtNum(r[row.key]) : '—' }}
+                    </td>
+                    <td class="num" :class="row.tone || 'output-value'">
+                      {{ fmtNum(results.reduce((s, r) => s + (parseFloat(r[row.key]) || 0), 0)) }}
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </details>
+
+        <div class="toolbar">
+          <Link :href="`/companies/${company.id}/financial-studies/${study.id}/sales/microfinance`" class="btn btn-line">
+            ← Existing Branches
+          </Link>
+          <button type="button" class="btn btn-line" :disabled="busy" @click="saveData">
+            {{ saving ? 'Saving…' : 'Save' }}
+          </button>
+          <button type="button" class="btn" :disabled="busy || nbRows.length === 0" @click="calculate">
+            <ZvIcon name="calculator" :size="15" /> {{ calculating ? 'Calculating…' : 'Calculate' }}
+          </button>
+          <!-- Loan Report button — shows when rows are saved -->
+          <button
+            v-if="nbRows.length > 0"
+            type="button"
+            class="btn btn-line"
+            :disabled="reportLoading"
+            @click="openLoanReport"
+          >
+            <ZvIcon name="report" :size="15" /> {{ reportLoading ? 'Loading…' : 'Loan Report' }}
+          </button>
+          <Link :href="`/companies/${company.id}/financial-studies/${study.id}/sales/microfinance/funding`" class="btn">
+            Next: Portfolio Funding Structure →
+          </Link>
         </div>
-      </transition>
+
+    </div><!-- /body -->
+
+    <ZvModal :open="pendingRemove !== null" title="Remove row" @close="pendingRemove = null">
+      <p class="mute">{{ removeQuestion }}</p>
+      <template #footer>
+        <button type="button" class="btn btn-line" @click="pendingRemove = null">Cancel</button>
+        <button type="button" class="btn" @click="confirmRemove">Remove</button>
+      </template>
+    </ZvModal>
+
+    <!-- ── PAYMENT POLICY MODAL ──────────────────────────────────────────────── -->
+    <ZvModal
+      :open="!!(nbPolicyModalRow && nbPolicyDraft)"
+      title="Payment Policy"
+      subtitle="Expense"
+      @close="closeNbPolicyModal"
+    >
+      <template v-if="nbPolicyDraft">
+        <!-- Presets -->
+        <div class="policy-section">
+          <p class="eyebrow">Select Preset</p>
+          <div class="actions">
+            <button v-for="p in ['cash','quarterly','semi_annual','annual','custom']" :key="p"
+              type="button"
+              class="btn sm"
+              :class="{ 'btn-line': nbPolicyDraft.preset !== p }"
+              @click="nbPolicyDraft.preset = p">
+              {{ p === 'cash' ? 'Cash' : p === 'quarterly' ? 'Quarterly' : p === 'semi_annual' ? 'Semi-Annual' : p === 'annual' ? 'Annual' : 'Custom' }}
+            </button>
+          </div>
+        </div>
+
+        <!-- Custom tranches -->
+        <div v-if="nbPolicyDraft.preset === 'custom'" class="policy-section">
+          <p class="eyebrow">Custom Payment Tranches</p>
+          <p class="mute small">3 tranches must sum to 100%. Days = days after invoice date.</p>
+          <div class="tranche-list">
+            <div v-for="(t, ti) in nbPolicyDraft.tranches" :key="ti" class="card tight tranche-card">
+              <p class="small"><strong>Tranche {{ ti + 1 }}</strong></p>
+              <div class="tranche-grid">
+                <label class="fld">
+                  <span>Percentage %</span>
+                  <span class="cin">
+                    <input type="number" min="0" max="100" step="1" v-model.number="t.pct" class="inp wide" />
+                    <span class="cin-suffix">%</span>
+                  </span>
+                </label>
+                <label class="fld">
+                  <span>Due in (days)</span>
+                  <input type="number" min="0" step="1" v-model.number="t.days" class="inp wide" />
+                </label>
+              </div>
+            </div>
+          </div>
+          <!-- Validation -->
+          <div class="note" :class="nbTranchesValid ? 'ok' : 'warn'">
+            Tranches sum to {{ nbTrancheSum }}%
+            <span v-if="nbTranchesValid"> ✓</span>
+            <span v-else> (must equal 100%)</span>
+          </div>
+        </div>
+      </template>
+
+      <template #footer>
+        <button type="button" class="btn btn-line" @click="closeNbPolicyModal">Cancel</button>
+        <button type="button" class="btn" :disabled="nbPolicyDraft?.preset === 'custom' && !nbTranchesValid" @click="applyNbPolicy">
+          Apply Policy
+        </button>
+      </template>
+    </ZvModal>
+
+    <!-- ══ LOAN REPORT DRAWER ═══════════════════════════════════════════ -->
+    <ZvDrawer
+      :open="reportOpen"
+      title="All Disbursement Cohorts — Client & Funding Schedule"
+      :subtitle="`${reportLoans.length} cohort(s) · Click a row to expand its full schedule`"
+      eyebrow="Microfinance Loan Report — New Branches"
+      wide
+      @close="reportOpen = false"
+    >
+      <template #actions>
+        <a :href="`/companies/${company.id}/financial-studies/${study.id}/sales/microfinance/new-branches/report/export`"
+          target="_blank"
+          class="btn btn-line sm">
+          <ZvIcon name="download" :size="15" /> Export to Excel
+        </a>
+      </template>
+
+      <p class="note">
+        Indicative only. The ODA cost in the financial statements comes from the ODA Statement (Net CBE + ODA margin).
+      </p>
+
+      <div class="legend report-legend">
+        <span><i class="sw report-client"></i>Client Loan (Company → Borrower)</span>
+        <span><i class="sw report-bank"></i>ODA / Bank MTL (Funder → Company)</span>
+        <span><i class="sw report-dot report-grace"></i>Grace period</span>
+        <span><i class="sw report-dot report-disb"></i>Disbursement row</span>
+        <span><i class="sw report-dot report-early"></i>Early payment bundle</span>
+      </div>
+
+      <div class="tw report-table-wrap">
+        <table class="report-table">
+          <thead>
+            <tr>
+              <th class="toggle-col"></th>
+              <th>Product</th>
+              <th class="tc">Disb. Month</th>
+              <th class="tc">Tenor</th>
+              <th class="tc">Grace</th>
+              <th class="tc"># Loans</th>
+              <th class="num client-col">Total Disbursed</th>
+              <th class="tc interest-col">Flat Rate %</th>
+              <th class="tc interest-col">Dec. Rate %</th>
+              <th class="num interest-col">Client Interest</th>
+              <th class="tc funding-col bank">Funded By</th>
+              <th class="tc funding-col bank">Debt %</th>
+              <th class="num funding-col bank">Funding Principal</th>
+              <th class="tc funding-col bank">Funding Rate %</th>
+              <th class="num funding-col bank">Funding Interest</th>
+            </tr>
+          </thead>
+          <tbody>
+            <template v-for="(loan, li) in reportLoans" :key="li">
+              <tr class="report-summary" :class="{ expanded: expandedReportRows.has(li) }" @click="toggleReportRow(li)">
+                <td class="tc dim">
+                  <span class="report-caret" :class="{ open: expandedReportRows.has(li) }">›</span>
+                </td>
+                <td><strong>{{ loan.product_name }}</strong></td>
+                <td class="tc">{{ loan.disb_month_label }}</td>
+                <td class="tc">
+                  {{ loan.tenor_months }}m
+                  <span v-if="loan.early_count > 0" class="badge early-badge">E{{ loan.early_count }}</span>
+                </td>
+                <td class="tc">{{ loan.grace_months > 0 ? loan.grace_months + 'm' : '—' }}</td>
+                <td class="tc num">{{ loan.num_loans }}</td>
+                <td class="num client-col">{{ fmtNum(loan.client_principal) }}</td>
+                <td class="tc num interest-col">{{ loan.flat_rate_pct?.toFixed(2) }}%</td>
+                <td class="tc num interest-col">{{ loan.client_rate_pct?.toFixed(2) }}%</td>
+                <td class="num interest-col">{{ fmtNum(loan.client_summary?.total_interest) }}</td>
+                <td class="tc funding-col bank">
+                  <span class="badge" :class="loan.funded_by === 'by_odas' ? 'b-amber' : 'b-green'">
+                    {{ loan.funded_by === 'by_odas' ? 'ODA' : 'Bank MTL' }}
+                  </span>
+                </td>
+                <td class="tc num funding-col bank">{{ loan.debt_pct?.toFixed(0) }}%</td>
+                <td class="num funding-col bank">{{ fmtNum(loan.funding_principal) }}</td>
+                <td class="tc num funding-col bank">{{ loan.funding_rate_pct?.toFixed(2) }}%</td>
+                <td class="num funding-col bank">{{ fmtNum(loan.funding_summary?.total_interest) }}</td>
+              </tr>
+
+              <!-- Expanded schedules -->
+              <tr v-if="expandedReportRows.has(li)" class="schedule-detail">
+                <td colspan="15" class="schedule-shell">
+                  <div class="schedule-scroll">
+                    <table class="schedule-table">
+                      <thead>
+                        <tr>
+                          <td colspan="7" class="schedule-title client">
+                            🏢 CLIENT LOAN — {{ fmtNum(loan.client_principal) }} EGP @ {{ loan.flat_rate_pct?.toFixed(2) }}% flat ({{ loan.client_rate_pct?.toFixed(2) }}% decreasing)
+                            <span v-if="loan.early_count > 0" class="badge early-badge">
+                              ⚡ Early payment: first {{ loan.early_count }} installment{{ loan.early_count > 1 ? 's' : '' }} bundled at disbursement
+                            </span>
+                          </td>
+                          <td class="schedule-gap"></td>
+                          <td colspan="6" class="schedule-title bank">
+                            {{ loan.funded_by === 'by_odas' ? '🌍 ODA LOAN' : '🏦 BANK MTL LOAN' }} — {{ fmtNum(loan.funding_principal) }} EGP @ {{ loan.funding_rate_pct?.toFixed(2) }}% · {{ loan.debt_pct?.toFixed(0) }}% of disbursement
+                          </td>
+                        </tr>
+                        <tr>
+                          <th>Period</th>
+                          <th class="tc">Date</th>
+                          <th class="num">Opening Bal</th>
+                          <th class="num">Interest</th>
+                          <th class="num">Principal</th>
+                          <th class="num">Installment</th>
+                          <th class="num">Closing Bal</th>
+                          <th class="schedule-gap"></th>
+                          <th>Period</th>
+                          <th class="tc">Date</th>
+                          <th class="num">Opening Bal</th>
+                          <th class="num">Interest</th>
+                          <th class="num">Principal</th>
+                          <th class="num">Installment</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        <tr v-for="(_, si) in Array(Math.max(loan.client_schedule?.length ?? 0, loan.funding_schedule?.length ?? 0))" :key="si"
+                          :class="rptRowClass(loan, si)">
+                          <template v-if="loan.client_schedule?.[si]">
+                            <td :class="rptCellClass(loan.client_schedule[si], 'client')">
+                              <template v-if="loan.client_schedule[si].is_early_bundle">{{ loan.client_schedule[si].period_label }}</template>
+                              <template v-else>{{ loan.client_schedule[si].period ?? 'D' }}</template>
+                            </td>
+                            <td class="tc num loan-sched-cell client">{{ (loan.client_schedule[si].date ?? loan.client_schedule[si].period_end ?? '').slice(0,7) }}</td>
+                            <td class="num loan-sched-cell client">{{ fmtNum(loan.client_schedule[si].opening_balance) }}</td>
+                            <td class="num loan-sched-cell client emphasis">{{ fmtNum(loan.client_schedule[si].interest ?? loan.client_schedule[si].interest_payment) }}</td>
+                            <td class="num loan-sched-cell client">{{ fmtNum(loan.client_schedule[si].principal) }}</td>
+                            <td class="num loan-sched-cell client">{{ fmtNum(loan.client_schedule[si].installment) }}</td>
+                            <td class="num loan-sched-cell client" :class="(loan.client_schedule[si].closing_balance ?? 0) < 1 ? 'paid' : 'mute'">{{ fmtNum(loan.client_schedule[si].closing_balance) }}</td>
+                          </template>
+                          <template v-else><td colspan="7" class="loan-sched-cell client loan-sched-empty"></td></template>
+                          <td class="schedule-gap"></td>
+                          <template v-if="loan.funding_schedule?.[si]">
+                            <td :class="rptCellClass(loan.funding_schedule[si], 'bank')">{{ loan.funding_schedule[si].period ?? 'D' }}</td>
+                            <td class="tc num loan-sched-cell bank">{{ (loan.funding_schedule[si].date ?? loan.funding_schedule[si].period_end ?? '').slice(0,7) }}</td>
+                            <td class="num loan-sched-cell bank">{{ fmtNum(loan.funding_schedule[si].opening_balance) }}</td>
+                            <td class="num loan-sched-cell bank emphasis">{{ fmtNum(loan.funding_schedule[si].interest ?? loan.funding_schedule[si].interest_payment) }}</td>
+                            <td class="num loan-sched-cell bank">{{ fmtNum(loan.funding_schedule[si].principal) }}</td>
+                            <td class="num loan-sched-cell bank">{{ fmtNum(loan.funding_schedule[si].installment) }}</td>
+                          </template>
+                          <template v-else><td colspan="6" class="loan-sched-cell bank loan-sched-empty"></td></template>
+                        </tr>
+                      </tbody>
+                    </table>
+                  </div>
+                </td>
+              </tr>
+            </template>
+          </tbody>
+        </table>
+      </div>
+    </ZvDrawer>
 
   </ZaveroLayout>
 </template>
 
 <script setup>
-import { ref, reactive, computed } from 'vue'
+import { ref, reactive, computed, onBeforeUnmount } from 'vue'
 import { operationStartIndex, beforeOperationTitle } from '@/Utils/studyCalendar.js'
 import { Head, Link, router } from '@inertiajs/vue3'
 import ZaveroLayout from '@/Layouts/ZaveroLayout.vue'
 import StudyBar from '@/Components/Zavero/StudyBar.vue'
+import CopyInput from '@/Components/Zavero/CopyInput.vue'
+import ZvDrawer from '@/Components/Zavero/ZvDrawer.vue'
+import ZvIcon from '@/Components/Zavero/ZvIcon.vue'
+import ZvModal from '@/Components/Zavero/ZvModal.vue'
+import { useZvToast } from '@/Utils/zvToast.js'
+import { textDirection } from '@/Utils/textDirection.js'
 
 const props = defineProps({
   company:           Object,
@@ -1060,10 +789,10 @@ const props = defineProps({
   savedResults:      { type: Array, default: () => [] },
 })
 
-const flash = ref(null)
+// messages go to the layout toast
+const { showToast } = useZvToast()
 function showFlash(msg, type = 'success') {
-  flash.value = { message: msg, type }
-  setTimeout(() => { flash.value = null }, 5000)
+  showToast({ message: msg, type })
 }
 
 const sections = reactive({ productMix: true, manpower: true, loanOfficers: true, expenses: true, results: true })
@@ -1071,18 +800,20 @@ const sections = reactive({ productMix: true, manpower: true, loanOfficers: true
 // ── Results ───────────────────────────────────────────────────────────────────
 const results = computed(() => props.savedResults ?? [])
 
+// tone: the line colour (blue for the volumes, red for the provision, amber for the funding costs, grey for the
+// counts; no tone is the ink); bold: a sub-total row
 const resultRows = [
-  { key: 'new_disbursements',     label: 'New Disbursements',     color: '#60a5fa', bold: false },
-  { key: 'outstanding_portfolio', label: 'Outstanding Portfolio', color: '#818cf8', bold: true  },
-  { key: 'interest_income',       label: 'Interest Income',       color: '#e2e8f0', bold: false },
-  { key: 'setup_fee_income',      label: 'Setup Fee Income',      color: '#e2e8f0', bold: false },
-  { key: 'admin_fee_income',      label: 'Admin Fee Income',      color: '#e2e8f0', bold: false },
-  { key: 'ecl_provision',         label: 'ECL Provision',         color: '#f87171', bold: false },
-  { key: 'bank_funding_cost',     label: 'Bank Funding Cost',     color: '#fb923c', bold: false },
-  { key: 'oda_funding_cost',      label: 'ODA Funding Cost',      color: '#fb923c', bold: false },
-  { key: 'principal_collected',   label: 'Principal Collected',   color: '#94a3b8', bold: false },
-  { key: 'active_contracts',      label: 'Active Contracts',      color: '#94a3b8', bold: false },
-  { key: 'new_contracts',         label: 'New Contracts',         color: '#94a3b8', bold: false },
+  { key: 'new_disbursements',     label: 'New Disbursements',     tone: 'ink-blue', bold: false },
+  { key: 'outstanding_portfolio', label: 'Outstanding Portfolio', tone: 'ink-blue', bold: true  },
+  { key: 'interest_income',       label: 'Interest Income',       tone: 'ink',      bold: false },
+  { key: 'setup_fee_income',      label: 'Setup Fee Income',      tone: 'ink',      bold: false },
+  { key: 'admin_fee_income',      label: 'Admin Fee Income',      tone: 'ink',      bold: false },
+  { key: 'ecl_provision',         label: 'ECL Provision',         tone: 'neg',      bold: false },
+  { key: 'bank_funding_cost',     label: 'Bank Funding Cost',     tone: 'ink-amber', bold: false },
+  { key: 'oda_funding_cost',      label: 'ODA Funding Cost',      tone: 'ink-amber', bold: false },
+  { key: 'principal_collected',   label: 'Principal Collected',   tone: 'mute',     bold: false },
+  { key: 'active_contracts',      label: 'Active Contracts',      tone: 'mute',     bold: false },
+  { key: 'new_contracts',         label: 'New Contracts',         tone: 'mute',     bold: false },
 ]
 
 function monthLabel(mi) {
@@ -1155,6 +886,24 @@ const nbRows = ref(
 )
 
 function addNbRow() { nbRows.value.push(blankNbRow()) }
+
+// A branch opening, a product row or an expense is removed only after the confirm box says so
+const pendingRemove = ref(null)   // { type: 'batch' | 'product' | 'expense', index }
+const REMOVE_QUESTION = {
+  batch:   'Remove this branch opening?',
+  product: 'Remove this product row and its monthly rates?',
+  expense: 'Remove this expense row?',
+}
+const removeQuestion = computed(() => REMOVE_QUESTION[pendingRemove.value?.type] ?? '')
+function askRemove(type, index) { pendingRemove.value = { type, index } }
+function confirmRemove() {
+  const p = pendingRemove.value
+  if (!p) return
+  if (p.type === 'batch')   branchOpenings.splice(p.index, 1)
+  if (p.type === 'product') nbRows.value.splice(p.index, 1)
+  if (p.type === 'expense') newBranchExpenses.splice(p.index, 1)
+  pendingRemove.value = null
+}
 
 function nbAutoFundedBy(row) {
   row.funded_by = row.tenor_months > 12 ? 'by_bank' : 'by_odas'
@@ -1395,6 +1144,8 @@ function saveData() {
 }
 
 const calculating = ref(false)
+// Save and Calculate are Inertia visits, and a new visit cancels the one in flight: one at a time
+const busy = computed(() => saving.value || calculating.value)
 
 function calculate() {
   calculating.value = true
@@ -1425,6 +1176,11 @@ const reportData         = ref(null)
 const reportLoans        = computed(() => reportData.value?.loans ?? [])
 const expandedReportRows = ref(new Set())
 
+// The Loan Report is a plain fetch, so leaving the page does not cancel it: its late answer must not
+// show a message (in the one layout toast) on the page the user went to.
+let pageLeft = false
+onBeforeUnmount(() => { pageLeft = true })
+
 async function openLoanReport() {
   reportLoading.value = true
   try {
@@ -1441,6 +1197,7 @@ async function openLoanReport() {
       throw new Error('Server did not return JSON: ' + text.slice(0, 150))
     }
     const json = await res.json()
+    if (pageLeft) return   // the user left this page before the answer came
     if (json.error) throw new Error(json.error)
     if (!json.loans?.length) {
       showFlash('No disbursement cohorts found. Save the product mix first.', 'error')
@@ -1450,6 +1207,7 @@ async function openLoanReport() {
     expandedReportRows.value = new Set()
     reportOpen.value = true
   } catch (e) {
+    if (pageLeft) return
     showFlash('Loan Report error: ' + e.message, 'error')
   } finally {
     reportLoading.value = false
@@ -1462,59 +1220,434 @@ function toggleReportRow(li) {
   expandedReportRows.value = s
 }
 
-function rptRowStyle(loan, si) {
+// a schedule row: the early payment bundle, the disbursement and a grace period stand out, the others alternate
+function rptRowClass(loan, si) {
   const c = loan.client_schedule?.[si]
   const f = loan.funding_schedule?.[si]
   const rowType = c?.row_type ?? f?.row_type ?? ''
-  if (c?.is_early_bundle || f?.is_early_bundle)
-    return 'background:#1e0a3a; border-bottom:2px solid #6d28d9;'
-  if (rowType === 'disbursement') return 'background:#0a1f0a; border-bottom:1px solid #1e3a5a;'
-  if (rowType === 'grace')        return 'background:#1a180a; border-bottom:1px solid #1e3a5a;'
-  return si % 2 === 0
-    ? 'background:#0b1323; border-bottom:1px solid #0f2040;'
-    : 'background:#08101c; border-bottom:1px solid #0f2040;'
+  if (c?.is_early_bundle || f?.is_early_bundle) return 'loan-sched-row is-early'
+  if (rowType === 'disbursement') return 'loan-sched-row is-disbursement'
+  if (rowType === 'grace')        return 'loan-sched-row is-grace'
+  return si % 2 === 0 ? 'loan-sched-row' : 'loan-sched-row alternate'
 }
 
-function rptCellStyle(row, side) {
+// the period cell of one side: the early bundle in violet, the disbursement in green, a grace period in amber
+function rptCellClass(row, side) {
   const rt = row?.row_type ?? ''
-  if (row?.is_early_bundle) return side === 'client'
-    ? 'color:#c4b5fd; font-weight:700; background:rgba(59,31,110,0.5);'
-    : 'color:#c4b5fd; font-weight:700; background:rgba(59,31,110,0.5);'
-  if (rt === 'disbursement') return side === 'client'
-    ? 'color:#4ade80; font-weight:600; background:rgba(13,30,56,0.4);'
-    : 'color:#4ade80; font-weight:600; background:rgba(13,30,22,0.4);'
-  if (rt === 'grace') return side === 'client'
-    ? 'color:#fbbf24; background:rgba(13,30,56,0.4);'
-    : 'color:#fbbf24; background:rgba(13,30,22,0.4);'
-  return side === 'client'
-    ? 'color:#94a3b8; background:rgba(13,30,56,0.4);'
-    : 'color:#94a3b8; background:rgba(13,30,22,0.4);'
+  const state = row?.is_early_bundle ? 'is-early' : rt === 'disbursement' ? 'is-disbursement' : rt === 'grace' ? 'is-grace' : 'period'
+  return ['loan-sched-cell', side, state]
 }
 </script>
 
 <style scoped>
-.cell-input {
-  background: var(--surface-2);
-  border: 1px solid var(--line);
-  color: var(--ink);
-  border-radius: 6px;
-  padding: 4px 6px;
-  font-size: 0.75rem;
-  outline: none;
-  transition: border-color 0.15s;
+.nb-page {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);   /* a wide table scrolls inside its .tw instead of widening the page */
+  gap: var(--s4);
 }
-.cell-input:focus { border-color: #3b82f6; background: var(--blue-soft); }
-.cell-select {
-  background: var(--surface-2);
-  border: 1px solid var(--line);
-  color: var(--ink);
-  border-radius: 6px;
-  padding: 4px 6px;
-  font-size: 0.75rem;
-  outline: none;
-}
-.cell-select:focus { border-color: #3b82f6; }
 
-.slide-enter-active, .slide-leave-active { transition: transform 0.3s ease; }
-.slide-enter-from, .slide-leave-to       { transform: translateX(100%); }
+.nb-page > .card,
+.nb-page > details.fold {
+  margin-bottom: 0;
+}
+
+.backlink {
+  color: var(--sec-ink);
+  font-size: 12.5px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.backlink:hover {
+  text-decoration: underline;
+}
+
+details.fold > summary {
+  justify-content: space-between;
+  align-items: center;
+}
+
+details.fold summary > div:first-child {
+  flex: 1 1 380px;
+}
+
+details.fold summary h3 {
+  margin: 0;
+  font-size: 15px;
+}
+
+.officers-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s4);
+}
+
+.row-chip {
+  justify-content: center;
+  min-width: 26px;
+  margin: 0;
+  padding: 3px 7px;
+}
+
+.idx,
+.action-col,
+.toggle-col {
+  width: 48px;
+  min-width: 48px;
+}
+
+.product-col {
+  min-width: 240px;
+}
+
+.position-col {
+  min-width: 170px;
+}
+
+.month-col {
+  min-width: 96px;
+}
+
+.result-item-col {
+  min-width: 200px;
+}
+
+.total-col {
+  min-width: 110px;
+}
+
+.nb-grid {
+  min-width: 100%;
+}
+
+.openings-grid {
+  min-width: 980px;
+}
+
+.product-grid {
+  min-width: 1400px;
+}
+
+.expense-grid {
+  min-width: 980px;
+}
+
+input.inp.compact {
+  width: 64px;
+}
+
+input.inp.amount-input {
+  width: 120px;
+}
+
+input.inp.date-input {
+  width: 150px;
+}
+
+.product-select,
+.expense-select,
+.policy-button {
+  width: 100%;
+}
+
+/* CopyInput's own input: this page's scope reaches only CopyInput's root .cin, so :deep() */
+.cin :deep(input.inp.compact) {
+  flex: none;
+  width: 64px;
+}
+
+.cin {
+  justify-content: center;
+}
+
+.product-config > td {
+  vertical-align: middle;
+}
+
+.product-config > td:nth-child(-n+6) {
+  border-inline-end: 1px solid var(--line);
+}
+
+.group-label {
+  padding: 8px 12px;
+  font-size: 12.5px;
+  font-weight: 700;
+}
+
+.group-label.mix-label {
+  background: var(--amber-soft);
+  color: var(--amber-ink);
+}
+
+.group-label.rate-label {
+  background: var(--blue-soft);
+  color: var(--blue-ink);
+}
+
+.rate-label-row td,
+.setup-row td,
+.setup-toggle-row td {
+  border-top: 1px solid var(--line);
+}
+
+.setup-label {
+  color: var(--amber-ink);
+  font-weight: 700;
+  white-space: normal;
+}
+
+.month-cell {
+  vertical-align: top;
+  text-align: center;
+}
+
+.month-input-stack {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+}
+
+.month-input-stack .badge {
+  height: 20px;
+  padding-inline: 7px;
+}
+
+.ink {
+  color: var(--ink);
+}
+
+.ink-blue {
+  color: var(--blue-ink);
+}
+
+.ink-amber {
+  color: var(--amber-ink);
+}
+
+.output-value {
+  color: var(--sec-ink);
+  font-weight: 700;
+}
+
+.empty-state {
+  padding: var(--s6);
+  color: var(--mute);
+  text-align: center;
+}
+
+.policy-section + .policy-section {
+  margin-top: var(--s4);
+}
+
+.policy-section .eyebrow {
+  margin: 0 0 var(--s2);
+}
+
+.tranche-list {
+  display: grid;
+  gap: var(--s3);
+  margin-block: var(--s3);
+}
+
+.tranche-card {
+  margin-bottom: 0;
+}
+
+.tranche-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--s3);
+}
+
+.report-legend {
+  margin-bottom: var(--s3);
+}
+
+.report-client {
+  --sw: var(--k1);
+}
+
+.report-bank {
+  --sw: var(--k3);
+}
+
+.report-dot {
+  border-radius: 50%;
+  border-width: 2px;
+}
+
+/* row-state dots look like the tinted rows (soft fill, dark ring), apart from the solid squares */
+.report-grace {
+  --sw: var(--amber-soft);
+  border-color: var(--amber-ink);
+}
+
+.report-disb {
+  --sw: var(--green-soft);
+  border-color: var(--green-ink);
+}
+
+.report-early {
+  --sw: color-mix(in srgb, var(--k4) 15%, var(--card));
+  border-color: color-mix(in srgb, var(--k4) 72%, var(--ink));
+}
+
+.early-badge {
+  margin-inline-start: 6px;
+  background: color-mix(in srgb, var(--k4) 15%, var(--card));
+  color: color-mix(in srgb, var(--k4) 72%, var(--ink));
+  text-transform: none;
+  letter-spacing: 0;
+}
+
+.report-table-wrap {
+  border-radius: var(--r-sm);
+}
+
+.report-table {
+  min-width: 1300px;
+}
+
+.client-col {
+  background: color-mix(in srgb, var(--k1) 10%, var(--row-bg, var(--card)));
+  color: color-mix(in srgb, var(--k1) 72%, var(--ink));
+}
+
+.interest-col {
+  background: color-mix(in srgb, var(--k2) 10%, var(--row-bg, var(--card)));
+  color: var(--amber-ink);
+}
+
+.funding-col.bank {
+  background: color-mix(in srgb, var(--k3) 10%, var(--row-bg, var(--card)));
+  color: color-mix(in srgb, var(--k3) 72%, var(--ink));
+}
+
+.report-summary {
+  cursor: pointer;
+}
+
+.report-summary.expanded {
+  --row-bg: color-mix(in srgb, var(--sec) 13%, var(--card));
+}
+
+.report-caret {
+  display: inline-block;
+  font-size: 20px;
+  line-height: 1;
+  transition: transform .15s ease;
+}
+
+.report-caret.open {
+  transform: rotate(90deg);
+}
+
+.schedule-detail {
+  --row-bg: var(--surface-2);
+}
+
+.schedule-shell {
+  padding: 0;
+}
+
+.schedule-scroll {
+  overflow-x: auto;
+}
+
+.schedule-table {
+  min-width: 1100px;
+  font-size: 12px;
+}
+
+.schedule-title {
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--line);
+  font-weight: 700;
+  letter-spacing: .03em;
+  white-space: normal;
+}
+
+.schedule-title.client {
+  background: color-mix(in srgb, var(--k1) 8%, var(--card));
+  color: color-mix(in srgb, var(--k1) 72%, var(--ink));
+}
+
+.schedule-title.bank {
+  background: color-mix(in srgb, var(--k3) 8%, var(--card));
+  color: color-mix(in srgb, var(--k3) 72%, var(--ink));
+}
+
+.loan-sched-cell.client {
+  background: color-mix(in srgb, var(--k1) 8%, var(--row-bg, var(--card)));
+}
+
+.loan-sched-cell.bank {
+  background: color-mix(in srgb, var(--k3) 8%, var(--row-bg, var(--card)));
+}
+
+.loan-sched-cell.client.emphasis {
+  color: color-mix(in srgb, var(--k1) 72%, var(--ink));
+}
+
+.loan-sched-cell.bank.emphasis {
+  color: color-mix(in srgb, var(--k3) 72%, var(--ink));
+}
+
+.loan-sched-cell.period {
+  color: var(--mute);
+}
+
+.schedule-gap {
+  width: 24px;
+  min-width: 24px;
+  background: var(--surface-3);
+}
+
+/* .schedule-table raises this above the global `.tw tbody tr:hover`, so no schedule row reacts to hover */
+.schedule-table .loan-sched-row {
+  --row-bg: var(--card);
+}
+
+.loan-sched-row.alternate {
+  --row-bg: var(--surface-2);
+}
+
+.loan-sched-row.is-disbursement {
+  --row-bg: var(--green-soft);
+}
+
+.loan-sched-row.is-grace {
+  --row-bg: var(--amber-soft);
+}
+
+.loan-sched-row.is-early {
+  --row-bg: color-mix(in srgb, var(--k4) 15%, var(--card));
+}
+
+.loan-sched-cell.is-disbursement,
+.loan-sched-cell.paid {
+  color: var(--green-ink);
+  font-weight: 700;
+}
+
+.loan-sched-cell.is-grace {
+  color: var(--amber-ink);
+  font-weight: 700;
+}
+
+.loan-sched-cell.is-early {
+  color: color-mix(in srgb, var(--k4) 72%, var(--ink));
+  font-weight: 700;
+}
+
+.loan-sched-cell.loan-sched-empty {
+  opacity: .55;
+}
+
+@media (max-width: 700px) {
+  .tranche-grid {
+    grid-template-columns: 1fr;
+  }
+}
 </style>

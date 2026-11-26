@@ -1,0 +1,1 @@
+const u=/[A-Za-z\u00C0-\u024F\u0590-\u08FF\uFB1D-\uFDFF\uFE70-\uFEFF]/,n=/[\u0590-\u08FF\uFB1D-\uFDFF\uFE70-\uFEFF]/;function r(t){const F=String(t??"").match(u)?.[0];return F&&n.test(F)?"rtl":"ltr"}export{r as t};

@@ -100,6 +100,7 @@ describe('every page is on the ZAVERO shell', () => {
       'IjaraProjection.vue', 'LeasingProjection.vue', 'MicrofinanceProjection.vue',
       'PortfolioMortgageProjection.vue', 'ConsumerFinanceProjection.vue',
       'DirectFactoringProjection.vue', 'ReverseFactoringProjection.vue',
+      'MicrofinanceBranchStatus.vue', 'MicrofinanceFunding.vue', 'MicrofinanceNewBranches.vue',
     ]))
   })
 })

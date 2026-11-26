@@ -33,6 +33,9 @@
     /* ---- text boxes and drop-downs ---- */
     .inp,.sel{height:34px;background-color:var(--field);border:1.5px solid var(--line-2);border-radius:var(--r-sm);padding:0 10px;min-width:0;color:var(--ink);transition:border-color .12s,box-shadow .12s}
     .sel,select.in{appearance:none;background-image:var(--chev);background-repeat:no-repeat;background-position:right 8px center;padding-inline-end:26px} /* rtl-ok */
+    /* a select written right to left on a left-to-right page (an Arabic product name): its chevron sits at its end, the
+       left, where its padding is (the reverse, on an Arabic page, is in rtl.css) */
+    select.sel[dir="rtl"]{background-position:left 8px center} /* rtl-ok */
     .inp:hover,.sel:hover{border-color:var(--faint)}
     .inp:focus,.sel:focus,input.in:focus,select.in:focus{outline:none;border-color:var(--blue);box-shadow:0 0 0 3px color-mix(in srgb,var(--blue) 25%,transparent)}
     .inp::placeholder{color:var(--faint)}

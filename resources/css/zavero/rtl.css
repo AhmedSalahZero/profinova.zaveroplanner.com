@@ -19,6 +19,9 @@
 
     /* drop-down arrows move to the left edge */
     &[dir="rtl"] :is(.sel,select.in,.top select.twsel){background-position:left 8px center}
+    /* ...unless the select is written left to right (an English product name): its arrow stays at its end, the right
+       (one class more than the rule above) */
+    &[dir="rtl"] select.sel[dir="ltr"]:not(.twsel){background-position:right 8px center}
 
     /* gradients that run along the page */
     &[dir="rtl"] .lg-art::before{background:linear-gradient(270deg,rgba(8,20,48,.9) 0%,rgba(8,20,48,.78) 42%,rgba(8,20,48,.3) 70%,rgba(8,20,48,0) 100%)}

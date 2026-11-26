@@ -21,6 +21,8 @@ import Leasing from '@/Pages/FinancialStudies/Sales/LeasingProjection.vue'
 import Microfinance from '@/Pages/FinancialStudies/Sales/MicrofinanceProjection.vue'
 import ConsumerFinance from '@/Pages/FinancialStudies/Sales/ConsumerFinanceProjection.vue'
 import ReverseFactoring from '@/Pages/FinancialStudies/Sales/ReverseFactoringProjection.vue'
+import MicrofinanceFunding from '@/Pages/FinancialStudies/Sales/MicrofinanceFunding.vue'
+import MicrofinanceNewBranches from '@/Pages/FinancialStudies/Sales/MicrofinanceNewBranches.vue'
 
 const Shell = defineComponent({
   render() {
@@ -169,6 +171,8 @@ describe.each([
     flat_rate_monthly: [30], portfolio_by_year: [1000000] }], savedResults: [{ date: '2026-01-01', new_disbursements: 1000 }] }],
   ['Reverse Factoring', ReverseFactoring, { savedRows: [{ client_name: 'A', tenor_months: 12, spread_rate: 2,
     payment_structure: 'm_interest_m_installment', portfolio_by_year: [1000000] }], savedResults: [{ new_disbursements: 1000 }] }],
+  ['Microfinance Portfolio Funding', MicrofinanceFunding, { savedResults: [{ new_disbursements: 1000 }] }],
+  ['Microfinance New Branches', MicrofinanceNewBranches, {}],   // a product row is always there, and so is the button
 ])('%s Loan Report answer that comes after the page was left', (_name, Page, props) => {
   afterEach(() => useZvToast().clearToast())
   const toast = () => document.body.querySelector('.toast').textContent.trim()

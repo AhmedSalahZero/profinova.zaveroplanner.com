@@ -18,6 +18,7 @@ import PortfolioMortgage from '@/Pages/FinancialStudies/Sales/PortfolioMortgageP
 import ConsumerFinance from '@/Pages/FinancialStudies/Sales/ConsumerFinanceProjection.vue'
 import DirectFactoring from '@/Pages/FinancialStudies/Sales/DirectFactoringProjection.vue'
 import ReverseFactoring from '@/Pages/FinancialStudies/Sales/ReverseFactoringProjection.vue'
+import MicrofinanceFunding from '@/Pages/FinancialStudies/Sales/MicrofinanceFunding.vue'
 
 const row = { property_type: 'Residential', investing_category: 'Real Estate', loan_nature: 'fixed_at_end', loan_type: 'normal',
   installment_interval: 'monthly', tenor_months: 12, grace_months: 0, spread_rate: 2, portfolio_by_year: [1000000] }
@@ -45,6 +46,7 @@ describe.each([
   ['Consumer Finance', ConsumerFinance, product],
   ['Direct Factoring', DirectFactoring, invoice],
   ['Reverse Factoring', ReverseFactoring, tranche],
+  ['Microfinance Portfolio Funding', MicrofinanceFunding, {}],   // no rows: the funding shares only
 ])('%s toolbar', (_name, Page, saved) => {
   it('keeps every action locked after Save & Next until the next page has loaded', async () => {
     const { w, locked } = open(Page, saved)

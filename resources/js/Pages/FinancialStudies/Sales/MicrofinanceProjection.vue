@@ -91,7 +91,9 @@
                       <span class="badge">{{ ri + 1 }}</span>
                     </td>
                     <td rowspan="3">
-                      <select v-model="row.product_name" class="sel product-select">
+                      <!-- a long Arabic name is written right to left, so its start shows (it was cut off) -->
+                      <select v-model="row.product_name" class="sel product-select"
+                        :dir="textDirection(row.product_name)" :title="row.product_name || undefined">
                         <option value="">— Select Product —</option>
                         <option v-for="p in mfProducts" :key="p.id" :value="p.name">{{ p.name }}</option>
                       </select>
@@ -1047,6 +1049,7 @@ import ZvIcon from '@/Components/Zavero/ZvIcon.vue'
 import CopyInput from '@/Components/Zavero/CopyInput.vue'
 import ZvModal from '@/Components/Zavero/ZvModal.vue'
 import { useZvToast } from '@/Utils/zvToast.js'
+import { textDirection } from '@/Utils/textDirection.js'
 import { restoreSeries } from '@/Utils/restoreSeries.js'
 import { studyMonthAt, operationStartIndex, beforeOperationTitle, studyTotalMonths, studyCalendarYears, studyMonthIndex, studyMonthsOfYear } from '@/Utils/studyCalendar.js'
 
