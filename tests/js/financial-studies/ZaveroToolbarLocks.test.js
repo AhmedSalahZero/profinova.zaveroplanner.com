@@ -16,10 +16,14 @@ import Ijara from '@/Pages/FinancialStudies/Sales/IjaraProjection.vue'
 import Leasing from '@/Pages/FinancialStudies/Sales/LeasingProjection.vue'
 import PortfolioMortgage from '@/Pages/FinancialStudies/Sales/PortfolioMortgageProjection.vue'
 import ConsumerFinance from '@/Pages/FinancialStudies/Sales/ConsumerFinanceProjection.vue'
+import DirectFactoring from '@/Pages/FinancialStudies/Sales/DirectFactoringProjection.vue'
+import ReverseFactoring from '@/Pages/FinancialStudies/Sales/ReverseFactoringProjection.vue'
 
 const row = { property_type: 'Residential', investing_category: 'Real Estate', loan_nature: 'fixed_at_end', loan_type: 'normal',
   installment_interval: 'monthly', tenor_months: 12, grace_months: 0, spread_rate: 2, portfolio_by_year: [1000000] }
 const portfolio = { portfolio_name: 'A', total_face_value: 1200000, tenor_months: 12, spread_rate: 2, purchase_month: 0 }
+const invoice = { investing_category: 'A', funding_mode: 'bridge', invoice_tenor_days: 90, spread_rate: 2, face_value_monthly: [1000000] }
+const tranche = { client_name: 'A', tenor_months: 12, spread_rate: 2, payment_structure: 'm_interest_m_installment', portfolio_by_year: [1000000] }
 const product = { product_id: 1, product_name: 'A', tenor_months: 24, funded_by: 'by_bank', flat_rate_monthly: [30], portfolio_by_year: [1000000] }
 
 function open(Page, saved) {
@@ -39,6 +43,8 @@ describe.each([
   ['Leasing', Leasing, row],
   ['Portfolio Mortgage', PortfolioMortgage, portfolio],
   ['Consumer Finance', ConsumerFinance, product],
+  ['Direct Factoring', DirectFactoring, invoice],
+  ['Reverse Factoring', ReverseFactoring, tranche],
 ])('%s toolbar', (_name, Page, saved) => {
   it('keeps every action locked after Save & Next until the next page has loaded', async () => {
     const { w, locked } = open(Page, saved)

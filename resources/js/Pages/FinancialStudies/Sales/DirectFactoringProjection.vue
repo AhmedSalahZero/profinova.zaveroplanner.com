@@ -1,617 +1,411 @@
 <template>
   <Head :title="`Direct Factoring — ${study.name}`" />
-  <ZaveroLayout legacy>
-    <template #subnav>
-      <StudyBar :company-id="company.id" :study-id="study.id" :study-name="study.name" current-page="direct_factoring" :streams="revenueStreams" :statuses="sectionStatuses" />
-    </template>
-    <div class="min-h-screen" style="background:var(--bg); color:var(--ink); position:relative; z-index:1;">
+  <ZaveroLayout accent="violet">
+    <template #subnav><StudyBar :company-id="company.id" :study-id="study.id" :study-name="study.name" current-page="direct_factoring" :streams="revenueStreams" :statuses="sectionStatuses" /></template>
 
-
-      <!-- ── HEADER ─────────────────────────────────────────────────────────── -->
-      <div style="background:var(--bg); border-bottom:1px solid rgba(34, 211, 238, 0.5);">
-        <div class="w-full px-4 sm:px-6 lg:px-8 py-5">
-          <Link :href="`/companies/${company.id}/financial-studies`"
-            class="flex items-center gap-2 text-sm text-cyan-400 hover:text-white transition-colors mb-4 w-fit">
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/>
-            </svg>
-            Back to Studies
-          </Link>
-
-          <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
-            <div>
-              <div class="flex items-center gap-2 mb-1">
-                <span class="text-xs font-normal uppercase tracking-widest text-blue-400">Direct Factoring Revenue Stream</span>
-                <span :class="statusBadgeClass" class="text-xs px-2 py-0.5 rounded-full font-medium">{{ statusLabel }}</span>
-              </div>
-              <h1 class="text-2xl font-bold text-white">Direct Factoring Sales Projection</h1>
-              <p class="text-sm mt-0.5 text-slate-300">{{ company.name }} · {{ study.name }}</p>
-            </div>
-
-            <div class="flex items-center gap-3 flex-wrap">
-              <!-- Write-up -->
-              <button @click="writeupOpen = true"
-                class="flex items-center gap-2 text-xs font-normal px-3 py-2 rounded-lg"
-                style="background:var(--blue-soft); border:1px solid #3b82f6; color:var(--blue-ink);">
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                    d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414A1 1 0 0119 9.414V19a2 2 0 01-2 2z"/>
-                </svg>
-                Write-up
-              </button>
-
-              <!-- Save -->
-              <button @click="saveRows" :disabled="saving"
-                class="flex items-center gap-2 text-sm font-medium px-4 py-2 rounded-lg disabled:opacity-50"
-                style="background:var(--card); border:1px solid var(--line); color:var(--mute);">
-                <svg v-if="saving" class="animate-spin w-4 h-4" fill="none" viewBox="0 0 24 24">
-                  <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/>
-                  <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z"/>
-                </svg>
-                {{ saving ? 'Saving…' : 'Save' }}
-              </button>
-
-              <!-- Calculate -->
-              <button @click="calculate" :disabled="calculating || rows.length === 0"
-                class="flex items-center gap-2 text-white text-sm font-normal px-5 py-2 rounded-lg disabled:opacity-50"
-                style="background:#1d4ed8;">
-                <svg v-if="calculating" class="animate-spin w-4 h-4" fill="none" viewBox="0 0 24 24">
-                  <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/>
-                  <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z"/>
-                </svg>
-                {{ calculating ? 'Calculating…' : 'Calculate' }}
-              </button>
-
-              <!-- Loan Report -->
-              <button v-if="results.length > 0"
-                @click="openLoanReport"
-                :disabled="reportLoading"
-                class="flex items-center gap-2 text-sm font-normal px-4 py-2 rounded-lg disabled:opacity-50"
-                style="background:var(--green-soft); border:1px solid #10b981; color:var(--green-ink);">
-                <svg v-if="reportLoading" class="animate-spin w-4 h-4" fill="none" viewBox="0 0 24 24">
-                  <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/>
-                  <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z"/>
-                </svg>
-                <svg v-else class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                    d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414A1 1 0 0119 9.414V19a2 2 0 01-2 2z"/>
-                </svg>
-                {{ reportLoading ? 'Loading…' : 'Loan Report' }}
-              </button>
-
-              <!-- Save & Next -->
-              <button v-if="nextStream"
-                @click="saveAndNext"
-                :disabled="savingAndNext || saving"
-                class="flex items-center gap-1.5 text-sm font-normal px-4 py-2 rounded-lg disabled:opacity-50"
-                style="background:var(--blue-soft); border:1px solid #6366f1; color:var(--blue-ink);">
-                <svg v-if="savingAndNext" class="animate-spin w-4 h-4" fill="none" viewBox="0 0 24 24">
-                  <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/>
-                  <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z"/>
-                </svg>
-                <template v-else>
-                  Save &amp; Next
-                  <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/>
-                  </svg>
-                </template>
-                <span class="text-xs font-normal opacity-60 ml-0.5">{{ nextStream.label }}</span>
-              </button>
-            </div>
-          </div>
+    <div class="pagehead">
+      <div>
+        <Link :href="`/companies/${company.id}/financial-studies`" class="backlink">← Back to Studies</Link>
+        <div class="row gap2 mt2">
+          <p class="eyebrow">Direct Factoring Revenue Stream</p>
+          <span :class="statusBadgeClass">{{ statusLabel }}</span>
         </div>
+        <h2>Direct Factoring Sales Projection</h2>
+        <p class="lead mb0">{{ company.name }} · {{ study.name }}</p>
+        <button type="button" class="btn btn-line sm mt2" @click="writeupOpen = true">
+          <ZvIcon name="report" :size="15" /> Write-up
+        </button>
       </div>
+    </div>
 
-      <!-- ── BODY ───────────────────────────────────────────────────────────── -->
-      <div class="w-full px-4 sm:px-6 lg:px-8 py-7 space-y-6">
-
-        <!-- Flash -->
-        <div v-if="flash"
-          class="flex items-center gap-3 rounded-lg px-4 py-3 text-sm"
-          :style="flash.type === 'success'
-            ? 'background:rgba(16,185,129,0.1); border:1px solid rgba(16,185,129,0.25); color:var(--green-ink);'
-            : 'background:rgba(239,68,68,0.1); border:1px solid rgba(239,68,68,0.25); color:var(--red-ink);'">
-          {{ flash.message }}
-        </div>
+    <div class="df-page">
 
         <!-- ════════════════════════════════════════════════════════════════
              SECTION 1 — DIRECT FACTORING REVENUE STREAMS
         ═════════════════════════════════════════════════════════════════ -->
-        <div class="rounded-xl overflow-hidden" style="background:var(--card); border:1px solid rgba(34, 211, 238, 0.5);">
-          <div class="flex items-center justify-between px-6 py-4" style="border-bottom:1px solid var(--line);">
-            <div>
-              <p class="text-xs font-normal uppercase tracking-widest text-blue-400">Direct Factoring Revenue Stream</p>
-              <p class="text-xs text-slate-400 mt-0.5">Each row = one client / invoice category. Click <strong class="text-cyan-400">Portfolio ▾</strong> to enter monthly face-value amounts.</p>
-            </div>
-            <button @click="addRow"
-              class="flex items-center gap-1.5 text-xs font-normal px-3 py-1.5 rounded-lg"
-              style="background:var(--blue-soft); border:1px solid #3b82f6; color:var(--blue-ink);">
-              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/>
-              </svg>
-              Add Row
-            </button>
-          </div>
+        <section class="card">
+          <h3>Direct Factoring Revenue Stream</h3>
+          <p class="mute small">Each row = one client / invoice category. Click <strong>Portfolio ▾</strong> to enter monthly face-value amounts.</p>
 
-          <div class="p-4 overflow-x-auto">
-            <table class="w-full text-xs" style="min-width:900px;">
+          <div class="tw nomax mt3">
+            <table class="config-table">
               <thead>
-                <tr style="background:var(--surface-2);">
-                  <th class="w-7 px-2 py-2 text-cyan-300">#</th>
-                  <th class="px-2 py-2 text-left text-cyan-300 font-normal" style="min-width:160px;">Client /<br>Category</th>
-                  <th class="px-2 py-2 text-left text-cyan-300 font-normal" style="min-width:140px;">Funding<br>Mode</th>
-                  <th class="px-2 py-2 text-center text-cyan-300 font-normal" style="min-width:100px;">Invoice Tenor<br>(Days)</th>
-                  <th class="px-2 py-2 text-center text-cyan-300 font-normal" style="min-width:110px;">Discount Spread<br>% pa</th>
-                  <th class="px-2 py-2 text-center text-cyan-300 font-normal" style="min-width:110px;">Portfolio ▾</th>
-                  <th class="px-2 py-2 text-right text-cyan-300 font-normal" style="min-width:80px;">Actions</th>
+                <tr>
+                  <th class="index-col">#</th>
+                  <th class="name-col">Client /<br>Category</th>
+                  <th>Funding<br>Mode</th>
+                  <th class="tc">Invoice Tenor<br>(Days)</th>
+                  <th class="tc">Discount Spread<br>% pa</th>
+                  <th class="tc">Portfolio ▾</th>
+                  <th class="right">Actions</th>
                 </tr>
               </thead>
               <tbody>
-                <tr v-for="(row, ri) in rows" :key="row._id"
-                  :style="ri % 2 === 0 ? 'background:var(--surface-2);' : 'background:var(--surface-2);'">
-
-                  <td class="px-2 py-2 text-center">
-                    <span class="inline-flex items-center justify-center w-5 h-5 rounded-full text-xs font-bold"
-                      style="background:var(--blue-soft); color:var(--blue-ink);">{{ ri + 1 }}</span>
+                <tr v-for="(row, ri) in rows" :key="row._id">
+                  <td class="tc">
+                    <span class="chip row-chip">{{ ri + 1 }}</span>
                   </td>
 
-                  <td class="px-2 py-2">
+                  <td>
                     <input type="text" v-model="row.investing_category"
-                      class="cell-input w-full"
+                      class="inp name-input"
                       placeholder="e.g. FMCG Buyer"
                       @focus="$event.target.select()" />
                   </td>
 
-                  <td class="px-2 py-2">
-                    <select v-model="row.funding_mode" class="cell-select w-full">
+                  <td>
+                    <select v-model="row.funding_mode" class="sel">
                       <option value="bridge">Bridge Finance (MTL)</option>
                       <option value="oda">ODA Facility</option>
                     </select>
                   </td>
 
-                  <td class="px-2 py-2 text-center">
-                    <select v-model.number="row.invoice_tenor_days" class="cell-select w-24">
+                  <td class="tc">
+                    <select v-model.number="row.invoice_tenor_days" class="sel">
                       <option v-for="d in tenorOptions" :key="d" :value="d">{{ d }} days</option>
                     </select>
                   </td>
 
-                  <td class="px-2 py-2 text-center">
-                    <div class="relative inline-flex items-center">
-                      <input type="number" step="0.01" min="0" v-model.number="row.spread_rate"
-                        class="cell-input w-20 text-center pr-5" @focus="$event.target.select()" />
-                      <span class="absolute right-1 text-slate-500 text-xs">%</span>
-                    </div>
+                  <td class="tc">
+                    <CopyInput v-model="row.spread_rate" input-class="compact-number" :min="0" step="0.01" suffix="%" :copy="false" />
                   </td>
 
-                  <td class="px-2 py-2 text-center">
-                    <button @click="scrollToPortfolio(ri)"
-                      class="flex items-center gap-1 text-xs font-normal px-2.5 py-1.5 rounded-lg mx-auto"
-                      style="background:var(--blue-soft); border:1px solid #3b82f6; color:var(--blue-ink);">
-                      Portfolio ▾
-                    </button>
+                  <td class="tc">
+                    <button type="button" class="btn btn-line sm" @click="scrollToPortfolio(ri)">Portfolio ▾</button>
                   </td>
 
-                  <td class="px-2 py-2 text-right">
-                    <button @click="removeRow(ri)"
-                      class="text-xs px-2 py-1 rounded transition-colors"
-                      style="color:var(--red-ink); background:rgba(239,68,68,0.08);"
-                      @mouseenter="$event.target.style.background='rgba(239,68,68,0.2)'"
-                      @mouseleave="$event.target.style.background='rgba(239,68,68,0.08)'">
-                      ✕
-                    </button>
+                  <td class="right">
+                    <button type="button" class="xbtn" title="Remove row" @click="askRemoveRow(ri)">✕</button>
                   </td>
                 </tr>
                 <tr v-if="rows.length === 0">
-                  <td colspan="7" class="px-6 py-8 text-center text-slate-500 italic text-xs">
-                    No rows yet — click <strong class="text-cyan-400">Add Row</strong> to begin.
+                  <td colspan="7" class="empty-state">
+                    No rows yet — click <strong>Add Row</strong> to begin.
                   </td>
                 </tr>
               </tbody>
             </table>
           </div>
-        </div>
+          <button type="button" class="btn btn-line sm mt3" @click="addRow">+ Add Row</button>
+        </section>
 
         <!-- ════════════════════════════════════════════════════════════════
              SECTION 2 — INVOICE FACE VALUE MONTHLY (EGP)
         ═════════════════════════════════════════════════════════════════ -->
-        <div ref="portfolioSection" id="monthly-projection" class="rounded-xl overflow-hidden"
-          style="background:var(--card); border:1px solid rgba(34, 211, 238, 0.5);">
-          <div class="flex items-center justify-between px-6 py-4" style="border-bottom:1px solid var(--line);">
-            <div>
-              <p class="text-xs font-normal uppercase tracking-widest text-blue-400">Invoice Face Value Monthly (EGP)</p>
-              <p class="text-xs text-slate-400 mt-0.5">Enter the gross invoice face-value per client per month. Click <strong class="text-cyan-400">•••</strong> below any cell to repeat that value to the end of the year.</p>
-            </div>
-          </div>
+        <section ref="portfolioSection" id="monthly-projection" class="card">
+          <h3>Invoice Face Value Monthly (EGP)</h3>
+          <p class="mute small">Enter the gross invoice face-value per client per month. Click <strong>⋯</strong> below any cell to repeat that value to the end of the year.</p>
 
-          <div v-if="rows.length === 0" class="px-6 py-8 text-slate-500 text-xs italic">
+          <p v-if="rows.length === 0" class="empty-state">
             Add rows in Section 1 first.
-          </div>
+          </p>
 
-          <div v-else class="p-4 overflow-x-auto">
-            <table class="w-full text-xs" style="min-width:1200px;">
+          <div v-else class="tw nomax mt3">
+            <table class="grid-table">
               <thead>
-                <tr style="background:var(--surface-2);">
-                  <th class="text-left px-3 py-2 text-cyan-300 font-normal" style="min-width:160px; position:sticky; left:0; background:var(--surface-2); z-index:2;">Client</th>
+                <tr>
+                  <th class="product-col">Client</th>
                   <template v-for="yr in studyYears" :key="yr">
-                    <th v-for="{ mn } in monthsOf(yr)" :key="`fv-${yr}-${mn}`"
-                      class="text-center px-1 py-2 text-cyan-300 font-normal min-w-[120px] text-xs">
-                      {{ calMonth(yr, mn).name }}<br><span class="text-slate-500">{{ calMonth(yr, mn).year }}</span>
+                    <th v-for="{ mn } in monthsOf(yr)" :key="`fv-${yr}-${mn}`" class="tc amount-col">
+                      {{ calMonth(yr, mn).name }}<br><span class="mute">{{ calMonth(yr, mn).year }}</span>
                     </th>
-                    <th class="text-center px-2 py-2 font-normal min-w-[90px] text-xs"
-                      style="color:var(--green-ink); background:var(--card); border-left:1px solid var(--line);">
-                      Y{{ yr - studyYears[0] + 1 }}<br><span style="color:var(--green-ink);">Total</span>
+                    <th class="tc yt total-col">
+                      Y{{ yr - studyYears[0] + 1 }}<br><span>Total</span>
                     </th>
                   </template>
-                  <th class="text-center px-2 py-2 font-normal min-w-[100px] text-xs"
-                    style="color:var(--amber-ink); background:var(--card); border-left:1px solid color-mix(in srgb, var(--amber-ink) 35%, var(--line));">
+                  <th class="tc gt total-col">
                     Grand<br>Total
                   </th>
                 </tr>
               </thead>
               <tbody>
-                <tr v-for="(row, ri) in rows" :key="`fv-row-${ri}`"
-                  :style="ri % 2 === 0 ? 'background:var(--surface-2);' : 'background:var(--surface-2);'">
-                  <td class="px-3 py-2 font-medium text-white text-xs"
-                    style="position:sticky; left:0; z-index:1;"
-                    :style="ri % 2 === 0 ? 'background:var(--surface-2);' : 'background:var(--surface-2);'">
-                    {{ row.investing_category || `Row ${ri + 1}` }}
-                    <span class="ml-1 text-xs px-1 py-0.5 rounded font-bold"
-                      :style="row.funding_mode === 'oda'
-                        ? 'background:rgba(251,191,36,0.15); color:var(--amber-ink);'
-                        : 'background:rgba(99,102,241,0.15); color:var(--blue-ink);'">
+                <tr v-for="(row, ri) in rows" :key="`fv-row-${ri}`">
+                  <td class="product-col">
+                    <strong>{{ row.investing_category || `Row ${ri + 1}` }}</strong>
+                    <span class="badge mode-badge" :class="{ 'b-amber': row.funding_mode === 'oda' }">
                       {{ row.funding_mode === 'oda' ? 'ODA' : 'Bridge' }}
                     </span>
                   </td>
                   <template v-for="yr in studyYears" :key="`fv-${yr}`">
-                    <td v-for="{ mn, mni } in monthsOf(yr)" :key="`fv-${yr}-${mni}`" class="px-1 py-1 text-center">
-                      <div class="flex flex-col items-center gap-0.5">
+                    <td v-for="{ mn, mni } in monthsOf(yr)" :key="`fv-${yr}-${mni}`" class="tc month-cell">
+                      <div class="month-input-stack">
                         <input
-                          :value="getAmtDisplay(ri, yr, mni)" :disabled="beforeOperation(yr, mni)" :title="beforeOperation(yr, mni) ? beforeOperationTitle(study) : undefined" :class="{ 'opacity-30 cursor-not-allowed': beforeOperation(yr, mni) }"
+                          type="text"
+                          :value="getAmtDisplay(ri, yr, mni)"
+                          :disabled="beforeOperation(yr, mni)"
+                          :title="beforeOperation(yr, mni) ? beforeOperationTitle(study) : undefined"
                           @focus="e => onAmtFocus(e, ri, yr, mni)"
                           @blur="e => onAmtBlur(e, ri, yr, mni)"
-                          class="fv-cell text-center text-xs rounded px-1 py-1 transition-all duration-150"
-                          style="background:var(--blue-soft); border:1px solid var(--line); color:var(--ink); outline:none; min-width:66px;" />
-                        <button @click="repeatFromMonth(ri, yr, mni)"
-                          class="text-cyan-500 hover:text-cyan-300 font-bold leading-none"
-                          style="font-size:0.85rem;"
-                          title="Repeat this value to end of year">•••</button>
+                          class="amt-input inp" />
+                        <button type="button" class="cin-dots" title="Repeat this value to end of year"
+                          aria-label="Repeat this value to end of year"
+                          @click="repeatFromMonth(ri, yr, mni)">⋯</button>
                       </div>
                     </td>
-                    <td class="px-2 py-1 text-center font-normal font-normal text-xs"
-                      style="color:var(--green-ink); background:var(--card); border-left:1px solid var(--line); vertical-align:middle;">
+                    <td class="tc num yt">
                       {{ fmtNum(yearTotal(ri, yr)) }}
                     </td>
                   </template>
-                  <td class="px-2 py-2 text-center font-normal font-bold text-xs"
-                    style="color:var(--amber-ink); background:var(--card); border-left:1px solid color-mix(in srgb, var(--amber-ink) 35%, var(--line)); vertical-align:middle;">
+                  <td class="tc num gt">
                     {{ fmtNum(row.face_value_monthly.reduce((s, v) => s + (v || 0), 0)) }}
                   </td>
                 </tr>
               </tbody>
             </table>
           </div>
-        </div>
+        </section>
 
         <!-- ════════════════════════════════════════════════════════════════
              SECTION 3 — ADMINISTRATION FEE RATE & ECL RATE (Global)
         ═════════════════════════════════════════════════════════════════ -->
-        <div class="rounded-xl overflow-hidden" style="background:var(--card); border:1px solid rgba(34, 211, 238, 0.5);">
-          <div class="flex items-center justify-between px-6 py-4" style="border-bottom:1px solid var(--line);">
-            <div>
-              <p class="text-xs font-normal uppercase tracking-widest text-blue-400">Administration Fee Rate &amp; ECL Rate</p>
-              <p class="text-xs text-slate-400 mt-0.5">Applied monthly across the entire Direct Factoring projection. Use <strong class="text-cyan-400">•••</strong> to repeat across the rest of the study.</p>
-            </div>
-            <button @click="sections.adminFee = !sections.adminFee"
-              class="text-xs px-3 py-1.5 rounded-lg"
-              style="background:var(--surface-2); border:1px solid var(--line); color:var(--ink);">
-              {{ sections.adminFee ? 'Hide' : 'Show' }}
-            </button>
-          </div>
+        <section class="card">
+          <h3>Administration Fee Rate &amp; ECL Rate</h3>
+          <p class="mute small">Applied monthly across the entire Direct Factoring projection. Use <strong>⋯</strong> to repeat across the rest of the study.</p>
+          <button type="button" class="btn btn-line sm mt2" @click="sections.adminFee = !sections.adminFee">
+            {{ sections.adminFee ? 'Hide' : 'Show' }}
+          </button>
 
-          <div v-show="sections.adminFee" class="p-4 overflow-x-auto">
-            <table class="w-full text-xs" style="min-width:900px;">
+          <div v-show="sections.adminFee" class="tw nomax mt3">
+            <table class="grid-table">
               <thead>
-                <tr style="background:var(--surface-2);">
-                  <th class="text-left px-3 py-2 text-cyan-300 font-normal w-56">Item</th>
+                <tr>
+                  <th class="item-col">Item</th>
                   <template v-for="yr in studyYears" :key="yr">
-                    <th v-for="{ mn } in monthsOf(yr)" :key="`ra-${yr}-${mn}`"
-                      class="text-center px-1 py-2 text-cyan-300 font-normal min-w-[64px] text-xs">
-                      {{ calMonth(yr, mn).name }}<br><span class="text-slate-500">{{ calMonth(yr, mn).year }}</span>
+                    <th v-for="{ mn } in monthsOf(yr)" :key="`ra-${yr}-${mn}`" class="tc rate-col">
+                      {{ calMonth(yr, mn).name }}<br><span class="mute">{{ calMonth(yr, mn).year }}</span>
                     </th>
                   </template>
                 </tr>
               </thead>
               <tbody>
-                <tr v-for="(gRow, ri) in globalRateRows" :key="ri"
-                  :style="ri % 2 === 0 ? 'background:var(--surface-2);' : 'background:var(--surface-2);'">
-                  <td class="px-3 py-2 text-slate-300 font-medium">{{ gRow.label }}</td>
-                  <td v-for="mi in monthIndexes" :key="mi" class="px-1 py-1 text-center">
-                    <div class="flex flex-col items-center gap-1">
-                      <div class="relative inline-flex items-center">
-                        <input type="number" step="0.01" min="0" max="100"
-                          v-model.number="globalRates[gRow.key][mi]"
-                          class="w-12 text-center text-xs rounded px-1 py-1"
-                          style="background:var(--blue-soft); border:1px solid var(--line); color:var(--ink); outline:none;"
-                          @focus="$event.target.select()" />
-                        <span class="ml-0.5 text-slate-500 text-xs">%</span>
-                      </div>
-                      <button @click="fillGlobalFrom(gRow.key, mi)"
-                        class="text-cyan-500 hover:text-cyan-300 font-bold"
-                        style="font-size:0.9rem; line-height:1.2;"
-                        title="Repeat to end of study">•••</button>
-                    </div>
+                <tr v-for="(gRow, ri) in globalRateRows" :key="ri">
+                  <td>{{ gRow.label }}</td>
+                  <td v-for="mi in monthIndexes" :key="mi" class="tc">
+                    <CopyInput
+                      v-model="globalRates[gRow.key][mi]"
+                      input-class="compact-number"
+                      :min="0"
+                      :max="100"
+                      step="0.01"
+                      suffix="%"
+                      @copy="fillGlobalFrom(gRow.key, mi)"
+                    />
                   </td>
                 </tr>
               </tbody>
             </table>
           </div>
-        </div>
+        </section>
 
         <!-- ════════════════════════════════════════════════════════════════
              SECTION 4A — TABLE A: ODA-FUNDED PRODUCTS FUNDING STRUCTURE
              Only shown when at least one row has funding_mode === 'oda'
         ═════════════════════════════════════════════════════════════════ -->
-        <div v-if="hasOdaRows" class="rounded-xl overflow-hidden"
-          style="background:var(--card); border:1px solid var(--line);">
-          <div class="flex items-center justify-between px-6 py-4" style="border-bottom:1px solid var(--line);">
-            <div>
-              <p class="text-xs font-normal uppercase tracking-widest" style="color:var(--amber-ink);">
-                Table A — ODA-Funded Products Funding Structure
-              </p>
-              <p class="text-xs text-slate-400 mt-0.5">
-                For products funded by ODAs. ODA lending rate is from General Assumptions.
-                <strong class="text-yellow-400">Equity % + ODA % must equal 100%.</strong>
-                ODA interest = Net CBE rate + ODA Lending Rate.
-              </p>
-            </div>
-            <button @click="sections.fundingOda = !sections.fundingOda"
-              class="text-xs px-3 py-1.5 rounded-lg"
-              style="background:var(--card); border:1px solid var(--line); color:var(--amber-ink);">
-              {{ sections.fundingOda ? 'Hide' : 'Show' }}
-            </button>
-          </div>
+        <section v-if="hasOdaRows" class="card">
+          <h3>Table A — ODA-Funded Products Funding Structure</h3>
+          <p class="mute small">
+            For products funded by ODAs. ODA lending rate is from General Assumptions.
+            <strong>Equity % + ODA % must equal 100%.</strong>
+            ODA interest = Net CBE rate + ODA Lending Rate.
+          </p>
+          <button type="button" class="btn btn-line sm mt2" @click="sections.fundingOda = !sections.fundingOda">
+            {{ sections.fundingOda ? 'Hide' : 'Show' }}
+          </button>
 
-          <div v-show="sections.fundingOda" class="p-4 overflow-x-auto">
-            <table class="w-full text-xs" style="min-width:900px;">
+          <div v-show="sections.fundingOda" class="tw nomax mt3">
+            <table class="grid-table">
               <thead>
-                <tr style="background:var(--surface-2);">
-                  <th class="text-left px-3 py-2 font-normal w-72" style="color:var(--amber-ink);">Funding Item</th>
+                <tr>
+                  <th class="item-col">Funding Item</th>
                   <template v-for="yr in studyYears" :key="yr">
-                    <th v-for="{ mn } in monthsOf(yr)" :key="`oa-${yr}-${mn}`"
-                      class="text-center px-1 py-2 font-normal min-w-[80px] text-xs" style="color:var(--amber-ink);">
-                      {{ calMonth(yr, mn).name }}<br><span class="text-slate-500">{{ calMonth(yr, mn).year }}</span>
+                    <th v-for="{ mn } in monthsOf(yr)" :key="`oa-${yr}-${mn}`" class="tc rate-col">
+                      {{ calMonth(yr, mn).name }}<br><span class="mute">{{ calMonth(yr, mn).year }}</span>
                     </th>
                   </template>
                 </tr>
               </thead>
               <tbody>
-
                 <!-- Row 1: Equity % (ODA table) -->
-                <tr style="background:var(--surface-2);">
-                  <td class="px-3 py-2 font-medium" style="color:var(--blue-ink);">Equity Funding %</td>
-                  <td v-for="mi in monthIndexes" :key="mi" class="px-1 py-1 text-center">
-                    <div class="flex flex-col items-center gap-1">
-                      <div class="relative inline-flex items-center">
-                        <input type="number" step="0.1" min="0" max="100"
-                          v-model.number="fundingOda.equity_pct[mi]"
-                          class="w-12 text-center text-xs rounded px-1 py-1"
-                          style="background:var(--card); border:1px solid var(--line); color:var(--ink); outline:none;"
-                          @focus="$event.target.select()"
-                          @input="onOdaEquityInput(mi)" />
-                        <span class="ml-0.5 text-slate-500 text-xs">%</span>
-                      </div>
-                      <button @click="fillOdaFundingFrom('equity_pct', mi)"
-                        class="text-cyan-500 hover:text-cyan-300 font-bold"
-                        style="font-size:0.9rem; line-height:1.2;" title="Repeat to end">•••</button>
-                    </div>
+                <tr>
+                  <td>Equity Funding %</td>
+                  <td v-for="mi in monthIndexes" :key="mi" class="tc">
+                    <!-- @input reaches CopyInput's root from its input (the share is kept between 0 and 100 as it is typed) -->
+                    <CopyInput
+                      v-model="fundingOda.equity_pct[mi]"
+                      data-test="oda-equity-pct"
+                      input-class="compact-number"
+                      :min="0"
+                      :max="100"
+                      step="0.1"
+                      suffix="%"
+                      @input="onOdaEquityInput(mi)"
+                      @copy="fillOdaFundingFrom('equity_pct', mi)"
+                    />
                   </td>
                 </tr>
 
                 <!-- Row 2: ODA Funding % (auto = 100 - equity) -->
-                <tr style="background:var(--card);">
-                  <td class="px-3 py-2 font-normal" style="color:var(--amber-ink);">
+                <tr>
+                  <td>
                     ODA Funding %
-                    <span class="ml-1 text-xs" style="color:var(--ink);">auto = 100 − Equity %</span>
+                    <span class="mute small">auto = 100 − Equity %</span>
                   </td>
-                  <td v-for="mi in monthIndexes" :key="mi" class="px-1 py-1 text-center">
-                    <span class="font-normal text-sm font-normal" style="color:var(--amber-ink);">
-                      {{ parseFloat((100 - (fundingOda.equity_pct[mi] || 0)).toFixed(2)) }}%
-                    </span>
+                  <td v-for="mi in monthIndexes" :key="mi" class="tc">
+                    <span class="num output-value">{{ parseFloat((100 - (fundingOda.equity_pct[mi] || 0)).toFixed(2)) }}%</span>
                   </td>
                 </tr>
 
                 <!-- Row 3: ODA Lending Rate (read-only — change in General Assumptions) -->
-                <tr style="background:var(--surface-2);">
-                  <td class="px-3 py-2 font-normal" style="color:var(--amber-ink);">
+                <tr>
+                  <td>
                     ODA Lending Rate (% pa)
-                    <span class="ml-1 text-xs text-white">(Net CBE Corridor + ODA Margin from GA)</span>
+                    <span class="mute small">(Net CBE Corridor + ODA Margin from GA)</span>
                   </td>
-                  <td v-for="mi in monthIndexes" :key="mi" class="px-1 py-1 text-center">
-                    <span class="font-normal text-sm" style="color:var(--ink);">
-                      {{ effectiveOdaRate(mi).toFixed(2) }}%
-                    </span>
+                  <td v-for="mi in monthIndexes" :key="mi" class="tc">
+                    <span class="num">{{ effectiveOdaRate(mi).toFixed(2) }}%</span>
                   </td>
                 </tr>
 
                 <!-- Auto-calculated value rows -->
-                <tr style="background:var(--surface-2); border-top:1px solid color-mix(in srgb, var(--amber-ink) 35%, var(--line));">
-                  <td class="px-3 py-2 text-white font-medium text-xs italic">Equity Value (EGP)</td>
-                  <td v-for="mi in monthIndexes" :key="mi" class="px-1 py-1 text-center">
-                    <span class="text-cyan-400 font-normal text-sm">
-                      {{ fmtNum(odaFaceValueTotal(mi) * (fundingOda.equity_pct[mi] || 0) / 100) }}
-                    </span>
+                <tr class="first-value-row">
+                  <td>Equity Value (EGP)</td>
+                  <td v-for="mi in monthIndexes" :key="mi" class="tc">
+                    <span class="num">{{ fmtNum(odaFaceValueTotal(mi) * (fundingOda.equity_pct[mi] || 0) / 100) }}</span>
                   </td>
                 </tr>
-                <tr style="background:var(--surface-2);">
-                  <td class="px-3 py-2 font-medium text-xs italic" style="color:var(--amber-ink);">ODA Value (EGP)</td>
-                  <td v-for="mi in monthIndexes" :key="mi" class="px-1 py-1 text-center">
-                    <span class="font-normal text-sm font-normal" style="color:var(--amber-ink);">
-                      {{ fmtNum(odaFaceValueTotal(mi) * (100 - (fundingOda.equity_pct[mi] || 0)) / 100) }}
-                    </span>
+                <tr>
+                  <td>ODA Value (EGP)</td>
+                  <td v-for="mi in monthIndexes" :key="mi" class="tc">
+                    <span class="num">{{ fmtNum(odaFaceValueTotal(mi) * (100 - (fundingOda.equity_pct[mi] || 0)) / 100) }}</span>
                   </td>
                 </tr>
-
               </tbody>
             </table>
           </div>
-        </div>
+        </section>
 
         <!-- ════════════════════════════════════════════════════════════════
              SECTION 4B — TABLE B: MTL / BANK-FUNDED PRODUCTS FUNDING STRUCTURE
              Only shown when at least one row has funding_mode === 'bridge'
         ═════════════════════════════════════════════════════════════════ -->
-        <div v-if="hasBridgeRows" class="rounded-xl overflow-hidden"
-          style="background:var(--card); border:1px solid var(--line);">
-          <div class="flex items-center justify-between px-6 py-4" style="border-bottom:1px solid var(--line);">
-            <div>
-              <p class="text-xs font-normal uppercase tracking-widest text-blue-400">
-                Table B — MTL / Bank-Funded Products Funding Structure
-              </p>
-              <p class="text-xs text-slate-400 mt-0.5">
-                For products funded by Bank MTLs. Bank lending rate = CBE Corridor + Margin (from GA).
-                <strong class="text-emerald-400">Equity % + Bank Debt % must equal 100%.</strong>
-              </p>
-            </div>
-            <button @click="sections.fundingBridge = !sections.fundingBridge"
-              class="text-xs px-3 py-1.5 rounded-lg"
-              style="background:var(--surface-2); border:1px solid var(--line); color:var(--ink);">
-              {{ sections.fundingBridge ? 'Hide' : 'Show' }}
-            </button>
-          </div>
+        <section v-if="hasBridgeRows" class="card">
+          <h3>Table B — MTL / Bank-Funded Products Funding Structure</h3>
+          <p class="mute small">
+            For products funded by Bank MTLs. Bank lending rate = CBE Corridor + Margin (from GA).
+            <strong>Equity % + Bank Debt % must equal 100%.</strong>
+          </p>
+          <button type="button" class="btn btn-line sm mt2" @click="sections.fundingBridge = !sections.fundingBridge">
+            {{ sections.fundingBridge ? 'Hide' : 'Show' }}
+          </button>
 
-          <div v-show="sections.fundingBridge" class="p-4 overflow-x-auto">
-            <table class="w-full text-xs" style="min-width:900px;">
+          <div v-show="sections.fundingBridge" class="tw nomax mt3">
+            <table class="grid-table">
               <thead>
-                <tr style="background:var(--surface-2);">
-                  <th class="text-left px-3 py-2 text-cyan-300 font-normal w-72">Funding Item</th>
+                <tr>
+                  <th class="item-col">Funding Item</th>
                   <template v-for="yr in studyYears" :key="yr">
-                    <th v-for="{ mn } in monthsOf(yr)" :key="`bf-${yr}-${mn}`"
-                      class="text-center px-1 py-2 text-cyan-300 font-normal min-w-[80px] text-xs">
-                      {{ calMonth(yr, mn).name }}<br><span class="text-slate-500">{{ calMonth(yr, mn).year }}</span>
+                    <th v-for="{ mn } in monthsOf(yr)" :key="`bf-${yr}-${mn}`" class="tc rate-col">
+                      {{ calMonth(yr, mn).name }}<br><span class="mute">{{ calMonth(yr, mn).year }}</span>
                     </th>
                   </template>
                 </tr>
               </thead>
               <tbody>
-
                 <!-- Row 1: Equity % (Bridge table) -->
-                <tr style="background:var(--surface-2);">
-                  <td class="px-3 py-2 font-medium" style="color:var(--blue-ink);">Equity Funding %</td>
-                  <td v-for="mi in monthIndexes" :key="mi" class="px-1 py-1 text-center">
-                    <div class="flex flex-col items-center gap-1">
-                      <div class="relative inline-flex items-center">
-                        <input type="number" step="0.1" min="0" max="100"
-                          v-model.number="fundingBridge.equity_pct[mi]"
-                          class="w-12 text-center text-xs rounded px-1 py-1"
-                          style="background:var(--blue-soft); border:1px solid var(--line); color:var(--ink); outline:none;"
-                          @focus="$event.target.select()"
-                          @input="onBridgeEquityInput(mi)" />
-                        <span class="ml-0.5 text-slate-500 text-xs">%</span>
-                      </div>
-                      <button @click="fillBridgeFundingFrom('equity_pct', mi)"
-                        class="text-cyan-500 hover:text-cyan-300 font-bold"
-                        style="font-size:0.9rem; line-height:1.2;" title="Repeat to end">•••</button>
-                    </div>
+                <tr>
+                  <td>Equity Funding %</td>
+                  <td v-for="mi in monthIndexes" :key="mi" class="tc">
+                    <!-- @input reaches CopyInput's root from its input (the share is kept between 0 and 100 as it is typed) -->
+                    <CopyInput
+                      v-model="fundingBridge.equity_pct[mi]"
+                      data-test="bridge-equity-pct"
+                      input-class="compact-number"
+                      :min="0"
+                      :max="100"
+                      step="0.1"
+                      suffix="%"
+                      @input="onBridgeEquityInput(mi)"
+                      @copy="fillBridgeFundingFrom('equity_pct', mi)"
+                    />
                   </td>
                 </tr>
 
                 <!-- Row 2: Bank Debt % (auto = 100 - equity) -->
-                <tr style="background:var(--surface-2);">
-                  <td class="px-3 py-2 font-medium" style="color:var(--green-ink);">
+                <tr>
+                  <td>
                     Bank Debt %
-                    <span class="ml-1 text-xs" style="color:var(--ink);">auto = 100 − Equity %</span>
+                    <span class="mute small">auto = 100 − Equity %</span>
                   </td>
-                  <td v-for="mi in monthIndexes" :key="mi" class="px-1 py-1 text-center">
-                    <span class="font-normal text-sm " style="color:var(--green-ink);">
-                      {{ parseFloat((100 - (fundingBridge.equity_pct[mi] || 0)).toFixed(2)) }}%
-                    </span>
+                  <td v-for="mi in monthIndexes" :key="mi" class="tc">
+                    <span class="num output-value">{{ parseFloat((100 - (fundingBridge.equity_pct[mi] || 0)).toFixed(2)) }}%</span>
                   </td>
                 </tr>
 
                 <!-- Row 3: Bank MTL Lending Rate (read-only display from GA) -->
-                <tr style="background:var(--surface-2);">
-                  <td class="px-3 py-2 font-medium" style="color:var(--green-ink);">
+                <tr>
+                  <td>
                     Bank MTL Lending Rate (% pa)
-                    <span class="ml-1 text-xs text-white">(CBE Corridor + Margin from GA)</span>
+                    <span class="mute small">(CBE Corridor + Margin from GA)</span>
                   </td>
-                  <td v-for="mi in monthIndexes" :key="mi" class="px-1 py-1 text-center">
-                    <span class="font-normal text-sm" style="color:var(--ink);">
-                      {{ effectiveBridgeRate(mi).toFixed(2) }}%
-                    </span>
+                  <td v-for="mi in monthIndexes" :key="mi" class="tc">
+                    <span class="num">{{ effectiveBridgeRate(mi).toFixed(2) }}%</span>
                   </td>
                 </tr>
 
                 <!-- Auto-calculated value rows -->
-                <tr style="background:var(--surface-2); border-top:1px solid var(--line);">
-                  <td class="px-3 py-2 text-slate-400 font-medium text-xs italic">Equity Value (EGP)</td>
-                  <td v-for="mi in monthIndexes" :key="mi" class="px-1 py-1 text-center">
-                    <span class="text-cyan-400 font-normal text-sm">
-                      {{ fmtNum(bridgeFaceValueTotal(mi) * (fundingBridge.equity_pct[mi] || 0) / 100) }}
-                    </span>
+                <tr class="first-value-row">
+                  <td>Equity Value (EGP)</td>
+                  <td v-for="mi in monthIndexes" :key="mi" class="tc">
+                    <span class="num">{{ fmtNum(bridgeFaceValueTotal(mi) * (fundingBridge.equity_pct[mi] || 0) / 100) }}</span>
                   </td>
                 </tr>
-                <tr style="background:var(--surface-2);">
-                  <td class="px-3 py-2 font-medium text-xs italic" style="color:var(--green-ink);">Bank Debt Value (EGP)</td>
-                  <td v-for="mi in monthIndexes" :key="mi" class="px-1 py-1 text-center">
-                    <span class="font-normal text-sm" style="color:var(--green-ink);">
-                      {{ fmtNum(bridgeFaceValueTotal(mi) * (100 - (fundingBridge.equity_pct[mi] || 0)) / 100) }}
-                    </span>
+                <tr>
+                  <td>Bank Debt Value (EGP)</td>
+                  <td v-for="mi in monthIndexes" :key="mi" class="tc">
+                    <span class="num">{{ fmtNum(bridgeFaceValueTotal(mi) * (100 - (fundingBridge.equity_pct[mi] || 0)) / 100) }}</span>
                   </td>
                 </tr>
-
               </tbody>
             </table>
           </div>
-        </div>
+        </section>
 
         <!-- ════════════════════════════════════════════════════════════════
              SECTION 5 — DIRECT FACTORING REVENUE PROJECTION BY CATEGORY
         ═════════════════════════════════════════════════════════════════ -->
-        <div v-if="results.length > 0" class="rounded-xl overflow-hidden"
-          style="background:var(--card); border:1px solid rgba(34, 211, 238, 0.5);">
+        <section v-if="results.length > 0" class="card">
+          <h3>Direct Factoring Revenue Projection By Category</h3>
+          <p class="mute small">Aggregated monthly output from the calculation engine.</p>
+          <button type="button" class="btn btn-line sm mt2" @click="sections.results = !sections.results">
+            {{ sections.results ? 'Hide' : 'Show' }}
+          </button>
 
-          <div class="flex items-center justify-between px-6 py-4" style="border-bottom:1px solid var(--line);">
-            <div>
-              <p class="text-xs font-normal uppercase tracking-widest text-blue-400">
-                Direct Factoring Revenue Projection By Category
-              </p>
-              <p class="text-xs text-white mt-0.5">Aggregated monthly output from the calculation engine.</p>
-            </div>
-            <button @click="sections.results = !sections.results"
-              class="text-xs px-3 py-1.5 rounded-lg"
-              style="background:var(--surface-2); border:1px solid var(--line); color:var(--ink);">
-              {{ sections.results ? 'Hide' : 'Show' }}
-            </button>
-          </div>
-
-          <div v-show="sections.results" class="p-4 overflow-x-auto">
-            <table class="w-full text-xs" style="min-width:900px;">
+          <div v-show="sections.results" class="tw nomax mt3">
+            <table class="results-table">
               <thead>
-                <tr style="background:var(--surface-2);">
-                  <th class="text-left px-3 py-2 text-cyan-300 font-normal w-56">Item</th>
+                <tr>
+                  <th class="item-col">Item</th>
                   <template v-for="yr in studyYears" :key="yr">
-                    <th v-for="{ mn } in monthsOf(yr)" :key="`rr-${yr}-${mn}`"
-                      class="text-center px-1 py-2 text-cyan-300 font-normal min-w-[68px] text-xs">
-                      {{ calMonth(yr, mn).name }}<br><span class="text-white">{{ calMonth(yr, mn).year }}</span>
+                    <th v-for="{ mn } in monthsOf(yr)" :key="`rr-${yr}-${mn}`" class="tc result-col">
+                      {{ calMonth(yr, mn).name }}<br><span class="mute">{{ calMonth(yr, mn).year }}</span>
                     </th>
                   </template>
-                  <th class="text-center px-3 py-2 text-cyan-300 font-normal min-w-[90px]">Total</th>
+                  <th class="tc total-col">Total</th>
                 </tr>
               </thead>
               <tbody>
-                <tr v-for="(metric, mi) in resultMetrics" :key="mi"
-                  :style="mi % 2 === 0 ? 'background:var(--surface-2);' : 'background:var(--surface-2);'">
-                  <td class="px-3 py-2 font-medium" :style="metric.labelStyle || 'color:var(--ink);'">
+                <tr v-for="(metric, mi) in resultMetrics" :key="mi">
+                  <td :class="metric.tone">
                     {{ metric.label }}
-                    <span v-if="metric.badge" class="ml-1 text-xs opacity-60">{{ metric.badge }}</span>
+                    <span v-if="metric.badge" class="small badge-note">{{ metric.badge }}</span>
                   </td>
-                  <td v-for="(result, ri) in results" :key="ri" class="px-1 py-1 text-center">
-                    <span class="text-white text-xs font-normal">
+                  <td v-for="(result, ri) in results" :key="ri" class="tc">
+                    <span class="num">
                       {{ metric.key === 'active_contracts' ? (result[metric.key] ?? '—') : fmtNum(result[metric.key]) }}
                     </span>
                   </td>
-                  <td class="px-3 py-1 text-center">
-                    <span class="text-cyan-400 text-xs  font-normal">
+                  <td class="tc">
+                    <span class="num output-value">
                       {{ metric.key === 'active_contracts' ? '—' : fmtNum(results.reduce((s, r) => s + (parseFloat(r[metric.key]) || 0), 0)) }}
                     </span>
                   </td>
@@ -619,418 +413,311 @@
               </tbody>
             </table>
           </div>
+        </section>
+
+        <div class="toolbar">
+          <button type="button" class="btn btn-line" :disabled="busy" @click="saveRows">
+            {{ saving ? 'Saving…' : 'Save' }}
+          </button>
+          <button type="button" class="btn" :disabled="busy || rows.length === 0" @click="calculate">
+            <ZvIcon name="calculator" :size="15" /> {{ calculating ? 'Calculating…' : 'Calculate' }}
+          </button>
+          <button
+            v-if="results.length > 0"
+            type="button"
+            class="btn btn-line"
+            :disabled="reportLoading"
+            @click="openLoanReport"
+          >
+            <ZvIcon name="report" :size="15" /> {{ reportLoading ? 'Loading…' : 'Loan Report' }}
+          </button>
+          <button
+            v-if="nextStream"
+            type="button"
+            class="btn"
+            :disabled="busy"
+            @click="saveAndNext"
+          >
+            Save &amp; Next
+            <span class="small">{{ nextStream.label }}</span>
+          </button>
         </div>
 
-      </div><!-- /body -->
+    </div><!-- /body -->
 
-      <!-- ════════════════════════════════════════════════════════════════
-           LOAN REPORT SLIDE PANEL
-      ═════════════════════════════════════════════════════════════════ -->
-      <transition name="slide">
-        <div v-if="reportOpen" class="fixed inset-0 flex justify-end"
-          style="background:rgba(0,0,0,0.65); z-index:9999;">
+    <ZvModal :open="removeIndex !== null" title="Remove row" @close="removeIndex = null">
+      <p class="mute">Remove this client row and its monthly face values?</p>
+      <template #footer>
+        <button type="button" class="btn btn-line" @click="removeIndex = null">Cancel</button>
+        <button type="button" class="btn" @click="confirmRemoveRow">Remove</button>
+      </template>
+    </ZvModal>
 
-          <div class="absolute inset-0" @click="reportOpen = false"></div>
+    <!-- ════════════════════════════════════════════════════════════════
+         LOAN REPORT DRAWER
+    ═════════════════════════════════════════════════════════════════ -->
+    <ZvDrawer
+      :open="reportOpen"
+      title="All Disbursements — Client Invoice & Bank Funding Loan"
+      :subtitle="`${reportLoans.length} loan(s) · Click a row to expand its full schedule`"
+      eyebrow="Direct Factoring Loan Report"
+      wide
+      @close="reportOpen = false"
+    >
+      <template #actions>
+        <a :href="route('company.financial-studies.sales-projection.direct-factoring.report.export', { company: company.id, study: study.id })"
+          target="_blank"
+          class="btn btn-line sm">
+          <ZvIcon name="download" :size="15" /> Export to Excel
+        </a>
+      </template>
 
-          <div class="relative h-full flex flex-col" style="width:min(98vw,1280px); background:var(--bg); border-left:2px solid var(--line); z-index:10000;">
+      <p v-if="reportLoading" class="empty-state">Loading report…</p>
+      <p v-else-if="reportError" class="note bad">{{ reportError }}</p>
+      <p v-else-if="reportLoans.length === 0" class="empty-state">No disbursements found.</p>
+      <div v-else class="tw report-table-wrap">
+        <table class="report-table">
+          <thead>
+            <tr>
+              <th>Client</th>
+              <th class="tc">Month</th>
+              <th class="tc">Tenor (d)</th>
+              <th class="num">Face Value</th>
+              <th class="num">Net Disbursed</th>
+              <th class="num">Discount Fee</th>
+              <th class="tc">Client Rate %</th>
+              <th class="tc">Funding</th>
+              <th class="num">Bank / ODA Principal</th>
+              <th class="tc">Funding Rate %</th>
+              <th class="tc">Details</th>
+            </tr>
+          </thead>
+          <tbody>
+            <template v-for="(loan, li) in reportLoans" :key="li">
 
-            <div class="flex items-center justify-between px-6 py-3 flex-shrink-0"
-              style="background:var(--surface-2); border-bottom:1px solid var(--line);">
-              <div>
-                <p class="text-xs text-emerald-400 font-normal uppercase tracking-widest">Direct Factoring Loan Report</p>
-                <p class="text-sm font-bold text-white mt-0.5">All Disbursements — Client Invoice &amp; Bank Funding Loan</p>
-                <p class="text-xs text-slate-400 mt-0.5">
-                  {{ reportLoans.length }} loan(s) · Click a row to expand its full schedule
-                </p>
-              </div>
-              <div class="flex items-center gap-3">
-                <a :href="route('company.financial-studies.sales-projection.direct-factoring.report.export', { company: company.id, study: study.id })"
-                  target="_blank"
-                  class="flex items-center gap-2 text-xs font-normal px-4 py-2 rounded-lg"
-                  style="background:var(--green-soft); border:1px solid #16a34a; color:var(--green-ink);">
-                  <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                      d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414A1 1 0 0119 9.414V19a2 2 0 01-2 2z"/>
-                  </svg>
-                  Export to Excel
-                </a>
-                <button @click="reportOpen = false"
-                  class="flex items-center justify-center w-9 h-9 rounded-lg text-slate-300 hover:text-white hover:bg-slate-700 transition-colors">
-                  <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
-                  </svg>
-                </button>
-              </div>
-            </div>
+              <!-- ── Summary row — always clickable ── -->
+              <tr class="report-summary" :class="{ expanded: expandedLoans.has(li) }" @click="toggleLoanDetail(li)">
+                <td><strong>{{ loan.client_name }}</strong></td>
+                <td class="tc">{{ loan.disb_month_label }}</td>
+                <td class="tc mute">{{ loan.tenor_days }}d</td>
+                <td class="num">{{ fmtNum(loan.client_face_value) }}</td>
+                <td class="num">{{ fmtNum(loan.client_net_disb) }}</td>
+                <td class="num pos">{{ fmtNum(loan.client_discount_fee) }}</td>
+                <td class="tc num">{{ loan.client_rate_pct?.toFixed(2) }}%</td>
+                <td class="tc">
+                  <span class="badge mode-badge" :class="{ 'b-amber': loan.funding_mode !== 'bridge' }">
+                    {{ loan.funding_mode === 'bridge' ? 'Bridge' : 'ODA' }}
+                  </span>
+                </td>
+                <td class="num">{{ fmtNum(loan.bank_principal) }}</td>
+                <td class="tc num">{{ loan.bank_rate_pct?.toFixed(2) }}%</td>
+                <td class="tc">
+                  <span class="report-caret" :class="{ open: expandedLoans.has(li) }">›</span>
+                </td>
+              </tr>
 
-            <div class="flex-1 overflow-y-auto px-6 py-5">
-              <div v-if="reportLoading" class="text-slate-400 text-sm py-10 text-center">Loading report…</div>
-              <div v-else-if="reportError" class="text-red-400 text-sm py-6">{{ reportError }}</div>
-              <div v-else-if="reportLoans.length === 0" class="text-slate-400 text-sm py-10 text-center">No disbursements found.</div>
-              <div v-else>
-
-                <!-- Summary Table -->
-                <div class="overflow-x-auto mb-6">
-                  <table class="w-full text-xs border border-slate-700 rounded-lg overflow-hidden" style="min-width:900px;">
-                    <thead>
-                      <tr style="background:var(--blue-soft); color:var(--ink);">
-                        <th class="px-3 py-2 text-left">Client</th>
-                        <th class="px-3 py-2 text-center">Month</th>
-                        <th class="px-3 py-2 text-center">Tenor (d)</th>
-                        <th class="px-3 py-2 text-right">Face Value</th>
-                        <th class="px-3 py-2 text-right">Net Disbursed</th>
-                        <th class="px-3 py-2 text-right">Discount Fee</th>
-                        <th class="px-3 py-2 text-center">Client Rate %</th>
-                        <th class="px-3 py-2 text-center">Funding</th>
-                        <th class="px-3 py-2 text-right">Bank / ODA Principal</th>
-                        <th class="px-3 py-2 text-center">Funding Rate %</th>
-                        <th class="px-3 py-2 text-center">Details</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      <template v-for="(loan, li) in reportLoans" :key="li">
-
-                        <!-- ── Summary row — always clickable ── -->
-                        <tr
-                          class="cursor-pointer transition-colors"
-                          :style="expandedLoans.has(li)
-                            ? 'background:var(--blue-soft); border-left:3px solid #3b82f6;'
-                            : (li % 2 === 0 ? 'background:var(--surface-2);' : 'background:var(--surface-2);')"
-                          style="border-bottom:1px solid var(--line);"
-                          @click="toggleLoanDetail(li)">
-                          <td class="px-3 py-2 font-medium text-white">{{ loan.client_name }}</td>
-                          <td class="px-3 py-2 text-center text-slate-300">{{ loan.disb_month_label }}</td>
-                          <td class="px-3 py-2 text-center text-slate-300">{{ loan.tenor_days }}d</td>
-                          <td class="px-3 py-2 text-right text-blue-300">{{ fmtNum(loan.client_face_value) }}</td>
-                          <td class="px-3 py-2 text-right text-slate-200">{{ fmtNum(loan.client_net_disb) }}</td>
-                          <td class="px-3 py-2 text-right text-emerald-400">{{ fmtNum(loan.client_discount_fee) }}</td>
-                          <td class="px-3 py-2 text-center text-slate-300">{{ loan.client_rate_pct?.toFixed(2) }}%</td>
-                          <td class="px-3 py-2 text-center">
-                            <span
-                              :class="loan.funding_mode === 'bridge' ? 'bg-indigo-900 text-indigo-200' : 'bg-yellow-900 text-yellow-200'"
-                              class="px-2 py-0.5 rounded text-xs font-bold uppercase">
-                              {{ loan.funding_mode === 'bridge' ? 'Bridge' : 'ODA' }}
-                            </span>
-                          </td>
-                          <td class="px-3 py-2 text-right text-slate-200">{{ fmtNum(loan.bank_principal) }}</td>
-                          <td class="px-3 py-2 text-center text-slate-300">{{ loan.bank_rate_pct?.toFixed(2) }}%</td>
-                          <td class="px-3 py-2 text-center text-blue-400 font-bold text-sm select-none">
-                            {{ expandedLoans.has(li) ? '▲' : '▼' }}
-                          </td>
-                        </tr>
-
-                        <!-- ── Expanded detail panel (inline under summary row) ── -->
-                        <tr v-if="expandedLoans.has(li)" :key="`detail-${li}`">
-                          <td colspan="11" class="p-0" style="border-bottom:2px solid var(--line);">
-                            <div style="background:var(--card);">
-
-                              <!-- Panel header bar -->
-                              <div class="px-5 py-2.5 flex items-center gap-3 text-xs font-bold"
-                                style="background:var(--surface-2); border-bottom:1px solid var(--line); border-top:1px solid var(--line);">
-                                <span style="color:var(--blue-ink);">{{ loan.client_name }}</span>
-                                <span class="text-slate-500">·</span>
-                                <span class="text-slate-400">{{ loan.disb_month_label }}</span>
-                                <span class="text-slate-500">·</span>
-                                <span
-                                  :class="loan.funding_mode === 'bridge' ? 'bg-indigo-900 text-indigo-200' : 'bg-yellow-900 text-yellow-200'"
-                                  class="px-2 py-0.5 rounded font-bold uppercase text-xs">
-                                  {{ loan.funding_mode === 'bridge' ? 'Bridge Finance' : 'ODA Facility' }}
-                                </span>
-                              </div>
-
-                              <!-- Two-column layout: CLIENT left | BANK/ODA right -->
-                              <div class="flex gap-0" style="min-height:200px;">
-
-                                <!-- ═══════════════════════════════════════
-                                     LEFT — CLIENT INVOICE (NBFS side)
-                                ═══════════════════════════════════════ -->
-                                <div class="flex-1 border-r" style="border-color:var(--line);">
-                                  <!-- Section label -->
-                                  <div class="px-4 py-2 text-xs font-bold uppercase tracking-widest"
-                                    style="background:var(--surface-2); border-bottom:1px solid var(--line); color:var(--blue-ink);">
-                                    ▸ CLIENT INVOICE — Direct Factoring
-                                  </div>
-
-                                  <!-- Key metrics row -->
-                                  <div class="grid grid-cols-3 gap-0" style="border-bottom:1px solid var(--line);">
-                                    <div class="px-4 py-2.5 border-r" style="border-color:var(--line);">
-                                      <p class="text-xs text-slate-500 mb-0.5">Face Value (EGP)</p>
-                                      <p class="text-sm font-bold text-blue-300 font-normal">{{ fmtNum(loan.client_face_value) }}</p>
-                                    </div>
-                                    <div class="px-4 py-2.5 border-r" style="border-color:var(--line);">
-                                      <p class="text-xs text-slate-500 mb-0.5">Net Disbursed (EGP)</p>
-                                      <p class="text-sm font-bold text-white font-normal">{{ fmtNum(loan.client_net_disb) }}</p>
-                                    </div>
-                                    <div class="px-4 py-2.5">
-                                      <p class="text-xs text-slate-500 mb-0.5">Discount Fee (EGP)</p>
-                                      <p class="text-sm font-bold text-emerald-400 font-normal">{{ fmtNum(loan.client_discount_fee) }}</p>
-                                    </div>
-                                  </div>
-                                  <div class="grid grid-cols-3 gap-0" style="border-bottom:1px solid var(--line);">
-                                    <div class="px-4 py-2.5 border-r" style="border-color:var(--line);">
-                                      <p class="text-xs text-slate-500 mb-0.5">Tenor</p>
-                                      <p class="text-sm font-bold text-slate-200">{{ loan.tenor_days }} days</p>
-                                    </div>
-                                    <div class="px-4 py-2.5 border-r" style="border-color:var(--line);">
-                                      <p class="text-xs text-slate-500 mb-0.5">CBE Rate</p>
-                                      <p class="text-sm font-bold text-slate-200">{{ loan.client_cbe_pct?.toFixed(2) }}%</p>
-                                    </div>
-                                    <div class="px-4 py-2.5">
-                                      <p class="text-xs text-slate-500 mb-0.5">Spread (Client Rate)</p>
-                                      <p class="text-sm font-bold text-slate-200">
-                                        {{ loan.client_spread_pct?.toFixed(2) }}%
-                                        <span class="text-xs text-slate-500 font-normal ml-1">→ {{ loan.client_rate_pct?.toFixed(2) }}% total</span>
-                                      </p>
-                                    </div>
-                                  </div>
-
-                                  <!-- Deferred Revenue Amortisation schedule -->
-                                  <div class="px-4 pt-3 pb-1">
-                                    <p class="text-xs font-normal uppercase tracking-wider mb-2" style="color:var(--blue-ink);">
-                                      Deferred Revenue Amortisation — Monthly P&amp;L Recognition
-                                    </p>
-                                    <table class="w-full text-xs">
-                                      <thead>
-                                        <tr style="background:var(--surface-2); color:color-mix(in srgb, var(--cyan) 72%, var(--ink)); border-bottom:1px solid var(--line);">
-                                          <th class="px-2 py-1.5 text-center">Period</th>
-                                          <th class="px-2 py-1.5 text-center">Month</th>
-                                          <th class="px-2 py-1.5 text-right">DR Recognised (EGP)</th>
-                                          <th class="px-2 py-1.5 text-right">Cumulative (EGP)</th>
-                                          <th class="px-2 py-1.5 text-right">Deferred Balance</th>
-                                        </tr>
-                                      </thead>
-                                      <tbody>
-                                        <!-- Earned from the purchase month, 30 days a month (the server's schedule, what Calculate books) -->
-                                        <tr v-for="(cr, cri) in (loan.client_schedule || [])" :key="cri"
-                                          :style="cri % 2 === 0 ? 'background:var(--card); border-bottom:1px solid var(--line);' : 'background:var(--card); border-bottom:1px solid var(--line);'">
-                                          <td class="px-2 py-1.5 text-center" style="color:var(--mute);">{{ cri + 1 }}</td>
-                                          <td class="px-2 py-1.5 text-center text-slate-400">{{ cr.month_label }}</td>
-                                          <td class="px-2 py-1.5 text-right font-normal" style="color:var(--green-ink);">
-                                            {{ fmtNum(cr.recognised) }}
-                                          </td>
-                                          <td class="px-2 py-1.5 text-right text-slate-300 font-normal">
-                                            {{ fmtNum(cr.cumulative) }}
-                                          </td>
-                                          <td class="px-2 py-1.5 text-right font-normal"
-                                            :style="cr.deferred_balance <= 0 ? 'color:var(--green-ink);' : 'color:var(--k5);'">
-                                            {{ fmtNum(cr.deferred_balance) }}
-                                          </td>
-                                        </tr>
-                                      </tbody>
-                                    </table>
-                                  </div>
-                                </div>
-
-                                <!-- ═══════════════════════════════════════
-                                     RIGHT — BANK BRIDGE / ODA FUNDING
-                                ═══════════════════════════════════════ -->
-                                <div class="flex-1">
-
-                                  <!-- BRIDGE: full amortisation schedule -->
-                                  <template v-if="loan.funding_mode === 'bridge'">
-                                    <div class="px-4 py-2 text-xs font-bold uppercase tracking-widest"
-                                      style="background:var(--green-soft); border-bottom:1px solid var(--line); color:var(--green-ink);">
-                                      ▸ BANK BRIDGE — Amortisation Schedule
-                                    </div>
-                                    <!-- Key metrics -->
-                                    <div class="grid grid-cols-3 gap-0" style="border-bottom:1px solid var(--line);">
-                                      <div class="px-4 py-2.5 border-r" style="border-color:var(--line);">
-                                        <p class="text-xs text-slate-500 mb-0.5">Bank Principal (EGP)</p>
-                                        <p class="text-sm font-bold text-emerald-300 font-normal">{{ fmtNum(loan.bank_principal) }}</p>
-                                      </div>
-                                      <div class="px-4 py-2.5 border-r" style="border-color:var(--line);">
-                                        <p class="text-xs text-slate-500 mb-0.5">Bank Rate (CBE + Margin)</p>
-                                        <p class="text-sm font-bold text-slate-200">{{ loan.bank_rate_pct?.toFixed(2) }}%</p>
-                                      </div>
-                                      <div class="px-4 py-2.5">
-                                        <p class="text-xs text-slate-500 mb-0.5">Margin</p>
-                                        <p class="text-sm font-bold text-slate-200">{{ loan.bank_margin_pct?.toFixed(2) }}%</p>
-                                      </div>
-                                    </div>
-                                    <!-- Schedule table -->
-                                    <div v-if="loan.bank_schedule?.length" class="px-4 pt-3 pb-1">
-                                      <p class="text-xs font-normal uppercase tracking-wider mb-2" style="color:var(--green-ink);">
-                                        Bank Bridge Loan — Variable Amortisation
-                                      </p>
-                                      <table class="w-full text-xs">
-                                        <thead>
-                                          <tr style="background:var(--card); color:var(--green-ink); border-bottom:1px solid var(--line);">
-                                            <th class="px-2 py-1.5 text-center">Period</th>
-                                            <th class="px-2 py-1.5 text-center">Date</th>
-                                            <th class="px-2 py-1.5 text-center">Days</th>
-                                            <th class="px-2 py-1.5 text-right">Opening Bal</th>
-                                            <th class="px-2 py-1.5 text-right">Interest</th>
-                                            <th class="px-2 py-1.5 text-right">Installment</th>
-                                            <th class="px-2 py-1.5 text-right">Principal</th>
-                                            <th class="px-2 py-1.5 text-right">Closing Bal</th>
-                                          </tr>
-                                        </thead>
-                                        <tbody>
-                                          <tr v-for="(sRow, sri) in loan.bank_schedule" :key="sri"
-                                            :style="sRow.row_type === 'disbursement'
-                                              ? 'background:var(--green-soft); border-bottom:1px solid var(--line);'
-                                              : (sri % 2 === 0 ? 'background:var(--card); border-bottom:1px solid var(--line);' : 'background:var(--card); border-bottom:1px solid var(--line);')">
-                                            <td class="px-2 py-1.5 text-center"
-                                              :style="sRow.row_type === 'disbursement' ? 'color:var(--green-ink);' : 'color:var(--mute);'">
-                                              {{ sRow.period }}
-                                            </td>
-                                            <td class="px-2 py-1.5 text-center text-slate-400">{{ sRow.date || sRow.period_end || '—' }}</td>
-                                            <td class="px-2 py-1.5 text-center text-slate-500">{{ sRow.days ?? '—' }}</td>
-                                            <td class="px-2 py-1.5 text-right text-slate-200 font-normal">{{ fmtNum(sRow.opening_balance) }}</td>
-                                            <td class="px-2 py-1.5 text-right font-normal"
-                                              :style="sRow.row_type === 'disbursement' ? 'color:var(--faint);' : 'color:var(--green-ink);'">
-                                              {{ fmtNum(sRow.interest ?? sRow.interest_payment) }}
-                                            </td>
-                                            <td class="px-2 py-1.5 text-right text-slate-200 font-normal">{{ fmtNum(sRow.installment) }}</td>
-                                            <td class="px-2 py-1.5 text-right text-blue-300 font-normal">{{ fmtNum(sRow.principal) }}</td>
-                                            <td class="px-2 py-1.5 text-right text-slate-200 font-normal">{{ fmtNum(sRow.closing_balance) }}</td>
-                                          </tr>
-                                        </tbody>
-                                      </table>
-                                    </div>
-                                    <div v-else class="px-4 py-6 text-xs text-amber-400">
-                                      ⚠ Bank schedule could not be generated for this disbursement.
-                                    </div>
-                                  </template>
-
-                                  <!-- ODA: simple interest summary (no amortisation table) -->
-                                  <template v-else>
-                                    <div class="px-4 py-2 text-xs font-bold uppercase tracking-widest"
-                                      style="background:var(--card); border-bottom:1px solid color-mix(in srgb, var(--amber-ink) 35%, var(--line)); color:var(--amber-ink);">
-                                      ▸ ODA FACILITY — Simple Interest (Revolving)
-                                    </div>
-                                    <div class="grid grid-cols-2 gap-0" style="border-bottom:1px solid var(--line);">
-                                      <div class="px-4 py-2.5 border-r" style="border-color:var(--line);">
-                                        <p class="text-xs text-slate-500 mb-0.5">ODA Principal (EGP)</p>
-                                        <p class="text-sm font-bold font-normal" style="color:var(--amber-ink);">{{ fmtNum(loan.bank_principal) }}</p>
-                                      </div>
-                                      <div class="px-4 py-2.5">
-                                        <p class="text-xs text-slate-500 mb-0.5">Effective Rate (CBE + ODA Rate)</p>
-                                        <p class="text-sm font-bold text-slate-200">{{ loan.bank_rate_pct?.toFixed(2) }}%</p>
-                                      </div>
-                                    </div>
-                                    <div class="grid grid-cols-2 gap-0" style="border-bottom:1px solid var(--line);">
-                                      <div class="px-4 py-2.5 border-r" style="border-color:var(--line);">
-                                        <p class="text-xs text-slate-500 mb-0.5">ODA Lending Rate (margin)</p>
-                                        <p class="text-sm font-bold text-slate-200">{{ loan.bank_margin_pct?.toFixed(2) }}%</p>
-                                      </div>
-                                      <div class="px-4 py-2.5">
-                                        <p class="text-xs text-slate-500 mb-0.5">Term</p>
-                                        <p class="text-sm font-bold text-slate-200">{{ loan.tenor_days }} days ({{ loan.term_months }} months)</p>
-                                      </div>
-                                    </div>
-                                    <div class="px-4 py-4">
-                                      <p class="text-xs text-slate-400 leading-relaxed">
-                                        ODA facilities use <strong class="text-yellow-300">simple revolving interest</strong>:
-                                        interest is calculated each month as
-                                        <span class="font-normal text-yellow-300">Principal × (CBE + ODA Rate) × Days / 360</span>.
-                                        No amortisation schedule is generated — the full ODA principal is repaid when the invoice is collected.
-                                      </p>
-                                    </div>
-                                  </template>
-
-                                </div><!-- /right panel -->
-                              </div><!-- /two-column -->
-                            </div>
-                          </td>
-                        </tr>
-
-                      </template>
-                    </tbody>
-                  </table>
-                </div>
-
-              </div>
-            </div>
-          </div>
-        </div>
-      </transition>
-
-      <!-- ════════════════════════════════════════════════════════════════
-           WRITE-UP SLIDE PANEL
-      ═════════════════════════════════════════════════════════════════ -->
-      <transition name="slide">
-        <div v-if="writeupOpen" class="fixed inset-0 flex justify-end"
-          style="background:rgba(0,0,0,0.55); z-index:9999;">
-          <div class="absolute inset-0" @click="writeupOpen = false"></div>
-          <div class="relative h-full flex flex-col overflow-y-auto"
-            style="width:min(98vw,520px); background:var(--bg); border-left:2px solid var(--line); z-index:10000;">
-
-            <div class="px-6 py-4 flex-shrink-0" style="border-bottom:1px solid var(--line);">
-              <p class="text-xs font-normal uppercase tracking-widest text-blue-400">Write-up</p>
-              <p class="text-sm font-bold text-white mt-0.5">Direct Factoring — {{ study.name }}</p>
-            </div>
-
-            <div class="px-6 py-5 flex-1">
-              <p class="text-xs font-normal uppercase tracking-widest text-blue-400 mb-3">Portfolio Summary</p>
-              <table class="w-full text-xs mb-5" style="border-collapse:collapse;">
-                <thead>
-                  <tr style="background:var(--surface-2);">
-                    <th class="text-left px-3 py-2 text-cyan-300">Client</th>
-                    <th class="text-center px-2 py-2 text-cyan-300">Funding</th>
-                    <th class="text-center px-2 py-2 text-cyan-300">Tenor (d)</th>
-                    <th class="text-center px-2 py-2 text-cyan-300">Spread %</th>
-                    <th class="text-right px-3 py-2 text-cyan-300">Total Face Value</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  <tr v-for="(row, ri) in rows" :key="ri"
-                    :style="ri % 2 === 0 ? 'background:var(--surface-2);' : 'background:var(--surface-2);'">
-                    <td class="px-3 py-2 text-white">{{ row.investing_category || 'Row ' + (ri+1) }}</td>
-                    <td class="px-2 py-2 text-center">
-                      <span :class="row.funding_mode === 'oda' ? 'bg-yellow-900 text-yellow-200' : 'bg-indigo-900 text-indigo-200'"
-                        class="px-1.5 py-0.5 rounded text-xs font-bold uppercase">
-                        {{ row.funding_mode === 'oda' ? 'ODA' : 'Bridge' }}
-                      </span>
-                    </td>
-                    <td class="px-2 py-2 text-center text-slate-300">{{ row.invoice_tenor_days }}d</td>
-                    <td class="px-2 py-2 text-center text-slate-300">{{ row.spread_rate }}%</td>
-                    <td class="px-3 py-2 text-right text-cyan-400 font-normal">
-                      {{ fmtNum(row.face_value_monthly.reduce((s, v) => s + (v || 0), 0)) }}
-                    </td>
-                  </tr>
-                </tbody>
-              </table>
-
-              <div v-if="results.length > 0" class="mb-5">
-                <p class="text-xs font-normal uppercase tracking-widest text-blue-400 mb-3">Key Totals</p>
-                <div class="grid grid-cols-2 gap-3">
-                  <div v-for="m in resultMetrics.filter(x => x.key !== 'active_contracts')" :key="m.key"
-                    class="rounded-lg p-3" style="background:var(--surface-2); border:1px solid var(--line);">
-                    <p class="text-xs text-slate-400 mb-1">{{ m.label }}</p>
-                    <p class="text-sm font-bold text-white">
-                      {{ fmtNum(results.reduce((s, r) => s + (parseFloat(r[m.key]) || 0), 0)) }}
-                    </p>
+              <!-- ── Expanded detail panel (inline under summary row) ── -->
+              <tr v-if="expandedLoans.has(li)" :key="`detail-${li}`" class="schedule-detail">
+                <td colspan="11" class="schedule-shell">
+                  <div class="detail-head">
+                    <strong>{{ loan.client_name }}</strong>
+                    <span class="mute">· {{ loan.disb_month_label }} ·</span>
+                    <span class="badge mode-badge" :class="{ 'b-amber': loan.funding_mode !== 'bridge' }">
+                      {{ loan.funding_mode === 'bridge' ? 'Bridge Finance' : 'ODA Facility' }}
+                    </span>
                   </div>
-                </div>
-              </div>
 
-              <p class="text-xs font-normal uppercase tracking-widest text-blue-400 mb-2">Narrative Notes</p>
-              <textarea v-model="writeupText" rows="8"
-                placeholder="Add commentary about client concentrations, invoice quality, expected factoring performance and funding mix…"
-                class="w-full rounded-lg px-3 py-2 text-sm resize-y"
-                style="background:var(--surface-2); border:1px solid var(--line); color:var(--ink); outline:none;">
-              </textarea>
-            </div>
+                  <!-- Two-column layout: CLIENT left | BANK/ODA right -->
+                  <div class="detail-cols">
 
-            <div class="px-6 py-4" style="border-top:1px solid var(--line);">
-              <button @click="writeupOpen = false"
-                class="w-full text-white text-sm font-normal py-2 rounded-lg"
-                style="background:#1d4ed8;">Done</button>
-            </div>
+                    <!-- LEFT — CLIENT INVOICE (NBFS side) -->
+                    <div class="detail-side">
+                      <p class="side-title client">▸ CLIENT INVOICE — Direct Factoring</p>
+                      <div class="metric-grid">
+                        <div><span>Face Value (EGP)</span><b class="num">{{ fmtNum(loan.client_face_value) }}</b></div>
+                        <div><span>Net Disbursed (EGP)</span><b class="num">{{ fmtNum(loan.client_net_disb) }}</b></div>
+                        <div><span>Discount Fee (EGP)</span><b class="num pos">{{ fmtNum(loan.client_discount_fee) }}</b></div>
+                        <div><span>Tenor</span><b>{{ loan.tenor_days }} days</b></div>
+                        <div><span>CBE Rate</span><b class="num">{{ loan.client_cbe_pct?.toFixed(2) }}%</b></div>
+                        <div>
+                          <span>Spread (Client Rate)</span>
+                          <b class="num">{{ loan.client_spread_pct?.toFixed(2) }}% <span class="mute small">→ {{ loan.client_rate_pct?.toFixed(2) }}% total</span></b>
+                        </div>
+                      </div>
+
+                      <!-- Deferred Revenue Amortisation schedule -->
+                      <p class="side-subtitle">Deferred Revenue Amortisation — Monthly P&amp;L Recognition</p>
+                      <div class="schedule-scroll">
+                        <table class="schedule-table client-schedule">
+                          <thead>
+                            <tr>
+                              <th class="tc">Period</th>
+                              <th class="tc">Month</th>
+                              <th class="num">DR Recognised (EGP)</th>
+                              <th class="num">Cumulative (EGP)</th>
+                              <th class="num">Deferred Balance</th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            <!-- Earned from the purchase month, 30 days a month (the server's schedule, what Calculate books) -->
+                            <tr v-for="(cr, cri) in (loan.client_schedule || [])" :key="cri" class="loan-sched-row">
+                              <td class="tc mute">{{ cri + 1 }}</td>
+                              <td class="tc">{{ cr.month_label }}</td>
+                              <td class="num pos">{{ fmtNum(cr.recognised) }}</td>
+                              <td class="num">{{ fmtNum(cr.cumulative) }}</td>
+                              <td class="num" :class="cr.deferred_balance <= 0 ? 'paid' : 'deferred'">{{ fmtNum(cr.deferred_balance) }}</td>
+                            </tr>
+                          </tbody>
+                        </table>
+                      </div>
+                    </div>
+
+                    <!-- RIGHT — BANK BRIDGE / ODA FUNDING -->
+                    <div class="detail-side">
+
+                      <!-- BRIDGE: full amortisation schedule -->
+                      <template v-if="loan.funding_mode === 'bridge'">
+                        <p class="side-title bank">▸ BANK BRIDGE — Amortisation Schedule</p>
+                        <div class="metric-grid">
+                          <div><span>Bank Principal (EGP)</span><b class="num">{{ fmtNum(loan.bank_principal) }}</b></div>
+                          <div><span>Bank Rate (CBE + Margin)</span><b class="num">{{ loan.bank_rate_pct?.toFixed(2) }}%</b></div>
+                          <div><span>Margin</span><b class="num">{{ loan.bank_margin_pct?.toFixed(2) }}%</b></div>
+                        </div>
+                        <template v-if="loan.bank_schedule?.length">
+                          <p class="side-subtitle">Bank Bridge Loan — Variable Amortisation</p>
+                          <div class="schedule-scroll">
+                            <table class="schedule-table bank-schedule">
+                              <thead>
+                                <tr>
+                                  <th class="tc">Period</th>
+                                  <th class="tc">Date</th>
+                                  <th class="tc">Days</th>
+                                  <th class="num">Opening Bal</th>
+                                  <th class="num">Interest</th>
+                                  <th class="num">Installment</th>
+                                  <th class="num">Principal</th>
+                                  <th class="num">Closing Bal</th>
+                                </tr>
+                              </thead>
+                              <tbody>
+                                <tr v-for="(sRow, sri) in loan.bank_schedule" :key="sri" :class="bankRowClass(sRow, sri)">
+                                  <td class="tc" :class="sRow.row_type === 'disbursement' ? 'disb-type' : 'mute'">{{ sRow.period }}</td>
+                                  <td class="tc">{{ sRow.date || sRow.period_end || '—' }}</td>
+                                  <td class="tc mute">{{ sRow.days ?? '—' }}</td>
+                                  <td class="num">{{ fmtNum(sRow.opening_balance) }}</td>
+                                  <td class="num" :class="sRow.row_type === 'disbursement' ? 'dim' : 'pos'">{{ fmtNum(sRow.interest ?? sRow.interest_payment) }}</td>
+                                  <td class="num">{{ fmtNum(sRow.installment) }}</td>
+                                  <td class="num">{{ fmtNum(sRow.principal) }}</td>
+                                  <td class="num">{{ fmtNum(sRow.closing_balance) }}</td>
+                                </tr>
+                              </tbody>
+                            </table>
+                          </div>
+                        </template>
+                        <p v-else class="note">⚠ Bank schedule could not be generated for this disbursement.</p>
+                      </template>
+
+                      <!-- ODA: simple interest summary (no amortisation table) -->
+                      <template v-else>
+                        <p class="side-title oda">▸ ODA FACILITY — Simple Interest (Revolving)</p>
+                        <div class="metric-grid pair">
+                          <div><span>ODA Principal (EGP)</span><b class="num">{{ fmtNum(loan.bank_principal) }}</b></div>
+                          <div><span>Effective Rate (CBE + ODA Rate)</span><b class="num">{{ loan.bank_rate_pct?.toFixed(2) }}%</b></div>
+                          <div><span>ODA Lending Rate (margin)</span><b class="num">{{ loan.bank_margin_pct?.toFixed(2) }}%</b></div>
+                          <div><span>Term</span><b>{{ loan.tenor_days }} days ({{ loan.term_months }} months)</b></div>
+                        </div>
+                        <p class="mute small oda-note">
+                          ODA facilities use <strong>simple revolving interest</strong>:
+                          interest is calculated each month as
+                          <strong>Principal × (CBE + ODA Rate) × Days / 360</strong>.
+                          No amortisation schedule is generated — the full ODA principal is repaid when the invoice is collected.
+                        </p>
+                      </template>
+
+                    </div><!-- /right panel -->
+                  </div><!-- /two-column -->
+                </td>
+              </tr>
+
+            </template>
+          </tbody>
+        </table>
+      </div>
+    </ZvDrawer>
+
+    <!-- ════════════════════════════════════════════════════════════════
+         WRITE-UP DRAWER
+    ═════════════════════════════════════════════════════════════════ -->
+    <ZvDrawer
+      :open="writeupOpen"
+      :title="`Direct Factoring — ${study.name}`"
+      eyebrow="Write-up"
+      @close="writeupOpen = false"
+    >
+      <h4>Portfolio Summary</h4>
+      <div class="tw nomax mb3">
+        <table class="writeup-table">
+          <thead>
+            <tr>
+              <th>Client</th>
+              <th class="tc">Funding</th>
+              <th class="tc">Tenor (d)</th>
+              <th class="tc">Spread %</th>
+              <th class="num">Total Face Value</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr v-for="(row, ri) in rows" :key="ri">
+              <td>{{ row.investing_category || 'Row ' + (ri+1) }}</td>
+              <td class="tc">
+                <span class="badge mode-badge" :class="{ 'b-amber': row.funding_mode === 'oda' }">
+                  {{ row.funding_mode === 'oda' ? 'ODA' : 'Bridge' }}
+                </span>
+              </td>
+              <td class="tc">{{ row.invoice_tenor_days }}d</td>
+              <td class="tc">{{ row.spread_rate }}%</td>
+              <td class="num output-value">{{ fmtNum(row.face_value_monthly.reduce((s, v) => s + (v || 0), 0)) }}</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div v-if="results.length > 0" class="mb3">
+        <h4>Key Totals</h4>
+        <div class="tiles writeup-tiles">
+          <div v-for="m in resultMetrics.filter(x => x.key !== 'active_contracts')" :key="m.key" class="tile">
+            <span>{{ m.label }}</span>
+            <b class="num">{{ fmtNum(results.reduce((s, r) => s + (parseFloat(r[m.key]) || 0), 0)) }}</b>
           </div>
         </div>
-      </transition>
+      </div>
 
-    </div>
+      <h4>Narrative Notes</h4>
+      <textarea
+        v-model="writeupText"
+        rows="8"
+        placeholder="Add commentary about client concentrations, invoice quality, expected factoring performance and funding mix…"
+        class="pin writeup-notes"
+      ></textarea>
+
+      <template #footer>
+        <button type="button" class="btn" @click="writeupOpen = false">Done</button>
+      </template>
+    </ZvDrawer>
+
   </ZaveroLayout>
 </template>
 
 <script setup>
-import { ref, reactive, computed, nextTick } from 'vue'
+import { ref, reactive, computed, nextTick, onBeforeUnmount } from 'vue'
 import { Head, Link, router } from '@inertiajs/vue3'
 import ZaveroLayout from '@/Layouts/ZaveroLayout.vue'
 import StudyBar from '@/Components/Zavero/StudyBar.vue'
+import CopyInput from '@/Components/Zavero/CopyInput.vue'
+import ZvDrawer from '@/Components/Zavero/ZvDrawer.vue'
+import ZvIcon from '@/Components/Zavero/ZvIcon.vue'
+import ZvModal from '@/Components/Zavero/ZvModal.vue'
+import { useZvToast } from '@/Utils/zvToast.js'
 import { nextStepAfter } from '@/Utils/streamOrder.js'
 import { restoreSeries } from '@/Utils/restoreSeries.js'
 import { studyMonthAt, operationStartIndex, beforeOperationTitle, studyTotalMonths, studyCalendarYears, studyMonthIndex, studyMonthsOfYear } from '@/Utils/studyCalendar.js'
@@ -1049,21 +736,18 @@ const props = defineProps({
   gaOdaRate:       { type: Array,  default: () => [] },
 })
 
-// ── Flash ─────────────────────────────────────────────────────────────────────
-const flash = ref(null)
+// ── Flash (layout-level toast) ────────────────────────────────────────────────
+const { showToast } = useZvToast()
 function showFlash(message, type = 'success') {
-  flash.value = { message, type }
-  setTimeout(() => { flash.value = null }, 5000)
+  showToast({ message, type })
 }
 
 // ── Status badge ──────────────────────────────────────────────────────────────
 const statusBadgeClass = computed(() => {
   const s = props.sectionStatuses?.direct_factoring
-  if (!s)                                        return 'bg-slate-700 text-slate-400'
-  if (s.is_calculated && !s.needs_recalculation) return 'bg-emerald-900 text-emerald-300'
-  if (s.needs_recalculation)                     return 'bg-amber-900 text-amber-300'
-  if (s.is_saved)                                return 'bg-blue-900 text-blue-300'
-  return 'bg-slate-700 text-slate-400'
+  if (s?.is_calculated && !s.needs_recalculation) return 'badge b-green'
+  if (s?.needs_recalculation)                     return 'badge b-amber'
+  return 'badge'
 })
 const statusLabel = computed(() => {
   const s = props.sectionStatuses?.direct_factoring
@@ -1269,16 +953,17 @@ const writeupOpen = ref(false)
 const writeupText = ref('')
 
 // ── Result metrics ────────────────────────────────────────────────────────────
+// tone: the label colour (pos = revenue, neg = cost, the others mark a line to read with care)
 const resultMetrics = [
   { key: 'new_face_value',          label: 'New Invoice Face Value' },
-  { key: 'new_disbursements',       label: 'Net Disbursements',            labelStyle: 'color:#93c5fd;' },
+  { key: 'new_disbursements',       label: 'Net Disbursements',            tone: 'ink-blue' },
   { key: 'outstanding_portfolio',   label: 'Outstanding Invoice Portfolio' },
-  { key: 'discount_fee_recognised', label: 'Discount Fee Recognised (P&L)', labelStyle: 'color:#34d399;', badge: '↑ Revenue' },
-  { key: 'corridor_adjustment',     label: 'Corridor Rate Adjustment',      labelStyle: 'color:#fbbf24;', badge: '⚡ Same-month' },
-  { key: 'deferred_revenue',        label: 'Deferred Revenue (Liability)',  labelStyle: 'color:#e879f9;', badge: '⚠ Balance Sheet' },
+  { key: 'discount_fee_recognised', label: 'Discount Fee Recognised (P&L)', tone: 'pos', badge: '↑ Revenue' },
+  { key: 'corridor_adjustment',     label: 'Corridor Rate Adjustment',      tone: 'ink-amber', badge: '⚡ Same-month' },
+  { key: 'deferred_revenue',        label: 'Deferred Revenue (Liability)',  tone: 'ink-pink', badge: '⚠ Balance Sheet' },
   { key: 'admin_fee_income',        label: 'Admin Fee Income' },
   { key: 'ecl_provision',           label: 'ECL Provision' },
-  { key: 'bank_interest_expense',   label: 'Bank / ODA Interest Expense',  labelStyle: 'color:#f87171;', badge: '↓ Cost' },
+  { key: 'bank_interest_expense',   label: 'Bank / ODA Interest Expense',  tone: 'neg', badge: '↓ Cost' },
   { key: 'active_contracts',        label: 'Active Invoices' },
 ]
 
@@ -1333,8 +1018,16 @@ function yearTotal(ri, yr) {
 }
 
 // ── Row helpers ───────────────────────────────────────────────────────────────
-function addRow()     { rows.value.push(blankRow()) }
-function removeRow(i) { rows.value.splice(i, 1) }
+function addRow() { rows.value.push(blankRow()) }
+
+// A row is removed only after the confirm box says so
+const removeIndex = ref(null)
+function askRemoveRow(i) { removeIndex.value = i }
+function confirmRemoveRow() {
+  if (removeIndex.value === null) return
+  rows.value.splice(removeIndex.value, 1)
+  removeIndex.value = null
+}
 function scrollToPortfolio() {
   nextTick(() => {
     document.getElementById('monthly-projection')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
@@ -1390,6 +1083,8 @@ function saveRows() {
 
 // ── Calculate ─────────────────────────────────────────────────────────────────
 const calculateMsg = ref('')
+// Save, Calculate and Save & Next are Inertia visits, and a new visit cancels the one in flight: one at a time
+const busy = computed(() => saving.value || savingAndNext.value || calculating.value)
 function calculate() {
   calculating.value = true
   router.post(
@@ -1419,6 +1114,7 @@ const nextStream = computed(() => nextStepAfter(props.revenueStreams, 'direct_fa
 function saveAndNext() {
   if (!nextStream.value) return
   savingAndNext.value = true
+  let leaving = false   // the save worked and the next page is loading: keep every action locked until it has
 
   router.post(
     route('company.financial-studies.sales-projection.direct-factoring.save', {
@@ -1429,10 +1125,11 @@ function saveAndNext() {
     {
       preserveScroll: false,
       preserveState:  false,
-      onFinish:  () => { savingAndNext.value = false },
+      onFinish:  () => { if (!leaving) savingAndNext.value = false },
       onError:   () => { savingAndNext.value = false; showFlash('Save failed. Please try again.', 'error') },
       onSuccess: () => {
-        router.get(nextStream.value.url)
+        leaving = true
+        router.visit(nextStream.value.url, { onFinish: () => { savingAndNext.value = false } })
       },
     }
   )
@@ -1444,6 +1141,11 @@ const reportLoading = ref(false)
 const reportError   = ref('')
 const reportLoans   = ref([])
 const expandedLoans = ref(new Set())
+
+// The Loan Report is a plain fetch, so leaving the page does not cancel it: its late answer must not
+// show a message (in the one layout toast) on the page the user went to.
+let pageLeft = false
+onBeforeUnmount(() => { pageLeft = true })
 
 async function openLoanReport() {
   reportLoading.value = true
@@ -1462,6 +1164,7 @@ async function openLoanReport() {
     })
     if (!res.ok) throw new Error(`Server error ${res.status}`)
     const data = await res.json()
+    if (pageLeft) return   // the user left this page before the answer came
     if (data.error) throw new Error(data.error)
     if (!data.loans?.length) {
       showFlash('No disbursements found. Enter monthly amounts, Save, then Calculate first.', 'error')
@@ -1470,6 +1173,7 @@ async function openLoanReport() {
     reportLoans.value = data.loans
     reportOpen.value  = true
   } catch (e) {
+    if (pageLeft) return
     reportError.value = 'Failed to load report: ' + e.message
     reportOpen.value  = true
   } finally {
@@ -1482,38 +1186,340 @@ function toggleLoanDetail(li) {
   s.has(li) ? s.delete(li) : s.add(li)
   expandedLoans.value = s
 }
+
+// a bank schedule row: the disbursement stands out, the others alternate
+function bankRowClass(sRow, sri) {
+  if (sRow.row_type === 'disbursement') return 'loan-sched-row is-disbursement'
+  return sri % 2 === 0 ? 'loan-sched-row' : 'loan-sched-row alternate'
+}
 </script>
 
 <style scoped>
-.cell-input {
-  background: var(--surface-2);
-  border: 1px solid var(--line);
-  color: var(--ink);
-  border-radius: 0.375rem;
-  padding: 0.25rem 0.375rem;
-  font-size: 0.75rem;
-  outline: none;
-  transition: border-color 0.15s;
-}
-.cell-input:focus { border-color: #3b82f6; }
-
-.cell-select {
-  background: var(--surface-2);
-  border: 1px solid var(--line);
-  color: var(--ink);
-  border-radius: 0.375rem;
-  padding: 0.25rem 0.375rem;
-  font-size: 0.75rem;
-  outline: none;
-}
-.cell-select:focus { border-color: #3b82f6; }
-
-.fv-cell {
-  width: 120px;
+.df-page {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);   /* a wide table scrolls inside its .tw instead of widening the page */
+  gap: var(--s4);
 }
 
-.slide-enter-active,
-.slide-leave-active { transition: transform 0.3s ease; }
-.slide-enter-from,
-.slide-leave-to    { transform: translateX(100%); }
+.df-page > .card {
+  margin-bottom: 0;
+}
+
+.backlink {
+  color: var(--sec-ink);
+  font-size: 12.5px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.backlink:hover {
+  text-decoration: underline;
+}
+
+.row-chip {
+  justify-content: center;
+  min-width: 26px;
+  margin: 0;
+  padding: 3px 7px;
+}
+
+.index-col {
+  width: 42px;
+  min-width: 42px;
+}
+
+.name-col {
+  min-width: 200px;
+}
+
+.item-col {
+  min-width: 260px;
+}
+
+.product-col {
+  min-width: 190px;
+}
+
+.amount-col {
+  min-width: 156px;
+}
+
+.rate-col {
+  min-width: 110px;
+}
+
+.result-col {
+  min-width: 84px;
+}
+
+.total-col {
+  min-width: 110px;
+}
+
+.config-table {
+  min-width: 900px;
+}
+
+.grid-table,
+.results-table {
+  min-width: 100%;
+}
+
+input.name-input.inp {
+  width: 100%;
+  min-width: 180px;
+}
+
+/* the monthly face value cells (HEAD had 120px; .inp has no width of its own) */
+input.amt-input.inp {
+  width: 140px;
+  text-align: end;
+}
+
+/* CopyInput's own input: this page's scope reaches only CopyInput's root .cin, so :deep() */
+.cin :deep(input.inp.compact-number) {
+  flex: none;
+  width: 68px;
+}
+
+.cin {
+  justify-content: center;
+}
+
+.mode-badge {
+  margin-inline-start: 6px;
+}
+
+.month-cell {
+  vertical-align: top;
+}
+
+.month-input-stack {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+}
+
+.output-value {
+  color: var(--sec-ink);
+  font-weight: 700;
+}
+
+.first-value-row td {
+  border-top: 1px solid var(--line-2);
+}
+
+.ink-blue {
+  color: var(--blue-ink);
+}
+
+.ink-amber {
+  color: var(--amber-ink);
+}
+
+.ink-pink {
+  color: color-mix(in srgb, var(--k5) 72%, var(--ink));
+}
+
+.badge-note {
+  margin-inline-start: 4px;
+  opacity: .75;
+}
+
+.empty-state {
+  padding: var(--s6);
+  color: var(--mute);
+  text-align: center;
+}
+
+.report-table-wrap {
+  border-radius: var(--r-sm);
+}
+
+.report-table {
+  min-width: 1100px;
+}
+
+.report-summary {
+  cursor: pointer;
+}
+
+.report-summary.expanded {
+  --row-bg: color-mix(in srgb, var(--sec) 13%, var(--card));
+}
+
+.report-caret {
+  display: inline-block;
+  font-size: 20px;
+  line-height: 1;
+  transition: transform .15s ease;
+}
+
+.report-caret.open {
+  transform: rotate(90deg);
+}
+
+.schedule-detail {
+  --row-bg: var(--surface-2);
+}
+
+.schedule-shell {
+  padding: 0;
+  white-space: normal;
+  max-width: none;
+}
+
+.detail-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--line);
+}
+
+.detail-cols {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.detail-side {
+  min-width: 0;
+  padding-bottom: var(--s3);
+}
+
+.detail-side + .detail-side {
+  border-inline-start: 1px solid var(--line);
+}
+
+.side-title {
+  margin: 0;
+  padding: 8px 16px;
+  border-bottom: 1px solid var(--line);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: .05em;
+}
+
+.side-title.client {
+  background: color-mix(in srgb, var(--k1) 8%, var(--card));
+  color: color-mix(in srgb, var(--k1) 72%, var(--ink));
+}
+
+.side-title.bank {
+  background: var(--green-soft);
+  color: var(--green-ink);
+}
+
+.side-title.oda {
+  background: var(--amber-soft);
+  color: var(--amber-ink);
+}
+
+.side-subtitle {
+  margin: var(--s3) 16px var(--s2);
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--mute);
+}
+
+.metric-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  border-bottom: 1px solid var(--line);
+}
+
+.metric-grid.pair {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.metric-grid > div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 10px 16px;
+}
+
+.metric-grid > div > span {
+  color: var(--mute);
+  font-size: 12px;
+}
+
+.oda-note {
+  margin: var(--s3) 16px 0;
+  line-height: 1.5;
+}
+
+.schedule-scroll {
+  overflow-x: auto;
+  padding-inline: 16px;
+}
+
+.schedule-table {
+  font-size: 12px;
+}
+
+/* .schedule-table raises this above the global `.tw tbody tr:hover`, so no schedule row reacts to hover */
+.schedule-table .loan-sched-row {
+  --row-bg: var(--card);
+}
+
+.loan-sched-row.alternate {
+  --row-bg: var(--surface-2);
+}
+
+.loan-sched-row.is-disbursement {
+  --row-bg: var(--green-soft);
+}
+
+.disb-type,
+td.paid {
+  color: var(--green-ink);
+  font-weight: 700;
+}
+
+td.deferred {
+  color: color-mix(in srgb, var(--k5) 72%, var(--ink));
+  font-weight: 700;
+}
+
+.writeup-table {
+  min-width: 520px;
+}
+
+.writeup-tiles {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.writeup-tiles .tile {
+  padding: 12px 14px;
+}
+
+.writeup-tiles .tile b {
+  font-size: 18px;
+}
+
+.writeup-notes {
+  width: 100%;
+  min-height: 180px;
+  text-align: start;
+  resize: vertical;
+}
+
+@media (max-width: 900px) {
+  .detail-cols {
+    grid-template-columns: 1fr;
+  }
+
+  .detail-side + .detail-side {
+    border-inline-start: 0;
+    border-top: 1px solid var(--line);
+  }
+}
+
+@media (max-width: 700px) {
+  .writeup-tiles {
+    grid-template-columns: 1fr;
+  }
+}
 </style>

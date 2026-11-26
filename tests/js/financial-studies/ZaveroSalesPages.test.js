@@ -15,6 +15,8 @@ import { baseProps, findButton } from '../helpers/pages.js'
 import { useZvToast } from '@/Utils/zvToast.js'
 import PortfolioMortgage from '@/Pages/FinancialStudies/Sales/PortfolioMortgageProjection.vue'
 import ConsumerFinance from '@/Pages/FinancialStudies/Sales/ConsumerFinanceProjection.vue'
+import DirectFactoring from '@/Pages/FinancialStudies/Sales/DirectFactoringProjection.vue'
+import ReverseFactoring from '@/Pages/FinancialStudies/Sales/ReverseFactoringProjection.vue'
 
 const Shell = defineComponent({
   name: 'LayoutShell',
@@ -33,6 +35,7 @@ const PAGES = [
     results: [{ month: '2026-01-01', new_face_value: 1200000, bank_interest_expense: 5000, deferred_revenue: 300, active_contracts: 12 }],
     saved: 'Portfolio Mortgage rows saved successfully.',
     calculated: 'Portfolio Mortgage projection calculated successfully.',
+    calcFailed: 'Calculation failed. Save rows first, then try again.',
   },
   {
     name: 'Consumer Finance',
@@ -45,6 +48,29 @@ const PAGES = [
     results: [{ date: '2026-01-01', new_disbursements: 1000000, bank_funding_cost: 2000, active_contracts: 3 }],
     saved: 'Consumer Finance data saved successfully.',
     calculated: 'Consumer Finance projection calculated successfully.',
+    calcFailed: 'Calculation failed. Save rows first, then try again.',
+  },
+  {
+    name: 'Direct Factoring',
+    Page: DirectFactoring,
+    currentPage: 'direct_factoring',
+    row: (name) => ({ investing_category: name, funding_mode: 'bridge', invoice_tenor_days: 90, spread_rate: 2, face_value_monthly: [1000000] }),
+    names: (w) => w.findAll('input[placeholder="e.g. FMCG Buyer"]').map((i) => i.element.value),
+    results: [{ new_face_value: 1000000, discount_fee_recognised: 4000, bank_interest_expense: 5000, deferred_revenue: 300, active_contracts: 2 }],
+    saved: 'Direct Factoring rows saved successfully.',
+    calculated: null,   // the page shows the new results, no message
+    calcFailed: 'Calculation failed. Please try again.',
+  },
+  {
+    name: 'Reverse Factoring',
+    Page: ReverseFactoring,
+    currentPage: 'reverse_factoring',
+    row: (name) => ({ client_name: name, tenor_months: 12, spread_rate: 2, payment_structure: 'm_interest_m_installment', portfolio_by_year: [1000000] }),
+    names: (w) => w.findAll('input[placeholder="e.g. Buyer Co. / Supply Chain"]').map((i) => i.element.value),
+    results: [{ new_disbursements: 1000000, accrued_revenue: 800, accrued_expense: 500, active_contracts: 1 }],
+    saved: 'Reverse Factoring rows saved successfully.',
+    calculated: 'Reverse Factoring calculated successfully.',
+    calcFailed: 'Calculation failed. Save rows first.',
   },
 ]
 
@@ -145,7 +171,7 @@ describe.each(PAGES.map((p) => [p.name, p]))('%s page in the ZAVERO design', (_n
     const calcOptions = inertia.router.post.mock.calls[1][2]
     calcOptions.onError({})
     await nextTick()
-    expect(toast().textContent.trim()).toBe('Calculation failed. Save rows first, then try again.')
+    expect(toast().textContent.trim()).toBe(page.calcFailed)
   })
 
   it('clears the toast when the page is left, so the next page does not show it', async () => {
@@ -161,7 +187,7 @@ describe.each(PAGES.map((p) => [p.name, p]))('%s page in the ZAVERO design', (_n
     expect(toast().textContent.trim()).toBe('')
   })
 
-  it('still shows the Calculate result when Inertia remounts the page before onSuccess (preserveState: false)', async () => {
+  ;(page.calculated ? it : it.skip)('still shows the Calculate result when Inertia remounts the page before onSuccess (preserveState: false)', async () => {
     const w = open(page.Page, { ...page.extra, savedRows: [page.row('A')] }, { realLayout: true })
     await findButton(w, /Calculate/).trigger('click')
     const { onSuccess } = inertia.router.post.mock.calls[0][2]
@@ -264,5 +290,181 @@ describe('Consumer Finance Loan Report in the ZAVERO design', () => {
     expect(last[7].classList.contains('paid')).toBe(true)
     expect(last[13].classList.contains('owed')).toBe(true)
     expect(rows[1].querySelectorAll('td')[7].classList.contains('owed')).toBe(true)
+  })
+})
+
+// The Loan Report fetch is not cancelled when the page is left: its late answer must not show on the next page
+describe('Direct Factoring Loan Report', () => {
+  const df = PAGES[2]
+  const schedule = [
+    { period: 0, date: '2026-01', row_type: 'disbursement', opening_balance: 0, closing_balance: 800 },
+    { period: 1, date: '2026-02', row_type: 'payment', interest: 10, closing_balance: 400 },
+    { period: 2, date: '2026-03', row_type: 'payment', interest: 5, closing_balance: 0 },
+  ]
+  const loan = (mode) => ({ client_name: 'A', disb_month_label: 'Jan 2026', tenor_days: 90, term_months: 3, funding_mode: mode,
+    client_face_value: 1000, client_net_disb: 950, client_discount_fee: 50, client_rate_pct: 24, client_cbe_pct: 22, client_spread_pct: 2,
+    bank_principal: 800, bank_rate_pct: 25, bank_margin_pct: 3,
+    client_schedule: [{ month_label: 'Jan 2026', recognised: 20, cumulative: 20, deferred_balance: 30 }, { month_label: 'Feb 2026', recognised: 30, cumulative: 50, deferred_balance: 0 }],
+    bank_schedule: mode === 'bridge' ? schedule : [] })
+
+  beforeEach(() => {
+    resetInertia()
+    useZvToast().clearToast()
+  })
+
+  async function openReport(answer) {
+    globalThis.fetch = vi.fn(() => Promise.resolve(answer))
+    const w = open(DirectFactoring, { savedRows: [df.row('A')], savedResults: df.results })
+    await findButton(w, /Loan Report/).trigger('click')
+    await flushPromises()
+    return document.body.querySelector('[role="dialog"]')
+  }
+  const json = (loans) => ({ ok: true, json: () => Promise.resolve({ loans }) })
+
+  it('shows a bridge loan with classes, not inline colours, in a frame that scrolls', async () => {
+    const drawer = await openReport(json([loan('bridge')]))
+    expect(drawer.querySelector('.report-table-wrap').classList.contains('tw')).toBe(true)
+    expect(drawer.querySelector('.report-table-wrap').classList.contains('nomax')).toBe(false)
+    ;[...drawer.querySelectorAll('tbody tr')].find((tr) => tr.textContent.includes('Jan 2026')).click()
+    await nextTick()
+
+    const bankRows = [...drawer.querySelectorAll('.bank-schedule tbody tr')]
+    expect(bankRows.map((tr) => tr.className)).toEqual(['loan-sched-row is-disbursement', 'loan-sched-row alternate', 'loan-sched-row'])
+    // the deferred revenue still to earn stands out; a balance earned in full does not
+    const balances = [...drawer.querySelectorAll('.client-schedule tbody tr')].map((tr) => tr.querySelectorAll('td')[4])
+    expect(balances.map((td) => td.classList.contains('deferred'))).toEqual([true, false])
+    expect(balances[1].classList.contains('paid')).toBe(true)
+    const painted = [...drawer.querySelectorAll('[style]')].map((el) => el.getAttribute('style')).filter((st) => /color|background|border/.test(st))
+    expect(painted).toEqual([])
+    const clashing = [...drawer.querySelectorAll('*')].filter((el) => ['schedule-row', 'schedule-cell', 'empty'].some((c) => el.classList.contains(c)))
+    expect(clashing).toEqual([])
+  })
+
+  it('explains an ODA loan instead of a schedule', async () => {
+    const drawer = await openReport(json([loan('oda')]))
+    ;[...drawer.querySelectorAll('tbody tr')].find((tr) => tr.textContent.includes('Jan 2026')).click()
+    await nextTick()
+    expect(drawer.textContent).toContain('ODA FACILITY — Simple Interest (Revolving)')
+    expect(drawer.querySelector('.bank-schedule')).toBeNull()
+  })
+
+  it('shows a server error inside the report, as before', async () => {
+    const drawer = await openReport({ ok: false, status: 500 })
+    expect(drawer.querySelector('.note.bad').textContent).toContain('Failed to load report: Server error 500')
+  })
+
+  // the real layout fetches too (the task count): only the report address waits for the answer
+  async function askThenAnswer({ leave }) {
+    let answer
+    globalThis.fetch = vi.fn((url) => String(url).includes('direct-factoring.report')
+      ? new Promise((resolve) => { answer = () => resolve(json([])) })
+      : Promise.resolve({ json: () => Promise.resolve({ count: 0 }) }))
+    const w = open(DirectFactoring, { savedRows: [df.row('A')], savedResults: df.results }, { realLayout: true })
+    await findButton(w, /Loan Report/).trigger('click')
+    if (leave) {
+      w.unmount()
+      open(DirectFactoring, {}, { realLayout: true })
+    }
+    answer()
+    await flushPromises()
+    await nextTick()
+  }
+
+  it('shows the no-loans message on the page that asked for the report', async () => {
+    await askThenAnswer({ leave: false })
+    expect(toast().textContent.trim()).toMatch(/^No disbursements found/)
+  })
+
+  it('does not show a late no-loans answer on the next page', async () => {
+    await askThenAnswer({ leave: true })
+    expect(toast().textContent.trim()).toBe('')
+  })
+})
+
+describe('Direct Factoring funding and results', () => {
+  beforeEach(() => resetInertia())
+  const df = PAGES[2]
+
+  it('keeps an equity share typed above 100 at 100', async () => {
+    const w = open(DirectFactoring, { savedRows: [df.row('A')] })
+    await w.find('[data-test="bridge-equity-pct"] input').setValue(150)
+    expect(w.find('[data-test="bridge-equity-pct"] input').element.value).toBe('100')
+  })
+
+  it('shows the revenue line in the positive colour and the cost line in the negative colour', () => {
+    const w = open(DirectFactoring, { savedRows: [df.row('A')], savedResults: df.results })
+    const label = (text) => w.findAll('td').find((td) => td.text().startsWith(text))
+    expect(label('Discount Fee Recognised (P&L)').classes()).toContain('pos')
+    expect(label('Bank / ODA Interest Expense').classes()).toContain('neg')
+  })
+})
+
+describe('Reverse Factoring funding and results', () => {
+  beforeEach(() => resetInertia())
+  const rf = PAGES[3]
+
+  // the bank share the page saves follows the equity share as it is typed (the row on screen is 100 − equity)
+  it('saves the bank share that follows the equity share typed', async () => {
+    const w = open(ReverseFactoring, { savedRows: [rf.row('A')] })
+    await w.find('[data-test="rf-equity-pct"] input').setValue(35)
+    const loans = w.findAll('tr').find((tr) => tr.text().startsWith('Bank Loans (%)'))
+    expect(loans.findAll('td')[1].text()).toBe('65%')
+
+    await findButton(w, /^\s*Save\s*$/).trigger('click')
+    const sent = inertia.router.post.mock.calls[0][1].rows[0]
+    expect(sent.funding_equity_pct[0]).toBe(35)
+    expect(sent.funding_loans_pct[0]).toBe(65)
+    expect(sent.funding_loans_pct[1]).toBe(80)
+  })
+
+  it('writes an accrued expense in brackets in the negative colour', () => {
+    const w = open(ReverseFactoring, { savedRows: [rf.row('A')], savedResults: rf.results })
+    const row = w.findAll('tr').find((tr) => tr.find('td').exists() && tr.find('td').text().startsWith('Accrued Expense (EGP)'))
+    const cell = row.findAll('td')[1]
+    expect(cell.text()).toBe('(500)')
+    expect(cell.find('.neg').exists()).toBe(true)
+  })
+})
+
+describe('Reverse Factoring Loan Report in the ZAVERO design', () => {
+  const rf = PAGES[3]
+  beforeEach(() => resetInertia())
+
+  // the shape LoanEngine sends: row_type 'disbursement' / 'payment' and an is_adjusted flag
+  const side = (n) => Array.from({ length: n }, (_, i) => ({ period: i, date: '2026-01', row_type: i === 0 ? 'disbursement' : 'payment',
+    is_adjusted: i === 2, closing_balance: i === n - 1 ? 0 : 500 }))
+  const loan = { client_name: 'A', disb_month_label: 'Jan 2026', tenor_months: 3, client_principal: 1000, client_rate_pct: 24, client_spread_pct: 2,
+    client_summary: {}, bank_loans_pct: 80, bank_principal: 800, bank_rate_pct: 25, bank_margin_pct: 3, bank_summary: {},
+    client_schedule: side(5), bank_schedule: side(4) }
+
+  async function openReport() {
+    globalThis.fetch = vi.fn(() => Promise.resolve({ ok: true, headers: { get: () => 'application/json' }, json: () => Promise.resolve({ loans: [loan] }) }))
+    const w = open(ReverseFactoring, { savedRows: [rf.row('A')], savedResults: rf.results })
+    await findButton(w, /Loan Report/).trigger('click')
+    await flushPromises()
+    const drawer = document.body.querySelector('[role="dialog"]')
+    ;[...drawer.querySelectorAll('tbody tr')].find((tr) => tr.textContent.includes('Jan 2026')).click()
+    await nextTick()
+    return drawer
+  }
+
+  it('marks the schedule rows and cells with classes, in a frame that scrolls', async () => {
+    const drawer = await openReport()
+    expect(drawer.querySelector('.report-table-wrap').classList.contains('tw')).toBe(true)
+    expect(drawer.querySelector('.report-table-wrap').classList.contains('nomax')).toBe(false)
+    const rows = [...drawer.querySelectorAll('.schedule-table tbody tr')]
+    expect(rows.map((tr) => tr.className)).toEqual([
+      'loan-sched-row is-disbursement', 'loan-sched-row alternate', 'loan-sched-row is-adjusted', 'loan-sched-row alternate', 'loan-sched-row',
+    ])
+    // each schedule row: 9 client cells, 1 gap cell, then 9 bank cells (or one filler); the first cell of each side is the period
+    const first = rows[0].querySelectorAll('td')
+    expect(first[0].classList.contains('is-disbursement')).toBe(true)
+    expect(first[10].classList.contains('is-disbursement')).toBe(true)
+    expect(rows[4].querySelectorAll('td')[8].classList.contains('paid')).toBe(true)
+    const filler = rows[4].querySelectorAll('td')[10]
+    expect(filler.getAttribute('colspan')).toBe('9')
+    expect([...filler.classList]).toEqual(['loan-sched-cell', 'bank', 'loan-sched-empty'])
+    const painted = [...drawer.querySelectorAll('[style]')].map((el) => el.getAttribute('style')).filter((st) => /color|background|border/.test(st))
+    expect(painted).toEqual([])
   })
 })
