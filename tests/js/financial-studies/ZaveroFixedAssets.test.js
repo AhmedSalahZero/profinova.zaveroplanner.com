@@ -261,6 +261,22 @@ describe('Fixed Assets per employee page in the ZAVERO design', () => {
     w.unmount()
   })
 
+  it('stops listening for clicks outside its lists when the user leaves the page', () => {
+    const add = vi.spyOn(window, 'addEventListener')
+    const remove = vi.spyOn(window, 'removeEventListener')
+    try {
+      const w = open(FixedAssetsPerEmployee, peProps())
+      const clicks = add.mock.calls.filter(([type]) => type === 'click').map(([, fn]) => fn)
+      expect(clicks).toHaveLength(1)
+      expect(remove.mock.calls.filter(([type]) => type === 'click')).toEqual([])
+      w.unmount()
+      expect(remove.mock.calls.filter(([type, fn]) => type === 'click' && fn === clicks[0])).toHaveLength(1)
+    } finally {
+      add.mockRestore()
+      remove.mockRestore()
+    }
+  })
+
   it('opens the allocation in the ZAVERO dialog', async () => {
     const w = open(FixedAssetsPerEmployee, peProps())
     await findButton(w, /Allocate/).trigger('click')

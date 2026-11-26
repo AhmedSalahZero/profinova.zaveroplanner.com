@@ -185,9 +185,7 @@
                   <td><strong>{{ r.label }}</strong></td>
                   <td class="tc">
                     <select v-model="form.cash[r.of]" class="sel wide-select">
-                      <option value="next_1">Next Month</option>
-                      <option value="next_2">Next 2 Months</option>
-                      <option value="next_3">Next 3 Months</option>
+                      <option v-for="p in CASH_PERIODS" :key="p.value" :value="p.value">{{ p.label }}</option>
                     </select>
                   </td>
                   <template v-for="(yr, yi) in studyYears" :key="yr">
@@ -339,8 +337,8 @@ const writeupSummaryRows = computed(() => {
 
   // ── Section 6: Minimum Cash Balance — M1 ────────────────────────────────
   rows.push({ item: '— Minimum Cash Balance (Month 1)', value: '', note: '', _section: true })
-  rows.push({ item: '% of Disbursement', value: pct(form.cash.disbursement[0]), note: `Next ${form.cash.disbursement_of ?? '—'} month(s)` })
-  rows.push({ item: '% of Costs',        value: pct(form.cash.costs[0]),        note: `Next ${form.cash.costs_of ?? '—'} month(s)` })
+  rows.push({ item: '% of Disbursement', value: pct(form.cash.disbursement[0]), note: cashPeriodLabel(form.cash.disbursement_of) })
+  rows.push({ item: '% of Costs',        value: pct(form.cash.costs[0]),        note: cashPeriodLabel(form.cash.costs_of) })
   rows.push({ item: 'Fixed Amount',      value: form.cash.fixed[0] ? Number(form.cash.fixed[0]).toLocaleString() : '—', note: '' })
 
   return rows
@@ -402,6 +400,13 @@ const CASH_SHARE_ROWS = [
   { key: 'disbursement', of: 'disbursement_of', label: 'From Disbursement of' },
   { key: 'costs',        of: 'costs_of',        label: 'As % of All Costs & Expenses' },
 ]
+// how many months ahead those two rows cover; the write-up summary names the choice with the same words
+const CASH_PERIODS = [
+  { value: 'next_1', label: 'Next Month' },
+  { value: 'next_2', label: 'Next 2 Months' },
+  { value: 'next_3', label: 'Next 3 Months' },
+]
+const cashPeriodLabel = (value) => CASH_PERIODS.find((p) => p.value === value)?.label ?? '—'
 
 const profitRows = [
   { key: 'employee_share',  label: 'Employee Profit Share Rate',             type: 'pct'    },

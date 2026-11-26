@@ -162,8 +162,7 @@ class CodeGuardsTest extends TestCase
     // 6. Round 3 (the user's decision, as Vero): a study ends in December of its last year. Its months are counted in one
     //    place, App\Support\StudyPeriod (and studyCalendar.js on the pages); a page or a calculation that counts
     //    duration_years × 12 again would cut a study that does not start in January short (a July study of 1 year has
-    //    18 months, not 12). Dead code is left out: StudyResultsEngine.js (nothing imports it) and SalesProjection.vue
-    //    (never rendered).
+    //    18 months, not 12). Dead code is left out: StudyResultsEngine.js (nothing imports it).
     public function test_nothing_counts_a_study_as_years_times_twelve_months_any_more(): void
     {
         $root = dirname(__DIR__, 3);
@@ -177,7 +176,7 @@ class CodeGuardsTest extends TestCase
             $paths[] = $file->getPathname();
         }
         foreach ($paths as $path) {
-            if (! preg_match('/\.(php|vue|js)$/', $path) || str_ends_with($path, 'SalesProjection.vue') || str_ends_with($path, 'StudyPeriod.php')) {
+            if (! preg_match('/\.(php|vue|js)$/', $path) || str_ends_with($path, 'StudyPeriod.php')) {
                 continue;
             }
             foreach (file($path) as $n => $line) {

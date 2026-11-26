@@ -2,22 +2,16 @@
 //  FinVero NBFS - JavaScript tests: the Write-up boxes
 //  Location: tests/js/financial-studies/WriteupBoxes.test.js
 //
-//  There are two Write-up slide-over boxes:
-//   * the page version (General Assumptions) hands the text back to the page,
-//     which saves it together with the assumptions;
-//   * the component version (Sales / COGS) saves by itself 1.2 seconds after
-//     you stop typing.
-//  These tests check typing, language, auto-save timing, the address it saves
-//  to, what is sent, honest "Saved" / "Not saved" messages, and that General
-//  Assumptions really receives and sends what was typed.
+//  The Write-up slide-over box of General Assumptions hands the text back to
+//  the page, which saves it together with the assumptions.
+//  These tests check typing, language, and that General Assumptions really
+//  receives and sends what was typed.
 // ════════════════════════════════════════════════════════════════════
 import '../helpers/mocks.js'
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 import { nextTick } from 'vue'
-import { mount } from '@vue/test-utils'
 import { inertia, resetInertia } from '../helpers/inertia.js'
 import { openPage, text } from '../helpers/behaviour.js'
-import AutoSaveBox from '@/Components/StudyWriteup.vue'
 
 const PAGE_BOX = 'FinancialStudies/StudyWriteup.vue'
 const boxProps = { stepKey: 'general_assumptions', stepLabel: 'General Assumptions', studyName: 'Plan' }
@@ -144,168 +138,5 @@ describe('General Assumptions and its Write-up box', () => {
     await nextTick()
     w.vm.submitForm('save')
     expect(inertia.router.post.mock.calls[0][1].assumptions.writeup.lang).toBe('ar')
-  })
-})
-
-describe('the auto-saving version', () => {
-  const props = { companyId: 4, studyId: 6, stepKey: 'sales', stepLabel: 'Sales Projection' }
-  const box = (extra = {}) => mount(AutoSaveBox, { props: { ...props, ...extra }, attachTo: document.body, global: { config: { warnHandler: () => {} } } })
-  const okFetch = () => { globalThis.fetch = vi.fn(() => Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve({ success: true }) })) }
-  const opened = async (extra) => { const w = box(extra); await w.find('button').trigger('click'); await nextTick(); return w }
-
-  it('shows a dot when there is text', async () => {
-    expect(box({ savedText: 'x' }).vm.hasContent).toBe(true)
-    expect(box().vm.hasContent).toBe(false)
-  })
-
-  it('opens with the saved text', async () => {
-    await opened({ savedText: 'Existing' })
-    expect(textarea().value).toBe('Existing')
-  })
-
-  it('says "Saving..." straight away and does not send yet', async () => {
-    okFetch()
-    vi.useFakeTimers()
-    const w = await opened()
-    await type('Draft')
-    expect(w.vm.saveStatus).toBe('saving')
-    expect(fetch).not.toHaveBeenCalled()
-  })
-
-  it('saves 1.2 seconds after the last key, to the study\'s write-up address', async () => {
-    okFetch()
-    vi.useFakeTimers()
-    await opened()
-    await type('Sales grow 10%')
-    vi.advanceTimersByTime(1250)
-    await vi.runAllTicks()
-    expect(fetch).toHaveBeenCalledTimes(1)
-    const [url, options] = fetch.mock.calls[0]
-    expect(url).toBe('/companies/4/financial-studies/6/writeup')
-    expect(options.method).toBe('POST')
-    expect(JSON.parse(options.body)).toEqual({ step: 'sales', text: 'Sales grow 10%', lang: 'en' })
-  })
-
-  it('keeps waiting while the user is still typing, then sends once', async () => {
-    okFetch()
-    vi.useFakeTimers()
-    await opened()
-    await type('A')
-    vi.advanceTimersByTime(1000)
-    await type('AB')
-    vi.advanceTimersByTime(1000)
-    expect(fetch).not.toHaveBeenCalled()
-    vi.advanceTimersByTime(300)
-    expect(fetch).toHaveBeenCalledTimes(1)
-    expect(JSON.parse(fetch.mock.calls[0][1].body).text).toBe('AB')
-  })
-
-  it('says "Saved" once the server accepts it, then the message fades', async () => {
-    okFetch()
-    vi.useFakeTimers()
-    const w = await opened()
-    await type('x')
-    vi.advanceTimersByTime(1250)
-    await vi.runAllTicks()
-    await Promise.resolve(); await Promise.resolve()
-    expect(w.vm.saveStatus).toBe('saved')
-    vi.advanceTimersByTime(2100)
-    expect(w.vm.saveStatus).toBe('')
-  })
-
-  it('does NOT say "Saved" when the server refuses (for example an unknown address or a 422)', async () => {
-    const spy = vi.spyOn(console, 'error').mockImplementation(() => {})
-    globalThis.fetch = vi.fn(() => Promise.resolve({ ok: false, status: 404 }))
-    const w = await opened()
-    await type('x')
-    await w.vm.saveWriteup()
-    expect(w.vm.saveStatus).toBe('failed')
-    await nextTick()
-    expect(document.body.textContent).toContain('Not saved')
-    spy.mockRestore()
-  })
-
-  it('says "Not saved" when the server cannot be reached', async () => {
-    const spy = vi.spyOn(console, 'error').mockImplementation(() => {})
-    globalThis.fetch = vi.fn(() => Promise.reject(new Error('offline')))
-    const w = await opened()
-    await w.vm.saveWriteup()
-    expect(w.vm.saveStatus).toBe('failed')
-    spy.mockRestore()
-  })
-
-  it('sends the security token from the cookie', async () => {
-    okFetch()
-    document.cookie = 'XSRF-TOKEN=abc%3D%3D'
-    const w = await opened()
-    await w.vm.saveWriteup()
-    expect(fetch.mock.calls[0][1].headers['X-XSRF-TOKEN']).toBe('abc==')
-    expect(fetch.mock.calls[0][1].credentials).toBe('include')
-  })
-
-  it('sends the language chosen', async () => {
-    okFetch()
-    const w = await opened()
-    w.vm.lang = 'ar'
-    await w.vm.saveWriteup()
-    expect(JSON.parse(fetch.mock.calls[0][1].body).lang).toBe('ar')
-  })
-
-  it('closing the box while a save is waiting saves straight away', async () => {
-    okFetch()
-    vi.useFakeTimers()
-    const w = await opened()
-    await type('Unsaved words')
-    w.vm.closePanel()
-    expect(fetch).toHaveBeenCalledTimes(1)
-    expect(w.vm.open).toBe(false)
-    vi.advanceTimersByTime(2000)
-    expect(fetch).toHaveBeenCalledTimes(1)
-  })
-
-  it('closing with nothing waiting sends nothing', async () => {
-    okFetch()
-    const w = await opened()
-    w.vm.closePanel()
-    expect(fetch).not.toHaveBeenCalled()
-  })
-
-  it('clearing asks first, and saves the empty text when confirmed', async () => {
-    okFetch()
-    vi.spyOn(window, 'confirm').mockReturnValue(true)
-    const w = await opened({ savedText: 'Old text' })
-    w.vm.clearText()
-    expect(window.confirm).toHaveBeenCalled()
-    expect(w.vm.localText).toBe('')
-    expect(JSON.parse(fetch.mock.calls[0][1].body).text).toBe('')
-  })
-
-  it('clearing does nothing when the user says no', async () => {
-    okFetch()
-    vi.spyOn(window, 'confirm').mockReturnValue(false)
-    const w = await opened({ savedText: 'Old text' })
-    w.vm.clearText()
-    expect(w.vm.localText).toBe('Old text')
-    expect(fetch).not.toHaveBeenCalled()
-  })
-
-  it('takes text the page loads later, but never overwrites what the user already wrote', async () => {
-    const empty = box()
-    await empty.setProps({ savedText: 'Loaded later' })
-    expect(empty.vm.localText).toBe('Loaded later')
-    const written = box({ savedText: 'Mine' })
-    await written.setProps({ savedText: 'Server copy' })
-    expect(written.vm.localText).toBe('Mine')
-  })
-
-  it('shows the summary table and totals when the page provides them', async () => {
-    await opened({
-      summaryColumns: [{ key: 'product', label: 'Product', align: 'left' }, { key: 'method', label: 'Method', align: 'left' }],
-      summaryRows: [{ product: 'Widget', method: 'Bill of Materials' }],
-      summaryTotals: { product: '1 products', method: '' },
-    })
-    expect(document.body.textContent).toContain('Widget')
-    expect(document.body.textContent).toContain('Bill of Materials')
-    expect(document.body.textContent).toContain('1 products')
   })
 })

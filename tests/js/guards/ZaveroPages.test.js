@@ -135,7 +135,6 @@ const OLD_FILES = [
   'resources/js/Pages/Profile/Partials/DeleteUserForm.vue',
   'resources/js/Pages/Profile/Partials/UpdatePasswordForm.vue',
   'resources/js/Pages/Profile/Partials/UpdateProfileInformationForm.vue',
-  'resources/js/Components/StudyWriteup.vue',
   'resources/js/Components/Modal.vue',
   // form parts of the profile page
   'resources/js/Components/TextInput.vue',
@@ -150,9 +149,10 @@ const OLD_FILES = [
 describe('the colour bridge covers the old pages', () => {
   const files = OLD_FILES
 
-  // 74 pages are on the shell: the old ones still marked legacy, and the ones fully ported leave this list
+  // 72 pages are on the shell (two dead pages were deleted): the old ones still marked legacy, and the ones fully
+  // ported leave this list
   it('finds the old pages', () => {
-    expect(legacy.length + ported.length).toBeGreaterThanOrEqual(74)
+    expect(legacy.length + ported.length).toBeGreaterThanOrEqual(72)
     expect(legacy.length).toBeGreaterThan(0)
   })
 

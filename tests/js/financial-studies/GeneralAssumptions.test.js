@@ -347,8 +347,20 @@ describe('the write-up summary', () => {
 
   it('shows the minimum cash settings of month 1', async () => {
     const list = await rows({ existingAssumptions: { cash: { disbursement_of: 'next_3', costs_of: 'next_2' } } })
-    expect(row(list, '% of Disbursement').note).toBe('Next next_3 month(s)')
+    expect(row(list, '% of Disbursement').note).toBe('Next 3 Months')
+    expect(row(list, '% of Costs').note).toBe('Next 2 Months')
     expect(row(list, 'Fixed Amount').value).toBe('1,000,000')
+  })
+
+  it('names the minimum cash period with the words of its drop-down, and a dash when it is unknown', async () => {
+    const w = await open()
+    expect(row(w.vm.writeupSummaryRows, '% of Disbursement').note).toBe('Next Month')
+    const select = w.findAll('select').find((s) => s.element.value === 'next_1')
+    expect(select.findAll('option').map((o) => [o.attributes('value'), o.text()])).toEqual([
+      ['next_1', 'Next Month'], ['next_2', 'Next 2 Months'], ['next_3', 'Next 3 Months'],
+    ])
+    w.vm.form.cash.costs_of = 'next_9'
+    expect(row(w.vm.writeupSummaryRows, '% of Costs').note).toBe('—')
   })
 
   it('shows a dash for an empty percentage', async () => {

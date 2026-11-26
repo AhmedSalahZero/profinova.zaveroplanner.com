@@ -31,3 +31,13 @@ describe('the trial design CSS stays inside html.zv', () => {
     expect(missing).toEqual([])
   })
 })
+
+describe('numbers on Arabic pages', () => {
+  // Chrome lays a number field out right to left on an Arabic page, so "-5" reads "5-"
+  it('writes a typed number left to right in every zv number field, and keeps it on the right', () => {
+    const rtl = contents['rtl.css']
+    const fields = 'input.inp:is([type=number],[inputmode=numeric],[inputmode=decimal])'
+    expect(rtl).toContain(`&[dir="rtl"] ${fields}{direction:ltr;unicode-bidi:isolate}`)
+    expect(rtl).toContain(`&[dir="rtl"] :where(${fields}){text-align:right}`)
+  })
+})

@@ -141,8 +141,9 @@
                   <div class="ms-box" @click.stop="toggleDropdown(row._id + '-product')">
                     <span v-if="row.applied_products.length === 0" class="mute">All products</span>
                     <span v-for="pk in row.applied_products" :key="pk" class="chip m">
-                      {{ pk }}
-                      <button type="button" :aria-label="`Remove ${pk}`" @click.stop="removeProduct(row, pk)">×</button>
+                      {{ productOf(pk).name }}
+                      <span v-if="productOf(pk).stream" class="chip-stream">{{ productOf(pk).stream }}</span>
+                      <button type="button" :aria-label="productOf(pk).stream ? `Remove ${productOf(pk).name} (${productOf(pk).stream})` : `Remove ${productOf(pk).name}`" @click.stop="removeProduct(row, pk)">×</button>
                     </span>
                     <ZvIcon name="chevronDown" :size="16" class="ms-chev" />
                   </div>
@@ -729,6 +730,13 @@ function availableProductsForRow(row) {
   }
   return result
 }
+// a chosen product is kept as "stream::name" (above); its chip shows the name and the stream, as the list does.
+// A product saved by its bare name shows that name.
+function productOf(key) {
+  const text = String(key)
+  const at = text.indexOf('::')
+  return at < 0 ? { name: text, stream: '' } : { name: text.slice(at + 2), stream: streamLabel(text.slice(0, at)) }
+}
 
 // ── Employee expense items only ────────────────────────────────────────
 const employeeExpenseItems = computed(() => {
@@ -1249,6 +1257,10 @@ input.inp.rate-input {
 
 .ms-box .chip {
   margin: 0;
+}
+
+.chip-stream {
+  font-weight: 400;
 }
 
 .ms-chev {

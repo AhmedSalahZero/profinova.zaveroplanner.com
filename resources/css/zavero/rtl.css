@@ -14,6 +14,9 @@
 
     /* Numbers always read left-to-right, so "-1,234.5" never turns into "1,234.5-" */
     &[dir="rtl"] :is(.num,td.num,th.num,input.in,.kpi,.tile>b,.pin:not(.wide,[data-ty=s],select,textarea),.d-tv,.d-tipv){direction:ltr;unicode-bidi:isolate}
+    &[dir="rtl"] input.inp:is([type=number],[inputmode=numeric],[inputmode=decimal]){direction:ltr;unicode-bidi:isolate}
+    /* ...and the number stays on the right, where it was; :where() keeps this weaker than a page's own alignment */
+    &[dir="rtl"] :where(input.inp:is([type=number],[inputmode=numeric],[inputmode=decimal])){text-align:right}
     &[dir="rtl"] .tile>b{text-align:right}
     &[dir="rtl"] .chart svg{direction:ltr}
 

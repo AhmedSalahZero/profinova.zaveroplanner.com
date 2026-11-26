@@ -317,6 +317,26 @@ describe('Expenses page in the ZAVERO design', () => {
     w.unmount()
   })
 
+  it('names a chosen product by its name and its stream, and still saves its stream::name key', async () => {
+    const w = open(Expenses, expProps())
+    const products = () => w.find('[data-id$="-product"]')
+    await products().find('.ms-box').trigger('click')
+    await products().find('.ms-panel input').setValue(true)
+    expect(w.vm.allRows[0].applied_products).toEqual(['leasing::Cars'])
+    const chip = products().find('.chip')
+    expect(chip.text().replace(/\s+/g, '')).toBe('CarsLeasing×')
+    expect(chip.find('.chip-stream').text()).toBe('Leasing')
+    expect(chip.find('button').attributes('aria-label')).toBe('Remove Cars (Leasing)')
+    await chip.find('button').trigger('click')
+    expect(w.vm.allRows[0].applied_products).toEqual([])
+    // a product saved by its bare name shows that name
+    w.vm.allRows[0].applied_products = ['Trucks']
+    await nextTick()
+    expect(products().find('.chip').text().replace(/\s+/g, '')).toBe('Trucks×')
+    expect(products().find('.chip-stream').exists()).toBe(false)
+    w.unmount()
+  })
+
   it('opens the payment policy in the ZAVERO dialog, with the presets as a segmented toggle', async () => {
     const w = open(Expenses, expProps())
     await w.find('[data-test="policy-button"]').trigger('click')

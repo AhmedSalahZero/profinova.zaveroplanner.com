@@ -270,7 +270,7 @@
 </template>
 
 <script setup>
-import { ref, reactive, computed, onBeforeUnmount } from 'vue'
+import { ref, reactive, computed, onMounted, onUnmounted, onBeforeUnmount } from 'vue'
 import { Head, Link, router } from '@inertiajs/vue3'
 import ZaveroLayout from '@/Layouts/ZaveroLayout.vue'
 import StudyBar from '@/Components/Zavero/StudyBar.vue'
@@ -367,15 +367,15 @@ function toggleTitleDropdown(idx, event) {
   titleDropdownOpen.value = idx
 }
 
-// Close dropdowns on outside click
-if (typeof window !== 'undefined') {
-  window.addEventListener('click', (e) => {
-    if (!e.target.closest('[data-dropdown]')) {
-      deptDropdownOpen.value = null
-      titleDropdownOpen.value = null
-    }
-  })
+// Close dropdowns on outside click, while the page is open
+function closeDropdownsOutside(e) {
+  if (!e.target.closest('[data-dropdown]')) {
+    deptDropdownOpen.value = null
+    titleDropdownOpen.value = null
+  }
 }
+onMounted(() => window.addEventListener('click', closeDropdownsOutside))
+onUnmounted(() => window.removeEventListener('click', closeDropdownsOutside))
 
 function toggleDept(asset, deptId) {
   const i = asset.applied_departments.indexOf(deptId)
