@@ -19,6 +19,8 @@ import ConsumerFinance from '@/Pages/FinancialStudies/Sales/ConsumerFinanceProje
 import DirectFactoring from '@/Pages/FinancialStudies/Sales/DirectFactoringProjection.vue'
 import ReverseFactoring from '@/Pages/FinancialStudies/Sales/ReverseFactoringProjection.vue'
 import MicrofinanceFunding from '@/Pages/FinancialStudies/Sales/MicrofinanceFunding.vue'
+import Securitization from '@/Pages/FinancialStudies/Sales/SecuritizationProjection.vue'
+import Sukuk from '@/Pages/FinancialStudies/Sales/SukukProjection.vue'
 
 const row = { property_type: 'Residential', investing_category: 'Real Estate', loan_nature: 'fixed_at_end', loan_type: 'normal',
   installment_interval: 'monthly', tenor_months: 12, grace_months: 0, spread_rate: 2, portfolio_by_year: [1000000] }
@@ -27,8 +29,14 @@ const invoice = { investing_category: 'A', funding_mode: 'bridge', invoice_tenor
 const tranche = { client_name: 'A', tenor_months: 12, spread_rate: 2, payment_structure: 'm_interest_m_installment', portfolio_by_year: [1000000] }
 const product = { product_id: 1, product_name: 'A', tenor_months: 24, funded_by: 'by_bank', flat_rate_monthly: [30], portfolio_by_year: [1000000] }
 
+// Securitization keeps its rows in `configs`, the other pages in `savedRows`
+const secConfig = { id: 1, revenue_stream: 'leasing', disbursement_date: '2026-02', securitization_date: '2026-06-01', annual_discount_rate: 10,
+  collection_revenue_rate: 1, mtl_early_settlement_rate: 1, securitization_expense: 0 }
+const secStudy = { id: 9, name: 'Test Study', company_id: 7, duration_years: 2, study_start_date: '2026-01-01', start_date: '2026-01' }
+
 function open(Page, saved) {
-  const w = mountPage(Page, { savedRows: [saved], revenueStreams: STREAM_ORDER })
+  const rows = saved?.configs ? saved : { savedRows: [saved] }
+  const w = mountPage(Page, { ...rows, revenueStreams: STREAM_ORDER })
   const locked = () => ({
     save: findButton(w, /^\s*(Save|Saving…)\s*$/).attributes('disabled') !== undefined,   // the label is 'Saving…' while it runs
     calculate: findButton(w, /Calculat/).attributes('disabled') !== undefined,
@@ -47,6 +55,8 @@ describe.each([
   ['Direct Factoring', DirectFactoring, invoice],
   ['Reverse Factoring', ReverseFactoring, tranche],
   ['Microfinance Portfolio Funding', MicrofinanceFunding, {}],   // no rows: the funding shares only
+  ['Securitization', Securitization, { configs: [secConfig], eligibleStreams: ['leasing'], study: secStudy }],
+  ['Sukuk', Sukuk, row],
 ])('%s toolbar', (_name, Page, saved) => {
   it('keeps every action locked after Save & Next until the next page has loaded', async () => {
     const { w, locked } = open(Page, saved)

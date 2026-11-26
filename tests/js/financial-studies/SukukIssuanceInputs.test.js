@@ -48,7 +48,7 @@ describe('Sukuk issued tab', () => {
     amounts[5] = 1000000
     const w = await openIssuance(study, [issue(amounts)])
 
-    const cells = w.findAll('input.amt-input-purple')
+    const cells = w.findAll('input.issuance-amt')
     expect(cells.slice(0, 3).every((c) => c.attributes('disabled') !== undefined)).toBe(true)
     expect(cells[3].attributes('disabled')).toBeUndefined()
 
