@@ -1,145 +1,54 @@
 <template>
   <Head :title="`Field Mapping — ${company.name}`" />
-  <ZaveroLayout legacy>
-    <div class="min-h-screen bg-[#0c203d] text-white">
+  <ZaveroLayout accent="blue">
 
-      <!-- HEADER -->
-      <div class="bg-[#0c203d] border-b border-[#1490A8]">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
-         
-          <div class="flex items-center justify-between">
-            <div>
-              <h1 class="text-2xl font-bold text-white">Loan Field Mapping</h1>
-              <p class="text-gray-400 text-sm mt-1">Select the fields that match your company's loan data structure</p>
-            </div>
-            <!-- Step indicators -->
-            <div class="hidden md:flex items-center gap-2">
-              <div class="flex items-center gap-1.5 bg-blue-600 text-white text-xs font-semibold px-3 py-1.5 rounded-full">
-                <span class="w-4 h-4 rounded-full bg-white text-blue-600 flex items-center justify-center text-xs font-bold">1</span>
-                Field Mapping
-              </div>
-              <div class="w-6 h-px bg-gray-700"></div>
-              <div class="flex items-center gap-1.5 bg-[#0C1829] text-gray-400 text-xs font-semibold px-3 py-1.5 rounded-full">
-                <span class="w-4 h-4 rounded-full bg-gray-700 flex items-center justify-center text-xs">2</span>
-                Upload Data
-              </div>
-              <div class="w-6 h-px bg-gray-700"></div>
-              <div class="flex items-center gap-1.5 bg-[#0C1829] text-gray-400 text-xs font-semibold px-3 py-1.5 rounded-full">
-                <span class="w-4 h-4 rounded-full bg-gray-700 flex items-center justify-center text-xs">3</span>
-                Reports
-              </div>
-            </div>
-          </div>
-        </div>
+    <div class="pagehead">
+      <div>
+        <h2>Loan Field Mapping</h2>
+        <p class="lead mb0">Select the fields that match your company's loan data structure</p>
       </div>
-
-      <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
-
-        <!-- Flash -->
-        <div v-if="$page.props.flash?.success" class="bg-green-900 border border-green-700 text-green-300 px-4 py-3 rounded-lg text-sm">
-          {{ $page.props.flash.success }}
-        </div>
-
-        <!-- Info card -->
-        <div class="bg-[#0C1829] border border-[#1490A8] rounded-xl p-4 flex items-start gap-3">
-          <svg class="w-5 h-5 text-blue-400 flex-shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-          </svg>
-          <div class="text-sm text-blue-300">
-            <p class="font-medium mb-1">How it works</p>
-            <p class="text-white">Select the fields your company uses. Then download the Excel template which will contain only those columns. Fill it with your data and upload it back.</p>
-          </div>
-        </div>
-
-        <!-- Field selection card -->
-        <div class="bg-[#0C1829] rounded-xl border border-[#1490A8] p-6">
-
-          <!-- Header row -->
-          <div class="flex items-center justify-between mb-6">
-            <p class="text-xs font-semibold text-blue-400 uppercase tracking-widest">
-              Available Fields
-              <span class="ml-2 bg-blue-600 text-white text-xs px-2 py-0.5 rounded-full">{{ activeCount }} selected</span>
-            </p>
-            <div class="flex items-center gap-3">
-              <button type="button" @click="selectAll"
-                class="text-xs text-blue-400 hover:text-blue-300 transition-colors font-medium">
-                Select All
-              </button>
-              <span class="text-gray-700">|</span>
-              <button type="button" @click="deselectAll"
-                class="text-xs text-gray-500 hover:text-gray-300 transition-colors font-medium">
-                Deselect All
-              </button>
-            </div>
-          </div>
-
-          <!-- Fields grid -->
-          <div class="grid grid-cols-1 md:grid-cols-2 gap-2">
-            <div v-for="field in localFields" :key="field.key"
-              @click="toggleField(field.key)"
-              :class="field.is_active
-                ? 'border-blue-700 bg-blue-950/20 text-white'
-                : 'border-[#1490A8] bg-[#0C1829]/20 text-gray-500 hover:border-blue-700/50'"
-              class="flex items-center gap-3 px-4 py-3 rounded-lg border cursor-pointer transition-all">
-
-              <!-- Checkbox -->
-              <div :class="field.is_active ? 'bg-blue-600 border-blue-600' : 'bg-transparent border-gray-600'"
-                class="w-5 h-5 rounded border-2 flex items-center justify-center flex-shrink-0 transition-colors">
-                <svg v-if="field.is_active" class="w-3 h-3 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7" />
-                </svg>
-              </div>
-
-              <!-- Field label -->
-              <span class="text-sm font-medium">{{ field.label }}</span>
-
-              <!-- Required badge for key financial fields -->
-              <span v-if="isKeyField(field.key)"
-                class="ml-auto text-xs bg-blue-900 text-blue-400 border border-blue-700 px-2 py-0.5 rounded-full">
-                Key
-              </span>
-            </div>
-          </div>
-        </div>
-
-        <!-- Action buttons -->
-        <div class="flex flex-col sm:flex-row items-center gap-4">
-
-          <!-- Save mapping button -->
-          <button @click="saveMapping" :disabled="saving"
-            class="w-full sm:w-auto flex items-center justify-center gap-2 bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-white text-sm font-medium px-8 py-3 rounded-lg transition-colors">
-            <svg v-if="saving" class="animate-spin w-4 h-4" fill="none" viewBox="0 0 24 24">
-              <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/>
-              <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z"/>
-            </svg>
-            <svg v-else class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
-            </svg>
-            {{ saving ? 'Saving...' : 'Save Field Mapping' }}
-          </button>
-
-          <!-- Download template button -->
-          <a :href="route('company.sales.template', { company: company.id })"
-            class="w-full sm:w-auto flex items-center justify-center gap-2 bg-green-700 hover:bg-green-600 text-white text-sm font-medium px-8 py-3 rounded-lg transition-colors">
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
-            </svg>
-            Download Excel Template
-          </a>
-
-          <!-- Go to upload -->
-          <Link :href="`/companies/${company.id}/sales/upload`"
-            class="w-full sm:w-auto flex items-center justify-center gap-2 bg-[#0C1829] hover:bg-gray-700 text-gray-300 hover:text-white text-sm font-medium px-8 py-3 rounded-lg transition-colors border border-blue-700/50">
-            Next: Upload Data
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" />
-            </svg>
-          </Link>
-
-        </div>
-
-      </div>
+      <FlowSteps :steps="[{ label: 'Field Mapping', current: true }, { label: 'Upload Data' }, { label: 'Reports' }]" />
     </div>
+
+    <!-- what the server said -->
+    <div v-if="$page.props.flash?.success" class="note ok">{{ $page.props.flash.success }}</div>
+
+    <div class="note info">
+      <strong>How it works</strong><br>
+      Select the fields your company uses. Then download the Excel template which will contain only those columns. Fill it with your data and upload it back.
+    </div>
+
+    <!-- the fields -->
+    <section class="card">
+      <div class="row fm-head">
+        <p class="eyebrow mb0">Available Fields <span class="badge fm-count">{{ activeCount }} selected</span></p>
+        <div class="row gap2">
+          <button type="button" class="btn btn-line sm" @click="selectAll">Select All</button>
+          <button type="button" class="btn btn-line sm" @click="deselectAll">Deselect All</button>
+        </div>
+      </div>
+
+      <div class="fm-grid mt3">
+        <button v-for="field in localFields" :key="field.key" type="button" class="fm-field" :class="{ on: field.is_active }"
+          :aria-pressed="String(!!field.is_active)" @click="toggleField(field.key)">
+          <span class="fm-box" aria-hidden="true">{{ field.is_active ? '✓' : '' }}</span>
+          <span class="fm-label">{{ field.label }}</span>
+          <span v-if="isKeyField(field.key)" class="badge">Key</span>
+        </button>
+      </div>
+    </section>
+
+    <div class="toolbar fm-bar">
+      <button type="button" class="btn" :disabled="saving" @click="saveMapping">
+        {{ saving ? 'Saving...' : 'Save Field Mapping' }}
+      </button>
+      <a :href="route('company.sales.template', { company: company.id })" class="btn btn-line">
+        <ZvIcon name="download" :size="16" />
+        Download Excel Template
+      </a>
+      <Link :href="`/companies/${company.id}/sales/upload`" class="btn btn-line">Next: Upload Data →</Link>
+    </div>
+
   </ZaveroLayout>
 </template>
 
@@ -147,6 +56,8 @@
 import { ref, computed } from 'vue'
 import { Head, Link, useForm } from '@inertiajs/vue3'
 import ZaveroLayout from '@/Layouts/ZaveroLayout.vue'
+import FlowSteps from '@/Components/Zavero/FlowSteps.vue'
+import ZvIcon from '@/Components/Zavero/ZvIcon.vue'
 
 const props = defineProps({
   company: Object,
@@ -182,3 +93,77 @@ function saveMapping() {
   })
 }
 </script>
+
+<style scoped>
+.fm-head {
+  justify-content: space-between;
+}
+
+.fm-count {
+  margin-inline-start: 8px;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.fm-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
+  gap: var(--s2);
+}
+
+.fm-field {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 10px 14px;
+  border: 1.5px solid var(--line-2);
+  border-radius: var(--r-sm);
+  background: var(--card);
+  color: var(--mute);
+  font: inherit;
+  font-size: 13.5px;
+  text-align: start;
+  cursor: pointer;
+  transition: border-color .12s, background-color .12s;
+}
+
+.fm-field:hover {
+  border-color: var(--sec);
+}
+
+.fm-field.on {
+  border-color: var(--sec);
+  background: var(--sec-soft);
+  color: var(--ink);
+}
+
+.fm-box {
+  display: grid;
+  place-items: center;
+  flex: 0 0 18px;
+  width: 18px;
+  height: 18px;
+  border: 2px solid var(--line-2);
+  border-radius: 4px;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.fm-field.on .fm-box {
+  border-color: var(--sec-btn);
+  background: var(--sec-btn);
+  color: white;
+}
+
+.fm-label {
+  flex: 1;
+  min-width: 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.fm-bar {
+  border-bottom: 0;
+}
+</style>

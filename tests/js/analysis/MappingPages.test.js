@@ -181,8 +181,8 @@ describe('Profitability mapping', () => {
     expect(w.vm.lineShort('da')).toBe('D&A')
     expect(w.vm.lineShort('cogs')).toBe('COGS')
     expect(w.vm.lineShort('mystery')).toBe('mystery')
-    expect(w.vm.lineColor('cogs')).toBe('#ef4444')
-    expect(w.vm.lineColor('mystery')).toBe('#6b7280')
+    expect(w.vm.lineColor('cogs')).toBe('tone-red')
+    expect(w.vm.lineColor('mystery')).toBe('')
   })
 
   it('Save posts every mapping to the profitability mapping address and says saved for three seconds', async () => {

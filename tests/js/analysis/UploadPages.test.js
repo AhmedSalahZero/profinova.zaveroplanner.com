@@ -92,12 +92,12 @@ describe.each(PAGES)('the $name Upload page', (cfg) => {
       expect(w.vm.formatFileSize(5 * 1048576)).toBe('5.0 MB')
     })
 
-    it('colours finished uploads green, failed red, processing yellow, anything else grey', async () => {
+    it('colours finished uploads green, failed red, processing amber, anything else plain', async () => {
       const w = await open()
-      expect(w.vm.statusClass(cfg.done)).toContain('green')
-      expect(w.vm.statusClass('failed')).toContain('red')
-      expect(w.vm.statusClass('processing')).toContain('yellow')
-      expect(w.vm.statusClass('mystery')).toContain('gray')
+      expect(w.vm.statusClass(cfg.done)).toContain('b-green')
+      expect(w.vm.statusClass('failed')).toContain('b-red')
+      expect(w.vm.statusClass('processing')).toContain('b-amber')
+      expect(w.vm.statusClass('mystery')).toBe('badge')
     })
   }
 

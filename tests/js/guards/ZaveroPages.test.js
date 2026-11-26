@@ -109,6 +109,9 @@ describe('every page is on the ZAVERO shell', () => {
     // pages whose file name other folders share are named by their path
     expect(ported.map((p) => p.file)).toEqual(expect.arrayContaining([
       'resources/js/Pages/FinancialStudies/Index.vue', 'resources/js/Pages/FinancialStudies/Create.vue',
+      'resources/js/Pages/Sales/Upload.vue', 'resources/js/Pages/Revenues/Upload.vue', 'resources/js/Pages/ExpenseAnalysis/Upload.vue',
+      'resources/js/Pages/FinancialStatements/Upload.vue', 'resources/js/Pages/Sales/FieldMapping.vue',
+      'resources/js/Pages/Revenues/FieldMapping.vue', 'resources/js/Pages/Profitability/Mapping.vue',
     ]))
   })
 })
