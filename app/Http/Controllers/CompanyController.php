@@ -9,6 +9,16 @@ use Inertia\Inertia;
 
 class CompanyController extends Controller
 {
+    /**
+     * NOT NULL columns the form may send empty ("— Select Month —", "— Select —", a cleared Country field): empty takes
+     * the column's own default. fiscal_year_start is the enum '01' … '12', written as its month number (1 = '01').
+     */
+    private const EMPTY_SETTING_DEFAULTS = [
+        'fiscal_year_start' => 1,
+        'currency'          => 'EGP',
+        'country'           => 'Egypt',
+    ];
+
     // ── Index — List all companies ──────────────────────────────────────────────
     public function index()
     {
@@ -81,6 +91,7 @@ class CompanyController extends Controller
         $data['product_types']    = $data['product_types']    ?? [];
         $data['enabled_features'] = $data['enabled_features'] ?? $this->allFeatureKeys();
         $data['is_active']        = $data['is_active']        ?? true;
+        $data = $this->applyEmptySettingDefaults($data);
         $data = $this->applySubscriptionPayload($data);
 
         Company::create($data);
@@ -152,6 +163,7 @@ class CompanyController extends Controller
 
         $data['product_types']    = $data['product_types']    ?? [];
         $data['enabled_features'] = $data['enabled_features'] ?? $this->allFeatureKeys();
+        $data = $this->applyEmptySettingDefaults($data);
         $data = $this->applySubscriptionPayload($data);
 
         $company->update($data);
@@ -214,6 +226,18 @@ class CompanyController extends Controller
     private function allFeatureKeys(): array
     {
         return array_column($this->featureOptions(), 'value');
+    }
+
+    /** A setting the request sent empty takes its column's default; one it did not send is left as it is. */
+    private function applyEmptySettingDefaults(array $data): array
+    {
+        foreach (self::EMPTY_SETTING_DEFAULTS as $column => $default) {
+            if (array_key_exists($column, $data) && ($data[$column] === null || $data[$column] === '')) {
+                $data[$column] = $default;
+            }
+        }
+
+        return $data;
     }
 
     private function applySubscriptionPayload(array $data): array
