@@ -166,7 +166,7 @@ describe('with the real menu in place, a stream screen highlights Sales Projecti
     leasing: { load: () => import('@/Pages/FinancialStudies/Sales/LeasingProjection.vue'), zavero: true },
     direct_factoring: { load: () => import('@/Pages/FinancialStudies/Sales/DirectFactoringProjection.vue') },
     reverse_factoring: { load: () => import('@/Pages/FinancialStudies/Sales/ReverseFactoringProjection.vue') },
-    ijara_mortgage: { load: () => import('@/Pages/FinancialStudies/Sales/IjaraProjection.vue') },
+    ijara_mortgage: { load: () => import('@/Pages/FinancialStudies/Sales/IjaraProjection.vue'), zavero: true },
     portfolio_mortgage: { load: () => import('@/Pages/FinancialStudies/Sales/PortfolioMortgageProjection.vue') },
     consumer_finance: { load: () => import('@/Pages/FinancialStudies/Sales/ConsumerFinanceProjection.vue') },
     sukuk: { load: () => import('@/Pages/FinancialStudies/Sales/SukukProjection.vue') },

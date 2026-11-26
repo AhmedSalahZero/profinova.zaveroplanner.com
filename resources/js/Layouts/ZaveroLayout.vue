@@ -104,6 +104,8 @@ onMounted(() => {
 onBeforeUnmount(() => {
   setZaveroSidebarCollapsed(false)
   clearFinveroInlineVars()
+  // the toast belongs to the page being left; Inertia mounts the next page before it calls onSuccess
+  clearToast()
   leaveScope()
 })
 </script>

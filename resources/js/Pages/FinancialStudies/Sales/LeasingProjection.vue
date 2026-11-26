@@ -416,10 +416,10 @@
         </div>
 
         <div class="toolbar">
-          <button type="button" class="btn btn-line" :disabled="saving || savingAndNext" @click="saveRows">
+          <button type="button" class="btn btn-line" :disabled="busy" @click="saveRows">
             {{ saving ? 'Saving…' : 'Save' }}
           </button>
-          <button type="button" class="btn" :disabled="calculating || rows.length === 0" @click="calculate">
+          <button type="button" class="btn" :disabled="busy || rows.length === 0" @click="calculate">
             <ZvIcon name="calculator" :size="15" /> {{ calculating ? 'Calculating…' : 'Calculate' }}
           </button>
           <button
@@ -435,7 +435,7 @@
             v-if="nextStream"
             type="button"
             class="btn"
-            :disabled="savingAndNext || saving"
+            :disabled="busy"
             @click="saveAndNext"
           >
             Save &amp; Next
@@ -475,11 +475,11 @@
         <div class="legend report-legend">
           <span><i class="sw report-client"></i>Client Loan (Full disbursement → Lessee)</span>
           <span><i class="sw report-bank"></i>Bank Loan (Bank → Company)</span>
-          <span><i class="sw k2"></i>Grace period</span>
-          <span><i class="sw k3"></i>Disbursement</span>
+          <span><i class="sw report-dot report-grace"></i>Grace period</span>
+          <span><i class="sw report-dot report-disb"></i>Disbursement</span>
         </div>
 
-        <div class="tw nomax report-table-wrap">
+        <div class="tw report-table-wrap">
           <table class="report-table">
             <thead>
               <tr>
@@ -611,30 +611,30 @@
                                   <td class="num" :class="schedCellStyle(loan.client_schedule[si], 'client')">
                                     {{ loan.client_schedule[si].period ?? 'D' }}
                                   </td>
-                                  <td class="tc num schedule-cell client">
+                                  <td class="tc num loan-sched-cell client">
                                     {{ (loan.client_schedule[si].date ?? loan.client_schedule[si].period_end ?? '').slice(0,7) }}
                                   </td>
-                                  <td class="num schedule-cell client">
+                                  <td class="num loan-sched-cell client">
                                     {{ fmtNum(loan.client_schedule[si].opening_balance) }}
                                   </td>
-                                  <td class="num schedule-cell client emphasis">
+                                  <td class="num loan-sched-cell client emphasis">
                                     {{ fmtNum(loan.client_schedule[si].monthly_interest ?? loan.client_schedule[si].interest ?? loan.client_schedule[si].interest_payment) }}
                                   </td>
-                                  <td class="num schedule-cell client emphasis">
+                                  <td class="num loan-sched-cell client emphasis">
                                     {{ fmtNum(loan.client_schedule[si].principal) }}
                                   </td>
-                                  <td class="num schedule-cell client">
+                                  <td class="num loan-sched-cell client">
                                     {{ fmtNum(loan.client_schedule[si].installment) }}
                                   </td>
                                   <td
-                                    class="num schedule-cell client"
+                                    class="num loan-sched-cell client"
                                     :class="{ paid: (loan.client_schedule[si].closing_balance ?? 0) < 1 }"
                                   >
                                     {{ fmtNum(loan.client_schedule[si].closing_balance) }}
                                   </td>
                                 </template>
                                 <template v-else>
-                                  <td colspan="7" class="schedule-cell client empty"></td>
+                                  <td colspan="7" class="loan-sched-cell client loan-sched-empty"></td>
                                 </template>
 
                                 <!-- Gap column -->
@@ -645,30 +645,30 @@
                                   <td class="num" :class="schedCellStyle(loan.bank_schedule[si], 'bank')">
                                     {{ loan.bank_schedule[si].period ?? 'D' }}
                                   </td>
-                                  <td class="tc num schedule-cell bank">
+                                  <td class="tc num loan-sched-cell bank">
                                     {{ (loan.bank_schedule[si].date ?? loan.bank_schedule[si].period_end ?? '').slice(0,7) }}
                                   </td>
-                                  <td class="num schedule-cell bank">
+                                  <td class="num loan-sched-cell bank">
                                     {{ fmtNum(loan.bank_schedule[si].opening_balance) }}
                                   </td>
-                                  <td class="num schedule-cell bank emphasis">
+                                  <td class="num loan-sched-cell bank emphasis">
                                     {{ fmtNum(loan.bank_schedule[si].monthly_interest ?? loan.bank_schedule[si].interest ?? loan.bank_schedule[si].interest_payment) }}
                                   </td>
-                                  <td class="num schedule-cell bank emphasis">
+                                  <td class="num loan-sched-cell bank emphasis">
                                     {{ fmtNum(loan.bank_schedule[si].principal) }}
                                   </td>
-                                  <td class="num schedule-cell bank">
+                                  <td class="num loan-sched-cell bank">
                                     {{ fmtNum(loan.bank_schedule[si].installment) }}
                                   </td>
                                   <td
-                                    class="num schedule-cell bank"
+                                    class="num loan-sched-cell bank"
                                     :class="{ paid: (loan.bank_schedule[si].closing_balance ?? 0) < 1 }"
                                   >
                                     {{ fmtNum(loan.bank_schedule[si].closing_balance) }}
                                   </td>
                                 </template>
                                 <template v-else>
-                                  <td colspan="7" class="schedule-cell bank empty"></td>
+                                  <td colspan="7" class="loan-sched-cell bank loan-sched-empty"></td>
                                 </template>
 
                               </tr>
@@ -751,7 +751,7 @@
 </template>
 
 <script setup>
-import { ref, reactive, computed, watch } from 'vue'
+import { ref, reactive, computed, watch, onBeforeUnmount } from 'vue'
 import { Head, Link, router } from '@inertiajs/vue3'
 import ZaveroLayout from '@/Layouts/ZaveroLayout.vue'
 import StudyBar from '@/Components/Zavero/StudyBar.vue'
@@ -972,7 +972,6 @@ if (props.savedRows?.length && props.savedRows[0].admin_fee_monthly?.length) {
 }
 
 function addRow()     { rows.value.push(blankRow()) }
-function removeRow(i) { askRemoveRow(i) }
 function hasStep(row) {
   return ['step_up','step_down','step_up_grace','step_down_grace','step_up_grace_no_cap','step_down_grace_no_cap'].includes(row.loan_type)
 }
@@ -1076,6 +1075,11 @@ const reportData    = ref(null)
 const reportLoans   = computed(() => reportData.value?.loans ?? [])
 const expandedReportRows = ref(new Set())
 
+// The Loan Report is a plain fetch, so leaving the page does not cancel it: its late answer must not
+// show a message (in the one layout toast) on the page the user went to.
+let pageLeft = false
+onBeforeUnmount(() => { pageLeft = true })
+
 async function openLoanReport() {
   reportLoading.value = true
   try {
@@ -1099,6 +1103,7 @@ async function openLoanReport() {
       throw new Error('Server did not return JSON. Got: ' + text.slice(0, 150))
     }
     const json = await res.json()
+    if (pageLeft) return   // the user left this page before the answer came
     if (json.error) throw new Error(json.error)
     if (!json.loans?.length) {
       showFlash('No disbursements found in saved rows. Enter monthly amounts, Save, then Calculate first.', 'error')
@@ -1108,6 +1113,7 @@ async function openLoanReport() {
     expandedReportRows.value = new Set()
     reportOpen.value = true
   } catch (e) {
+    if (pageLeft) return
     showFlash('Loan Report error: ' + e.message, 'error')
   } finally {
     reportLoading.value = false
@@ -1126,18 +1132,18 @@ function scheduleRowStyle(loan, si) {
   const b = loan.bank_schedule?.[si]
   const type = c?.type ?? b?.type ?? ''
   const rowType = c?.row_type ?? b?.row_type ?? ''
-  if (type === 'disbursement') return 'schedule-row is-disbursement'
-  if (type === 'grace' || rowType === 'grace') return 'schedule-row is-grace'
-  if (c?.is_adjusted || b?.is_adjusted) return 'schedule-row is-adjusted'
-  return si % 2 === 0 ? 'schedule-row' : 'schedule-row alternate'
+  if (type === 'disbursement' || rowType === 'disbursement') return 'loan-sched-row is-disbursement'
+  if (type === 'grace' || rowType === 'grace' || c?.is_grace || b?.is_grace) return 'loan-sched-row is-grace'
+  if (c?.is_adjusted || b?.is_adjusted) return 'loan-sched-row is-adjusted'
+  return si % 2 === 0 ? 'loan-sched-row' : 'loan-sched-row alternate'
 }
 
 function schedCellStyle(row, side) {
   const type = row?.type ?? ''
-  const state = type === 'disbursement'
+  const state = type === 'disbursement' || row?.row_type === 'disbursement'
     ? 'is-disbursement'
-    : (type === 'grace' || row?.row_type === 'grace' ? 'is-grace' : '')
-  return ['schedule-cell', side, state]
+    : (type === 'grace' || row?.row_type === 'grace' || row?.is_grace ? 'is-grace' : '')
+  return ['loan-sched-cell', side, state]
 }
 
 
@@ -1198,6 +1204,7 @@ const savingAndNext = ref(false)
 function saveAndNext() {
   if (!nextStream.value) return
   savingAndNext.value = true
+  let leaving = false   // the save worked and the next page is loading: keep every action locked until it has
 
   rows.value.forEach(r => {
     r.admin_fee_monthly = [...globalRates.admin_fee]
@@ -1229,20 +1236,22 @@ function saveAndNext() {
     {
       preserveScroll: true,
       onSuccess: () => {
-        savingAndNext.value = false
-        router.visit(nextStream.value.url)
+        leaving = true
+        router.visit(nextStream.value.url, { onFinish: () => { savingAndNext.value = false } })
       },
       onError: () => {
         savingAndNext.value = false
         showFlash('Save failed — please try again.', 'error')
       },
-      onFinish: () => { savingAndNext.value = false },
+      onFinish: () => { if (!leaving) savingAndNext.value = false },
     }
   )
 }
 
 // ── Calculate ─────────────────────────────────────────────────────────────────
 const calculating = ref(false)
+// Save, Calculate and Save & Next are Inertia visits, and a new visit cancels the one in flight: one at a time
+const busy = computed(() => saving.value || savingAndNext.value || calculating.value)
 function calculate() {
   calculating.value = true
   router.post(
@@ -1271,6 +1280,7 @@ function calculate() {
 <style scoped>
 .leasing-page {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);   /* a wide table scrolls inside its .tw instead of widening the page */
   gap: var(--s4);
 }
 
@@ -1359,6 +1369,17 @@ input.inp.compact-number {
   width: 68px;
 }
 
+/* the monthly amount cells (HEAD had 88px; .wide has no width for .inp) */
+input.amt-input.inp {
+  width: 140px;
+}
+
+/* CopyInput's own input: this page's scope reaches only CopyInput's root .cin, so :deep() */
+.cin :deep(input.inp.compact-number) {
+  flex: none;
+  width: 68px;
+}
+
 .cin {
   justify-content: center;
 }
@@ -1416,6 +1437,23 @@ input.inp.compact-number {
 
 .report-bank {
   --sw: var(--k3);
+}
+
+.report-dot {
+  border-radius: 50%;
+}
+
+/* row-state dots look like the tinted rows (soft fill, dark ring), apart from the solid client / bank squares */
+.report-grace {
+  --sw: var(--amber-soft);
+  border-color: var(--amber-ink);
+  border-width: 2px;
+}
+
+.report-disb {
+  --sw: var(--green-soft);
+  border-color: var(--green-ink);
+  border-width: 2px;
 }
 
 .report-table-wrap {
@@ -1480,23 +1518,29 @@ input.inp.compact-number {
   white-space: normal;
 }
 
-.schedule-title.client,
-.schedule-cell.client {
+.schedule-title.client {
   background: color-mix(in srgb, var(--k1) 8%, var(--card));
 }
 
-.schedule-title.bank,
-.schedule-cell.bank {
+.loan-sched-cell.client {
+  background: color-mix(in srgb, var(--k1) 8%, var(--row-bg, var(--card)));
+}
+
+.schedule-title.bank {
   background: color-mix(in srgb, var(--k3) 8%, var(--card));
 }
 
+.loan-sched-cell.bank {
+  background: color-mix(in srgb, var(--k3) 8%, var(--row-bg, var(--card)));
+}
+
 .schedule-title.client,
-.schedule-cell.client.emphasis {
+.loan-sched-cell.client.emphasis {
   color: color-mix(in srgb, var(--k1) 72%, var(--ink));
 }
 
 .schedule-title.bank,
-.schedule-cell.bank.emphasis {
+.loan-sched-cell.bank.emphasis {
   color: color-mix(in srgb, var(--k3) 72%, var(--ink));
 }
 
@@ -1506,42 +1550,43 @@ input.inp.compact-number {
   background: var(--surface-3);
 }
 
-.schedule-row {
+/* .schedule-table raises this above the global `.tw tbody tr:hover`, so no schedule row reacts to hover */
+.schedule-table .loan-sched-row {
   --row-bg: var(--card);
 }
 
-.schedule-row.alternate {
+.loan-sched-row.alternate {
   --row-bg: var(--surface-2);
 }
 
-.schedule-row.is-disbursement {
+.loan-sched-row.is-disbursement {
   --row-bg: var(--green-soft);
 }
 
-.schedule-row.is-grace {
+.loan-sched-row.is-grace {
   --row-bg: var(--amber-soft);
 }
 
-.schedule-row.is-adjusted {
+.loan-sched-row.is-adjusted {
   --row-bg: var(--cyan-soft);
 }
 
-.schedule-cell.is-disbursement {
+.loan-sched-cell.is-disbursement {
   color: var(--green-ink);
   font-weight: 700;
 }
 
-.schedule-cell.is-grace {
+.loan-sched-cell.is-grace {
   color: var(--amber-ink);
   font-weight: 700;
 }
 
-.schedule-cell.paid {
+.loan-sched-cell.paid {
   color: var(--green-ink);
   font-weight: 700;
 }
 
-.schedule-cell.empty {
+.loan-sched-cell.loan-sched-empty {
   opacity: .55;
 }
 

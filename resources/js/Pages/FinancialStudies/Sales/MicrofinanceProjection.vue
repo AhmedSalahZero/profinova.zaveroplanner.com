@@ -847,13 +847,13 @@
       <div class="legend report-legend">
         <span><i class="sw k1"></i>Client Loan (Company → Borrower)</span>
         <span><i class="sw k3"></i>ODA / Bank MTL (Funder → Company)</span>
-        <span><i class="sw k2"></i>Grace period</span>
-        <span><i class="sw k3"></i>Disbursement row</span>
+        <span><i class="sw report-dot report-grace"></i>Grace period</span>
+        <span><i class="sw report-dot report-disb"></i>Disbursement row</span>
         <span><i class="sw k4"></i>Early payment bundle</span>
       </div>
 
             <!-- Summary table -->
-      <div class="tw nomax report-table">
+      <div class="tw report-table">
               <table class="loan-report-grid">
                 <thead>
                   <tr>
@@ -1038,7 +1038,7 @@
 </template>
 
 <script setup>
-import { ref, reactive, computed } from 'vue'
+import { ref, reactive, computed, onBeforeUnmount } from 'vue'
 import { Head, Link, router } from '@inertiajs/vue3'
 import ZaveroLayout from '@/Layouts/ZaveroLayout.vue'
 import StudyBar from '@/Components/Zavero/StudyBar.vue'
@@ -1573,6 +1573,11 @@ const reportData    = ref(null)
 const reportLoans   = computed(() => reportData.value?.loans ?? [])
 const expandedReportRows = ref(new Set())
 
+// The Loan Report is a plain fetch, so leaving the page does not cancel it: its late answer must not
+// show a message (in the one layout toast) on the page the user went to.
+let pageLeft = false
+onBeforeUnmount(() => { pageLeft = true })
+
 async function openLoanReport() {
   reportLoading.value = true
   try {
@@ -1589,6 +1594,7 @@ async function openLoanReport() {
       throw new Error('Server did not return JSON: ' + text.slice(0, 150))
     }
     const json = await res.json()
+    if (pageLeft) return   // the user left this page before the answer came
     if (json.error) throw new Error(json.error)
     if (!json.loans?.length) {
       showFlash('No disbursement cohorts found. Save and Calculate first.', 'error')
@@ -1598,6 +1604,7 @@ async function openLoanReport() {
     expandedReportRows.value = new Set()
     reportOpen.value = true
   } catch (e) {
+    if (pageLeft) return
     showFlash('Loan Report error: ' + e.message, 'error')
   } finally {
     reportLoading.value = false
@@ -2061,6 +2068,22 @@ input.inp.date-input {
 
 .schedule-data-row.is-grace {
   --row-bg: color-mix(in srgb, var(--amber) 13%, var(--card));
+}
+
+/* legend dots for the row states: the same tint as the rows (soft fill, dark ring), apart from the solid squares */
+.report-dot {
+  border-radius: 50%;
+  border-width: 2px;
+}
+
+.report-grace {
+  --sw: color-mix(in srgb, var(--amber) 13%, var(--card));
+  border-color: var(--amber-ink);
+}
+
+.report-disb {
+  --sw: color-mix(in srgb, var(--green) 12%, var(--card));
+  border-color: var(--green-ink);
 }
 
 .schedule-key.is-early,
