@@ -300,9 +300,11 @@ describe.each(PAGES)('the $name dashboard', (cfg) => {
       expect(w.vm.compactNum(3_100_000_000)).toBe('3.1B')
     })
 
-    it('turns a hex colour into a see-through rgba colour', async () => {
+    it('turns a colour into a see-through rgba colour', async () => {
       const w = await open()
-      expect(w.vm.alpha('#3b82f6', 0.5)).toBe('rgba(59,130,246,0.5)')
+      // a ported dashboard reads its colours from the ZAVERO tokens, which the browser gives as rgb()
+      if (cfg.name === 'Revenues') expect(w.vm.alpha('rgb(59, 130, 246)', 0.5)).toBe('rgba(59, 130, 246, 0.5)')
+      else expect(w.vm.alpha('#3b82f6', 0.5)).toBe('rgba(59,130,246,0.5)')
     })
 
     it('writes figures with separators and no decimals', async () => {

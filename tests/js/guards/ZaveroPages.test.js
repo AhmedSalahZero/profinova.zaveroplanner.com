@@ -113,6 +113,7 @@ describe('every page is on the ZAVERO shell', () => {
       'resources/js/Pages/FinancialStatements/Upload.vue', 'resources/js/Pages/Sales/FieldMapping.vue',
       'resources/js/Pages/Revenues/FieldMapping.vue', 'resources/js/Pages/Profitability/Mapping.vue',
       'resources/js/Pages/Revenues/Reports.vue', 'resources/js/Pages/Sales/Reports.vue', 'resources/js/Pages/ExpenseAnalysis/Reports.vue',
+      'resources/js/Pages/Revenues/Dashboard.vue',
     ]))
   })
 })

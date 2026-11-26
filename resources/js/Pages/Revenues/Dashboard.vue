@@ -1,450 +1,235 @@
 <template>
   <Head :title="`Revenues Dashboard — ${company.name}`" />
-  <ZaveroLayout legacy>
-    <div class="min-h-screen bg-[#0c203d] text-white">
+  <ZaveroLayout accent="blue">
 
-      <!-- ── HEADER ── -->
-      <div class="bg-[#0c203d] border-b border-[#1490A8]">
-        <div class="max-w-7xl mx-auto px-1 sm:px-6 lg:px-2 py-3">
-          <Link :href="`/companies/${company.id}`"
-            class="flex items-center gap-2 text-sm text-white hover:text-white transition-colors mb-3 w-fit">
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7" />
-            </svg>
-            Back to {{ company.name }}
-          </Link>
-          <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
-            <div>
-              <div class="flex items-center gap-3">
-                <h1 class="text-2xl font-normal text-white">Revenues Dashboard</h1>
-                <span class="text-xs font-normal bg-blue-700 text-blue-100 px-2.5 py-1 rounded-full uppercase tracking-widest">Revenues</span>
-              </div>
-              <p class="text-white text-sm mt-0.5">{{ company.name }} — Revenue intelligence</p>
-              <!-- Date Range -->
-              <div class="flex items-center gap-2 mt-2 bg-[#0C1829] border border-blue-400/50 rounded-lg px-3 py-2">
-                <svg class="w-4 h-4 text-blue-400 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
-                </svg>
-                <input v-model="dateFrom" type="date" @change="loadDashboard"
-                  class="bg-transparent text-white text-sm focus:outline-none w-32" />
-                <span class="text-white text-xs">→</span>
-                <input v-model="dateTo" type="date" @change="loadDashboard"
-                  class="bg-transparent text-white text-sm focus:outline-none w-32" />
-              </div>
-            </div>
-
-            <!-- Action buttons -->
-            <div class="flex items-center gap-3 flex-wrap">
-              <Link :href="`/companies/${company.id}/revenues/reports`"
-                class="flex items-center gap-2 bg-blue-700 hover:bg-blue-600 text-white text-sm font-medium px-4 py-2 rounded-lg transition-colors">
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-                </svg>
-                Full Reports
-              </Link>
-              <Link :href="`/companies/${company.id}/sales`"
-                class="flex items-center gap-2 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium px-4 py-2 rounded-lg transition-colors">
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z" />
-                </svg>
-                Sales Dashboard
-              </Link>
-              <Link :href="`/companies/${company.id}/expenses`"
-                class="flex items-center gap-1.5 px-4 py-2 rounded-lg text-sm bg-amber-700 hover:bg-amber-600 text-white font-medium transition-colors">
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6"/>
-                </svg>
-                Expenses
-              </Link>
-              <Link :href="`/companies/${company.id}/revenues/upload`"
-                class="flex items-center gap-2 bg-[#0C1829] hover:bg-gray-700 border border-blue-400/50 text-gray-300 text-sm font-medium px-4 py-2 rounded-lg transition-colors">
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
-                </svg>
-                Upload Data
-              </Link>
-            </div>
-          </div>
+    <div class="pagehead">
+      <div>
+        <Link :href="`/companies/${company.id}`" class="backlink">← Back to {{ company.name }}</Link>
+        <p class="eyebrow mt2">Revenues</p>
+        <h2>Revenues Dashboard</h2>
+        <p class="lead mb0">{{ company.name }} — Revenue intelligence</p>
+        <div class="row mt3 db-dates">
+          <input v-model="dateFrom" type="date" class="inp" aria-label="From" @change="loadDashboard" />
+          <span class="mute" aria-hidden="true">→</span>
+          <input v-model="dateTo" type="date" class="inp" aria-label="To" @change="loadDashboard" />
         </div>
       </div>
-
-      <!-- Loading -->
-      <div v-if="loading" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 text-center">
-        <svg class="animate-spin w-10 h-10 text-blue-500 mx-auto mb-4" fill="none" viewBox="0 0 24 24">
-          <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/>
-          <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z"/>
-        </svg>
-        <p class="text-white text-sm">Loading dashboard data...</p>
+      <div class="actions">
+        <Link :href="`/companies/${company.id}/revenues/reports`" class="btn">Full Reports</Link>
+        <Link :href="`/companies/${company.id}/sales`" class="btn btn-line">Sales Dashboard</Link>
+        <Link :href="`/companies/${company.id}/expenses`" class="btn btn-amber">Expenses</Link>
+        <Link :href="`/companies/${company.id}/revenues/upload`" class="btn btn-line">Upload Data</Link>
       </div>
-
-      <div v-else class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-8">
-
-        <!-- ══ SECTION 1 — REVENUE TYPE BREAKDOWN ══ -->
-        <div>
-          <p class="text-xs font-normal text-blue-400 uppercase tracking-widest mb-4">Revenue Breakdown by Type</p>
-          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-
-            <!-- Interest Revenues -->
-            <div class="bg-[#0C1829] border border-[#1490A8] rounded-xl p-5 relative overflow-hidden">
-              <div class="absolute top-0 right-0 w-24 h-24 bg-blue-600/5 rounded-full -translate-y-6 translate-x-6"></div>
-              <p class="text-xs font-normal text-blue-400 uppercase tracking-widest mb-1">Interest Revenues</p>
-              <p class="text-3xl font-normal text-white">{{ fmt(kpis.total_interest) }}</p>
-              <p class="text-xs text-white mt-2">
-                {{ kpis.total_revenues > 0 ? ((kpis.total_interest / kpis.total_revenues) * 100).toFixed(1) : 0 }}% of total
-              </p>
-            </div>
-
-            <!-- Admin Fees -->
-            <div class="bg-[#0C1829] border border-[#1490A8] rounded-xl p-5 relative overflow-hidden">
-              <div class="absolute top-0 right-0 w-24 h-24 bg-indigo-600/5 rounded-full -translate-y-6 translate-x-6"></div>
-              <p class="text-xs font-normal text-indigo-400 uppercase tracking-widest mb-1">Admin Fees</p>
-              <p class="text-3xl font-normal text-white">{{ fmt(kpis.total_admin_fees) }}</p>
-              <p class="text-xs text-white mt-2">
-                {{ kpis.total_revenues > 0 ? ((kpis.total_admin_fees / kpis.total_revenues) * 100).toFixed(1) : 0 }}% of total
-              </p>
-            </div>
-
-            <!-- Corridor Change -->
-            <div class="bg-[#0C1829] border border-[#1490A8] rounded-xl p-5 relative overflow-hidden">
-              <div class="absolute top-0 right-0 w-24 h-24 bg-violet-600/5 rounded-full -translate-y-6 translate-x-6"></div>
-              <p class="text-xs font-normal text-violet-400 uppercase tracking-widest mb-1">Corridor Change</p>
-              <p class="text-3xl font-normal text-white">{{ fmt(kpis.total_corridor) }}</p>
-              <p class="text-xs text-white mt-2">
-                {{ kpis.total_revenues > 0 ? ((kpis.total_corridor / kpis.total_revenues) * 100).toFixed(1) : 0 }}% of total
-              </p>
-            </div>
-
-            <!-- Other Revenues -->
-            <div class="bg-[#0C1829] border border-[#1490A8] rounded-xl p-5 relative overflow-hidden">
-              <div class="absolute top-0 right-0 w-24 h-24 bg-cyan-600/5 rounded-full -translate-y-6 translate-x-6"></div>
-              <p class="text-xs font-normal text-cyan-400 uppercase tracking-widest mb-1">Other Revenues</p>
-              <p class="text-3xl font-normal text-white">{{ fmt(kpis.total_other) }}</p>
-              <p class="text-xs text-white mt-2">
-                {{ kpis.total_revenues > 0 ? ((kpis.total_other / kpis.total_revenues) * 100).toFixed(1) : 0 }}% of total
-              </p>
-            </div>
-
-          </div>
-        </div>
-
-        <!-- ══ SECTION 2 — PERIOD KPI CARDS ══ -->
-        <div>
-          <p class="text-xs font-normal text-blue-400 uppercase tracking-widest mb-4">Period Performance</p>
-          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-
-            <!-- Last Month -->
-            <div class="bg-[#0C1829] border border-[#1490A8] rounded-xl p-5 relative overflow-hidden">
-              <p class="text-xs font-normal text-blue-400 uppercase tracking-widest mb-1">Last Month in Range</p>
-              <p class="text-xs text-white mb-2">{{ kpis.current_month_label }}</p>
-              <p class="text-3xl font-normal text-white">{{ fmt(kpis.current_month) }}</p>
-              <p class="text-xs text-white mt-1">Total Revenues</p>
-              <div class="mt-3">
-                <span :class="kpis.current_month_gr >= 0 ? 'text-green-400 bg-green-950/50' : 'text-red-400 bg-red-950/50'"
-                  class="text-xs font-normal px-2 py-0.5 rounded-full">
-                  {{ kpis.current_month_gr >= 0 ? '▲' : '▼' }} {{ Math.abs(kpis.current_month_gr) }}% vs prior month
-                </span>
-              </div>
-            </div>
-
-            <!-- Last 3 Months -->
-            <div class="bg-[#0C1829] border border-[#1490A8] rounded-xl p-5 relative overflow-hidden">
-              <p class="text-xs font-normal text-indigo-400 uppercase tracking-widest mb-1">Last 3 Months</p>
-              <p class="text-xs text-white mb-2">{{ kpis.last_3_label }}</p>
-              <p class="text-3xl font-normal text-white">{{ fmt(kpis.last_3_months) }}</p>
-              <p class="text-xs text-white mt-1">Total Revenues</p>
-              <div class="mt-3">
-                <span :class="kpis.last_3_months_gr >= 0 ? 'text-green-400 bg-green-950/50' : 'text-red-400 bg-red-950/50'"
-                  class="text-xs font-normal px-2 py-0.5 rounded-full">
-                  {{ kpis.last_3_months_gr >= 0 ? '▲' : '▼' }} {{ Math.abs(kpis.last_3_months_gr) }}% vs prior 3M
-                </span>
-              </div>
-            </div>
-
-            <!-- YTD -->
-            <div class="bg-[#0C1829] border border-[#1490A8] rounded-xl p-5 relative overflow-hidden">
-              <p class="text-xs font-normal text-cyan-400 uppercase tracking-widest mb-1">Year to Date</p>
-              <p class="text-xs text-white mb-2">{{ kpis.ytd_label }}</p>
-              <p class="text-3xl font-normal text-white">{{ fmt(kpis.ytd) }}</p>
-              <p class="text-xs text-white mt-1">Total Revenues</p>
-              <div class="mt-3">
-                <span class="text-xs font-normal px-2 py-0.5 rounded-full text-blue-400 bg-blue-950/50">
-                  {{ kpis.avg_monthly > 0 ? fmt(kpis.avg_monthly) + ' / mo avg' : '—' }}
-                </span>
-              </div>
-            </div>
-
-            <!-- Active Customers -->
-            <div class="bg-[#0C1829] border border-[#1490A8] rounded-xl p-5">
-              <p class="text-xs font-normal text-amber-400 uppercase tracking-widest mb-3">Active Customers</p>
-              <p class="text-3xl font-normal text-white">{{ kpis.active_customers?.toLocaleString() ?? '—' }}</p>
-              <p class="text-xs text-white mt-1">Customers in period</p>
-            </div>
-
-            <!-- Revenue Streams -->
-            <div class="bg-[#0C1829] border border-[#1490A8] rounded-xl p-5">
-              <p class="text-xs font-normal text-emerald-400 uppercase tracking-widest mb-3">Revenue Streams</p>
-              <p class="text-3xl font-normal text-white">{{ kpis.active_streams?.toLocaleString() ?? '—' }}</p>
-              <p class="text-xs text-white mt-1">Active streams in period</p>
-            </div>
-
-            <!-- Best Month -->
-            <div class="bg-[#0C1829] border border-[#1490A8] rounded-xl p-5">
-              <p class="text-xs font-normal text-rose-400 uppercase tracking-widest mb-3">Best Revenue Month</p>
-              <p class="text-3xl font-normal text-white">{{ kpis.best_month_label ?? '—' }}</p>
-              <p class="text-xs text-white mt-1">{{ fmt(kpis.best_month_value) }}</p>
-              <p class="text-xs text-white mt-2">Worst: {{ kpis.worst_month_label ?? '—' }}</p>
-            </div>
-
-          </div>
-
-          <!-- Stacked Monthly Trend Chart -->
-          <div class="mt-4 bg-[#0C1829] border border-[#1490A8] rounded-xl p-6">
-            <div class="flex items-center justify-between mb-4">
-              <p class="text-xs font-normal text-blue-400 uppercase tracking-widest">Monthly Revenue Trend</p>
-              <div class="flex items-center gap-4 text-xs text-white">
-                <span class="flex items-center gap-1.5"><span class="w-3 h-1 bg-blue-500 inline-block rounded"></span> Interest</span>
-                <span class="flex items-center gap-1.5"><span class="w-3 h-1 bg-indigo-400 inline-block rounded"></span> Admin Fees</span>
-                <span class="flex items-center gap-1.5"><span class="w-3 h-1 bg-violet-400 inline-block rounded"></span> Corridor</span>
-                <span class="flex items-center gap-1.5"><span class="w-3 h-1 bg-cyan-400 inline-block rounded"></span> Other</span>
-              </div>
-            </div>
-            <div style="height:280px">
-              <canvas ref="trendChartCanvas"></canvas>
-            </div>
-          </div>
-        </div>
-
-        <!-- ══ SECTION 3 — BREAKDOWN ANALYSIS ══ -->
-        <div v-if="breakdowns.length > 0">
-          <p class="text-xs font-normal text-blue-400 uppercase tracking-widest mb-4">Revenue Breakdown Analysis</p>
-          <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            <div v-for="(bd, idx) in breakdowns" :key="bd.field"
-              class="bg-[#0C1829] border border-[#1490A8] rounded-xl overflow-hidden">
-              <div class="px-6 py-4 border-b border-[#1490A8] flex items-center justify-between">
-                <p class="text-sm font-normal text-white">{{ bd.label }} Breakdown</p>
-                <div class="flex items-center bg-[#0C1829] rounded-lg p-0.5">
-                  <button @click="onTabChange(bd, idx)"
-                    :class="bd.tab === 'chart' ? 'bg-gray-700 text-white' : 'text-white hover:text-gray-300'"
-                    class="flex items-center gap-1.5 text-xs font-medium px-3 py-1.5 rounded-md transition-all">
-                    Chart
-                  </button>
-                  <button @click="bd.tab = 'table'"
-                    :class="bd.tab === 'table' ? 'bg-gray-700 text-white' : 'text-white hover:text-gray-300'"
-                    class="flex items-center gap-1.5 text-xs font-medium px-3 py-1.5 rounded-md transition-all">
-                    Table
-                  </button>
-                </div>
-              </div>
-
-              <div v-if="bd.tab === 'chart'" class="p-6">
-                <div style="height:300px" class="flex items-center justify-center">
-                  <canvas :id="`breakdown-chart-${idx}`"></canvas>
-                </div>
-              </div>
-
-              <div v-else class="overflow-x-auto">
-                <table class="w-full text-sm">
-                  <thead>
-                    <tr class="border-b border-[#1490A8]">
-                      <th class="text-left text-xs font-normal text-blue-400 uppercase px-5 py-3">{{ bd.label }}</th>
-                      <th class="text-right text-xs font-normal text-blue-400 uppercase px-5 py-3">Total Revenues</th>
-                      <th class="text-right text-xs font-normal text-blue-400 uppercase px-5 py-3">% Share</th>
-                      <th class="text-right text-xs font-normal text-blue-400 uppercase px-5 py-3">Accum %</th>
-                    </tr>
-                  </thead>
-                  <tbody class="divide-y divide-gray-800">
-                    <tr v-for="(row, ri) in bd.rows" :key="ri" class="hover:bg-[#0C1829]/50 transition-colors">
-                      <td class="px-5 py-2.5 text-white text-sm">{{ row.label }}</td>
-                      <td class="px-5 py-2.5 text-right text-blue-400 font-normal text-sm">{{ fmt(row.value) }}</td>
-                      <td class="px-5 py-2.5 text-right text-white text-xs">{{ row.pct }}%</td>
-                      <td class="px-5 py-2.5 text-right text-xs">
-                        <span class="text-blue-400 font-normal">{{ row.accum }}%</span>
-                      </td>
-                    </tr>
-                  </tbody>
-                  <tfoot>
-                    <tr class="border-t-2 border-blue-400/50 bg-[#0C1829]/50">
-                      <td class="px-5 py-2.5 text-white font-normal text-sm">Total</td>
-                      <td class="px-5 py-2.5 text-right text-white font-normal text-sm">{{ fmt(bd.rows.reduce((s,r) => s + r.value, 0)) }}</td>
-                      <td class="px-5 py-2.5 text-right text-white text-xs">100%</td>
-                      <td class="px-5 py-2.5 text-right text-blue-400 font-normal text-xs">100%</td>
-                    </tr>
-                  </tfoot>
-                </table>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <!-- ══ SECTION 4 — TOP PERFORMERS ══ -->
-        <div v-if="topAchievers.length > 0">
-          <p class="text-xs font-normal text-blue-400 uppercase tracking-widest mb-4">Top Revenue Performers</p>
-          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-            <div v-for="achiever in topAchievers" :key="achiever.field"
-              class="bg-[#0C1829] border border-[#1490A8] rounded-xl p-5 hover:border-blue-800/50 transition-all">
-              <div class="flex items-start justify-between mb-3">
-                <p class="text-xs font-normal text-white uppercase tracking-widest">Top {{ achiever.label }}</p>
-                <button @click="openTakeaway(achiever)"
-                  class="flex items-center gap-1 text-xs font-normal bg-blue-600/20 hover:bg-blue-600/40 text-blue-400 px-2.5 py-1 rounded-lg transition-colors">
-                  <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-                  </svg>
-                  Takeaways
-                </button>
-              </div>
-              <p class="text-lg font-normal text-white truncate">{{ achiever.top_label }}</p>
-              <p class="text-2xl font-normal text-blue-400 mt-1">{{ fmt(achiever.top_value) }}</p>
-              <div class="mt-3 w-full h-1.5 bg-[#0C1829] rounded-full overflow-hidden">
-                <div class="h-full rounded-full" style="width:100%; background: linear-gradient(90deg, #1d4ed8, #60a5fa)"></div>
-              </div>
-              <p class="text-xs text-white mt-1.5">{{ achiever.total_items }} total {{ achiever.label.toLowerCase() }}s</p>
-            </div>
-          </div>
-        </div>
-
-        <!-- ══ SECTION 5 — AUTO INSIGHTS ══ -->
-        <div v-if="insights.length > 0">
-          <p class="text-xs font-normal text-blue-400 uppercase tracking-widest mb-4">Auto Insights & Alerts</p>
-          <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
-            <div v-for="(insight, i) in insights" :key="i"
-              :class="{
-                'bg-green-950/30 border-green-800/60':   insight.type === 'positive',
-                'bg-yellow-950/30 border-yellow-800/60': insight.type === 'warning',
-                'bg-red-950/30 border-red-800/60':       insight.type === 'danger',
-              }"
-              class="rounded-xl border p-4 flex gap-3">
-              <span class="text-2xl flex-shrink-0 mt-0.5">{{ insight.icon }}</span>
-              <div>
-                <p class="text-sm font-normal text-white">{{ insight.title }}</p>
-                <p class="text-xs text-white mt-1 leading-relaxed">{{ insight.body }}</p>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <!-- ══ SECTION 6 — ANALYST NOTES ══ -->
-        <div>
-          <p class="text-xs font-normal text-blue-400 uppercase tracking-widest mb-4">Analyst Notes</p>
-          <div class="bg-[#0C1829] border border-[#1490A8] rounded-xl p-6">
-
-            <!-- Existing notes -->
-            <div v-if="notes.length > 0" class="space-y-4 mb-6">
-              <div v-for="note in notes" :key="note.id"
-                class="bg-[#0C1829] rounded-xl border border-blue-400/50 p-4">
-                <div class="flex items-center justify-between mb-2">
-                  <span class="text-xs text-white">{{ note.author }} · {{ note.updated_at ? new Date(note.updated_at).toLocaleDateString() : '' }}</span>
-                  <div class="flex items-center gap-2">
-                    <button @click="startEdit(note)" class="text-xs text-blue-400 hover:text-blue-300 transition-colors">Edit</button>
-                    <button @click="deleteNote(note.id)" class="text-xs text-red-400 hover:text-red-300 transition-colors">Delete</button>
-                  </div>
-                </div>
-                <div v-if="editingNoteId !== note.id" class="prose-dark text-sm text-gray-300" v-html="cleanHtml(note.note)"></div>
-                <template v-else>
-                  <div :ref="setEditorEl" contenteditable="true"
-                    class="editor-area min-h-[100px] text-sm text-gray-100 bg-[#0C1829] rounded-lg p-3 border border-blue-400/50 focus:border-blue-500 focus:outline-none"
-                    @input="onEditorInput" @keydown="onEditorKeydown"
-                    data-placeholder="Edit your note...">
-                  </div>
-                  <div class="flex gap-2 mt-2">
-                    <button @click="saveNote" :disabled="savingNote"
-                      class="text-xs bg-blue-700 hover:bg-blue-600 text-white px-4 py-1.5 rounded-lg transition-colors disabled:opacity-50">
-                      {{ savingNote ? 'Saving...' : 'Save' }}
-                    </button>
-                    <button @click="cancelEdit" class="text-xs bg-gray-700 hover:bg-gray-600 text-gray-300 px-4 py-1.5 rounded-lg transition-colors">
-                      Cancel
-                    </button>
-                  </div>
-                </template>
-              </div>
-            </div>
-
-            <!-- New note editor -->
-            <div v-if="editingNoteId === null">
-              <p class="text-xs text-white mb-3">Add a new note for this period</p>
-              <div :ref="setEditorEl" contenteditable="true"
-                class="editor-area min-h-[120px] text-sm text-gray-100 bg-[#0C1829] rounded-lg p-4 border border-blue-400/50 focus:border-blue-500 focus:outline-none mb-3"
-                @input="onEditorInput" @keydown="onEditorKeydown"
-                data-placeholder="Write your revenue analysis notes here...">
-              </div>
-              <div class="flex items-center gap-3">
-                <button @click="saveNote" :disabled="savingNote"
-                  class="flex items-center gap-2 bg-blue-700 hover:bg-blue-600 disabled:opacity-50 text-white text-sm font-medium px-6 py-2.5 rounded-lg transition-colors">
-                  {{ savingNote ? 'Saving...' : 'Save Note' }}
-                </button>
-                <span v-if="noteSaved" class="text-xs text-green-400">✓ Saved</span>
-              </div>
-            </div>
-
-          </div>
-        </div>
-
-      </div>
-
-      <!-- ── TAKEAWAY POPUP ── -->
-      <Teleport to="body">
-        <div v-if="takeawayPopup" class="fixed inset-0 bg-black/75 flex items-center justify-center z-50 p-4" @click.self="takeawayPopup = null">
-          <div class="bg-[#0c203d] border border-blue-400/50 rounded-2xl w-full max-w-lg shadow-2xl overflow-hidden" style="max-height:85vh">
-            <div class="flex items-center justify-between px-5 py-4 border-b border-[#1490A8]">
-              <p class="text-white font-normal text-sm">Top {{ takeawayPopup.label }}</p>
-              <button @click="takeawayPopup = null" class="text-white hover:text-white transition-colors">
-                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
-                </svg>
-              </button>
-            </div>
-
-            <div v-if="takeawayLoading" class="flex items-center justify-center py-12">
-              <svg class="animate-spin w-8 h-8 text-cyan-400" fill="none" viewBox="0 0 24 24">
-                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/>
-                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z"/>
-              </svg>
-            </div>
-
-            <div v-else-if="takeawayData" class="overflow-y-auto p-5 space-y-4" style="max-height:calc(85vh - 60px)">
-              <!-- Stats -->
-              <div class="bg-blue-950/30 border border-blue-800/50 rounded-xl p-4">
-                <p class="text-xs font-normal text-cyan-400 uppercase tracking-widest mb-3">
-                  {{ takeawaySelected ?? takeawayData.selected_value }}
-                </p>
-                <div class="grid grid-cols-2 gap-2">
-                  <div v-for="stat in takeawayData.stats" :key="stat.label"
-                    class="bg-[#0C1829]/60 rounded-lg px-3 py-2">
-                    <p class="text-xs text-white">{{ stat.label }}</p>
-                    <p class="text-sm font-normal text-white">{{ stat.value }}</p>
-                  </div>
-                </div>
-              </div>
-              <!-- Ranking -->
-              <div>
-                <p class="text-xs font-normal text-white uppercase tracking-widest mb-2">All {{ takeawayPopup.label }}s</p>
-                <div class="space-y-1.5">
-                  <button v-for="(r, i) in takeawayData.ranking" :key="i"
-                    @click="drillDown(r.label)"
-                    :class="r.label === (takeawaySelected ?? takeawayData.selected_value)
-                      ? 'border-blue-600 bg-blue-900/30'
-                      : 'border-[#1490A8] hover:border-blue-400/50'"
-                    class="w-full text-left flex items-center gap-3 px-3 py-2 rounded-lg border transition-colors">
-                    <span class="text-xs font-normal text-blue-400 w-5">{{ i + 1 }}</span>
-                    <span class="flex-1 text-white text-sm truncate">{{ r.label }}</span>
-                    <span class="text-white font-mono text-sm">{{ fmt(r.value) }}</span>
-                    <span class="text-white text-sm">{{ r.pct }}%</span>
-                  </button>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </Teleport>
-
     </div>
+
+    <p v-if="loading" class="note info">Loading dashboard data...</p>
+
+    <template v-else>
+
+      <!-- the four types of revenue -->
+      <p class="eyebrow">Revenue Breakdown by Type</p>
+      <div class="tiles">
+        <div class="tile"><span>Interest Revenues</span><b>{{ fmt(kpis.total_interest) }}</b><span>{{ kpis.total_revenues > 0 ? ((kpis.total_interest / kpis.total_revenues) * 100).toFixed(1) : 0 }}% of total</span></div>
+        <div class="tile"><span>Admin Fees</span><b>{{ fmt(kpis.total_admin_fees) }}</b><span>{{ kpis.total_revenues > 0 ? ((kpis.total_admin_fees / kpis.total_revenues) * 100).toFixed(1) : 0 }}% of total</span></div>
+        <div class="tile"><span>Corridor Change</span><b>{{ fmt(kpis.total_corridor) }}</b><span>{{ kpis.total_revenues > 0 ? ((kpis.total_corridor / kpis.total_revenues) * 100).toFixed(1) : 0 }}% of total</span></div>
+        <div class="tile"><span>Other Revenues</span><b>{{ fmt(kpis.total_other) }}</b><span>{{ kpis.total_revenues > 0 ? ((kpis.total_other / kpis.total_revenues) * 100).toFixed(1) : 0 }}% of total</span></div>
+      </div>
+
+      <!-- the period -->
+      <p class="eyebrow">Period Performance</p>
+      <div class="tiles">
+        <div class="tile">
+          <span>Last Month in Range · {{ kpis.current_month_label }}</span>
+          <b>{{ fmt(kpis.current_month) }}</b>
+          <span>Total Revenues
+            <span class="badge db-gr" :class="kpis.current_month_gr >= 0 ? 'b-green' : 'b-red'">{{ kpis.current_month_gr >= 0 ? '▲' : '▼' }} {{ Math.abs(kpis.current_month_gr) }}% vs prior month</span>
+          </span>
+        </div>
+        <div class="tile">
+          <span>Last 3 Months · {{ kpis.last_3_label }}</span>
+          <b>{{ fmt(kpis.last_3_months) }}</b>
+          <span>Total Revenues
+            <span class="badge db-gr" :class="kpis.last_3_months_gr >= 0 ? 'b-green' : 'b-red'">{{ kpis.last_3_months_gr >= 0 ? '▲' : '▼' }} {{ Math.abs(kpis.last_3_months_gr) }}% vs prior 3M</span>
+          </span>
+        </div>
+        <div class="tile">
+          <span>Year to Date · {{ kpis.ytd_label }}</span>
+          <b>{{ fmt(kpis.ytd) }}</b>
+          <span>Total Revenues
+            <span class="badge db-gr">{{ kpis.avg_monthly > 0 ? fmt(kpis.avg_monthly) + ' / mo avg' : '—' }}</span>
+          </span>
+        </div>
+        <div class="tile"><span>Active Customers</span><b>{{ kpis.active_customers?.toLocaleString() ?? '—' }}</b><span>Customers in period</span></div>
+        <div class="tile"><span>Revenue Streams</span><b>{{ kpis.active_streams?.toLocaleString() ?? '—' }}</b><span>Active streams in period</span></div>
+        <div class="tile"><span>Best Revenue Month</span><b class="t-sm">{{ kpis.best_month_label ?? '—' }}</b><span>{{ fmt(kpis.best_month_value) }} · Worst: {{ kpis.worst_month_label ?? '—' }}</span></div>
+      </div>
+
+      <!-- the monthly trend, stacked by type -->
+      <section class="chart">
+        <div class="chart-head">
+          <div class="chart-title">Monthly Revenue Trend</div>
+          <div class="chart-leg">
+            <span><i class="sq db-k1"></i>Interest</span>
+            <span><i class="sq db-k4"></i>Admin Fees</span>
+            <span><i class="sq db-k5"></i>Corridor</span>
+            <span><i class="sq db-k6"></i>Other</span>
+          </div>
+        </div>
+        <div class="db-canvas"><canvas ref="trendChartCanvas"></canvas></div>
+      </section>
+
+      <!-- the breakdowns -->
+      <template v-if="breakdowns.length > 0">
+        <p class="eyebrow">Revenue Breakdown Analysis</p>
+        <div class="dgrid">
+          <section v-for="(bd, idx) in breakdowns" :key="bd.field" class="card">
+            <div class="row db-head">
+              <h3 class="mb0">{{ bd.label }} Breakdown</h3>
+              <div class="seg" role="group" :aria-label="`${bd.label} view`">
+                <button type="button" class="btn sm" :class="{ 'btn-line': bd.tab !== 'chart' }" :aria-pressed="String(bd.tab === 'chart')" @click="onTabChange(bd, idx)">Chart</button>
+                <button type="button" class="btn sm" :class="{ 'btn-line': bd.tab !== 'table' }" :aria-pressed="String(bd.tab === 'table')" @click="bd.tab = 'table'">Table</button>
+              </div>
+            </div>
+
+            <div v-if="bd.tab === 'chart'" class="db-donut mt3">
+              <canvas :id="`breakdown-chart-${idx}`"></canvas>
+            </div>
+
+            <div v-else class="tw nomax mt3">
+              <table>
+                <thead>
+                  <tr>
+                    <th>{{ bd.label }}</th>
+                    <th class="num">Total Revenues</th>
+                    <th class="num">% Share</th>
+                    <th class="num">Accum %</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr v-for="(row, ri) in bd.rows" :key="ri">
+                    <td>{{ row.label }}</td>
+                    <td class="num">{{ fmt(row.value) }}</td>
+                    <td class="num">{{ row.pct }}%</td>
+                    <td class="num">{{ row.accum }}%</td>
+                  </tr>
+                </tbody>
+                <tfoot>
+                  <tr class="tot">
+                    <td>Total</td>
+                    <td class="num">{{ fmt(bd.rows.reduce((s,r) => s + r.value, 0)) }}</td>
+                    <td class="num">100%</td>
+                    <td class="num">100%</td>
+                  </tr>
+                </tfoot>
+              </table>
+            </div>
+          </section>
+        </div>
+      </template>
+
+      <!-- the top performers -->
+      <template v-if="topAchievers.length > 0">
+        <p class="eyebrow">Top Revenue Performers</p>
+        <div class="db-tops">
+          <section v-for="achiever in topAchievers" :key="achiever.field" class="card">
+            <div class="row db-head">
+              <p class="eyebrow mb0">Top {{ achiever.label }}</p>
+              <button type="button" class="btn btn-line sm" @click="openTakeaway(achiever)">Takeaways</button>
+            </div>
+            <p class="db-top-name">{{ achiever.top_label }}</p>
+            <p class="db-top-value">{{ fmt(achiever.top_value) }}</p>
+            <span class="db-top-bar" aria-hidden="true"></span>
+            <p class="mute small mb0">{{ achiever.total_items }} total {{ achiever.label.toLowerCase() }}s</p>
+          </section>
+        </div>
+      </template>
+
+      <!-- the insights -->
+      <template v-if="insights.length > 0">
+        <p class="eyebrow">Auto Insights &amp; Alerts</p>
+        <div class="db-insights">
+          <div v-for="(insight, i) in insights" :key="i" class="note db-insight"
+            :class="{ ok: insight.type === 'positive', bad: insight.type === 'danger', info: !['positive', 'warning', 'danger'].includes(insight.type) }">
+            <span class="db-icon" aria-hidden="true">{{ insight.icon }}</span>
+            <div>
+              <strong>{{ insight.title }}</strong>
+              <p class="mb0 mt1">{{ insight.body }}</p>
+            </div>
+          </div>
+        </div>
+      </template>
+
+      <!-- the analyst notes -->
+      <p class="eyebrow">Analyst Notes</p>
+      <section class="card">
+        <div v-for="note in notes" :key="note.id" class="db-note">
+          <div class="row db-head">
+            <span class="mute small">{{ note.author }} · {{ note.updated_at ? new Date(note.updated_at).toLocaleDateString() : '' }}</span>
+            <div class="row gap2">
+              <button type="button" class="btn btn-line sm" @click="startEdit(note)">Edit</button>
+              <button type="button" class="btn btn-line sm dng" @click="deleteNote(note.id)">Delete</button>
+            </div>
+          </div>
+          <div v-if="editingNoteId !== note.id" class="prose-dark" v-html="cleanHtml(note.note)"></div>
+          <template v-else>
+            <div :ref="setEditorEl" contenteditable="true" class="editor-area mt2"
+              @input="onEditorInput" @keydown="onEditorKeydown" data-placeholder="Edit your note..."></div>
+            <div class="row gap2 mt2">
+              <button type="button" class="btn sm" :disabled="savingNote" @click="saveNote">{{ savingNote ? 'Saving...' : 'Save' }}</button>
+              <button type="button" class="btn btn-line sm" @click="cancelEdit">Cancel</button>
+            </div>
+          </template>
+        </div>
+
+        <div v-if="editingNoteId === null" :class="{ mt3: notes.length > 0 }">
+          <p class="mute small">Add a new note for this period</p>
+          <div :ref="setEditorEl" contenteditable="true" class="editor-area"
+            @input="onEditorInput" @keydown="onEditorKeydown" data-placeholder="Write your revenue analysis notes here..."></div>
+          <div class="row mt3">
+            <button type="button" class="btn" :disabled="savingNote" @click="saveNote">{{ savingNote ? 'Saving...' : 'Save Note' }}</button>
+            <span v-if="noteSaved" class="small pos">✓ Saved</span>
+          </div>
+        </div>
+      </section>
+
+    </template>
+
+    <!-- the takeaway of a top performer -->
+    <ZvModal :open="!!takeawayPopup" :title="takeawayPopup ? `Top ${takeawayPopup.label}` : ''" @close="takeawayPopup = null">
+      <p v-if="takeawayLoading" class="mute">Loading...</p>
+      <template v-else-if="takeawayData">
+        <div class="db-tk">
+          <p class="eyebrow">{{ takeawaySelected ?? takeawayData.selected_value }}</p>
+          <div class="db-tk-stats">
+            <div v-for="stat in takeawayData.stats" :key="stat.label" class="db-tk-stat">
+              <span class="mute small">{{ stat.label }}</span>
+              <strong>{{ stat.value }}</strong>
+            </div>
+          </div>
+        </div>
+        <p class="eyebrow mt3">All {{ takeawayPopup.label }}s</p>
+        <div class="db-ranks">
+          <button v-for="(r, i) in takeawayData.ranking" :key="i" type="button" class="db-rank"
+            :class="{ on: r.label === (takeawaySelected ?? takeawayData.selected_value) }" @click="drillDown(r.label)">
+            <span class="db-rank-no">{{ i + 1 }}</span>
+            <span class="db-rank-name">{{ r.label }}</span>
+            <span class="num">{{ fmt(r.value) }}</span>
+            <span class="num mute">{{ r.pct }}%</span>
+          </button>
+        </div>
+      </template>
+    </ZvModal>
+
   </ZaveroLayout>
 </template>
 
 <script setup>
 import cleanHtml from '@/Utils/safeHtml.js'
-import { ref, onMounted, nextTick } from 'vue'
+import { ref, onMounted, onBeforeUnmount, nextTick } from 'vue'
 import { Head, Link } from '@inertiajs/vue3'
 import ZaveroLayout from '@/Layouts/ZaveroLayout.vue'
+import ZvModal from '@/Components/Zavero/ZvModal.vue'
+import { chartColours, seriesColour, withAlpha, onThemeChange } from '@/Utils/zvChartColors.js'
 import axios from 'axios'
 
 const props = defineProps({
@@ -472,9 +257,8 @@ const trendChartCanvas = ref(null)
 
 let Chart = null
 let trendChart = null
+let trendRows = []
 const breakdownCharts = {}
-
-const PALETTE = ['#3b82f6','#6366f1','#8b5cf6','#06b6d4','#10b981','#f59e0b','#ef4444','#ec4899','#84cc16','#f97316','#14b8a6','#a855f7','#fb923c','#22d3ee','#e879f9']
 
 async function loadChartJs() {
   if (Chart) return
@@ -488,10 +272,8 @@ async function loadChartJs() {
   })
 }
 
-function alpha(hex, a) {
-  const r = parseInt(hex.slice(1,3),16), g = parseInt(hex.slice(3,5),16), b = parseInt(hex.slice(5,7),16)
-  return `rgba(${r},${g},${b},${a})`
-}
+// a see-through copy of a colour (the colours come from the ZAVERO tokens, zvChartColors.js)
+const alpha = withAlpha
 function compactNum(n) {
   if (n >= 1e9) return (n/1e9).toFixed(1) + 'B'
   if (n >= 1e6) return (n/1e6).toFixed(1) + 'M'
@@ -521,8 +303,9 @@ async function loadDashboard() {
     await loadChartJs()
     await nextTick()
 
+    trendRows = data.monthly_trend || []
     setTimeout(() => {
-      renderTrendChart(data.monthly_trend || [])
+      renderTrendChart(trendRows)
       renderAllBreakdownCharts()
     }, 100)
 
@@ -543,28 +326,40 @@ function onTabChange(bd, idx) {
   nextTick(() => setTimeout(() => renderSingleBreakdownChart(bd, idx), 50))
 }
 
+// the charts follow a switch between the light and the dark theme
+let stopThemeWatch = () => {}
+onMounted(() => {
+  stopThemeWatch = onThemeChange(() => {
+    if (!trendChart && !Object.keys(breakdownCharts).length) return
+    renderTrendChart(trendRows)
+    renderAllBreakdownCharts()
+  })
+})
+onBeforeUnmount(() => stopThemeWatch())
+
 function renderTrendChart(rows) {
   if (trendChart) { trendChart.destroy(); trendChart = null }
   const canvas = trendChartCanvas.value
   if (!canvas || !rows.length) return
   const ctx = canvas.getContext('2d')
+  const c = chartColours()
 
   trendChart = new Chart(ctx, {
     type: 'bar',
     data: {
       labels: rows.map(r => r.period),
       datasets: [
-        { label: 'Interest',   data: rows.map(r => r.interest),   backgroundColor: alpha('#3b82f6', 0.8), borderRadius: 2 },
-        { label: 'Admin Fees', data: rows.map(r => r.admin_fees), backgroundColor: alpha('#6366f1', 0.8), borderRadius: 2 },
-        { label: 'Corridor',   data: rows.map(r => r.corridor),   backgroundColor: alpha('#8b5cf6', 0.8), borderRadius: 2 },
-        { label: 'Other',      data: rows.map(r => r.other),      backgroundColor: alpha('#06b6d4', 0.8), borderRadius: 2 },
+        { label: 'Interest',   data: rows.map(r => r.interest),   backgroundColor: alpha(c.tone.blue, 0.8),   borderRadius: 2 },
+        { label: 'Admin Fees', data: rows.map(r => r.admin_fees), backgroundColor: alpha(c.tone.violet, 0.8), borderRadius: 2 },
+        { label: 'Corridor',   data: rows.map(r => r.corridor),   backgroundColor: alpha(c.tone.pink, 0.8),   borderRadius: 2 },
+        { label: 'Other',      data: rows.map(r => r.other),      backgroundColor: alpha(c.tone.cyan, 0.8),   borderRadius: 2 },
       ]
     },
     options: {
       responsive: true, maintainAspectRatio: false,
       interaction: { mode: 'index', intersect: false },
       plugins: {
-        legend: { labels: { color: '#9ca3af', font: { size: 13 } } },
+        legend: { labels: { color: c.text, font: { size: 13 } } },
         tooltip: {
           callbacks: {
             label: ctx => ` ${ctx.dataset.label}: ${Number(ctx.raw).toLocaleString('en-US', { maximumFractionDigits: 0 })}`
@@ -572,8 +367,8 @@ function renderTrendChart(rows) {
         }
       },
       scales: {
-        x: { stacked: true, ticks: { color: '#ffffff', font: { size: 12 } }, grid: { color: '#1f2937' } },
-        y: { stacked: true, ticks: { color: '#ffffff', font: { size: 12 }, callback: v => Number(v).toLocaleString('en-US', { notation: 'compact' }) }, grid: { color: '#1f2937' } },
+        x: { stacked: true, ticks: { color: c.text, font: { size: 12 } }, grid: { color: c.grid } },
+        y: { stacked: true, ticks: { color: c.text, font: { size: 12 }, callback: v => Number(v).toLocaleString('en-US', { notation: 'compact' }) }, grid: { color: c.grid } },
       }
     }
   })
@@ -590,6 +385,8 @@ function renderSingleBreakdownChart(bd, idx) {
   const ctx  = canvas.getContext('2d')
   const rows  = bd.rows.slice(0, 12)
   const total = rows.reduce((s, r) => s + r.value, 0)
+  const c = chartColours()
+  const col = (i) => seriesColour(c, i)
 
   breakdownCharts[idx] = new Chart(ctx, {
     type: 'doughnut',
@@ -597,8 +394,8 @@ function renderSingleBreakdownChart(bd, idx) {
       labels: rows.map(r => r.label),
       datasets: [{
         data: rows.map(r => r.value),
-        backgroundColor: rows.map((_, i) => alpha(PALETTE[i % PALETTE.length], 0.85)),
-        borderColor: rows.map((_, i) => PALETTE[i % PALETTE.length]),
+        backgroundColor: rows.map((_, i) => alpha(col(i), 0.85)),
+        borderColor: rows.map((_, i) => col(i)),
         borderWidth: 1.5, hoverOffset: 12,
       }]
     },
@@ -608,12 +405,12 @@ function renderSingleBreakdownChart(bd, idx) {
         legend: {
           position: 'right',
           labels: {
-            color: '#ffffff', font: { size: 13 }, padding: 12,
+            color: c.ink, font: { size: 13 }, padding: 12,
             usePointStyle: true, pointStyleWidth: 10,
             generateLabels: (chart) => chart.data.labels.map((label, i) => {
               const val = chart.data.datasets[0].data[i]
               const pct = total > 0 ? ((val / total) * 100).toFixed(1) : 0
-              return { text: `${label}  ${pct}%`, fillStyle: PALETTE[i % PALETTE.length], strokeStyle: PALETTE[i % PALETTE.length], fontColor: '#ffffff', pointStyle: 'rect', index: i }
+              return { text: `${label}  ${pct}%`, fillStyle: col(i), strokeStyle: col(i), fontColor: c.ink, pointStyle: 'rect', index: i }
             })
           }
         },
@@ -637,9 +434,9 @@ function renderSingleBreakdownChart(bd, idx) {
         const cx = (chartArea.left + chartArea.right) / 2
         const cy = (chartArea.top + chartArea.bottom) / 2
         ctx.save()
-        ctx.font = 'normal 12px sans-serif'; ctx.fillStyle = '#6b7280'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'
+        ctx.font = 'normal 12px sans-serif'; ctx.fillStyle = c.text; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'
         ctx.fillText('TOTAL', cx, cy - 9)
-        ctx.font = 'normal 13px sans-serif'; ctx.fillStyle = '#ffffff'
+        ctx.font = 'normal 13px sans-serif'; ctx.fillStyle = c.ink
         ctx.fillText(compactNum(total), cx, cy + 8)
         ctx.restore()
       }
@@ -727,12 +524,184 @@ onMounted(() => loadDashboard())
 </script>
 
 <style>
+/* the note editor and the saved notes (rich text, so not scoped) */
 .editor-area:empty:before { content: attr(data-placeholder); color: var(--faint); pointer-events: none; }
 .prose-dark h1, .editor-area h1 { font-size:1.4em; font-weight:400; color:var(--ink); margin:12px 0 6px; }
 .prose-dark h2, .editor-area h2 { font-size:1.2em; font-weight:400; color:var(--ink); margin:10px 0 4px; }
 .prose-dark p,  .editor-area p  { margin: 4px 0; }
 .prose-dark ul, .editor-area ul { list-style:disc; padding-left:1.5rem; margin:6px 0; color:var(--ink); }
 .prose-dark ol, .editor-area ol { list-style:decimal; padding-left:1.5rem; margin:6px 0; color:var(--ink); }
-.prose-dark blockquote, .editor-area blockquote { border-left:3px solid #3b82f6; padding-left:12px; color:var(--mute); font-style:italic; margin:8px 0; }
+.prose-dark blockquote, .editor-area blockquote { border-left:3px solid var(--blue); padding-left:12px; color:var(--mute); font-style:italic; margin:8px 0; }
 .editor-area:focus { outline: none; }
+</style>
+
+<style scoped>
+.db-dates .inp {
+  width: 150px;
+}
+
+.db-head {
+  justify-content: space-between;
+}
+
+.db-canvas {
+  position: relative;
+  height: 280px;
+}
+
+.db-k1 { color: var(--k1); }
+.db-k4 { color: var(--k4); }
+.db-k5 { color: var(--k5); }
+.db-k6 { color: var(--k6); }
+
+.db-gr {
+  margin-inline-start: 6px;
+}
+
+.db-donut {
+  position: relative;
+  height: 300px;
+}
+
+.db-tops {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+  gap: var(--s4);
+}
+
+.db-tops .card {
+  margin-bottom: 0;
+}
+
+.db-top-name {
+  margin: var(--s2) 0 0;
+  overflow: hidden;
+  font-size: 17px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.db-top-value {
+  margin: 2px 0 var(--s2);
+  color: var(--sec-ink);
+  font-size: 24px;
+  font-weight: 700;
+}
+
+.db-top-bar {
+  display: block;
+  height: 6px;
+  margin-bottom: 6px;
+  border-radius: 99px;
+  background: linear-gradient(90deg, var(--sec-btn), var(--sec-2));
+}
+
+.db-insights {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
+  gap: var(--s3);
+  margin-bottom: var(--s4);
+}
+
+.db-insight {
+  display: flex;
+  gap: var(--s3);
+  margin-bottom: 0;
+}
+
+.db-icon {
+  flex: none;
+  font-size: 22px;
+  line-height: 1;
+}
+
+.db-note {
+  padding: var(--s3) 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.db-note:first-child {
+  padding-top: 0;
+}
+
+.editor-area {
+  min-height: 110px;
+  padding: 10px 12px;
+  border: 1.5px solid var(--line-2);
+  border-radius: var(--r-sm);
+  background: var(--field);
+  color: var(--ink);
+  font-size: 13.5px;
+}
+
+.editor-area:focus {
+  border-color: var(--blue);
+}
+
+.db-tk {
+  padding: var(--s3);
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  background: var(--surface-2);
+}
+
+.db-tk-stats {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--s2);
+}
+
+.db-tk-stat {
+  display: flex;
+  flex-direction: column;
+  padding: 8px 10px;
+  border-radius: var(--r-sm);
+  background: var(--card);
+}
+
+.db-ranks {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.db-rank {
+  display: flex;
+  align-items: center;
+  gap: var(--s3);
+  width: 100%;
+  padding: 8px 12px;
+  border: 1.5px solid var(--line-2);
+  border-radius: var(--r-sm);
+  background: var(--card);
+  color: var(--ink);
+  font: inherit;
+  font-size: 13.5px;
+  text-align: start;
+  cursor: pointer;
+}
+
+.db-rank:hover {
+  border-color: var(--sec);
+}
+
+.db-rank.on {
+  border-color: var(--sec);
+  background: var(--sec-soft);
+}
+
+.db-rank-no {
+  width: 20px;
+  color: var(--sec-ink);
+  font-weight: 700;
+}
+
+.db-rank-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 </style>
