@@ -1,1119 +1,444 @@
 <template>
   <Head :title="`${isEditing ? 'Edit' : 'New'} Financial Statement — ${company.name}`" />
-  <ZaveroLayout legacy>
-    <div class="min-h-screen" style="background:var(--bg); color:var(--ink);">
+  <ZaveroLayout accent="blue">
 
-      <!-- HEADER -->
-      <div style="background:var(--bg); border-bottom:1px solid var(--line);">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
-          <Link :href="`/companies/${company.id}/financial-statements`"
-            class="flex items-center gap-2 text-sm mb-3 w-fit transition-colors"
-            style="color:var(--mute);"
-            @mouseover="$event.currentTarget.style.color='var(--ink)'"
-            @mouseout="$event.currentTarget.style.color='var(--mute)'">
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/>
-            </svg>
-            Back to Statements
-          </Link>
-          <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
-            <div>
-              <h1 class="text-2xl font-bold text-white">
-                {{ isEditing ? '✏️ Edit Financial Statement' : '📄 New Financial Statement' }}
-              </h1>
-              <p class="text-sm mt-0.5" style="color:var(--mute);">{{ company.name }} · {{ company.currency }}</p>
-            </div>
-            <!-- Tab progress -->
-            <div class="hidden md:flex items-center gap-2 text-xs">
-              <span v-for="tab in tabs" :key="tab.key"
-                :class="['flex items-center gap-1.5 px-3 py-1.5 rounded-full font-medium transition-colors cursor-pointer']"
-                :style="activeTab === tab.key
-                  ? 'background:#1d4ed8; color:#fff;'
-                  : completedTabs.includes(tab.key)
-                    ? 'background:var(--green-soft); color:var(--green-ink);'
-                    : 'background:var(--card); color:var(--faint);'"
-                @click="activeTab = tab.key">
-                <span v-if="completedTabs.includes(tab.key) && activeTab !== tab.key">✓</span>
-                {{ tab.label }}
-              </span>
-            </div>
-          </div>
+    <div class="pagehead">
+      <div>
+        <Link :href="`/companies/${company.id}/financial-statements`" class="backlink">← Back to Statements</Link>
+        <p class="eyebrow mt2">Financial Statements</p>
+        <h2>{{ isEditing ? '✏️ Edit Financial Statement' : '📄 New Financial Statement' }}</h2>
+        <p class="lead mb0">{{ company.name }} · {{ company.currency }}</p>
+      </div>
+      <!-- where the user is, and what is filled in -->
+      <nav class="actions fs-progress" aria-label="Progress">
+        <button v-for="tab in tabs" :key="tab.key" type="button" :class="{ on: activeTab === tab.key, done: completedTabs.includes(tab.key) && activeTab !== tab.key }" @click="activeTab = tab.key">
+          <span v-if="completedTabs.includes(tab.key) && activeTab !== tab.key" aria-hidden="true">✓</span>
+          {{ tab.label }}
+        </button>
+      </nav>
+    </div>
+
+    <p v-if="flash" class="note" :class="flash.type === 'success' ? 'ok' : 'bad'">{{ flash.message }}</p>
+
+    <!-- the period and the status -->
+    <section class="card fs-period">
+      <h3>Statement Period</h3>
+      <div class="fs-grid4">
+        <div class="fld">
+          <label class="fld-label" for="fs-from">From *</label>
+          <input id="fs-from" v-model="form.period_from" type="date" class="inp" :aria-invalid="String(!!errors.period_from)" :aria-describedby="errors.period_from ? 'fs-from-error' : undefined" />
+          <p v-if="errors.period_from" id="fs-from-error" class="small neg mb0">{{ errors.period_from }}</p>
+        </div>
+        <div class="fld">
+          <label class="fld-label" for="fs-to">To *</label>
+          <input id="fs-to" v-model="form.period_to" type="date" class="inp" :aria-invalid="String(!!errors.period_to)" :aria-describedby="errors.period_to ? 'fs-to-error' : undefined" />
+          <p v-if="errors.period_to" id="fs-to-error" class="small neg mb0">{{ errors.period_to }}</p>
+        </div>
+        <div class="fld">
+          <label class="fld-label" for="fs-status">Status</label>
+          <select id="fs-status" v-model="form.status" class="sel">
+            <option value="draft">Draft</option>
+            <option value="final">Final</option>
+          </select>
+        </div>
+        <div class="fld">
+          <label class="fld-label" for="fs-notes">Notes (optional)</label>
+          <input id="fs-notes" v-model="form.notes" type="text" class="inp" placeholder="e.g. Audited, Unaudited…" />
         </div>
       </div>
+    </section>
 
-      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+    <!-- the three statements -->
+    <nav class="subtabs" aria-label="Statements">
+      <button v-for="tab in tabs" :key="tab.key" type="button" :class="{ on: activeTab === tab.key }" :aria-pressed="String(activeTab === tab.key)" @click="activeTab = tab.key">
+        {{ tab.icon }} {{ tab.label }}
+        <span v-if="completedTabs.includes(tab.key) && activeTab !== tab.key" class="fs-done" aria-label="filled in">✓</span>
+      </button>
+    </nav>
 
-        <!-- Flash -->
-        <div v-if="flash" class="flex items-center gap-3 rounded-lg px-4 py-3 text-sm mb-6"
-          :style="flash.type === 'success'
-            ? 'background:rgba(16,185,129,0.1); border:1px solid rgba(16,185,129,0.25); color:var(--green-ink);'
-            : 'background:rgba(239,68,68,0.1); border:1px solid rgba(239,68,68,0.25); color:var(--red-ink);'">
-          {{ flash.message }}
-        </div>
-
-        <!-- PERIOD & STATUS -->
-        <div class="rounded-xl p-6 mb-6" style="background:var(--card); border:1px solid rgba(34, 211, 238, 0.5);">
-          <p class="text-xs font-semibold uppercase tracking-widest mb-4" style="color:var(--blue-ink);">Statement Period</p>
-          <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
-            <div>
-              <label class="block text-xs mb-1.5" style="color:var(--mute);">From *</label>
-              <input v-model="form.period_from" type="date"
-                class="w-full rounded-lg px-3 py-2.5 text-sm text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
-                style="background:var(--card); border:1px solid var(--line);"
-                :style="errors.period_from ? 'border-color:#ef4444;' : ''"/>
-              <p v-if="errors.period_from" class="text-xs mt-1" style="color:var(--red-ink);">{{ errors.period_from }}</p>
-            </div>
-            <div>
-              <label class="block text-xs mb-1.5" style="color:var(--mute);">To *</label>
-              <input v-model="form.period_to" type="date"
-                class="w-full rounded-lg px-3 py-2.5 text-sm text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
-                style="background:var(--card); border:1px solid var(--line);"
-                :style="errors.period_to ? 'border-color:#ef4444;' : ''"/>
-              <p v-if="errors.period_to" class="text-xs mt-1" style="color:var(--red-ink);">{{ errors.period_to }}</p>
-            </div>
-            <div>
-              <label class="block text-xs mb-1.5" style="color:var(--mute);">Status</label>
-              <select v-model="form.status"
-                class="w-full rounded-lg px-3 py-2.5 text-sm text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
-                style="background:var(--card); border:1px solid var(--line);">
-                <option value="draft">Draft</option>
-                <option value="final">Final</option>
-              </select>
-            </div>
-            <div>
-              <label class="block text-xs mb-1.5" style="color:var(--mute);">Notes (optional)</label>
-              <input v-model="form.notes" type="text" placeholder="e.g. Audited, Unaudited…"
-                class="w-full rounded-lg px-3 py-2.5 text-sm text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
-                style="background:var(--card); border:1px solid var(--line);"/>
-            </div>
+    <!-- ══════════ INCOME STATEMENT ══════════ -->
+    <div v-show="activeTab === 'income'">
+      <section v-for="section in incomeSections" :key="section.key" class="card fs-sec" :class="{ 'fs-auto': section.computed }">
+        <div class="row fs-sec-head">
+          <h3 class="mb0"><span v-if="section.computed" class="badge fs-auto-badge">Auto</span>{{ section.label }}</h3>
+          <div class="row gap2">
+            <span class="fs-sec-total" :class="section.computed ? 'st-auto' : 'pos'">{{ fmt(getSectionTotal('income', section.key)) }} {{ company.currency }}</span>
+            <button v-if="!section.computed" type="button" class="btn btn-line sm" @click="addLineItem('income', section.key)">+ Add Row</button>
           </div>
         </div>
-
-        <!-- TABS -->
-        <div class="flex gap-1 rounded-xl p-1 mb-6" style="background:var(--card); border:1px solid rgba(34, 211, 238, 0.5);">
-          <button v-for="tab in tabs" :key="tab.key"
-            @click="activeTab = tab.key"
-            class="flex-1 flex items-center justify-center gap-2 py-2.5 text-sm font-medium rounded-lg transition-colors"
-            :style="activeTab === tab.key
-              ? 'background:#1d4ed8; color:#fff;'
-              : 'color:var(--mute);'"
-            @mouseover="activeTab !== tab.key && ($event.currentTarget.style.color='var(--ink)')"
-            @mouseout="activeTab !== tab.key && ($event.currentTarget.style.color='var(--mute)')">
-            <span>{{ tab.icon }}</span>
-            <span>{{ tab.label }}</span>
-            <span v-if="completedTabs.includes(tab.key) && activeTab !== tab.key"
-              class="w-4 h-4 rounded-full flex items-center justify-center text-xs"
-              style="background:var(--green-soft); color:var(--green-ink);">✓</span>
-          </button>
-        </div>
-
-        <!-- ══════════════════════════════════════════
-             INCOME STATEMENT TAB
-        ══════════════════════════════════════════ -->
-        <div v-show="activeTab === 'income'">
-          <div class="space-y-4">
-            <div v-for="section in incomeSections" :key="section.key"
-              class="rounded-xl overflow-hidden"
-              :style="section.computed
-                ? 'border:1px solid var(--line); background:var(--card);'
-                : 'border:1px solid var(--line); background:var(--card);'">
-              <div class="flex items-center justify-between px-5 py-3"
-                :style="section.computed ? 'background:rgba(30,58,138,0.3);' : 'background:color-mix(in srgb, var(--surface-2) 80%, transparent);'">
-                <div class="flex items-center gap-3">
-                  <span v-if="section.computed"
-                    class="text-xs px-2 py-0.5 rounded font-semibold uppercase tracking-wide"
-                    style="background:#1d4ed8; color:var(--blue-ink);">Auto</span>
-                  <h3 class="font-semibold text-sm" :style="section.computed ? 'color:var(--blue-ink);' : 'color:var(--ink);'">
-                    {{ section.label }}
-                  </h3>
-                </div>
-                <div class="flex items-center gap-3">
-                  <span class="text-sm font-bold" :style="section.computed ? 'color:var(--blue-ink);' : 'color:var(--green-ink);'">
-                    {{ fmt(getSectionTotal('income', section.key)) }} {{ company.currency }}
-                  </span>
-                  <button v-if="!section.computed" @click="addLineItem('income', section.key)"
-                    class="text-xs px-2.5 py-1 rounded-lg transition-colors"
-                    style="background:var(--card); border:1px solid var(--line); color:var(--mute);"
-                    @mouseover="$event.currentTarget.style.background='#1d4ed8'; $event.currentTarget.style.color='#fff'"
-                    @mouseout="$event.currentTarget.style.background='var(--card)'; $event.currentTarget.style.color='var(--mute)'">
-                    + Add Row
-                  </button>
-                </div>
-              </div>
-              <div v-if="section.computed" class="px-5 py-2 text-xs italic" style="color:var(--blue-ink);">
-                Auto-calculated: {{ computedFormula(section) }}
-              </div>
-              <div v-else class="px-5 py-3">
-                <div v-if="!getSectionItems('income', section.key).length"
-                  class="text-center py-4 text-sm" style="color:var(--faint);">
-                  No rows yet — click "+ Add Row"
-                </div>
-                <div v-for="(item, idx) in getSectionItems('income', section.key)" :key="idx"
-                  class="flex items-center gap-3 mb-2">
-                  <input v-model="item.label" type="text"
-                    placeholder="Description (e.g. Interest Income — Leasing)"
-                    class="flex-1 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:ring-1 focus:ring-blue-500"
-                    style="background:var(--card); border:1px solid var(--line);"/>
-                  <div class="relative">
-                    <span class="absolute left-3 top-1/2 -translate-y-1/2 text-xs" style="color:var(--faint);">{{ company.currency }}</span>
-                    <input v-model.number="item.amount" type="number" min="0" step="0.01" placeholder="0"
-                      class="rounded-lg pl-10 pr-3 py-2 text-sm text-white text-right w-44 focus:outline-none focus:ring-1 focus:ring-blue-500"
-                      style="background:var(--card); border:1px solid var(--line);"/>
-                  </div>
-                  <button @click="removeLineItem('income', section.key, idx)"
-                    class="w-8 h-8 flex items-center justify-center rounded-lg flex-shrink-0 transition-colors"
-                    style="background:var(--card); border:1px solid rgba(34, 211, 238, 0.5); color:var(--mute);"
-                    @mouseover="$event.currentTarget.style.background='var(--card)'; $event.currentTarget.style.color='var(--ink)'"
-                    @mouseout="$event.currentTarget.style.background='var(--card)'; $event.currentTarget.style.color='var(--mute)'">
-                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
-                    </svg>
-                  </button>
-                </div>
-              </div>
-            </div>
+        <p v-if="section.computed" class="small st-auto fs-formula mb0"><i>Auto-calculated: {{ computedFormula(section) }}</i></p>
+        <template v-else>
+          <p v-if="!getSectionItems('income', section.key).length" class="mute small tc fs-empty mb0">No rows yet — click "+ Add Row"</p>
+          <div v-for="(item, idx) in getSectionItems('income', section.key)" :key="idx" class="fs-line">
+            <input v-model="item.label" type="text" class="inp fs-label" placeholder="Description (e.g. Interest Income — Leasing)" aria-label="Description" />
+            <span class="fs-amt"><span class="fs-cur" aria-hidden="true">{{ company.currency }}</span><input v-model.number="item.amount" type="number" min="0" step="0.01" class="inp" placeholder="0" :aria-label="`Amount (${company.currency})`" /></span>
+            <button type="button" class="fs-x" aria-label="Remove row" title="Remove row" @click="removeLineItem('income', section.key, idx)">✕</button>
           </div>
-          <div class="flex justify-end mt-6">
-            <button @click="activeTab = 'balance_sheet'"
-              class="flex items-center gap-2 text-sm font-medium px-6 py-2.5 rounded-lg transition-colors"
-              style="background:#1d4ed8; color:#fff;"
-              @mouseover="$event.currentTarget.style.background='#1e40af'"
-              @mouseout="$event.currentTarget.style.background='#1d4ed8'">
-              Next: Balance Sheet
-              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/>
-              </svg>
-            </button>
-          </div>
-        </div>
-
-        <!-- ══════════════════════════════════════════
-             BALANCE SHEET TAB
-        ══════════════════════════════════════════ -->
-        <div v-show="activeTab === 'balance_sheet'">
-
-          <!-- Balance check -->
-          <div v-if="bsCheckDiff !== null" class="flex items-center gap-3 px-4 py-3 rounded-lg mb-5 text-sm"
-            :style="bsCheckDiff < 1
-              ? 'background:rgba(16,185,129,0.08); border:1px solid rgba(16,185,129,0.3); color:var(--green-ink);'
-              : 'background:rgba(239,68,68,0.08); border:1px solid rgba(239,68,68,0.3); color:var(--red-ink);'">
-            <span>{{ bsCheckDiff < 1 ? '✅' : '⚠️' }}</span>
-            <span v-if="bsCheckDiff < 1">Balance sheet is balanced — Total Assets = Total Liabilities & Equity</span>
-            <span v-else>Out of balance by <strong>{{ fmt(bsCheckDiff) }} {{ company.currency }}</strong>. Total Assets must equal Total Liabilities + Equity.</span>
-          </div>
-
-          <!-- ════════ ASSETS ════════ -->
-          <div class="rounded-xl overflow-visible mb-4" style="background:var(--card); border:1px solid var(--line);">
-            <div class="flex items-center justify-between px-6 py-3" style="background:var(--surface-2); border-bottom:1px solid var(--line);">
-              <span class="text-sm font-bold text-white">📦 ASSETS</span>
-              <span class="text-sm font-bold" style="color:var(--green-ink);">{{ fmt(totalAssets) }} {{ company.currency }}</span>
-            </div>
-
-            <!-- 1. FIXED ASSETS -->
-            <div style="border-bottom:1px solid var(--line);">
-              <div class="flex items-center justify-between px-6 py-3" style="background:var(--card);">
-                <span class="text-xs font-semibold uppercase tracking-wide" style="color:var(--blue-ink);">Fixed Assets</span>
-                <div class="flex items-center gap-3">
-                  <span class="text-xs" style="color:var(--mute);">Net FA: {{ fmt(totalNetFA) }} {{ company.currency }}</span>
-                  <button @click="addFixedAsset"
-                    class="text-xs px-2.5 py-1 rounded-lg transition-colors"
-                    style="background:var(--card); border:1px solid #3b82f6; color:var(--blue-ink);">+ Add Asset</button>
-                </div>
-              </div>
-              <div class="px-6 py-4">
-                <div v-if="!fixedAssets.length" class="text-center py-4 text-sm" style="color:var(--faint);">
-                  No fixed assets yet — click + Add Asset
-                </div>
-                <div v-for="(fa, idx) in fixedAssets" :key="idx"
-                  class="rounded-xl p-4 mb-3" style="background:var(--card); border:1px solid var(--line);">
-                  <!-- Name row -->
-                  <div class="flex items-center gap-3 mb-3">
-                    <input v-model="fa.label" type="text" placeholder="Asset name (e.g. Computers, Vehicles)"
-                      class="flex-1 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:ring-1 focus:ring-blue-500"
-                      style="background:var(--surface-2); border:1px solid var(--line);"/>
-                    <button @click="fixedAssets.splice(idx, 1)"
-                      class="w-8 h-8 flex items-center justify-center rounded-lg flex-shrink-0 transition-colors"
-                      style="background:var(--card); border:1px solid rgba(34, 211, 238, 0.5); color:var(--mute);"
-                      @mouseover="$event.currentTarget.style.background='#7f1d1d'; $event.currentTarget.style.color='#fff'"
-                      @mouseout="$event.currentTarget.style.background='var(--card)'; $event.currentTarget.style.color='var(--mute)'">
-                      <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
-                      </svg>
-                    </button>
-                  </div>
-                  <!-- 4-field grid (side by side like OB) -->
-                  <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
-                    <div>
-                      <label class="block text-xs mb-1" style="color:var(--mute);">Gross Fixed Assets</label>
-                      <input v-model.number="fa.gross_amount" type="number" min="0" placeholder="0"
-                        class="w-full rounded-lg px-3 py-2 text-sm text-right text-white focus:outline-none focus:ring-1 focus:ring-blue-500"
-                        style="background:var(--card); border:1px solid var(--line);"/>
-                    </div>
-                    <div>
-                      <label class="block text-xs mb-1" style="color:var(--mute);">Accumulated Dep.</label>
-                      <input v-model.number="fa.accum_dep" type="number" min="0" placeholder="0"
-                        class="w-full rounded-lg px-3 py-2 text-sm text-right text-white focus:outline-none focus:ring-1 focus:ring-blue-500"
-                        style="background:var(--card); border:1px solid var(--line);"/>
-                    </div>
-                    <div>
-                      <label class="block text-xs mb-1" style="color:var(--mute);">Monthly Dep. Amount</label>
-                      <input v-model.number="fa.monthly_dep" type="number" min="0" placeholder="0"
-                        class="w-full rounded-lg px-3 py-2 text-sm text-right text-white focus:outline-none focus:ring-1 focus:ring-blue-500"
-                        style="background:var(--card); border:1px solid var(--line);"/>
-                    </div>
-                    <div>
-                      <label class="block text-xs mb-1" style="color:var(--mute);">Remaining Dep. Months</label>
-                      <input v-model.number="fa.dep_months_remaining" type="number" min="0" placeholder="0"
-                        class="w-full rounded-lg px-3 py-2 text-sm text-right text-white focus:outline-none focus:ring-1 focus:ring-blue-500"
-                        style="background:var(--card); border:1px solid var(--line);"/>
-                    </div>
-                  </div>
-                  <div class="mt-2 flex items-center justify-between">
-                    <span class="text-xs" style="color:var(--mute);">
-                      Net Fixed Assets: <span class="text-white font-semibold ml-1">{{ fmt((fa.gross_amount||0)-(fa.accum_dep||0)) }}</span>
-                    </span>
-                  </div>
-                </div>
-                <div v-if="fixedAssets.length" class="flex justify-end mt-1">
-                  <span class="text-xs" style="color:var(--mute);">Total Net Fixed Assets: <span class="font-bold text-white ml-1">{{ fmt(totalNetFA) }}</span></span>
-                </div>
-              </div>
-            </div>
-
-            <!-- 2. LONG-TERM INVESTMENTS -->
-            <div style="border-bottom:1px solid var(--line);">
-              <div class="flex items-center justify-between px-6 py-3" style="background:var(--card);">
-                <div class="flex items-center gap-2">
-                  <span class="text-xs font-semibold uppercase tracking-wide" style="color:var(--k4);">Long-Term Investments</span>
-                  <span class="text-xs rounded-full px-2 py-0.5" style="background:var(--blue-soft); color:var(--blue-ink);">Affects B/S & P&L</span>
-                </div>
-                <div class="flex items-center gap-2">
-                  <span class="text-xs" style="color:var(--mute);">{{ fmt(sectionTotal(ltInvestments)) }} {{ company.currency }}</span>
-                  <button @click="addLtInvestment"
-                    class="text-xs px-2.5 py-1 rounded-lg"
-                    style="background:var(--card); border:1px solid #7c3aed; color:var(--k4);">+ Add</button>
-                </div>
-              </div>
-              <div class="px-6 pb-4">
-                <div v-if="!ltInvestments.length" class="text-center py-3 text-sm" style="color:var(--faint);">No long-term investments yet</div>
-                <div v-for="(row, idx) in ltInvestments" :key="idx"
-                  class="rounded-xl p-4 mb-3 mt-3" style="background:var(--surface-2); border:1px solid color-mix(in srgb, var(--k4) 35%, var(--line));">
-                  <div class="flex items-center gap-3 mb-3">
-                    <input v-model="row.label" type="text" placeholder="Investment name (e.g. Equity in XYZ Co.)"
-                      class="flex-1 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:ring-1 focus:ring-purple-500"
-                      style="background:var(--card); border:1px solid var(--line);"/>
-                    <div class="relative">
-                      <span class="absolute left-2 top-1/2 -translate-y-1/2 text-xs" style="color:var(--mute);">{{ company.currency }}</span>
-                      <input v-model.number="row.amount" type="number" min="0" placeholder="0"
-                        class="rounded-lg pl-10 pr-3 py-2 text-sm text-right text-white w-40 focus:outline-none focus:ring-1 focus:ring-purple-500"
-                        style="background:var(--card); border:1px solid var(--line);"/>
-                    </div>
-                    <button @click="ltInvestments.splice(idx, 1)"
-                      class="w-8 h-8 flex items-center justify-center rounded-lg flex-shrink-0 transition-colors"
-                      style="background:var(--card); border:1px solid rgba(34, 211, 238, 0.5); color:var(--mute);"
-                      @mouseover="$event.currentTarget.style.background='#7f1d1d'; $event.currentTarget.style.color='#fff'"
-                      @mouseout="$event.currentTarget.style.background='var(--card)'; $event.currentTarget.style.color='var(--mute)'">
-                      <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
-                      </svg>
-                    </button>
-                  </div>
-                  <div class="flex items-center gap-2">
-                    <button @click="openModal('settlement', 'lt_investments', idx)"
-                      :class="['text-xs px-3 py-1.5 rounded-lg border transition-colors', row.settlement_schedule?.length ? 'text-cyan-300' : 'text-slate-400']"
-                      :style="row.settlement_schedule?.length ? 'background:rgba(8,145,178,0.1); border-color:color-mix(in srgb, var(--cyan) 35%, var(--line));' : 'background:transparent; border-color:var(--line);'">
-                      📅 Settlement Schedule
-                      <span v-if="row.settlement_schedule?.length" class="ml-1 opacity-70">({{ fmt(scheduleTotal(row.settlement_schedule)) }})</span>
-                    </button>
-                    <button @click="openModal('dividends', 'lt_investments', idx)"
-                      :class="['text-xs px-3 py-1.5 rounded-lg border transition-colors', row.dividends_schedule?.length ? 'text-amber-300' : 'text-slate-400']"
-                      :style="row.dividends_schedule?.length ? 'background:rgba(217,119,6,0.1); border-color:#d97706;' : 'background:transparent; border-color:var(--line);'">
-                      💰 Dividends Schedule
-                      <span v-if="row.dividends_schedule?.length" class="ml-1 opacity-70">({{ fmt(scheduleTotal(row.dividends_schedule)) }})</span>
-                    </button>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            <!-- 3. OTHER LONG-TERM ASSETS -->
-            <div style="border-bottom:1px solid var(--line);">
-              <div class="flex items-center justify-between px-6 py-3" style="background:var(--card);">
-                <div class="flex items-center gap-2">
-                  <span class="text-xs font-semibold uppercase tracking-wide" style="color:var(--mute);">Other Long-Term Assets</span>
-                  <span class="text-xs rounded-full px-2 py-0.5" style="background:var(--green-soft); color:var(--green-ink);">Affects B/S</span>
-                </div>
-                <div class="flex items-center gap-2">
-                  <span class="text-xs" style="color:var(--mute);">{{ fmt(sectionTotal(otherLtAssets)) }} {{ company.currency }}</span>
-                  <button @click="addOtherLtAsset"
-                    class="text-xs px-2.5 py-1 rounded-lg"
-                    style="background:var(--green-soft); border:1px solid color-mix(in srgb, var(--green-ink) 35%, var(--line)); color:var(--green-ink);">+ Add</button>
-                </div>
-              </div>
-              <div class="px-6 pb-4">
-                <div v-if="!otherLtAssets.length" class="text-center py-3 text-sm" style="color:var(--faint);">No other long-term assets</div>
-                <div v-for="(row, idx) in otherLtAssets" :key="idx" class="flex items-center gap-3 mt-3 mb-1">
-                  <input v-model="row.label" type="text" placeholder="e.g. Long-term Deposits, Goodwill"
-                    class="flex-1 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:ring-1 focus:ring-blue-500"
-                    style="background:var(--card); border:1px solid var(--line);"/>
-                  <div class="relative">
-                    <span class="absolute left-2 top-1/2 -translate-y-1/2 text-xs" style="color:var(--mute);">{{ company.currency }}</span>
-                    <input v-model.number="row.amount" type="number" min="0" placeholder="0"
-                      class="rounded-lg pl-10 pr-3 py-2 text-sm text-right text-white w-40 focus:outline-none focus:ring-1 focus:ring-blue-500"
-                      style="background:var(--card); border:1px solid var(--line);"/>
-                  </div>
-                  <button @click="openModal('settlement', 'other_lt_assets', idx)"
-                    :class="['text-xs px-3 py-1.5 rounded-lg border transition-colors', row.settlement_schedule?.length ? 'text-cyan-300' : 'text-slate-400']"
-                    :style="row.settlement_schedule?.length ? 'background:rgba(8,145,178,0.1); border-color:color-mix(in srgb, var(--cyan) 35%, var(--line));' : 'background:transparent; border-color:var(--line);'">
-                    📅 Settlement
-                    <span v-if="row.settlement_schedule?.length" class="ml-1 opacity-70">({{ fmt(scheduleTotal(row.settlement_schedule)) }})</span>
-                  </button>
-                  <button @click="otherLtAssets.splice(idx, 1)"
-                    class="w-8 h-8 flex items-center justify-center rounded-lg flex-shrink-0 transition-colors"
-                    style="background:var(--card); border:1px solid rgba(34, 211, 238, 0.5); color:var(--mute);"
-                    @mouseover="$event.currentTarget.style.background='#7f1d1d'; $event.currentTarget.style.color='#fff'"
-                    @mouseout="$event.currentTarget.style.background='var(--card)'; $event.currentTarget.style.color='var(--mute)'">
-                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
-                    </svg>
-                  </button>
-                </div>
-              </div>
-            </div>
-
-            <!-- 4. RIGHT OF USE ASSETS -->
-            <div style="border-bottom:1px solid var(--line);">
-              <div class="flex items-center justify-between px-6 py-3" style="background:var(--card);">
-                <div class="flex items-center gap-2">
-                  <span class="text-xs font-semibold uppercase tracking-wide" style="color:var(--amber-ink);">Right of Use Assets (IFRS 16)</span>
-                  <span class="text-xs rounded-full px-2 py-0.5" style="background:var(--amber-soft); color:var(--amber-ink);">Affects B/S</span>
-                </div>
-                <div class="flex items-center gap-2">
-                  <span class="text-xs" style="color:var(--mute);">{{ fmt(sectionTotal(rouAssets)) }} {{ company.currency }}</span>
-                  <button @click="addRouAsset"
-                    class="text-xs px-2.5 py-1 rounded-lg"
-                    style="background:var(--amber-soft); border:1px solid color-mix(in srgb, var(--amber-ink) 35%, var(--line)); color:var(--amber-ink);">+ Add</button>
-                </div>
-              </div>
-              <div class="px-6 pb-4">
-                <div v-if="!rouAssets.length" class="text-center py-3 text-sm" style="color:var(--faint);">No right-of-use assets</div>
-                <div v-for="(row, idx) in rouAssets" :key="idx" class="flex items-center gap-3 mt-3 mb-1">
-                  <input v-model="row.label" type="text" placeholder="e.g. Office Lease — Cairo HQ"
-                    class="flex-1 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:ring-1 focus:ring-amber-500"
-                    style="background:var(--card); border:1px solid var(--line);"/>
-                  <div class="relative">
-                    <span class="absolute left-2 top-1/2 -translate-y-1/2 text-xs" style="color:var(--mute);">{{ company.currency }}</span>
-                    <input v-model.number="row.amount" type="number" min="0" placeholder="0"
-                      class="rounded-lg pl-10 pr-3 py-2 text-sm text-right text-white w-40 focus:outline-none focus:ring-1 focus:ring-amber-500"
-                      style="background:var(--card); border:1px solid var(--line);"/>
-                  </div>
-                  <button @click="openModal('settlement', 'rou_assets', idx)"
-                    :class="['text-xs px-3 py-1.5 rounded-lg border transition-colors', row.settlement_schedule?.length ? 'text-amber-300' : 'text-slate-400']"
-                    :style="row.settlement_schedule?.length ? 'background:rgba(217,119,6,0.1); border-color:#d97706;' : 'background:transparent; border-color:var(--line);'">
-                    📅 Settlement
-                    <span v-if="row.settlement_schedule?.length" class="ml-1 opacity-70">({{ fmt(scheduleTotal(row.settlement_schedule)) }})</span>
-                  </button>
-                  <button @click="rouAssets.splice(idx, 1)"
-                    class="w-8 h-8 flex items-center justify-center rounded-lg flex-shrink-0 transition-colors"
-                    style="background:var(--card); border:1px solid rgba(34, 211, 238, 0.5); color:var(--mute);"
-                    @mouseover="$event.currentTarget.style.background='#7f1d1d'; $event.currentTarget.style.color='#fff'"
-                    @mouseout="$event.currentTarget.style.background='var(--card)'; $event.currentTarget.style.color='var(--mute)'">
-                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
-                    </svg>
-                  </button>
-                </div>
-              </div>
-            </div>
-
-            <!-- 5. PORTFOLIO OUTSTANDING -->
-            <div style="border-bottom:1px solid var(--line);">
-              <div class="px-6 py-3" style="background:var(--card);">
-                <span class="text-xs font-semibold uppercase tracking-wide" style="color:color-mix(in srgb, var(--cyan) 72%, var(--ink));">Portfolio Outstanding</span>
-                <p class="text-xs mt-0.5" style="color:var(--mute);">Enter gross outstanding per bucket. ECL Reserve is deducted from Total Assets automatically.</p>
-              </div>
-              <!-- Performing -->
-              <div class="px-6 py-4" style="border-top:1px solid var(--line);">
-                <p class="text-xs font-semibold uppercase tracking-wide mb-3" style="color:var(--green-ink);">Performing Portfolio</p>
-                <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-3">
-                  <div>
-                    <label class="block text-xs mb-1" style="color:var(--mute);">Outstanding Amount</label>
-                    <input v-model.number="portfolio.performing.amount" type="number" min="0" placeholder="0"
-                      class="w-full rounded-lg px-3 py-2 text-sm text-right text-white focus:outline-none focus:ring-1 focus:ring-green-500"
-                      style="background:var(--card); border:1px solid var(--line);"/>
-                  </div>
-                  <div>
-                    <label class="block text-xs mb-1" style="color:var(--mute);">
-                      ECL Amount
-                      <span class="ml-1 font-normal" style="color:var(--green-ink);" title="Enter as positive — auto-deducted from Total Assets">↓ auto-deducted</span>
-                    </label>
-                    <input v-model.number="portfolio.performing.ecl_amount" type="number" min="0" placeholder="0"
-                      class="w-full rounded-lg px-3 py-2 text-sm text-right text-white focus:outline-none focus:ring-1 focus:ring-green-500"
-                      style="background:var(--card); border:1px solid var(--line);"/>
-                  </div>
-                  <div>
-                    <label class="block text-xs mb-1" style="color:var(--mute);">ECL Rate (%)</label>
-                    <input v-model.number="portfolio.performing.ecl_rate" type="number" min="0" step="0.01" placeholder="0.00"
-                      class="w-full rounded-lg px-3 py-2 text-sm text-right text-white focus:outline-none focus:ring-1 focus:ring-green-500"
-                      style="background:var(--card); border:1px solid var(--line);"/>
-                  </div>
-                </div>
-                <div class="flex items-center gap-2">
-                  <button @click="openModal('settlement', 'portfolio_performing', 'principal')"
-                    :class="['text-xs px-3 py-1.5 rounded-lg border transition-colors', portfolio.performing.principal_schedule?.length ? 'text-cyan-300' : 'text-slate-400']"
-                    :style="portfolio.performing.principal_schedule?.length ? 'background:rgba(8,145,178,0.1); border-color:color-mix(in srgb, var(--cyan) 35%, var(--line));' : 'background:transparent; border-color:var(--line);'">
-                    📅 Principal Collections
-                    <span v-if="portfolio.performing.principal_schedule?.length" class="ml-1 opacity-70">({{ fmt(scheduleTotal(portfolio.performing.principal_schedule)) }})</span>
-                  </button>
-                  <button @click="openModal('settlement', 'portfolio_performing', 'interest')"
-                    :class="['text-xs px-3 py-1.5 rounded-lg border transition-colors', portfolio.performing.interest_schedule?.length ? 'text-amber-300' : 'text-slate-400']"
-                    :style="portfolio.performing.interest_schedule?.length ? 'background:rgba(217,119,6,0.1); border-color:#d97706;' : 'background:transparent; border-color:var(--line);'">
-                    💰 Interest Collections
-                    <span v-if="portfolio.performing.interest_schedule?.length" class="ml-1 opacity-70">({{ fmt(scheduleTotal(portfolio.performing.interest_schedule)) }})</span>
-                  </button>
-                </div>
-              </div>
-              <!-- Non-Performing -->
-              <div class="px-6 py-4" style="border-top:1px solid var(--line);">
-                <p class="text-xs font-semibold uppercase tracking-wide mb-3" style="color:var(--red-ink);">Non-Performing Portfolio</p>
-                <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-3">
-                  <div>
-                    <label class="block text-xs mb-1" style="color:var(--mute);">Outstanding Amount</label>
-                    <input v-model.number="portfolio.non_performing.amount" type="number" min="0" placeholder="0"
-                      class="w-full rounded-lg px-3 py-2 text-sm text-right text-white focus:outline-none focus:ring-1 focus:ring-red-500"
-                      style="background:var(--card); border:1px solid var(--line);"/>
-                  </div>
-                  <div>
-                    <label class="block text-xs mb-1" style="color:var(--mute);">
-                      ECL Amount
-                      <span class="ml-1 font-normal" style="color:var(--red-ink);" title="Enter as positive — auto-deducted from Total Assets">↓ auto-deducted</span>
-                    </label>
-                    <input v-model.number="portfolio.non_performing.ecl_amount" type="number" min="0" placeholder="0"
-                      class="w-full rounded-lg px-3 py-2 text-sm text-right text-white focus:outline-none focus:ring-1 focus:ring-red-500"
-                      style="background:var(--card); border:1px solid var(--line);"/>
-                  </div>
-                  <div>
-                    <label class="block text-xs mb-1" style="color:var(--mute);">ECL Rate (%)</label>
-                    <input v-model.number="portfolio.non_performing.ecl_rate" type="number" min="0" step="0.01" placeholder="0.00"
-                      class="w-full rounded-lg px-3 py-2 text-sm text-right text-white focus:outline-none focus:ring-1 focus:ring-red-500"
-                      style="background:var(--card); border:1px solid var(--line);"/>
-                  </div>
-                </div>
-                <div class="flex items-center gap-2">
-                  <button @click="openModal('settlement', 'portfolio_non_performing', 'principal')"
-                    :class="['text-xs px-3 py-1.5 rounded-lg border transition-colors', portfolio.non_performing.principal_schedule?.length ? 'text-cyan-300' : 'text-slate-400']"
-                    :style="portfolio.non_performing.principal_schedule?.length ? 'background:rgba(8,145,178,0.1); border-color:color-mix(in srgb, var(--cyan) 35%, var(--line));' : 'background:transparent; border-color:var(--line);'">
-                    📅 Principal Collections
-                    <span v-if="portfolio.non_performing.principal_schedule?.length" class="ml-1 opacity-70">({{ fmt(scheduleTotal(portfolio.non_performing.principal_schedule)) }})</span>
-                  </button>
-                  <button @click="openModal('settlement', 'portfolio_non_performing', 'interest')"
-                    :class="['text-xs px-3 py-1.5 rounded-lg border transition-colors', portfolio.non_performing.interest_schedule?.length ? 'text-amber-300' : 'text-slate-400']"
-                    :style="portfolio.non_performing.interest_schedule?.length ? 'background:rgba(217,119,6,0.1); border-color:#d97706;' : 'background:transparent; border-color:var(--line);'">
-                    💰 Interest Collections
-                    <span v-if="portfolio.non_performing.interest_schedule?.length" class="ml-1 opacity-70">({{ fmt(scheduleTotal(portfolio.non_performing.interest_schedule)) }})</span>
-                  </button>
-                </div>
-              </div>
-            </div>
-
-            <!-- 6. OTHER DEBTORS -->
-            <div style="border-bottom:1px solid var(--line);">
-              <div class="flex items-center justify-between px-6 py-3" style="background:var(--card);">
-                <div class="flex items-center gap-2">
-                  <span class="text-xs font-semibold uppercase tracking-wide" style="color:var(--mute);">Other Debtors</span>
-                  <span class="text-xs rounded-full px-2 py-0.5" style="background:var(--green-soft); color:var(--green-ink);">Affects B/S</span>
-                </div>
-                <div class="flex items-center gap-2">
-                  <span class="text-xs" style="color:var(--mute);">{{ fmt(sectionTotal(otherDebtors)) }} {{ company.currency }}</span>
-                  <button @click="addOtherDebtor"
-                    class="text-xs px-2.5 py-1 rounded-lg"
-                    style="background:var(--green-soft); border:1px solid color-mix(in srgb, var(--green-ink) 35%, var(--line)); color:var(--green-ink);">+ Add</button>
-                </div>
-              </div>
-              <div class="px-6 pb-4">
-                <div v-if="!otherDebtors.length" class="text-center py-3 text-sm" style="color:var(--faint);">No other debtors</div>
-                <div v-for="(row, idx) in otherDebtors" :key="idx" class="flex items-center gap-3 mt-3 mb-1">
-                  <input v-model="row.label" type="text" placeholder="e.g. Staff Loans, Prepayments"
-                    class="flex-1 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:ring-1 focus:ring-blue-500"
-                    style="background:var(--card); border:1px solid var(--line);"/>
-                  <div class="relative">
-                    <span class="absolute left-2 top-1/2 -translate-y-1/2 text-xs" style="color:var(--mute);">{{ company.currency }}</span>
-                    <input v-model.number="row.amount" type="number" min="0" placeholder="0"
-                      class="rounded-lg pl-10 pr-3 py-2 text-sm text-right text-white w-40 focus:outline-none focus:ring-1 focus:ring-blue-500"
-                      style="background:var(--card); border:1px solid var(--line);"/>
-                  </div>
-                  <button @click="openModal('settlement', 'other_debtors', idx)"
-                    :class="['text-xs px-3 py-1.5 rounded-lg border transition-colors', row.settlement_schedule?.length ? 'text-cyan-300' : 'text-slate-400']"
-                    :style="row.settlement_schedule?.length ? 'background:rgba(8,145,178,0.1); border-color:color-mix(in srgb, var(--cyan) 35%, var(--line));' : 'background:transparent; border-color:var(--line);'">
-                    📅 Settlement
-                    <span v-if="row.settlement_schedule?.length" class="ml-1 opacity-70">({{ fmt(scheduleTotal(row.settlement_schedule)) }})</span>
-                  </button>
-                  <button @click="otherDebtors.splice(idx, 1)"
-                    class="w-8 h-8 flex items-center justify-center rounded-lg flex-shrink-0 transition-colors"
-                    style="background:var(--card); border:1px solid rgba(34, 211, 238, 0.5); color:var(--mute);"
-                    @mouseover="$event.currentTarget.style.background='#7f1d1d'; $event.currentTarget.style.color='#fff'"
-                    @mouseout="$event.currentTarget.style.background='var(--card)'; $event.currentTarget.style.color='var(--mute)'">
-                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
-                    </svg>
-                  </button>
-                </div>
-              </div>
-            </div>
-
-            <!-- 7. CASH & BANKS -->
-            <div>
-              <div class="px-6 py-3" style="background:var(--card);">
-                <span class="text-xs font-semibold uppercase tracking-wide" style="color:color-mix(in srgb, var(--cyan) 72%, var(--ink));">Cash &amp; Banks</span>
-              </div>
-              <div class="px-6 py-4">
-                <div class="flex items-center gap-3">
-                  <span class="flex-1 text-sm" style="color:var(--ink);">Cash &amp; Bank Balances</span>
-                  <div class="relative">
-                    <span class="absolute left-3 top-1/2 -translate-y-1/2 text-xs" style="color:var(--mute);">{{ company.currency }}</span>
-                    <input v-model.number="cashBanks" type="number" min="0" placeholder="0"
-                      class="rounded-lg pl-10 pr-3 py-2.5 text-sm text-right text-white w-44 focus:outline-none focus:ring-1 focus:ring-sky-500"
-                      style="background:var(--card); border:1px solid var(--line);"/>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            <!-- Assets total footer -->
-            <div class="flex justify-end px-6 py-3" style="border-top:2px solid var(--line); background:var(--surface-2);">
-              <span class="text-xs" style="color:var(--mute);">
-                Total Assets: <span class="font-bold ml-1 text-sm text-white">{{ fmt(totalAssets) }} {{ company.currency }}</span>
-              </span>
-            </div>
-          </div>
-
-          <!-- ════════ LIABILITIES ════════ -->
-          <div class="rounded-xl overflow-visible mb-4 mt-4" style="background:var(--card); border:1px solid rgba(34, 211, 238, 0.5);">
-            <div class="flex items-center justify-between px-6 py-3" style="background:var(--surface-2); border-bottom:1px solid var(--line);">
-              <span class="text-sm font-bold text-white">⚖️ LIABILITIES</span>
-              <span class="text-sm font-bold" style="color:var(--red-ink);">{{ fmt(totalLiabilities) }} {{ company.currency }}</span>
-            </div>
-
-            <!-- Portfolio Funding Loans -->
-            <div style="border-bottom:1px solid var(--line);">
-              <div class="px-6 py-3" style="background:var(--card);">
-                <div class="flex items-center gap-2">
-                  <span class="text-xs font-semibold uppercase tracking-wide" style="color:color-mix(in srgb, var(--cyan) 72%, var(--ink));">Portfolio Funding Loans</span>
-                  <span class="text-xs rounded-full px-2 py-0.5" style="background:var(--blue-soft); color:color-mix(in srgb, var(--cyan) 72%, var(--ink));">Affects B/S & P&L</span>
-                </div>
-              </div>
-              <div class="px-6 py-4">
-                <div class="flex items-center gap-3 mb-3">
-                  <span class="flex-1 text-sm" style="color:var(--ink);">Bank Loans to Portfolio (Outstanding)</span>
-                  <div class="relative">
-                    <span class="absolute left-3 top-1/2 -translate-y-1/2 text-xs" style="color:var(--mute);">{{ company.currency }}</span>
-                    <input v-model.number="fundingLoans.amount" type="number" min="0" placeholder="0"
-                      class="rounded-lg pl-10 pr-3 py-2 text-sm text-right text-white w-44 focus:outline-none focus:ring-1 focus:ring-sky-500"
-                      style="background:var(--card); border:1px solid var(--line);"/>
-                  </div>
-                </div>
-                <div class="flex items-center gap-2">
-                  <button @click="openModal('settlement', 'funding_loans', 'principal')"
-                    :class="['text-xs px-3 py-1.5 rounded-lg border transition-colors', fundingLoans.principal_schedule?.length ? 'text-cyan-300' : 'text-slate-400']"
-                    :style="fundingLoans.principal_schedule?.length ? 'background:rgba(8,145,178,0.1); border-color:color-mix(in srgb, var(--cyan) 35%, var(--line));' : 'background:transparent; border-color:var(--line);'">
-                    📅 Principal Repayment Schedule
-                    <span v-if="fundingLoans.principal_schedule?.length" class="ml-1 opacity-70">({{ fmt(scheduleTotal(fundingLoans.principal_schedule)) }})</span>
-                  </button>
-                  <button @click="openModal('settlement', 'funding_loans', 'interest')"
-                    :class="['text-xs px-3 py-1.5 rounded-lg border transition-colors', fundingLoans.interest_schedule?.length ? 'text-amber-300' : 'text-slate-400']"
-                    :style="fundingLoans.interest_schedule?.length ? 'background:rgba(217,119,6,0.1); border-color:#d97706;' : 'background:transparent; border-color:var(--line);'">
-                    💰 Interest Payment Schedule
-                    <span v-if="fundingLoans.interest_schedule?.length" class="ml-1 opacity-70">({{ fmt(scheduleTotal(fundingLoans.interest_schedule)) }})</span>
-                  </button>
-                </div>
-              </div>
-            </div>
-
-            <!-- Lease Rent Liabilities -->
-            <div style="border-bottom:1px solid var(--line);">
-              <div class="flex items-center justify-between px-6 py-3" style="background:var(--card);">
-                <div class="flex items-center gap-2">
-                  <span class="text-xs font-semibold uppercase tracking-wide" style="color:var(--amber-ink);">Lease Rent Liabilities (IFRS 16)</span>
-                  <span class="text-xs rounded-full px-2 py-0.5" style="background:var(--amber-soft); color:var(--amber-ink);">Affects B/S & P&L</span>
-                </div>
-                <div class="flex items-center gap-2">
-                  <span class="text-xs" style="color:var(--mute);">{{ fmt(sectionTotal(leaseRentLiabilities)) }} {{ company.currency }}</span>
-                  <button @click="addLeaseRentLiability"
-                    class="text-xs px-2.5 py-1 rounded-lg"
-                    style="background:var(--amber-soft); border:1px solid color-mix(in srgb, var(--amber-ink) 35%, var(--line)); color:var(--amber-ink);">+ Add</button>
-                </div>
-              </div>
-              <div class="px-6 pb-4">
-                <div v-if="!leaseRentLiabilities.length" class="text-center py-3 text-sm" style="color:var(--faint);">No lease rent liabilities</div>
-                <div v-for="(row, idx) in leaseRentLiabilities" :key="idx"
-                  class="rounded-xl p-4 mb-3 mt-3" style="background:var(--surface-2); border:1px solid color-mix(in srgb, var(--amber-ink) 35%, var(--line));">
-                  <div class="flex items-center gap-3 mb-3">
-                    <input v-model="row.label" type="text" placeholder="Lease name (e.g. HQ Office Lease)"
-                      class="flex-1 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:ring-1 focus:ring-amber-500"
-                      style="background:var(--card); border:1px solid var(--line);"/>
-                    <div class="relative">
-                      <span class="absolute left-2 top-1/2 -translate-y-1/2 text-xs" style="color:var(--mute);">{{ company.currency }}</span>
-                      <input v-model.number="row.amount" type="number" min="0" placeholder="0"
-                        class="rounded-lg pl-10 pr-3 py-2 text-sm text-right text-white w-40 focus:outline-none focus:ring-1 focus:ring-amber-500"
-                        style="background:var(--card); border:1px solid var(--line);"/>
-                    </div>
-                    <button @click="leaseRentLiabilities.splice(idx, 1)"
-                      class="w-8 h-8 flex items-center justify-center rounded-lg flex-shrink-0 transition-colors"
-                      style="background:var(--card); border:1px solid rgba(34, 211, 238, 0.5); color:var(--mute);"
-                      @mouseover="$event.currentTarget.style.background='#7f1d1d'; $event.currentTarget.style.color='#fff'"
-                      @mouseout="$event.currentTarget.style.background='var(--card)'; $event.currentTarget.style.color='var(--mute)'">
-                      <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
-                      </svg>
-                    </button>
-                  </div>
-                  <div class="flex items-center gap-2">
-                    <button @click="openModal('settlement', 'lease_rent_liabilities', idx)"
-                      :class="['text-xs px-3 py-1.5 rounded-lg border transition-colors', row.rent_schedule?.length ? 'text-amber-300' : 'text-slate-400']"
-                      :style="row.rent_schedule?.length ? 'background:rgba(217,119,6,0.1); border-color:#d97706;' : 'background:transparent; border-color:var(--line);'">
-                      📅 Rent Payment Schedule
-                      <span v-if="row.rent_schedule?.length" class="ml-1 opacity-70">({{ fmt(scheduleTotal(row.rent_schedule)) }})</span>
-                    </button>
-                    <button @click="openModal('interest', 'lease_rent_liabilities', idx)"
-                      :class="['text-xs px-3 py-1.5 rounded-lg border transition-colors', row.interest_schedule?.length ? 'text-purple-300' : 'text-slate-400']"
-                      :style="row.interest_schedule?.length ? 'background:rgba(109,40,217,0.1); border-color:#7c3aed;' : 'background:transparent; border-color:var(--line);'">
-                      💰 Interest Payment Schedule
-                      <span v-if="row.interest_schedule?.length" class="ml-1 opacity-70">({{ fmt(scheduleTotal(row.interest_schedule)) }})</span>
-                    </button>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            <!-- Other Creditors -->
-            <div style="border-bottom:1px solid var(--line);">
-              <div class="flex items-center justify-between px-6 py-3" style="background:var(--card);">
-                <div class="flex items-center gap-2">
-                  <span class="text-xs font-semibold uppercase tracking-wide" style="color:var(--mute);">Other Creditors & Accruals</span>
-                  <span class="text-xs rounded-full px-2 py-0.5" style="background:var(--green-soft); color:var(--green-ink);">Affects B/S</span>
-                </div>
-                <div class="flex items-center gap-2">
-                  <span class="text-xs" style="color:var(--mute);">{{ fmt(sectionTotal(otherCreditors)) }} {{ company.currency }}</span>
-                  <button @click="addOtherCreditor"
-                    class="text-xs px-2.5 py-1 rounded-lg"
-                    style="background:var(--green-soft); border:1px solid color-mix(in srgb, var(--green-ink) 35%, var(--line)); color:var(--green-ink);">+ Add</button>
-                </div>
-              </div>
-              <div class="px-6 pb-4">
-                <div v-if="!otherCreditors.length" class="text-center py-3 text-sm" style="color:var(--faint);">No other creditors</div>
-                <div v-for="(row, idx) in otherCreditors" :key="idx" class="flex items-center gap-3 mt-3 mb-1">
-                  <input v-model="row.label" type="text" placeholder="e.g. Accrued Expenses, Tax Payable"
-                    class="flex-1 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:ring-1 focus:ring-blue-500"
-                    style="background:var(--card); border:1px solid var(--line);"/>
-                  <div class="relative">
-                    <span class="absolute left-2 top-1/2 -translate-y-1/2 text-xs" style="color:var(--mute);">{{ company.currency }}</span>
-                    <input v-model.number="row.amount" type="number" min="0" placeholder="0"
-                      class="rounded-lg pl-10 pr-3 py-2 text-sm text-right text-white w-40 focus:outline-none focus:ring-1 focus:ring-blue-500"
-                      style="background:var(--card); border:1px solid var(--line);"/>
-                  </div>
-                  <button @click="openModal('settlement', 'other_creditors', idx)"
-                    :class="['text-xs px-3 py-1.5 rounded-lg border transition-colors', row.settlement_schedule?.length ? 'text-cyan-300' : 'text-slate-400']"
-                    :style="row.settlement_schedule?.length ? 'background:rgba(8,145,178,0.1); border-color:color-mix(in srgb, var(--cyan) 35%, var(--line));' : 'background:transparent; border-color:var(--line);'">
-                    📅 Settlement
-                    <span v-if="row.settlement_schedule?.length" class="ml-1 opacity-70">({{ fmt(scheduleTotal(row.settlement_schedule)) }})</span>
-                  </button>
-                  <button @click="otherCreditors.splice(idx, 1)"
-                    class="w-8 h-8 flex items-center justify-center rounded-lg flex-shrink-0 transition-colors"
-                    style="background:var(--card); border:1px solid rgba(34, 211, 238, 0.5); color:var(--mute);"
-                    @mouseover="$event.currentTarget.style.background='#7f1d1d'; $event.currentTarget.style.color='#fff'"
-                    @mouseout="$event.currentTarget.style.background='var(--card)'; $event.currentTarget.style.color='var(--mute)'">
-                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
-                    </svg>
-                  </button>
-                </div>
-              </div>
-            </div>
-
-            <!-- Long-Term Bank Loans -->
-            <div style="border-bottom:1px solid var(--line);">
-              <div class="flex items-center justify-between px-6 py-3" style="background:var(--card);">
-                <div class="flex items-center gap-2">
-                  <span class="text-xs font-semibold uppercase tracking-wide" style="color:var(--blue-ink);">Long-Term Bank Loans</span>
-                  <span class="text-xs rounded-full px-2 py-0.5" style="background:var(--blue-soft); color:color-mix(in srgb, var(--cyan) 72%, var(--ink));">Affects B/S & P&L</span>
-                </div>
-                <div class="flex items-center gap-2">
-                  <span class="text-xs" style="color:var(--mute);">{{ fmt(sectionTotal(ltBankLoans)) }} {{ company.currency }}</span>
-                  <button @click="addLtBankLoan"
-                    class="text-xs px-2.5 py-1 rounded-lg"
-                    style="background:var(--blue-soft); border:1px solid #1d4ed8; color:var(--blue-ink);">+ Add</button>
-                </div>
-              </div>
-              <div class="px-6 pb-4">
-                <div v-if="!ltBankLoans.length" class="text-center py-3 text-sm" style="color:var(--faint);">No long-term bank loans</div>
-                <div v-for="(row, idx) in ltBankLoans" :key="idx"
-                  class="rounded-xl p-4 mb-3 mt-3" style="background:var(--surface-2); border:1px solid #1d4ed8;">
-                  <div class="flex items-center gap-3 mb-3">
-                    <input v-model="row.label" type="text" placeholder="Loan name (e.g. Bank Misr Term Loan)"
-                      class="flex-1 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:ring-1 focus:ring-blue-500"
-                      style="background:var(--card); border:1px solid var(--line);"/>
-                    <div class="relative">
-                      <span class="absolute left-2 top-1/2 -translate-y-1/2 text-xs" style="color:var(--mute);">{{ company.currency }}</span>
-                      <input v-model.number="row.amount" type="number" min="0" placeholder="0"
-                        class="rounded-lg pl-10 pr-3 py-2 text-sm text-right text-white w-40 focus:outline-none focus:ring-1 focus:ring-blue-500"
-                        style="background:var(--card); border:1px solid var(--line);"/>
-                    </div>
-                    <button @click="ltBankLoans.splice(idx, 1)"
-                      class="w-8 h-8 flex items-center justify-center rounded-lg flex-shrink-0 transition-colors"
-                      style="background:var(--card); border:1px solid rgba(34, 211, 238, 0.5); color:var(--mute);"
-                      @mouseover="$event.currentTarget.style.background='#7f1d1d'; $event.currentTarget.style.color='#fff'"
-                      @mouseout="$event.currentTarget.style.background='var(--card)'; $event.currentTarget.style.color='var(--mute)'">
-                      <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
-                      </svg>
-                    </button>
-                  </div>
-                  <div class="flex items-center gap-2">
-                    <button @click="openModal('installment', 'lt_bank_loans', idx)"
-                      :class="['text-xs px-3 py-1.5 rounded-lg border transition-colors', row.installment_schedule?.length ? 'text-cyan-300' : 'text-slate-400']"
-                      :style="row.installment_schedule?.length ? 'background:rgba(8,145,178,0.1); border-color:color-mix(in srgb, var(--cyan) 35%, var(--line));' : 'background:transparent; border-color:var(--line);'">
-                      📅 Installment Payment Schedule
-                      <span v-if="row.installment_schedule?.length" class="ml-1 opacity-70">({{ fmt(scheduleTotal(row.installment_schedule)) }})</span>
-                    </button>
-                    <button @click="openModal('interest', 'lt_bank_loans', idx)"
-                      :class="['text-xs px-3 py-1.5 rounded-lg border transition-colors', row.interest_schedule?.length ? 'text-purple-300' : 'text-slate-400']"
-                      :style="row.interest_schedule?.length ? 'background:rgba(109,40,217,0.1); border-color:#7c3aed;' : 'background:transparent; border-color:var(--line);'">
-                      💰 Interest Payment Schedule
-                      <span v-if="row.interest_schedule?.length" class="ml-1 opacity-70">({{ fmt(scheduleTotal(row.interest_schedule)) }})</span>
-                    </button>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            <!-- Other Long-Term Liabilities -->
-            <div>
-              <div class="flex items-center justify-between px-6 py-3" style="background:var(--card);">
-                <div class="flex items-center gap-2">
-                  <span class="text-xs font-semibold uppercase tracking-wide" style="color:var(--mute);">Other Long-Term Liabilities</span>
-                  <span class="text-xs rounded-full px-2 py-0.5" style="background:var(--green-soft); color:var(--green-ink);">Affects B/S</span>
-                </div>
-                <div class="flex items-center gap-2">
-                  <span class="text-xs" style="color:var(--mute);">{{ fmt(sectionTotal(otherLtLiabilities)) }} {{ company.currency }}</span>
-                  <button @click="addOtherLtLiability"
-                    class="text-xs px-2.5 py-1 rounded-lg"
-                    style="background:var(--green-soft); border:1px solid color-mix(in srgb, var(--green-ink) 35%, var(--line)); color:var(--green-ink);">+ Add</button>
-                </div>
-              </div>
-              <div class="px-6 pb-4">
-                <div v-if="!otherLtLiabilities.length" class="text-center py-3 text-sm" style="color:var(--faint);">No other long-term liabilities</div>
-                <div v-for="(row, idx) in otherLtLiabilities" :key="idx" class="flex items-center gap-3 mt-3 mb-1">
-                  <input v-model="row.label" type="text" placeholder="e.g. Deferred Tax Liability"
-                    class="flex-1 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:ring-1 focus:ring-blue-500"
-                    style="background:var(--card); border:1px solid var(--line);"/>
-                  <div class="relative">
-                    <span class="absolute left-2 top-1/2 -translate-y-1/2 text-xs" style="color:var(--mute);">{{ company.currency }}</span>
-                    <input v-model.number="row.amount" type="number" min="0" placeholder="0"
-                      class="rounded-lg pl-10 pr-3 py-2 text-sm text-right text-white w-40 focus:outline-none focus:ring-1 focus:ring-blue-500"
-                      style="background:var(--card); border:1px solid var(--line);"/>
-                  </div>
-                  <button @click="openModal('settlement', 'other_lt_liabilities', idx)"
-                    :class="['text-xs px-3 py-1.5 rounded-lg border transition-colors', row.settlement_schedule?.length ? 'text-cyan-300' : 'text-slate-400']"
-                    :style="row.settlement_schedule?.length ? 'background:rgba(8,145,178,0.1); border-color:color-mix(in srgb, var(--cyan) 35%, var(--line));' : 'background:transparent; border-color:var(--line);'">
-                    📅 Settlement
-                    <span v-if="row.settlement_schedule?.length" class="ml-1 opacity-70">({{ fmt(scheduleTotal(row.settlement_schedule)) }})</span>
-                  </button>
-                  <button @click="otherLtLiabilities.splice(idx, 1)"
-                    class="w-8 h-8 flex items-center justify-center rounded-lg flex-shrink-0 transition-colors"
-                    style="background:var(--card); border:1px solid rgba(34, 211, 238, 0.5); color:var(--mute);"
-                    @mouseover="$event.currentTarget.style.background='#7f1d1d'; $event.currentTarget.style.color='#fff'"
-                    @mouseout="$event.currentTarget.style.background='var(--card)'; $event.currentTarget.style.color='var(--mute)'">
-                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
-                    </svg>
-                  </button>
-                </div>
-              </div>
-            </div>
-
-            <!-- Liabilities footer -->
-            <div class="flex justify-end px-6 py-3" style="border-top:2px solid var(--line); background:var(--surface-2);">
-              <span class="text-xs" style="color:var(--mute);">Total Liabilities: <span class="font-bold ml-1 text-sm" style="color:var(--red-ink);">{{ fmt(totalLiabilities) }} {{ company.currency }}</span></span>
-            </div>
-          </div>
-
-          <!-- ════════ SHAREHOLDERS' EQUITY ════════ -->
-          <div class="rounded-xl overflow-visible mb-4" style="background:var(--card); border:1px solid rgba(34, 211, 238, 0.5);">
-            <div class="flex items-center justify-between px-6 py-3" style="background:var(--surface-2); border-bottom:1px solid var(--line);">
-              <span class="text-sm font-bold text-white">🏛 SHAREHOLDERS' EQUITY</span>
-              <span class="text-sm font-bold" style="color:var(--blue-ink);">{{ fmt(totalEquity) }} {{ company.currency }}</span>
-            </div>
-            <div class="px-6 py-4 space-y-3">
-              <div class="flex items-center gap-3">
-                <div class="flex-1">
-                  <span class="text-sm" style="color:var(--ink);">Paid-up Capital</span>
-                  <p class="text-xs mt-0.5" style="color:var(--mute);">Registered share capital as per Commercial Register</p>
-                </div>
-                <div class="relative">
-                  <span class="absolute left-3 top-1/2 -translate-y-1/2 text-xs" style="color:var(--mute);">{{ company.currency }}</span>
-                  <input v-model.number="equityData.paid_up_capital" type="number" min="0" placeholder="0"
-                    class="rounded-lg pl-10 pr-3 py-2.5 text-sm text-right text-white w-48 focus:outline-none focus:ring-1 focus:ring-indigo-500"
-                    style="background:var(--card); border:1px solid var(--line);"/>
-                </div>
-              </div>
-              <div class="flex items-center gap-3">
-                <div class="flex-1">
-                  <span class="text-sm" style="color:var(--ink);">Legal Reserve (Carried Forward)</span>
-                  <p class="text-xs mt-0.5" style="color:var(--mute);">Pre-existing balance from prior periods</p>
-                </div>
-                <div class="relative">
-                  <span class="absolute left-3 top-1/2 -translate-y-1/2 text-xs" style="color:var(--mute);">{{ company.currency }}</span>
-                  <input v-model.number="equityData.legal_reserve" type="number" min="0" placeholder="0"
-                    class="rounded-lg pl-10 pr-3 py-2.5 text-sm text-right text-white w-48 focus:outline-none focus:ring-1 focus:ring-indigo-500"
-                    style="background:var(--card); border:1px solid var(--line);"/>
-                </div>
-              </div>
-              <div class="flex items-center gap-3">
-                <div class="flex-1">
-                  <span class="text-sm" style="color:var(--ink);">FRA Reserve</span>
-                  <p class="text-xs mt-0.5" style="color:var(--mute);">Financial Regulatory Authority required reserve</p>
-                </div>
-                <div class="relative">
-                  <span class="absolute left-3 top-1/2 -translate-y-1/2 text-xs" style="color:var(--mute);">{{ company.currency }}</span>
-                  <input v-model.number="equityData.fra_reserve" type="number" min="0" placeholder="0"
-                    class="rounded-lg pl-10 pr-3 py-2.5 text-sm text-right text-white w-48 focus:outline-none focus:ring-1 focus:ring-indigo-500"
-                    style="background:var(--card); border:1px solid var(--line);"/>
-                </div>
-              </div>
-              <div class="flex items-center gap-3">
-                <div class="flex-1">
-                  <span class="text-sm" style="color:var(--ink);">General Reserve</span>
-                  <p class="text-xs mt-0.5" style="color:var(--mute);">Board-approved discretionary reserve</p>
-                </div>
-                <div class="relative">
-                  <span class="absolute left-3 top-1/2 -translate-y-1/2 text-xs" style="color:var(--mute);">{{ company.currency }}</span>
-                  <input v-model.number="equityData.general_reserve" type="number" min="0" placeholder="0"
-                    class="rounded-lg pl-10 pr-3 py-2.5 text-sm text-right text-white w-48 focus:outline-none focus:ring-1 focus:ring-indigo-500"
-                    style="background:var(--card); border:1px solid var(--line);"/>
-                </div>
-              </div>
-              <div class="flex items-center gap-3">
-                <div class="flex-1">
-                  <span class="text-sm" style="color:var(--ink);">Retained Earnings (Carried Forward)</span>
-                  <p class="text-xs mt-0.5" style="color:var(--mute);">Cumulative profits from prior periods (can be negative)</p>
-                </div>
-                <div class="relative">
-                  <span class="absolute left-3 top-1/2 -translate-y-1/2 text-xs" style="color:var(--mute);">{{ company.currency }}</span>
-                  <input v-model.number="equityData.retained_earnings" type="number" placeholder="0"
-                    class="rounded-lg pl-10 pr-3 py-2.5 text-sm text-right text-white w-48 focus:outline-none focus:ring-1 focus:ring-indigo-500"
-                    style="background:var(--card); border:1px solid var(--line);"/>
-                </div>
-              </div>
-            </div>
-            <div class="flex justify-end px-6 py-3" style="border-top:1px solid var(--line); background:var(--surface-2);">
-              <span class="text-xs" style="color:var(--mute);">Total Equity: <span class="font-bold ml-1 text-sm" style="color:var(--blue-ink);">{{ fmt(totalEquity) }} {{ company.currency }}</span></span>
-            </div>
-          </div>
-
-          <!-- Balance Check pill -->
-          <div class="flex items-center justify-between px-5 py-4 rounded-xl mb-4"
-            :style="(bsCheckDiff ?? 1) < 1
-              ? 'background:rgba(16,185,129,0.08); border:1px solid rgba(16,185,129,0.3);'
-              : 'background:rgba(239,68,68,0.08); border:1px solid rgba(239,68,68,0.3);'">
-            <div class="flex items-center gap-3">
-              <span class="text-xl">{{ (bsCheckDiff ?? 1) < 1 ? '✅' : '⚠️' }}</span>
-              <div>
-                <p class="text-sm font-semibold" :style="(bsCheckDiff ?? 1) < 1 ? 'color:var(--green-ink);' : 'color:var(--red-ink);'">
-                  {{ (bsCheckDiff ?? 1) < 1 ? 'Balance sheet is balanced' : 'Balance sheet does not balance' }}
-                </p>
-                <p class="text-xs mt-0.5" :style="(bsCheckDiff ?? 1) < 1 ? 'color:var(--green-ink);' : 'color:var(--red-ink);'">
-                  <template v-if="(bsCheckDiff ?? 1) < 1">Total Assets = Total Liabilities + Equity</template>
-                  <template v-else>Difference: {{ fmt(bsCheckDiff) }} {{ company.currency }} — please check your figures</template>
-                </p>
-              </div>
-            </div>
-            <div class="text-right text-xs space-y-0.5">
-              <div style="color:var(--mute);">Assets: <span class="text-white font-semibold">{{ fmt(totalAssets) }}</span></div>
-              <div style="color:var(--mute);">L + E: <span class="font-semibold" :style="(bsCheckDiff ?? 1) < 1 ? 'color:var(--green-ink);' : 'color:var(--red-ink);'">{{ fmt(totalLiabilities + totalEquity) }}</span></div>
-            </div>
-          </div>
-
-          <div class="flex justify-between mt-2">
-            <button @click="activeTab = 'income'"
-              class="flex items-center gap-2 text-sm font-medium px-6 py-2.5 rounded-lg transition-colors"
-              style="background:var(--card); border:1px solid var(--line); color:var(--mute);"
-              @mouseover="$event.currentTarget.style.color='var(--ink)'"
-              @mouseout="$event.currentTarget.style.color='var(--mute)'">
-              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/>
-              </svg>
-              Back
-            </button>
-            <button @click="activeTab = 'cashflow'"
-              class="flex items-center gap-2 text-sm font-medium px-6 py-2.5 rounded-lg transition-colors"
-              style="background:#1d4ed8; color:#fff;"
-              @mouseover="$event.currentTarget.style.background='#1e40af'"
-              @mouseout="$event.currentTarget.style.background='#1d4ed8'">
-              Next: Cash Flow
-              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/>
-              </svg>
-            </button>
-          </div>
-        </div>
-
-        <!-- ══════════════════════════════════════════
-             CASH FLOW TAB
-        ══════════════════════════════════════════ -->
-        <div v-show="activeTab === 'cashflow'">
-          <div class="space-y-4">
-            <div v-for="section in cashflowSections" :key="section.key"
-              class="rounded-xl overflow-hidden"
-              :style="section.computed
-                ? 'border:1px solid rgba(59,130,246,0.3); background:rgba(30,58,138,0.15);'
-                : 'border:1px solid var(--line); background:var(--card);'">
-              <div class="flex items-center justify-between px-5 py-3"
-                :style="section.computed ? 'background:rgba(30,58,138,0.3);' : 'background:color-mix(in srgb, var(--surface-2) 80%, transparent);'">
-                <div class="flex items-center gap-3">
-                  <span v-if="section.computed"
-                    class="text-xs px-2 py-0.5 rounded font-semibold uppercase tracking-wide"
-                    style="background:#1d4ed8; color:var(--blue-ink);">Auto</span>
-                  <h3 class="font-semibold text-sm" :style="section.computed ? 'color:var(--blue-ink);' : 'color:var(--ink);'">{{ section.label }}</h3>
-                </div>
-                <div class="flex items-center gap-3">
-                  <span class="text-sm font-bold" :style="section.computed ? 'color:var(--blue-ink);' : 'color:var(--green-ink);'">
-                    {{ fmt(getSectionTotal('cashflow', section.key)) }} {{ company.currency }}
-                  </span>
-                  <button v-if="!section.computed" @click="addLineItem('cashflow', section.key)"
-                    class="text-xs px-2.5 py-1 rounded-lg transition-colors"
-                    style="background:var(--card); border:1px solid var(--line); color:var(--mute);"
-                    @mouseover="$event.currentTarget.style.background='#1d4ed8'; $event.currentTarget.style.color='#fff'"
-                    @mouseout="$event.currentTarget.style.background='var(--card)'; $event.currentTarget.style.color='var(--mute)'">
-                    + Add Row
-                  </button>
-                </div>
-              </div>
-              <div v-if="section.computed" class="px-5 py-2 text-xs italic" style="color:var(--blue-ink);">
-                Auto-calculated: {{ computedFormula(section) }}
-              </div>
-              <div v-else class="px-5 py-3">
-                <div v-if="!getSectionItems('cashflow', section.key).length"
-                  class="text-center py-4 text-sm" style="color:var(--faint);">No rows yet — click "+ Add Row"</div>
-                <div v-for="(item, idx) in getSectionItems('cashflow', section.key)" :key="idx"
-                  class="flex items-center gap-3 mb-2">
-                  <input v-model="item.label" type="text"
-                    placeholder="Description (e.g. Collections from Customers)"
-                    class="flex-1 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:ring-1 focus:ring-blue-500"
-                    style="background:var(--card); border:1px solid var(--line);"/>
-                  <div class="relative">
-                    <span class="absolute left-3 top-1/2 -translate-y-1/2 text-xs" style="color:var(--faint);">{{ company.currency }}</span>
-                    <input v-model.number="item.amount" type="number" step="0.01" placeholder="0"
-                      class="rounded-lg pl-10 pr-3 py-2 text-sm text-white text-right w-44 focus:outline-none focus:ring-1 focus:ring-blue-500"
-                      style="background:var(--card); border:1px solid var(--line);"/>
-                  </div>
-                  <button @click="removeLineItem('cashflow', section.key, idx)"
-                    class="w-8 h-8 flex items-center justify-center rounded-lg flex-shrink-0 transition-colors"
-                    style="background:var(--card); border:1px solid rgba(34, 211, 238, 0.5); color:var(--mute);"
-                    @mouseover="$event.currentTarget.style.background='#7f1d1d'; $event.currentTarget.style.color='#fff'"
-                    @mouseout="$event.currentTarget.style.background='var(--card)'; $event.currentTarget.style.color='var(--mute)'">
-                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
-                    </svg>
-                  </button>
-                </div>
-              </div>
-            </div>
-          </div>
-          <div class="flex justify-between mt-6">
-            <button @click="activeTab = 'balance_sheet'"
-              class="flex items-center gap-2 text-sm font-medium px-6 py-2.5 rounded-lg transition-colors"
-              style="background:var(--card); border:1px solid var(--line); color:var(--mute);"
-              @mouseover="$event.currentTarget.style.color='var(--ink)'"
-              @mouseout="$event.currentTarget.style.color='var(--mute)'">
-              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/>
-              </svg>
-              Back
-            </button>
-            <button @click="submitForm" :disabled="saving"
-              class="flex items-center gap-2 text-sm font-semibold px-8 py-2.5 rounded-lg transition-colors disabled:opacity-50"
-              style="background:var(--green-soft); color:var(--ink);"
-              @mouseover="!saving && ($event.currentTarget.style.background='var(--green-soft)')"
-              @mouseout="!saving && ($event.currentTarget.style.background='var(--green-soft)')">
-              <svg v-if="!saving" class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
-              </svg>
-              <svg v-else class="w-4 h-4 animate-spin" fill="none" viewBox="0 0 24 24">
-                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/>
-                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z"/>
-              </svg>
-              {{ saving ? 'Saving...' : (isEditing ? 'Update Statement' : 'Save Statement') }}
-            </button>
-          </div>
-        </div>
-
+        </template>
+      </section>
+      <div class="row fs-nav end-only">
+        <button type="button" class="btn" @click="activeTab = 'balance_sheet'">Next: Balance Sheet →</button>
       </div>
     </div>
 
-    <!-- ══════════════════════════════════════════════════════
-         SCHEDULE MODAL — mirrors OB modal exactly
-    ══════════════════════════════════════════════════════ -->
-    <Teleport to="body">
-      <div v-if="modal.open"
-        class="fixed inset-0 flex items-center justify-center"
-        style="background:rgba(0,0,0,0.7); z-index:9999;">
-        <div class="rounded-2xl shadow-2xl w-full max-w-2xl mx-4 max-h-[80vh] flex flex-col"
-          style="background:var(--card); border:1px solid rgba(34, 211, 238, 0.5);">
-          <!-- Header -->
-          <div class="flex items-center justify-between px-6 py-4" style="border-bottom:1px solid var(--line);">
-            <div>
-              <p class="text-base font-bold text-white">{{ modal.title }}</p>
-              <p class="text-xs mt-0.5" style="color:var(--mute);">
-                Balance: <span class="text-white font-semibold">{{ fmt(modal.rowAmount) }} {{ company.currency }}</span>
-                &nbsp;·&nbsp;
-                Scheduled: <span class="font-semibold"
-                  :style="scheduledMatchesBalance ? 'color:var(--green-ink);' : 'color:var(--amber-ink);'">
-                  {{ fmt(modalScheduledTotal) }} {{ company.currency }}
-                </span>
-              </p>
-            </div>
-            <button @click="modal.open = false"
-              class="w-8 h-8 flex items-center justify-center rounded-lg"
-              style="background:var(--surface-3); color:var(--mute);">
-              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
-              </svg>
-            </button>
-          </div>
-          <!-- Month grid -->
-          <div class="overflow-y-auto flex-1 px-6 py-4">
-            <div class="grid grid-cols-2 md:grid-cols-3 gap-3">
-              <div v-for="(slot, i) in modal.slots" :key="i">
-                <label class="block text-xs mb-1" style="color:var(--mute);">{{ slot.display ?? slot.month }}</label>
-                <input v-model.number="slot.amount" type="number" min="0" placeholder="0"
-                  class="w-full rounded-lg px-3 py-2 text-sm text-right text-white focus:outline-none focus:ring-1 focus:ring-cyan-500"
-                  style="background:var(--card); border:1px solid var(--line);"/>
-              </div>
+    <!-- ══════════ BALANCE SHEET ══════════ -->
+    <div v-show="activeTab === 'balance_sheet'">
+
+      <p v-if="bsCheckDiff !== null" class="note fs-balance" :class="bsCheckDiff < 1 ? 'ok' : 'bad'">
+        <span aria-hidden="true">{{ bsCheckDiff < 1 ? '✅' : '⚠️' }}</span>
+        <span v-if="bsCheckDiff < 1">Balance sheet is balanced — Total Assets = Total Liabilities &amp; Equity</span>
+        <span v-else>Out of balance by <strong>{{ fmt(bsCheckDiff) }} {{ company.currency }}</strong>. Total Assets must equal Total Liabilities + Equity.</span>
+      </p>
+
+      <!-- ════ ASSETS ════ -->
+      <section class="card fs-block">
+        <div class="row fs-block-head"><span>📦 ASSETS</span> <span class="pos">{{ fmt(totalAssets) }} {{ company.currency }}</span></div>
+
+        <!-- 1. fixed assets -->
+        <div class="fs-sub tone-blue">
+          <div class="row fs-sub-head">
+            <span class="fs-sub-title">Fixed Assets</span>
+            <div class="row gap2">
+              <span class="mute small">Net FA: {{ fmt(totalNetFA) }} {{ company.currency }}</span>
+              <button type="button" class="btn btn-line sm" @click="addFixedAsset">+ Add Asset</button>
             </div>
           </div>
-          <!-- Footer -->
-          <div class="flex items-center justify-between px-6 py-4" style="border-top:1px solid var(--line);">
-            <button @click="clearModal"
-              class="text-xs px-3 py-1.5 rounded-lg"
-              style="background:transparent; border:1px solid var(--line); color:var(--mute);">
-              Clear All
-            </button>
-            <div class="flex items-center gap-3">
-              <button @click="modal.open = false"
-                class="text-sm px-4 py-2 rounded-lg"
-                style="background:var(--surface-3); color:var(--mute);">
-                Cancel
-              </button>
-              <button @click="saveModal"
-                class="text-sm font-semibold px-5 py-2 rounded-lg text-white"
-                style="background:#1d4ed8;">
-                Save Schedule
-              </button>
+          <p v-if="!fixedAssets.length" class="mute small tc mb0">No fixed assets yet — click + Add Asset</p>
+          <div v-for="(fa, idx) in fixedAssets" :key="idx" class="fs-item">
+            <div class="fs-line">
+              <input v-model="fa.label" type="text" class="inp fs-label" placeholder="Asset name (e.g. Computers, Vehicles)" aria-label="Asset name" />
+              <button type="button" class="fs-x" aria-label="Remove asset" title="Remove asset" @click="fixedAssets.splice(idx, 1)">✕</button>
+            </div>
+            <div class="fs-grid4">
+              <div class="fld"><label class="fld-label" :for="`fa-${idx}-gross`">Gross Fixed Assets</label><input :id="`fa-${idx}-gross`" v-model.number="fa.gross_amount" type="number" min="0" class="inp" placeholder="0" /></div>
+              <div class="fld"><label class="fld-label" :for="`fa-${idx}-dep`">Accumulated Dep.</label><input :id="`fa-${idx}-dep`" v-model.number="fa.accum_dep" type="number" min="0" class="inp" placeholder="0" /></div>
+              <div class="fld"><label class="fld-label" :for="`fa-${idx}-monthly`">Monthly Dep. Amount</label><input :id="`fa-${idx}-monthly`" v-model.number="fa.monthly_dep" type="number" min="0" class="inp" placeholder="0" /></div>
+              <div class="fld"><label class="fld-label" :for="`fa-${idx}-months`">Remaining Dep. Months</label><input :id="`fa-${idx}-months`" v-model.number="fa.dep_months_remaining" type="number" min="0" class="inp" placeholder="0" /></div>
+            </div>
+            <p class="mute small mb0 mt2">Net Fixed Assets: <strong class="fs-ink">{{ fmt((fa.gross_amount||0)-(fa.accum_dep||0)) }}</strong></p>
+          </div>
+          <p v-if="fixedAssets.length" class="mute small right mb0">Total Net Fixed Assets: <strong class="fs-ink">{{ fmt(totalNetFA) }}</strong></p>
+        </div>
+
+        <!-- 2. long-term investments -->
+        <div class="fs-sub tone-violet">
+          <div class="row fs-sub-head">
+            <span class="fs-sub-title">Long-Term Investments <span class="badge">Affects B/S &amp; P&amp;L</span></span>
+            <div class="row gap2">
+              <span class="mute small">{{ fmt(sectionTotal(ltInvestments)) }} {{ company.currency }}</span>
+              <button type="button" class="btn btn-line sm" @click="addLtInvestment">+ Add</button>
+            </div>
+          </div>
+          <p v-if="!ltInvestments.length" class="mute small tc mb0">No long-term investments yet</p>
+          <div v-for="(row, idx) in ltInvestments" :key="idx" class="fs-item">
+            <div class="fs-line">
+              <input v-model="row.label" type="text" class="inp fs-label" placeholder="Investment name (e.g. Equity in XYZ Co.)" aria-label="Investment name" />
+              <span class="fs-amt"><span class="fs-cur" aria-hidden="true">{{ company.currency }}</span><input v-model.number="row.amount" type="number" min="0" class="inp" placeholder="0" :aria-label="`Amount (${company.currency})`" /></span>
+              <button type="button" class="fs-x" aria-label="Remove investment" title="Remove investment" @click="ltInvestments.splice(idx, 1)">✕</button>
+            </div>
+            <div class="row gap2">
+              <button type="button" class="btn btn-line sm fs-sched tone-cyan" :class="{ on: row.settlement_schedule?.length }" @click="openModal('settlement', 'lt_investments', idx)">📅 Settlement Schedule <span v-if="row.settlement_schedule?.length" class="fs-sched-total">({{ fmt(scheduleTotal(row.settlement_schedule)) }})</span></button>
+              <button type="button" class="btn btn-line sm fs-sched tone-amber" :class="{ on: row.dividends_schedule?.length }" @click="openModal('dividends', 'lt_investments', idx)">💰 Dividends Schedule <span v-if="row.dividends_schedule?.length" class="fs-sched-total">({{ fmt(scheduleTotal(row.dividends_schedule)) }})</span></button>
             </div>
           </div>
         </div>
+
+        <!-- 3. other long-term assets -->
+        <div class="fs-sub">
+          <div class="row fs-sub-head">
+            <span class="fs-sub-title">Other Long-Term Assets <span class="badge b-green">Affects B/S</span></span>
+            <div class="row gap2">
+              <span class="mute small">{{ fmt(sectionTotal(otherLtAssets)) }} {{ company.currency }}</span>
+              <button type="button" class="btn btn-line sm" @click="addOtherLtAsset">+ Add</button>
+            </div>
+          </div>
+          <p v-if="!otherLtAssets.length" class="mute small tc mb0">No other long-term assets</p>
+          <div v-for="(row, idx) in otherLtAssets" :key="idx" class="fs-line">
+            <input v-model="row.label" type="text" class="inp fs-label" placeholder="e.g. Long-term Deposits, Goodwill" aria-label="Description" />
+            <span class="fs-amt"><span class="fs-cur" aria-hidden="true">{{ company.currency }}</span><input v-model.number="row.amount" type="number" min="0" class="inp" placeholder="0" :aria-label="`Amount (${company.currency})`" /></span>
+            <button type="button" class="btn btn-line sm fs-sched tone-cyan" :class="{ on: row.settlement_schedule?.length }" @click="openModal('settlement', 'other_lt_assets', idx)">📅 Settlement <span v-if="row.settlement_schedule?.length" class="fs-sched-total">({{ fmt(scheduleTotal(row.settlement_schedule)) }})</span></button>
+            <button type="button" class="fs-x" aria-label="Remove row" title="Remove row" @click="otherLtAssets.splice(idx, 1)">✕</button>
+          </div>
+        </div>
+
+        <!-- 4. right of use assets -->
+        <div class="fs-sub tone-amber">
+          <div class="row fs-sub-head">
+            <span class="fs-sub-title">Right of Use Assets (IFRS 16) <span class="badge b-amber">Affects B/S</span></span>
+            <div class="row gap2">
+              <span class="mute small">{{ fmt(sectionTotal(rouAssets)) }} {{ company.currency }}</span>
+              <button type="button" class="btn btn-line sm" @click="addRouAsset">+ Add</button>
+            </div>
+          </div>
+          <p v-if="!rouAssets.length" class="mute small tc mb0">No right-of-use assets</p>
+          <div v-for="(row, idx) in rouAssets" :key="idx" class="fs-line">
+            <input v-model="row.label" type="text" class="inp fs-label" placeholder="e.g. Office Lease — Cairo HQ" aria-label="Description" />
+            <span class="fs-amt"><span class="fs-cur" aria-hidden="true">{{ company.currency }}</span><input v-model.number="row.amount" type="number" min="0" class="inp" placeholder="0" :aria-label="`Amount (${company.currency})`" /></span>
+            <button type="button" class="btn btn-line sm fs-sched tone-amber" :class="{ on: row.settlement_schedule?.length }" @click="openModal('settlement', 'rou_assets', idx)">📅 Settlement <span v-if="row.settlement_schedule?.length" class="fs-sched-total">({{ fmt(scheduleTotal(row.settlement_schedule)) }})</span></button>
+            <button type="button" class="fs-x" aria-label="Remove row" title="Remove row" @click="rouAssets.splice(idx, 1)">✕</button>
+          </div>
+        </div>
+
+        <!-- 5. portfolio outstanding -->
+        <div class="fs-sub tone-cyan">
+          <div class="fs-sub-head">
+            <span class="fs-sub-title">Portfolio Outstanding</span>
+            <p class="mute small mb0">Enter gross outstanding per bucket. ECL Reserve is deducted from Total Assets automatically.</p>
+          </div>
+          <div class="fs-bucket tone-green">
+            <p class="fs-bucket-title">Performing Portfolio</p>
+            <div class="fs-grid3">
+              <div class="fld"><label class="fld-label" for="pf-amount">Outstanding Amount</label><input id="pf-amount" v-model.number="portfolio.performing.amount" type="number" min="0" class="inp" placeholder="0" /></div>
+              <div class="fld"><label class="fld-label" for="pf-ecl">ECL Amount <span class="fs-hint" title="Enter as positive — auto-deducted from Total Assets">↓ auto-deducted</span></label><input id="pf-ecl" v-model.number="portfolio.performing.ecl_amount" type="number" min="0" class="inp" placeholder="0" /></div>
+              <div class="fld"><label class="fld-label" for="pf-rate">ECL Rate (%)</label><input id="pf-rate" v-model.number="portfolio.performing.ecl_rate" type="number" min="0" step="0.01" class="inp" placeholder="0.00" /></div>
+            </div>
+            <div class="row gap2 mt2">
+              <button type="button" class="btn btn-line sm fs-sched tone-cyan" :class="{ on: portfolio.performing.principal_schedule?.length }" @click="openModal('settlement', 'portfolio_performing', 'principal')">📅 Principal Collections <span v-if="portfolio.performing.principal_schedule?.length" class="fs-sched-total">({{ fmt(scheduleTotal(portfolio.performing.principal_schedule)) }})</span></button>
+              <button type="button" class="btn btn-line sm fs-sched tone-amber" :class="{ on: portfolio.performing.interest_schedule?.length }" @click="openModal('settlement', 'portfolio_performing', 'interest')">💰 Interest Collections <span v-if="portfolio.performing.interest_schedule?.length" class="fs-sched-total">({{ fmt(scheduleTotal(portfolio.performing.interest_schedule)) }})</span></button>
+            </div>
+          </div>
+          <div class="fs-bucket tone-red">
+            <p class="fs-bucket-title">Non-Performing Portfolio</p>
+            <div class="fs-grid3">
+              <div class="fld"><label class="fld-label" for="npl-amount">Outstanding Amount</label><input id="npl-amount" v-model.number="portfolio.non_performing.amount" type="number" min="0" class="inp" placeholder="0" /></div>
+              <div class="fld"><label class="fld-label" for="npl-ecl">ECL Amount <span class="fs-hint" title="Enter as positive — auto-deducted from Total Assets">↓ auto-deducted</span></label><input id="npl-ecl" v-model.number="portfolio.non_performing.ecl_amount" type="number" min="0" class="inp" placeholder="0" /></div>
+              <div class="fld"><label class="fld-label" for="npl-rate">ECL Rate (%)</label><input id="npl-rate" v-model.number="portfolio.non_performing.ecl_rate" type="number" min="0" step="0.01" class="inp" placeholder="0.00" /></div>
+            </div>
+            <div class="row gap2 mt2">
+              <button type="button" class="btn btn-line sm fs-sched tone-cyan" :class="{ on: portfolio.non_performing.principal_schedule?.length }" @click="openModal('settlement', 'portfolio_non_performing', 'principal')">📅 Principal Collections <span v-if="portfolio.non_performing.principal_schedule?.length" class="fs-sched-total">({{ fmt(scheduleTotal(portfolio.non_performing.principal_schedule)) }})</span></button>
+              <button type="button" class="btn btn-line sm fs-sched tone-amber" :class="{ on: portfolio.non_performing.interest_schedule?.length }" @click="openModal('settlement', 'portfolio_non_performing', 'interest')">💰 Interest Collections <span v-if="portfolio.non_performing.interest_schedule?.length" class="fs-sched-total">({{ fmt(scheduleTotal(portfolio.non_performing.interest_schedule)) }})</span></button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 6. other debtors -->
+        <div class="fs-sub">
+          <div class="row fs-sub-head">
+            <span class="fs-sub-title">Other Debtors <span class="badge b-green">Affects B/S</span></span>
+            <div class="row gap2">
+              <span class="mute small">{{ fmt(sectionTotal(otherDebtors)) }} {{ company.currency }}</span>
+              <button type="button" class="btn btn-line sm" @click="addOtherDebtor">+ Add</button>
+            </div>
+          </div>
+          <p v-if="!otherDebtors.length" class="mute small tc mb0">No other debtors</p>
+          <div v-for="(row, idx) in otherDebtors" :key="idx" class="fs-line">
+            <input v-model="row.label" type="text" class="inp fs-label" placeholder="e.g. Staff Loans, Prepayments" aria-label="Description" />
+            <span class="fs-amt"><span class="fs-cur" aria-hidden="true">{{ company.currency }}</span><input v-model.number="row.amount" type="number" min="0" class="inp" placeholder="0" :aria-label="`Amount (${company.currency})`" /></span>
+            <button type="button" class="btn btn-line sm fs-sched tone-cyan" :class="{ on: row.settlement_schedule?.length }" @click="openModal('settlement', 'other_debtors', idx)">📅 Settlement <span v-if="row.settlement_schedule?.length" class="fs-sched-total">({{ fmt(scheduleTotal(row.settlement_schedule)) }})</span></button>
+            <button type="button" class="fs-x" aria-label="Remove row" title="Remove row" @click="otherDebtors.splice(idx, 1)">✕</button>
+          </div>
+        </div>
+
+        <!-- 7. cash and banks -->
+        <div class="fs-sub tone-cyan">
+          <div class="fs-sub-head"><span class="fs-sub-title">Cash &amp; Banks</span></div>
+          <div class="fs-line">
+            <label class="fs-label fs-ink" for="fs-cash">Cash &amp; Bank Balances</label>
+            <span class="fs-amt"><span class="fs-cur" aria-hidden="true">{{ company.currency }}</span><input id="fs-cash" v-model.number="cashBanks" type="number" min="0" class="inp" placeholder="0" /></span>
+          </div>
+        </div>
+
+        <div class="fs-block-foot">Total Assets: <strong class="fs-ink">{{ fmt(totalAssets) }} {{ company.currency }}</strong></div>
+      </section>
+
+      <!-- ════ LIABILITIES ════ -->
+      <section class="card fs-block">
+        <div class="row fs-block-head"><span>⚖️ LIABILITIES</span> <span class="neg">{{ fmt(totalLiabilities) }} {{ company.currency }}</span></div>
+
+        <!-- portfolio funding loans -->
+        <div class="fs-sub tone-cyan">
+          <div class="fs-sub-head"><span class="fs-sub-title">Portfolio Funding Loans <span class="badge">Affects B/S &amp; P&amp;L</span></span></div>
+          <div class="fs-line">
+            <label class="fs-label fs-ink" for="fs-funding">Bank Loans to Portfolio (Outstanding)</label>
+            <span class="fs-amt"><span class="fs-cur" aria-hidden="true">{{ company.currency }}</span><input id="fs-funding" v-model.number="fundingLoans.amount" type="number" min="0" class="inp" placeholder="0" /></span>
+          </div>
+          <div class="row gap2">
+            <button type="button" class="btn btn-line sm fs-sched tone-cyan" :class="{ on: fundingLoans.principal_schedule?.length }" @click="openModal('settlement', 'funding_loans', 'principal')">📅 Principal Repayment Schedule <span v-if="fundingLoans.principal_schedule?.length" class="fs-sched-total">({{ fmt(scheduleTotal(fundingLoans.principal_schedule)) }})</span></button>
+            <button type="button" class="btn btn-line sm fs-sched tone-amber" :class="{ on: fundingLoans.interest_schedule?.length }" @click="openModal('settlement', 'funding_loans', 'interest')">💰 Interest Payment Schedule <span v-if="fundingLoans.interest_schedule?.length" class="fs-sched-total">({{ fmt(scheduleTotal(fundingLoans.interest_schedule)) }})</span></button>
+          </div>
+        </div>
+
+        <!-- lease rent liabilities -->
+        <div class="fs-sub tone-amber">
+          <div class="row fs-sub-head">
+            <span class="fs-sub-title">Lease Rent Liabilities (IFRS 16) <span class="badge b-amber">Affects B/S &amp; P&amp;L</span></span>
+            <div class="row gap2">
+              <span class="mute small">{{ fmt(sectionTotal(leaseRentLiabilities)) }} {{ company.currency }}</span>
+              <button type="button" class="btn btn-line sm" @click="addLeaseRentLiability">+ Add</button>
+            </div>
+          </div>
+          <p v-if="!leaseRentLiabilities.length" class="mute small tc mb0">No lease rent liabilities</p>
+          <div v-for="(row, idx) in leaseRentLiabilities" :key="idx" class="fs-item">
+            <div class="fs-line">
+              <input v-model="row.label" type="text" class="inp fs-label" placeholder="Lease name (e.g. HQ Office Lease)" aria-label="Lease name" />
+              <span class="fs-amt"><span class="fs-cur" aria-hidden="true">{{ company.currency }}</span><input v-model.number="row.amount" type="number" min="0" class="inp" placeholder="0" :aria-label="`Amount (${company.currency})`" /></span>
+              <button type="button" class="fs-x" aria-label="Remove lease" title="Remove lease" @click="leaseRentLiabilities.splice(idx, 1)">✕</button>
+            </div>
+            <div class="row gap2">
+              <button type="button" class="btn btn-line sm fs-sched tone-amber" :class="{ on: row.rent_schedule?.length }" @click="openModal('settlement', 'lease_rent_liabilities', idx)">📅 Rent Payment Schedule <span v-if="row.rent_schedule?.length" class="fs-sched-total">({{ fmt(scheduleTotal(row.rent_schedule)) }})</span></button>
+              <button type="button" class="btn btn-line sm fs-sched tone-violet" :class="{ on: row.interest_schedule?.length }" @click="openModal('interest', 'lease_rent_liabilities', idx)">💰 Interest Payment Schedule <span v-if="row.interest_schedule?.length" class="fs-sched-total">({{ fmt(scheduleTotal(row.interest_schedule)) }})</span></button>
+            </div>
+          </div>
+        </div>
+
+        <!-- other creditors -->
+        <div class="fs-sub">
+          <div class="row fs-sub-head">
+            <span class="fs-sub-title">Other Creditors &amp; Accruals <span class="badge b-green">Affects B/S</span></span>
+            <div class="row gap2">
+              <span class="mute small">{{ fmt(sectionTotal(otherCreditors)) }} {{ company.currency }}</span>
+              <button type="button" class="btn btn-line sm" @click="addOtherCreditor">+ Add</button>
+            </div>
+          </div>
+          <p v-if="!otherCreditors.length" class="mute small tc mb0">No other creditors</p>
+          <div v-for="(row, idx) in otherCreditors" :key="idx" class="fs-line">
+            <input v-model="row.label" type="text" class="inp fs-label" placeholder="e.g. Accrued Expenses, Tax Payable" aria-label="Description" />
+            <span class="fs-amt"><span class="fs-cur" aria-hidden="true">{{ company.currency }}</span><input v-model.number="row.amount" type="number" min="0" class="inp" placeholder="0" :aria-label="`Amount (${company.currency})`" /></span>
+            <button type="button" class="btn btn-line sm fs-sched tone-cyan" :class="{ on: row.settlement_schedule?.length }" @click="openModal('settlement', 'other_creditors', idx)">📅 Settlement <span v-if="row.settlement_schedule?.length" class="fs-sched-total">({{ fmt(scheduleTotal(row.settlement_schedule)) }})</span></button>
+            <button type="button" class="fs-x" aria-label="Remove row" title="Remove row" @click="otherCreditors.splice(idx, 1)">✕</button>
+          </div>
+        </div>
+
+        <!-- long-term bank loans -->
+        <div class="fs-sub tone-blue">
+          <div class="row fs-sub-head">
+            <span class="fs-sub-title">Long-Term Bank Loans <span class="badge">Affects B/S &amp; P&amp;L</span></span>
+            <div class="row gap2">
+              <span class="mute small">{{ fmt(sectionTotal(ltBankLoans)) }} {{ company.currency }}</span>
+              <button type="button" class="btn btn-line sm" @click="addLtBankLoan">+ Add</button>
+            </div>
+          </div>
+          <p v-if="!ltBankLoans.length" class="mute small tc mb0">No long-term bank loans</p>
+          <div v-for="(row, idx) in ltBankLoans" :key="idx" class="fs-item">
+            <div class="fs-line">
+              <input v-model="row.label" type="text" class="inp fs-label" placeholder="Loan name (e.g. Bank Misr Term Loan)" aria-label="Loan name" />
+              <span class="fs-amt"><span class="fs-cur" aria-hidden="true">{{ company.currency }}</span><input v-model.number="row.amount" type="number" min="0" class="inp" placeholder="0" :aria-label="`Amount (${company.currency})`" /></span>
+              <button type="button" class="fs-x" aria-label="Remove loan" title="Remove loan" @click="ltBankLoans.splice(idx, 1)">✕</button>
+            </div>
+            <div class="row gap2">
+              <button type="button" class="btn btn-line sm fs-sched tone-cyan" :class="{ on: row.installment_schedule?.length }" @click="openModal('installment', 'lt_bank_loans', idx)">📅 Installment Payment Schedule <span v-if="row.installment_schedule?.length" class="fs-sched-total">({{ fmt(scheduleTotal(row.installment_schedule)) }})</span></button>
+              <button type="button" class="btn btn-line sm fs-sched tone-violet" :class="{ on: row.interest_schedule?.length }" @click="openModal('interest', 'lt_bank_loans', idx)">💰 Interest Payment Schedule <span v-if="row.interest_schedule?.length" class="fs-sched-total">({{ fmt(scheduleTotal(row.interest_schedule)) }})</span></button>
+            </div>
+          </div>
+        </div>
+
+        <!-- other long-term liabilities -->
+        <div class="fs-sub">
+          <div class="row fs-sub-head">
+            <span class="fs-sub-title">Other Long-Term Liabilities <span class="badge b-green">Affects B/S</span></span>
+            <div class="row gap2">
+              <span class="mute small">{{ fmt(sectionTotal(otherLtLiabilities)) }} {{ company.currency }}</span>
+              <button type="button" class="btn btn-line sm" @click="addOtherLtLiability">+ Add</button>
+            </div>
+          </div>
+          <p v-if="!otherLtLiabilities.length" class="mute small tc mb0">No other long-term liabilities</p>
+          <div v-for="(row, idx) in otherLtLiabilities" :key="idx" class="fs-line">
+            <input v-model="row.label" type="text" class="inp fs-label" placeholder="e.g. Deferred Tax Liability" aria-label="Description" />
+            <span class="fs-amt"><span class="fs-cur" aria-hidden="true">{{ company.currency }}</span><input v-model.number="row.amount" type="number" min="0" class="inp" placeholder="0" :aria-label="`Amount (${company.currency})`" /></span>
+            <button type="button" class="btn btn-line sm fs-sched tone-cyan" :class="{ on: row.settlement_schedule?.length }" @click="openModal('settlement', 'other_lt_liabilities', idx)">📅 Settlement <span v-if="row.settlement_schedule?.length" class="fs-sched-total">({{ fmt(scheduleTotal(row.settlement_schedule)) }})</span></button>
+            <button type="button" class="fs-x" aria-label="Remove row" title="Remove row" @click="otherLtLiabilities.splice(idx, 1)">✕</button>
+          </div>
+        </div>
+
+        <div class="fs-block-foot">Total Liabilities: <strong class="neg">{{ fmt(totalLiabilities) }} {{ company.currency }}</strong></div>
+      </section>
+
+      <!-- ════ SHAREHOLDERS' EQUITY ════ -->
+      <section class="card fs-block">
+        <div class="row fs-block-head"><span>🏛 SHAREHOLDERS' EQUITY</span> <span class="st-auto">{{ fmt(totalEquity) }} {{ company.currency }}</span></div>
+        <div class="fs-sub">
+          <div class="fs-eq">
+            <div><label class="fs-ink" for="eq-capital">Paid-up Capital</label><p class="mute small mb0">Registered share capital as per Commercial Register</p></div>
+            <span class="fs-amt"><span class="fs-cur" aria-hidden="true">{{ company.currency }}</span><input id="eq-capital" v-model.number="equityData.paid_up_capital" type="number" min="0" class="inp" placeholder="0" /></span>
+          </div>
+          <div class="fs-eq">
+            <div><label class="fs-ink" for="eq-legal">Legal Reserve (Carried Forward)</label><p class="mute small mb0">Pre-existing balance from prior periods</p></div>
+            <span class="fs-amt"><span class="fs-cur" aria-hidden="true">{{ company.currency }}</span><input id="eq-legal" v-model.number="equityData.legal_reserve" type="number" min="0" class="inp" placeholder="0" /></span>
+          </div>
+          <div class="fs-eq">
+            <div><label class="fs-ink" for="eq-fra">FRA Reserve</label><p class="mute small mb0">Financial Regulatory Authority required reserve</p></div>
+            <span class="fs-amt"><span class="fs-cur" aria-hidden="true">{{ company.currency }}</span><input id="eq-fra" v-model.number="equityData.fra_reserve" type="number" min="0" class="inp" placeholder="0" /></span>
+          </div>
+          <div class="fs-eq">
+            <div><label class="fs-ink" for="eq-general">General Reserve</label><p class="mute small mb0">Board-approved discretionary reserve</p></div>
+            <span class="fs-amt"><span class="fs-cur" aria-hidden="true">{{ company.currency }}</span><input id="eq-general" v-model.number="equityData.general_reserve" type="number" min="0" class="inp" placeholder="0" /></span>
+          </div>
+          <div class="fs-eq">
+            <div><label class="fs-ink" for="eq-retained">Retained Earnings (Carried Forward)</label><p class="mute small mb0">Cumulative profits from prior periods (can be negative)</p></div>
+            <span class="fs-amt"><span class="fs-cur" aria-hidden="true">{{ company.currency }}</span><input id="eq-retained" v-model.number="equityData.retained_earnings" type="number" class="inp" placeholder="0" /></span>
+          </div>
+        </div>
+        <div class="fs-block-foot">Total Equity: <strong class="st-auto">{{ fmt(totalEquity) }} {{ company.currency }}</strong></div>
+      </section>
+
+      <!-- the balance check -->
+      <div class="note fs-check" :class="(bsCheckDiff ?? 1) < 1 ? 'ok' : 'bad'">
+        <div class="row gap2">
+          <span class="fs-check-icon" aria-hidden="true">{{ (bsCheckDiff ?? 1) < 1 ? '✅' : '⚠️' }}</span>
+          <div>
+            <strong>{{ (bsCheckDiff ?? 1) < 1 ? 'Balance sheet is balanced' : 'Balance sheet does not balance' }}</strong>
+            <p class="small mb0">
+              <template v-if="(bsCheckDiff ?? 1) < 1">Total Assets = Total Liabilities + Equity</template>
+              <template v-else>Difference: {{ fmt(bsCheckDiff) }} {{ company.currency }} — please check your figures</template>
+            </p>
+          </div>
+        </div>
+        <div class="small fs-check-figs">
+          <div>Assets: <strong>{{ fmt(totalAssets) }}</strong></div>
+          <div>L + E: <strong>{{ fmt(totalLiabilities + totalEquity) }}</strong></div>
+        </div>
       </div>
-    </Teleport>
+
+      <div class="row fs-nav">
+        <button type="button" class="btn btn-line" @click="activeTab = 'income'">← Back</button>
+        <button type="button" class="btn" @click="activeTab = 'cashflow'">Next: Cash Flow →</button>
+      </div>
+    </div>
+
+    <!-- ══════════ CASH FLOW ══════════ -->
+    <div v-show="activeTab === 'cashflow'">
+      <section v-for="section in cashflowSections" :key="section.key" class="card fs-sec" :class="{ 'fs-auto': section.computed }">
+        <div class="row fs-sec-head">
+          <h3 class="mb0"><span v-if="section.computed" class="badge fs-auto-badge">Auto</span>{{ section.label }}</h3>
+          <div class="row gap2">
+            <span class="fs-sec-total" :class="section.computed ? 'st-auto' : 'pos'">{{ fmt(getSectionTotal('cashflow', section.key)) }} {{ company.currency }}</span>
+            <button v-if="!section.computed" type="button" class="btn btn-line sm" @click="addLineItem('cashflow', section.key)">+ Add Row</button>
+          </div>
+        </div>
+        <p v-if="section.computed" class="small st-auto fs-formula mb0"><i>Auto-calculated: {{ computedFormula(section) }}</i></p>
+        <template v-else>
+          <p v-if="!getSectionItems('cashflow', section.key).length" class="mute small tc fs-empty mb0">No rows yet — click "+ Add Row"</p>
+          <div v-for="(item, idx) in getSectionItems('cashflow', section.key)" :key="idx" class="fs-line">
+            <input v-model="item.label" type="text" class="inp fs-label" placeholder="Description (e.g. Collections from Customers)" aria-label="Description" />
+            <span class="fs-amt"><span class="fs-cur" aria-hidden="true">{{ company.currency }}</span><input v-model.number="item.amount" type="number" step="0.01" class="inp" placeholder="0" :aria-label="`Amount (${company.currency})`" /></span>
+            <button type="button" class="fs-x" aria-label="Remove row" title="Remove row" @click="removeLineItem('cashflow', section.key, idx)">✕</button>
+          </div>
+        </template>
+      </section>
+      <div class="row fs-nav">
+        <button type="button" class="btn btn-line" @click="activeTab = 'balance_sheet'">← Back</button>
+        <button type="button" class="btn" :disabled="saving" @click="submitForm">{{ saving ? 'Saving...' : (isEditing ? 'Update Statement' : 'Save Statement') }}</button>
+      </div>
+    </div>
+
+    <!-- the schedule of one balance -->
+    <ZvModal :open="modal.open" :title="modal.title" wide @close="modal.open = false">
+      <p class="small mute">
+        Balance: <strong class="fs-ink">{{ fmt(modal.rowAmount) }} {{ company.currency }}</strong>
+        · Scheduled: <strong class="fs-scheduled" :class="scheduledMatchesBalance ? 'pos' : 't-amber'">{{ fmt(modalScheduledTotal) }} {{ company.currency }}</strong>
+      </p>
+      <div class="fs-months">
+        <div v-for="(slot, i) in modal.slots" :key="i" class="fld">
+          <label class="fld-label" :for="`fs-slot-${i}`">{{ slot.display ?? slot.month }}</label>
+          <input :id="`fs-slot-${i}`" v-model.number="slot.amount" type="number" min="0" class="inp" placeholder="0" />
+        </div>
+      </div>
+      <template #footer>
+        <button type="button" class="btn btn-line sm fs-clear" @click="clearModal">Clear All</button>
+        <button type="button" class="btn btn-line" @click="modal.open = false">Cancel</button>
+        <button type="button" class="btn" @click="saveModal">Save Schedule</button>
+      </template>
+    </ZvModal>
 
   </ZaveroLayout>
 </template>
@@ -1122,6 +447,7 @@
 import { ref, computed } from 'vue'
 import { Head, Link, router } from '@inertiajs/vue3'
 import ZaveroLayout from '@/Layouts/ZaveroLayout.vue'
+import ZvModal from '@/Components/Zavero/ZvModal.vue'
 
 const props = defineProps({
   company:          Object,
@@ -1635,3 +961,308 @@ function fmt(val) {
   return n.toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 0 })
 }
 </script>
+<style scoped>
+/* the progress pills in the page head */
+.fs-progress {
+  gap: 6px;
+}
+
+.fs-progress button {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 12px;
+  border: 1.5px solid var(--line-2);
+  border-radius: 999px;
+  background: var(--card);
+  color: var(--mute);
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.fs-progress button.done {
+  border-color: transparent;
+  background: var(--green-soft);
+  color: var(--green-ink);
+}
+
+.fs-progress button.on {
+  border-color: var(--sec-btn);
+  background: var(--sec-btn);
+  color: white;
+}
+
+.fs-done {
+  display: inline-grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  margin-inline-start: 6px;
+  border-radius: 50%;
+  background: var(--green-soft);
+  color: var(--green-ink);
+  font-size: 10px;
+}
+
+.fld-label {
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.inp[aria-invalid="true"] {
+  border-color: var(--red);
+}
+
+.fs-grid4,
+.fs-grid3 {
+  display: grid;
+  gap: var(--s3);
+}
+
+.fs-grid4 {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr));
+}
+
+.fs-grid3 {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr));
+}
+
+/* an income or cash flow section */
+.fs-sec-head,
+.fs-sub-head.row {
+  justify-content: space-between;
+}
+
+.fs-sec.fs-auto {
+  background: color-mix(in srgb, var(--blue) 5%, var(--card));
+}
+
+.fs-auto-badge {
+  height: 18px;
+  margin-inline-end: 8px;
+  padding: 0 6px;
+  font-size: 10.5px;
+  text-transform: uppercase;
+  vertical-align: .1em;
+}
+
+.fs-sec-total {
+  font-weight: 700;
+}
+
+.fs-formula,
+.fs-empty {
+  margin-top: var(--s2);
+}
+
+.st-auto {
+  color: var(--blue-ink);
+}
+
+/* a row: a label, an amount after its currency, actions */
+.fs-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s2);
+  margin-top: var(--s2);
+}
+
+.fs-label {
+  flex: 1 1 220px;
+  min-width: 0;
+}
+
+.fs-amt {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+}
+
+.fs-amt .inp {
+  width: 176px;
+  padding-inline-start: 42px;
+  text-align: end;
+}
+
+.fs-cur {
+  position: absolute;
+  inset-inline-start: 10px;
+  top: 50%;
+  color: var(--mute);
+  font-size: 11.5px;
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+
+.fs-x {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 1.5px solid var(--line-2);
+  border-radius: 8px;
+  background: var(--card);
+  color: var(--mute);
+  cursor: pointer;
+}
+
+.fs-x:hover,
+.fs-x:focus-visible {
+  border-color: var(--red);
+  background: var(--red-soft);
+  color: var(--red-ink);
+}
+
+.fs-ink {
+  color: var(--ink);
+}
+
+/* the balance sheet: three cards, each in parts */
+.fs-block {
+  padding: 0;
+  overflow: hidden;
+}
+
+.fs-block-head {
+  justify-content: space-between;
+  padding: 12px 20px;
+  border-bottom: 1px solid var(--line);
+  background: var(--surface-2);
+  font-weight: 800;
+}
+
+.fs-block-foot {
+  padding: 10px 20px;
+  border-top: 2px solid var(--line);
+  background: var(--surface-2);
+  color: var(--mute);
+  font-size: 12.5px;
+  text-align: end;
+}
+
+.fs-sub {
+  padding: 14px 20px;
+  border-bottom: 1px solid var(--line);
+}
+
+.fs-sub:last-of-type {
+  border-bottom: 0;
+}
+
+.fs-sub-head {
+  margin-bottom: var(--s2);
+}
+
+.fs-sub-title {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  color: color-mix(in srgb, var(--tone, var(--mute)) 72%, var(--ink));
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+}
+
+.fs-sub-title .badge {
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.fs-item {
+  margin-top: var(--s3);
+  padding: 12px 14px;
+  border: 1px solid color-mix(in srgb, var(--tone, var(--faint)) 35%, var(--line));
+  border-radius: var(--r-md);
+  background: var(--surface-2);
+}
+
+.fs-item > .fs-line:first-child {
+  margin-top: 0;
+  margin-bottom: var(--s2);
+}
+
+.fs-bucket {
+  margin-top: var(--s3);
+  padding-top: var(--s3);
+  border-top: 1px solid var(--line);
+}
+
+.fs-bucket-title {
+  margin: 0 0 var(--s2);
+  color: color-mix(in srgb, var(--tone, var(--mute)) 72%, var(--ink));
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+}
+
+.fs-hint {
+  color: color-mix(in srgb, var(--tone, var(--mute)) 72%, var(--ink));
+  font-weight: 500;
+}
+
+/* a schedule button: in its tone once a schedule is set */
+.fs-sched.on {
+  border-color: color-mix(in srgb, var(--tone, var(--faint)) 45%, var(--line));
+  background: color-mix(in srgb, var(--tone, var(--faint)) 10%, var(--card));
+  color: color-mix(in srgb, var(--tone, var(--faint)) 70%, var(--ink));
+}
+
+.fs-sched-total {
+  opacity: .8;
+}
+
+.fs-eq {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s3);
+  padding: 8px 0;
+}
+
+/* the balance check under the three cards */
+.fs-check {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s3);
+}
+
+.fs-check-icon {
+  font-size: 20px;
+}
+
+.fs-check-figs {
+  text-align: end;
+}
+
+.fs-nav {
+  justify-content: space-between;
+  margin-top: var(--s4);
+}
+
+.fs-nav.end-only {
+  justify-content: flex-end;
+}
+
+/* the schedule editor */
+.fs-months {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: var(--s3);
+}
+
+.fs-clear {
+  margin-inline-end: auto;
+}
+</style>
