@@ -1,0 +1,1 @@
+const o=[{name:"Yellow",colour:"#fef08a"},{name:"Green",colour:"#bbf7d0"},{name:"Red",colour:"#fecaca"},{name:"Blue",colour:"#bfdbfe"}],d="border:1px solid #4b5563;padding:8px 12px;background:#1e3a5f;color:#93c5fd;font-weight:400",e="border:1px solid #374151;padding:8px 12px;background:#1f2937;color:#d1d5db";export{o as N,e as a,d as b};

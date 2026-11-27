@@ -528,6 +528,8 @@ onMounted(() => loadDashboard())
 .editor-area:empty:before { content: attr(data-placeholder); color: var(--faint); pointer-events: none; }
 .prose-dark h1, .editor-area h1 { font-size:1.4em; font-weight:400; color:var(--ink); margin:12px 0 6px; }
 .prose-dark h2, .editor-area h2 { font-size:1.2em; font-weight:400; color:var(--ink); margin:10px 0 4px; }
+/* a heading inside a note is text, not a page heading: no ZAVERO heading bar */
+.page .prose-dark h2::before, .page .editor-area h2::before { content: none; }
 .prose-dark p,  .editor-area p  { margin: 4px 0; }
 .prose-dark ul, .editor-area ul { list-style:disc; padding-left:1.5rem; margin:6px 0; color:var(--ink); }
 .prose-dark ol, .editor-area ol { list-style:decimal; padding-left:1.5rem; margin:6px 0; color:var(--ink); }

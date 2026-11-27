@@ -1007,6 +1007,8 @@ onMounted(() => loadDashboard())
 /* Prose styles inside rendered notes and editor */
 .prose-dark h1, .editor-area h1 { font-size:1.4em; font-weight:400; color:var(--ink); margin:12px 0 6px; }
 .prose-dark h2, .editor-area h2 { font-size:1.2em; font-weight:400; color:var(--ink); margin:10px 0 4px; }
+/* a heading inside a note is text, not a page heading: no ZAVERO heading bar */
+.page .prose-dark h2::before, .page .editor-area h2::before { content: none; }
 .prose-dark h3, .editor-area h3 { font-size:1.05em; font-weight:400; color:var(--ink); margin:8px 0 4px; }
 .prose-dark p,  .editor-area p  { margin: 4px 0; }
 .prose-dark ul, .editor-area ul { list-style:disc; padding-left:1.5rem; margin:6px 0; color:var(--ink); }

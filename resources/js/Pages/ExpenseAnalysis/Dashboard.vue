@@ -1,372 +1,245 @@
 <template>
   <Head title="Expense Dashboard" />
-  <ZaveroLayout legacy>
-    <div class="min-h-screen bg-[#0c203d] text-white">
+  <ZaveroLayout accent="blue">
 
-      <!-- HEADER -->
-      <div class="bg-[#0c203d] border-b border-[#1490A8]">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
-          <div class="flex items-center justify-between">
-            <div>
-            <h1 class="text-2xl font-bold text-white">Expense Dashboard</h1>
-              <p class="text-gray-400 text-sm mt-1">{{ company.name }}</p>
-            </div>
-            <div class="flex gap-2">
-              <span class="px-4 py-2 rounded-lg text-sm bg-blue-600 text-white font-medium">Dashboard</span>
-              <a :href="`/companies/${company.id}/expenses`"
-                class="flex items-center gap-2 bg-[#0C1829] hover:bg-gray-700 border border-blue-700/50 text-gray-300 text-sm font-medium px-4 py-2 rounded-lg transition-colors"> ↑ Upload</a>
-              <a :href="`/companies/${company.id}/expenses/reports`"
-                class="flex items-center gap-2 bg-[#0C1829] hover:bg-gray-700 border border-blue-700/50 text-gray-300 text-sm font-medium px-4 py-2 rounded-lg transition-colors">Full Reports</a>
-              <a :href="`/companies/${company.id}/expenses/breakeven`"
-                class="px-4 py-2 rounded-lg text-sm bg-amber-700 hover:bg-amber-600 text-white font-medium transition-colors">
-                📊 Breakeven
-              </a>
-              <a :href="`/companies/${company.id}/profitability`"
-                class="flex items-center gap-1.5 px-4 py-2 rounded-lg text-sm bg-emerald-700 hover:bg-emerald-600 text-white font-medium transition-colors">
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6"/>
-                </svg>
-                Profitability
-              </a>
-              <a :href="`/companies/${company.id}/sales`"
-                class="flex items-center gap-1.5 px-4 py-2 rounded-lg text-sm bg-blue-500 hover:bg-blue-700 text-white font-medium transition-colors">
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6"/>
-                </svg>
-                Sales Dashboard
-              </a>
-              <a :href="`/portfolio-companies/${company.id}/financial-statements`"
-                class="flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium px-4 py-2 rounded-lg transition-colors">
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-                </svg>
-                Financial Statements
-              </a>
-            </div>
-          </div>
-
-          <!-- Date Range -->
-          <div class="flex items-center gap-4 mt-5">
-            <div class="flex items-center gap-3 bg-[#0C1829] border border-blue-700/50 rounded-xl px-4 py-2.5">
-              <svg class="w-4 h-4 text-blue-400 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/>
-              </svg>
-              <input type="date" v-model="dateFrom" :min="minDate" :max="maxDate"
-                class="bg-transparent text-white text-sm focus:outline-none"/>
-              <span class="text-gray-500">→</span>
-              <input type="date" v-model="dateTo" :min="minDate" :max="maxDate"
-                class="bg-transparent text-white text-sm focus:outline-none"/>
-              <button @click="refreshAll"
-                class="ml-2 bg-blue-600 hover:bg-blue-700 text-white text-xs font-medium px-3 py-1.5 rounded-lg transition-colors">
-                Apply
-              </button>
-            </div>
-            <div v-if="loading" class="flex items-center gap-2 text-gray-400 text-sm">
-              <svg class="animate-spin w-4 h-4" fill="none" viewBox="0 0 24 24">
-                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/>
-                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z"/>
-              </svg>
-              Loading...
-            </div>
-          </div>
+    <div class="pagehead">
+      <div>
+        <p class="eyebrow">Expenses</p>
+        <h2>Expense Dashboard</h2>
+        <p class="lead mb0">{{ company.name }}</p>
+        <div class="row mt3 db-dates">
+          <input v-model="dateFrom" type="date" :min="minDate" :max="maxDate" class="inp" aria-label="From" />
+          <span class="mute" aria-hidden="true">→</span>
+          <input v-model="dateTo" type="date" :min="minDate" :max="maxDate" class="inp" aria-label="To" />
+          <button type="button" class="btn sm" @click="refreshAll">Apply</button>
+          <span v-if="loading" class="mute small">Loading...</span>
         </div>
       </div>
+      <div class="actions">
+        <span class="btn" aria-current="page">Dashboard</span>
+        <a :href="`/companies/${company.id}/expenses`" class="btn btn-line">↑ Upload</a>
+        <a :href="`/companies/${company.id}/expenses/reports`" class="btn btn-line">Full Reports</a>
+        <a :href="`/companies/${company.id}/expenses/breakeven`" class="btn btn-amber">📊 Breakeven</a>
+        <a :href="`/companies/${company.id}/profitability`" class="btn btn-line">Profitability</a>
+        <a :href="`/companies/${company.id}/sales`" class="btn btn-line">Sales Dashboard</a>
+        <a :href="`/portfolio-companies/${company.id}/financial-statements`" class="btn btn-line">Financial Statements</a>
+      </div>
+    </div>
 
-      <div v-if="!loading" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
+    <template v-if="!loading">
 
-        <!-- ── SECTION 1: KPI CARDS ── -->
-        <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
-          <div class="bg-[#0C1829] rounded-xl border border-[#1490A8] p-4">
-            <p class="text-xs text-blue-200 uppercase tracking-widest mb-1">Total Expenses</p>
-            <p class="text-lg font-bold text-white">{{ fmt(kpis.total_expense) }}</p>
+      <!-- the figures -->
+      <div class="tiles db-kpis">
+        <div class="tile"><span>Total Expenses</span><b>{{ fmt(kpis.total_expense) }}</b></div>
+        <div class="tile"><span>Total Revenue</span><b>{{ fmt(kpis.total_revenue) }}</b></div>
+        <div class="tile" :class="kpis.expense_to_rev > 80 ? 'bad' : kpis.expense_to_rev > 60 ? 'warn' : 'ok'"><span>Expense / Revenue</span><b>{{ kpis.expense_to_rev }}%</b></div>
+        <div class="tile"><span>Avg Monthly</span><b>{{ fmt(kpis.avg_monthly) }}</b></div>
+        <div class="tile"><span>Categories</span><b>{{ kpis.category_count }}</b></div>
+        <div class="tile"><span>Expense Items</span><b>{{ kpis.item_count }}</b></div>
+      </div>
+
+      <!-- the monthly trend and its growth -->
+      <section class="chart">
+        <div class="chart-head">
+          <div class="chart-title">Monthly Expense Trend</div>
+          <div class="chart-leg">
+            <span><i class="db-k1"></i>Total Expense</span>
+            <span><i class="dash db-k3"></i>MoM Growth %</span>
           </div>
-          <div class="bg-[#0C1829] rounded-xl border border-[#1490A8] p-4">
-            <p class="text-xs text-blue-200 uppercase tracking-widest mb-1">Total Revenue</p>
-            <p class="text-lg font-bold text-green-400">{{ fmt(kpis.total_revenue) }}</p>
-          </div>
-          <div class="bg-[#0C1829] rounded-xl border border-[#1490A8] p-4">
-            <p class="text-xs text-blue-200 uppercase tracking-widest mb-1">Expense / Revenue</p>
-            <p class="text-lg font-bold" :class="kpis.expense_to_rev > 80 ? 'text-red-400' : kpis.expense_to_rev > 60 ? 'text-yellow-400' : 'text-green-400'">
-              {{ kpis.expense_to_rev }}%
-            </p>
-          </div>
-          <div class="bg-[#0C1829] rounded-xl border border-[#1490A8] p-4">
-            <p class="text-xs text-blue-200 uppercase tracking-widest mb-1">Avg Monthly</p>
-            <p class="text-lg font-bold text-white">{{ fmt(kpis.avg_monthly) }}</p>
-          </div>
-          <div class="bg-[#0C1829] rounded-xl border border-[#1490A8] p-4">
-            <p class="text-xs text-blue-200 uppercase tracking-widest mb-1">Categories</p>
-            <p class="text-lg font-bold text-white">{{ kpis.category_count }}</p>
-          </div>
-          <div class="bg-[#0C1829] rounded-xl border border-[#1490A8] p-4">
-            <p class="text-xs text-blue-200 uppercase tracking-widest mb-1">Expense Items</p>
-            <p class="text-lg font-bold text-white">{{ kpis.item_count }}</p>
+        </div>
+        <div class="db-canvas"><canvas ref="trendChartCanvas"></canvas></div>
+      </section>
+
+      <!-- the category breakdown -->
+      <section class="card">
+        <div class="row db-head">
+          <h3 class="mb0">Category Breakdown</h3>
+          <div class="seg" role="group" aria-label="Category breakdown view">
+            <button type="button" class="btn sm" :class="{ 'btn-line': breakdownTab !== 'chart' }" :aria-pressed="String(breakdownTab === 'chart')" @click="onBreakdownTabChange('chart')">Chart</button>
+            <button type="button" class="btn sm" :class="{ 'btn-line': breakdownTab !== 'table' }" :aria-pressed="String(breakdownTab === 'table')" @click="breakdownTab = 'table'">Table</button>
           </div>
         </div>
 
-        <!-- ── SECTION 2: MONTHLY TREND LINE CHART (Chart.js — same as Sales Dashboard) ── -->
-        <div class="bg-[#0C1829] border border-[#1490A8] rounded-xl p-6">
-          <div class="flex items-center justify-between mb-4">
-            <p class="text-xs font-semibold text-blue-400 uppercase tracking-widest">Monthly Expense Trend</p>
-            <div class="flex items-center gap-4 text-xs text-gray-500">
-              <span class="flex items-center gap-1.5"><span class="w-3 h-0.5 bg-blue-400 inline-block rounded"></span> Total Expense</span>
-              <span class="flex items-center gap-1.5"><span class="w-3 h-0.5 bg-emerald-400 inline-block rounded" style="border-top: 2px dashed #10b981; background: transparent; display:inline-block"></span> MoM Growth %</span>
-            </div>
-          </div>
-          <div style="height:280px">
-            <canvas ref="trendChartCanvas"></canvas>
-          </div>
+        <div v-if="breakdownTab === 'chart'" class="db-donut mt3">
+          <canvas id="breakdown-donut-chart"></canvas>
         </div>
 
-        <!-- ── SECTION 3: CATEGORY BREAKDOWN DONUT (Chart.js — same as Sales Dashboard) ── -->
-        <div class="bg-[#0C1829] border border-[#1490A8] rounded-xl overflow-hidden">
-          <div class="px-6 py-4 border-b border-[#1490A8] flex items-center justify-between">
-            <p class="text-sm font-semibold text-white">Category Breakdown</p>
-            <div class="flex items-center bg-[#0C1829] rounded-lg p-0.5">
-              <button @click="onBreakdownTabChange('chart')"
-                :class="breakdownTab === 'chart' ? 'bg-gray-700 text-white' : 'text-gray-500 hover:text-gray-300'"
-                class="flex items-center gap-1.5 text-xs font-medium px-3 py-1.5 rounded-md transition-all">
-                <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 3.055A9.001 9.001 0 1020.945 13H11V3.055z"/>
-                </svg>
-                Chart
-              </button>
-              <button @click="breakdownTab = 'table'"
-                :class="breakdownTab === 'table' ? 'bg-gray-700 text-white' : 'text-gray-500 hover:text-gray-300'"
-                class="flex items-center gap-1.5 text-xs font-medium px-3 py-1.5 rounded-md transition-all">
-                <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h18M3 14h18M10 4v16M6 4h12a2 2 0 012 2v12a2 2 0 01-2 2H6a2 2 0 01-2-2V6a2 2 0 012-2z"/>
-                </svg>
-                Table
-              </button>
-            </div>
-          </div>
-
-          <!-- Chart -->
-          <div v-if="breakdownTab === 'chart'" class="p-6">
-            <div style="height:300px" class="flex items-center justify-center">
-              <canvas id="breakdown-donut-chart"></canvas>
-            </div>
-          </div>
-
-          <!-- Table -->
-          <div v-else class="overflow-x-auto">
-            <table class="w-full text-sm">
-              <thead>
-                <tr class="border-b border-[#1490A8]">
-                  <th class="text-left text-xs font-semibold text-blue-400 uppercase px-5 py-3">Category</th>
-                  <th class="text-right text-xs font-semibold text-blue-400 uppercase px-5 py-3">Total</th>
-                  <th class="text-right text-xs font-semibold text-blue-400 uppercase px-5 py-3">% Share</th>
-                </tr>
-              </thead>
-              <tbody class="divide-y divide-gray-800">
-                <tr v-for="(cat, i) in categoryBreakdown" :key="cat.category" class="hover:bg-[#0C1829]/50 transition-colors">
-                  <td class="px-5 py-2.5 text-white">
-                    <div class="flex items-center gap-2">
-                      <div class="w-3 h-3 rounded-full flex-shrink-0" :style="`background:${PALETTE[i % PALETTE.length]}`"></div>
-                      {{ cat.category }}
-                    </div>
-                  </td>
-                  <td class="px-5 py-2.5 text-right text-green-400 font-semibold">{{ fmt(cat.total) }}</td>
-                  <td class="px-5 py-2.5 text-right text-gray-400">{{ cat.pct }}%</td>
-                </tr>
-              </tbody>
-              <tfoot>
-                <tr class="border-t-2 border-blue-700/50 bg-[#0C1829]/50">
-                  <td class="px-5 py-2.5 text-white font-bold">Total</td>
-                  <td class="px-5 py-2.5 text-right text-white font-bold">{{ fmt(kpis.total_expense) }}</td>
-                  <td class="px-5 py-2.5 text-right text-gray-400">100%</td>
-                </tr>
-              </tfoot>
-            </table>
-          </div>
-        </div>
-
-        <!-- ── SECTION 4: TOP EXPENSE ITEMS ── -->
-        <div class="bg-[#0C1829] rounded-xl border border-[#1490A8] p-6">
-          <p class="text-xs font-semibold text-blue-400 uppercase tracking-widest mb-4">Top 10 Expense Items</p>
-          <div class="space-y-2">
-            <div v-for="item in topItems" :key="item.item" class="flex items-center gap-4">
-              <div class="w-40 text-xs text-gray-400 truncate text-right">
-                <span class="text-gray-500 text-xs">{{ item.category }}</span><br/>
-                <span class="text-white">{{ item.item }}</span>
-              </div>
-              <div class="flex-1 bg-[#0C1829] rounded-full h-4 relative">
-                <div class="bg-gradient-to-r from-blue-600 to-blue-400 h-4 rounded-full"
-                  :style="`width:${Math.max(item.pct, 1)}%`"></div>
-              </div>
-              <div class="w-28 text-right">
-                <span class="text-xs text-gray-300">{{ fmt(item.total) }}</span>
-                <span class="text-xs text-gray-500 ml-1">{{ item.pct }}%</span>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <!-- ── SECTION 5: MIN / AVG / MAX PER CATEGORY ── -->
-        <div class="bg-[#0C1829] rounded-xl border border-[#1490A8] overflow-x-auto">
-          <div class="px-6 py-4 border-b border-[#1490A8]">
-            <p class="text-xs font-semibold text-blue-400 uppercase tracking-widest">Min / Avg / Max per Category</p>
-          </div>
-          <table class="w-full text-sm">
+        <div v-else class="tw nomax mt3 db-cats">
+          <table>
             <thead>
-              <tr class="border-b border-[#1490A8]">
-                <th class="text-left text-xs font-semibold text-blue-400 uppercase tracking-widest px-4 py-3">Category</th>
-                <th class="text-right text-xs font-semibold text-blue-400 uppercase tracking-widest px-4 py-3">Total</th>
-                <th class="text-right text-xs font-semibold text-green-400 uppercase tracking-widest px-4 py-3">Min</th>
-                <th class="text-right text-xs font-semibold text-blue-400 uppercase tracking-widest px-4 py-3">Avg</th>
-                <th class="text-right text-xs font-semibold text-red-400 uppercase tracking-widest px-4 py-3">Max</th>
-                <th class="text-left text-xs font-semibold text-blue-400 uppercase tracking-widest px-4 py-3">Distribution</th>
+              <tr>
+                <th>Category</th>
+                <th class="num">Total</th>
+                <th class="num">% Share</th>
               </tr>
             </thead>
-            <tbody class="divide-y divide-gray-800">
-              <tr v-for="(s, i) in statsPerCategory" :key="s.category"
-                :class="i % 2 === 0 ? '' : 'bg-[#0C1829]/30'"
-                class="hover:bg-blue-950/20 transition-colors">
-                <td class="px-4 py-3 font-medium text-white">{{ s.category }}</td>
-                <td class="px-4 py-3 text-right text-gray-200">{{ fmt(s.total) }}</td>
-                <td class="px-4 py-3 text-right text-green-400">{{ fmt(s.min) }}</td>
-                <td class="px-4 py-3 text-right text-blue-300 font-semibold">{{ fmt(s.avg) }}</td>
-                <td class="px-4 py-3 text-right text-red-400">{{ fmt(s.max) }}</td>
-                <td class="px-4 py-3">
-                  <div class="relative w-full h-4 bg-[#0C1829] rounded-full overflow-hidden" style="min-width:120px">
-                    <div class="absolute h-4 bg-blue-600/40 rounded-full"
-                      :style="`left:${minPct(s)}%;width:${rangePct(s)}%`"></div>
-                    <div class="absolute w-1 h-4 bg-blue-400"
-                      :style="`left:${avgPct(s)}%`"></div>
-                  </div>
+            <tbody>
+              <tr v-for="(cat, i) in categoryBreakdown" :key="cat.category">
+                <td><i class="db-dot" :class="seriesClass(i)" aria-hidden="true"></i>{{ cat.category }}</td>
+                <td class="num">{{ fmt(cat.total) }}</td>
+                <td class="num">{{ cat.pct }}%</td>
+              </tr>
+            </tbody>
+            <tfoot>
+              <tr class="tot">
+                <td>Total</td>
+                <td class="num">{{ fmt(kpis.total_expense) }}</td>
+                <td class="num">100%</td>
+              </tr>
+            </tfoot>
+          </table>
+        </div>
+      </section>
+
+      <!-- the top expense items -->
+      <section class="card">
+        <h3>Top 10 Expense Items</h3>
+        <ol class="db-items">
+          <li v-for="item in topItems" :key="item.item">
+            <span class="db-item-name"><span class="mute small">{{ item.category }}</span><span>{{ item.item }}</span></span>
+            <span class="db-bar" aria-hidden="true"><span :style="{ width: Math.max(item.pct, 1) + '%' }"></span></span>
+            <span class="db-item-fig"><span>{{ fmt(item.total) }}</span><span class="mute">{{ item.pct }}%</span></span>
+          </li>
+        </ol>
+      </section>
+
+      <!-- min / avg / max per category -->
+      <section class="card">
+        <h3>Min / Avg / Max per Category</h3>
+        <div class="tw nomax db-stats">
+          <table>
+            <thead>
+              <tr>
+                <th>Category</th>
+                <th class="num">Total</th>
+                <th class="num">Min</th>
+                <th class="num">Avg</th>
+                <th class="num">Max</th>
+                <th>Distribution</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-for="s in statsPerCategory" :key="s.category">
+                <td>{{ s.category }}</td>
+                <td class="num">{{ fmt(s.total) }}</td>
+                <td class="num pos">{{ fmt(s.min) }}</td>
+                <td class="num"><strong>{{ fmt(s.avg) }}</strong></td>
+                <td class="num neg">{{ fmt(s.max) }}</td>
+                <td>
+                  <span class="db-range" aria-hidden="true">
+                    <span class="db-range-span" :style="{ left: minPct(s) + '%', width: rangePct(s) + '%' }"></span>
+                    <span class="db-range-avg" :style="{ left: avgPct(s) + '%' }"></span>
+                  </span>
                 </td>
               </tr>
             </tbody>
           </table>
         </div>
+      </section>
 
+      <!-- the insights -->
+      <template v-if="insights.length > 0">
+        <p class="eyebrow">Auto Insights &amp; Alerts</p>
+        <div class="db-insights">
+          <div v-for="(insight, i) in insights" :key="i" class="note db-insight"
+            :class="{ ok: insight.type === 'positive', bad: insight.type === 'danger', info: !['positive', 'warning', 'danger'].includes(insight.type) }">
+            <span class="db-icon" aria-hidden="true">{{ insight.icon }}</span>
+            <div>
+              <strong>{{ insight.title }}</strong>
+              <p class="mb0 mt1">{{ insight.body }}</p>
+            </div>
+          </div>
+        </div>
+      </template>
 
-        <!-- ── SECTION 6: AUTO INSIGHTS ── -->
-        <div v-if="insights.length > 0">
-          <p class="text-xs font-semibold text-blue-400 uppercase tracking-widest mb-4">Auto Insights & Alerts</p>
-          <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
-            <div v-for="(insight, i) in insights" :key="i"
-              :class="{
-                'bg-green-950/30 border-green-800/60':   insight.type === 'positive',
-                'bg-yellow-950/30 border-yellow-800/60': insight.type === 'warning',
-                'bg-red-950/30 border-red-800/60':       insight.type === 'danger',
-              }"
-              class="rounded-xl border p-4 flex gap-3">
-              <span class="text-2xl flex-shrink-0 mt-0.5">{{ insight.icon }}</span>
+      <!-- the analyst notes -->
+      <p class="eyebrow">Analyst Notes</p>
+      <section class="card">
+        <p class="mute small">Saved per date range — {{ dateFrom }} → {{ dateTo }}</p>
+
+        <div v-for="(n, i) in notes" :key="n.id ?? i" class="db-note">
+          <div class="row db-head">
+            <div class="row gap2">
+              <span class="db-avatar" aria-hidden="true">{{ (n.author ?? 'U').charAt(0).toUpperCase() }}</span>
               <div>
-                <p class="text-sm font-semibold text-white">{{ insight.title }}</p>
-                <p class="text-xs text-gray-300 mt-1 leading-relaxed">{{ insight.body }}</p>
+                <strong class="db-author">{{ n.author }}</strong>
+                <span class="mute small">{{ n.updated_at ? new Date(n.updated_at).toLocaleDateString('en-GB', {day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'}) : '' }}</span>
               </div>
+            </div>
+            <div class="row gap2">
+              <button type="button" class="btn btn-line sm" @click="startEdit(n)">Edit</button>
+              <button type="button" class="btn btn-line sm dng" @click="deleteNote(n.id)">Delete</button>
+            </div>
+          </div>
+          <div class="prose-dark mt2" v-html="cleanHtml(n.note)"></div>
+        </div>
+        <p v-if="notes.length === 0" class="mute small">No notes saved for this date range yet. Write one below.</p>
+
+        <!-- the editor: a new note, or the note being edited -->
+        <div class="db-editor">
+          <div class="row db-ed-head">
+            <strong class="small">{{ editingNoteId ? '✏️ Editing Note' : '+ New Note' }}</strong>
+            <button v-if="editingNoteId" type="button" class="btn btn-line sm" @click="cancelEdit">Cancel</button>
+          </div>
+
+          <div class="ed-bar" role="toolbar" aria-label="Text format">
+            <div class="ed-grp">
+              <button type="button" class="ed-btn" title="Bold" aria-label="Bold" @click="editorCmd('bold')"><b>B</b></button>
+              <button type="button" class="ed-btn" title="Italic" aria-label="Italic" @click="editorCmd('italic')"><i>I</i></button>
+              <button type="button" class="ed-btn" title="Underline" aria-label="Underline" @click="editorCmd('underline')"><u>U</u></button>
+            </div>
+            <div class="ed-grp">
+              <button type="button" class="ed-btn wide" title="Heading 1" aria-label="Heading 1" @click="editorCmd('h1')">H1</button>
+              <button type="button" class="ed-btn wide" title="Heading 2" aria-label="Heading 2" @click="editorCmd('h2')">H2</button>
+            </div>
+            <div class="ed-grp">
+              <button type="button" class="ed-btn" title="Bullet List" aria-label="Bullet List" @click="editorCmd('insertUnorderedList')">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 10h16M4 14h16M4 18h16"/></svg>
+              </button>
+              <button type="button" class="ed-btn" title="Numbered List" aria-label="Numbered List" @click="editorCmd('insertOrderedList')">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 8h10M7 12h10M7 16h10M3 8h.01M3 12h.01M3 16h.01"/></svg>
+              </button>
+            </div>
+            <div class="ed-grp">
+              <!-- each swatch shows the colour the highlight writes into the note (noteEditorStyles.js) -->
+              <button v-for="h in NOTE_HIGHLIGHTS" :key="h.name" type="button" class="ed-sw" :style="{ '--hl': h.colour }"
+                :title="`Highlight ${h.name}`" :aria-label="`Highlight ${h.name}`" @click="editorCmd('highlight', h.colour)"></button>
+              <button type="button" class="ed-sw none" title="Remove Highlight" aria-label="Remove Highlight" @click="editorCmd('removeHighlight')">✕</button>
+            </div>
+            <div class="ed-grp">
+              <button type="button" class="ed-btn" title="Undo" aria-label="Undo" @click="editorCmd('undo')">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h10a8 8 0 018 8v2M3 10l6 6m-6-6l6-6"/></svg>
+              </button>
+              <button type="button" class="ed-btn" title="Redo" aria-label="Redo" @click="editorCmd('redo')">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 10H11a8 8 0 00-8 8v2M21 10l-6 6m6-6l-6-6"/></svg>
+              </button>
+            </div>
+          </div>
+
+          <div
+            id="exp-rich-editor"
+            ref="editorEl"
+            contenteditable="true"
+            role="textbox"
+            aria-multiline="true"
+            aria-label="Note"
+            class="editor-area"
+            :data-placeholder="'Write your analysis, observations or action items for this period...'"
+            @input="onEditorInput"
+          ></div>
+
+          <div class="row db-head mt3">
+            <span class="mute small">Rich text — supports bold, lists, highlights</span>
+            <div class="row gap2">
+              <span v-if="noteSaved" class="small pos">✓ Note saved</span>
+              <button type="button" class="btn" :disabled="savingNote" @click="saveNote">{{ savingNote ? 'Saving...' : (editingNoteId ? 'Update Note' : 'Save Note') }}</button>
             </div>
           </div>
         </div>
+      </section>
 
-        <!-- ── SECTION 7: ANALYST NOTES ── -->
-        <div>
-          <p class="text-xs font-semibold text-blue-400 uppercase tracking-widest mb-4">
-            Analyst Notes
-            <span class="text-gray-600 normal-case font-normal ml-2">Saved per date range — {{ dateFrom }} → {{ dateTo }}</span>
-          </p>
-          <div class="bg-[#0C1829] border border-[#1490A8] rounded-xl overflow-hidden">
-            <div v-if="notes.length > 0" class="divide-y divide-gray-800">
-              <div v-for="(n, i) in notes" :key="n.id ?? i" class="p-5">
-                <div class="flex items-center justify-between mb-3">
-                  <div class="flex items-center gap-2">
-                    <div class="w-7 h-7 rounded-full bg-blue-600 flex items-center justify-center text-xs font-bold text-white flex-shrink-0">
-                      {{ (n.author ?? 'U').charAt(0).toUpperCase() }}
-                    </div>
-                    <div>
-                      <p class="text-sm font-semibold text-white">{{ n.author }}</p>
-                      <p class="text-xs text-gray-500">{{ n.updated_at ? new Date(n.updated_at).toLocaleDateString('en-GB', {day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'}) : '' }}</p>
-                    </div>
-                  </div>
-                  <div class="flex items-center gap-2">
-                    <button @click="startEdit(n)"
-                      class="flex items-center gap-1 text-xs text-blue-400 hover:text-blue-300 bg-blue-950/40 hover:bg-blue-950/70 px-3 py-1.5 rounded-lg transition-colors">
-                      <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
-                      Edit
-                    </button>
-                    <button @click="deleteNote(n.id)"
-                      class="flex items-center gap-1 text-xs text-red-400 hover:text-red-300 bg-red-950/40 hover:bg-red-950/70 px-3 py-1.5 rounded-lg transition-colors">
-                      <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
-                      Delete
-                    </button>
-                  </div>
-                </div>
-                <div class="prose-dark text-sm text-gray-300 leading-relaxed" v-html="cleanHtml(n.note)"></div>
-              </div>
-            </div>
-            <div v-else class="px-6 py-4 text-xs text-gray-400 border-b border-[#1490A8]">
-              No notes saved for this date range yet. Write one below.
-            </div>
-            <!-- Rich Text Editor -->
-            <div class="p-5">
-              <p class="text-xs font-semibold text-gray-500 uppercase tracking-widest mb-3">
-                {{ editingNoteId ? '✏️ Editing Note' : '+ New Note' }}
-                <button v-if="editingNoteId" @click="cancelEdit" class="ml-3 text-gray-600 hover:text-gray-400 normal-case font-normal">Cancel</button>
-              </p>
-              <div class="flex flex-wrap items-center gap-1 bg-[#0C1829] border border-blue-700/50 rounded-t-lg px-3 py-2">
-                <div class="flex items-center gap-0.5 pr-2 border-r border-blue-700/50">
-                  <button @click="editorCmd('bold')" class="w-7 h-7 rounded flex items-center justify-center text-sm font-bold text-gray-400 hover:text-white hover:bg-gray-700 transition-colors">B</button>
-                  <button @click="editorCmd('italic')" class="w-7 h-7 rounded flex items-center justify-center text-sm italic text-gray-400 hover:text-white hover:bg-gray-700 transition-colors">I</button>
-                  <button @click="editorCmd('underline')" class="w-7 h-7 rounded flex items-center justify-center text-sm underline text-gray-400 hover:text-white hover:bg-gray-700 transition-colors">U</button>
-                </div>
-                <div class="flex items-center gap-0.5 px-2 border-r border-blue-700/50">
-                  <button @click="editorCmd('h1')" class="px-2 h-7 rounded text-xs font-bold text-gray-400 hover:text-white hover:bg-gray-700 transition-colors">H1</button>
-                  <button @click="editorCmd('h2')" class="px-2 h-7 rounded text-xs font-bold text-gray-400 hover:text-white hover:bg-gray-700 transition-colors">H2</button>
-                </div>
-                <div class="flex items-center gap-0.5 px-2 border-r border-blue-700/50">
-                  <button @click="editorCmd('insertUnorderedList')" title="Bullet List" class="w-7 h-7 rounded text-gray-400 hover:text-white hover:bg-gray-700 flex items-center justify-center transition-colors">
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 10h16M4 14h16M4 18h16"/></svg>
-                  </button>
-                  <button @click="editorCmd('insertOrderedList')" title="Numbered List" class="w-7 h-7 rounded text-gray-400 hover:text-white hover:bg-gray-700 flex items-center justify-center transition-colors">
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 8h10M7 12h10M7 16h10M3 8h.01M3 12h.01M3 16h.01"/></svg>
-                  </button>
-                </div>
-                <div class="flex items-center gap-0.5 px-2 border-r border-blue-700/50">
-                  <button @click="editorCmd('highlight', '#fef08a')" class="w-5 h-5 rounded bg-yellow-300 border border-gray-600 hover:scale-110 transition-transform"></button>
-                  <button @click="editorCmd('highlight', '#bbf7d0')" class="w-5 h-5 rounded bg-green-300 border border-gray-600 hover:scale-110 transition-transform"></button>
-                  <button @click="editorCmd('highlight', '#fecaca')" class="w-5 h-5 rounded bg-red-300 border border-gray-600 hover:scale-110 transition-transform"></button>
-                  <button @click="editorCmd('highlight', '#bfdbfe')" class="w-5 h-5 rounded bg-blue-300 border border-gray-600 hover:scale-110 transition-transform"></button>
-                  <button @click="editorCmd('removeHighlight')" class="w-5 h-5 rounded bg-gray-600 border border-gray-500 hover:scale-110 transition-transform text-white text-xs flex items-center justify-center">✕</button>
-                </div>
-                <div class="flex items-center gap-0.5 pl-2">
-                  <button @click="editorCmd('undo')" class="w-7 h-7 rounded text-gray-400 hover:text-white hover:bg-gray-700 flex items-center justify-center transition-colors">
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h10a8 8 0 018 8v2M3 10l6 6m-6-6l6-6"/></svg>
-                  </button>
-                  <button @click="editorCmd('redo')" class="w-7 h-7 rounded text-gray-400 hover:text-white hover:bg-gray-700 flex items-center justify-center transition-colors">
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 10H11a8 8 0 00-8 8v2M21 10l-6 6m6-6l-6-6"/></svg>
-                  </button>
-                </div>
-              </div>
-              <div id="exp-rich-editor" ref="editorEl" contenteditable="true"
-                @input="onEditorInput"
-                class="min-h-[180px] bg-[#0C1829] border border-t-0 border-blue-700/50 rounded-b-lg px-5 py-4 text-white text-sm leading-relaxed focus:outline-none"
-                :data-placeholder="'Write your analysis, observations or action items for this period...'"></div>
-              <div class="flex items-center justify-between mt-3">
-                <p class="text-xs text-gray-600">Rich text — supports bold, lists, highlights</p>
-                <div class="flex items-center gap-3">
-                  <span v-if="noteSaved" class="text-xs text-green-400 font-semibold">✓ Note saved</span>
-                  <button @click="saveNote" :disabled="savingNote"
-                    class="flex items-center gap-2 bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-white text-sm font-medium px-5 py-2 rounded-lg transition-colors">
-                    <svg v-if="savingNote" class="animate-spin w-4 h-4" fill="none" viewBox="0 0 24 24">
-                      <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/>
-                      <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z"/>
-                    </svg>
-                    <svg v-else class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-3m-1 4l-3 3m0 0l-3-3m3 3V4"/>
-                    </svg>
-                    {{ savingNote ? 'Saving...' : (editingNoteId ? 'Update Note' : 'Save Note') }}
-                  </button>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
+    </template>
 
-      </div>
-    </div>
   </ZaveroLayout>
 </template>
 
@@ -375,6 +248,8 @@ import cleanHtml from '@/Utils/safeHtml.js'
 import { ref, onMounted, onBeforeUnmount, nextTick } from 'vue'
 import { Head, Link } from '@inertiajs/vue3'
 import ZaveroLayout from '@/Layouts/ZaveroLayout.vue'
+import { chartColours, seriesColour, withAlpha, shade, onThemeChange } from '@/Utils/zvChartColors.js'
+import { NOTE_HIGHLIGHTS } from '@/Utils/noteEditorStyles.js'
 import axios from 'axios'
 
 const props = defineProps({
@@ -409,34 +284,16 @@ const trendChartCanvas = ref(null)
 let Chart         = null
 let trendChart    = null
 let donutChart    = null
+let trendRows     = []
 
-// ── EXACT same palette as Sales Dashboard ──
-const PALETTE = [
-  '#3b82f6','#8b5cf6','#06b6d4','#10b981','#f59e0b',
-  '#ef4444','#ec4899','#84cc16','#f97316','#6366f1',
-  '#14b8a6','#a855f7','#fb923c','#22d3ee','#e879f9',
-]
-
-function alpha(hex, a) {
-  const r = parseInt(hex.slice(1,3),16)
-  const g = parseInt(hex.slice(3,5),16)
-  const b = parseInt(hex.slice(5,7),16)
-  return `rgba(${r},${g},${b},${a})`
-}
-
-function lighten(hex, amt) {
-  const r = Math.min(255, parseInt(hex.slice(1,3),16) + Math.round(255*amt))
-  const g = Math.min(255, parseInt(hex.slice(3,5),16) + Math.round(255*amt))
-  const b = Math.min(255, parseInt(hex.slice(5,7),16) + Math.round(255*amt))
-  return `rgb(${r},${g},${b})`
-}
-
-function darken(hex, amt) {
-  const r = Math.max(0, parseInt(hex.slice(1,3),16) - Math.round(255*amt))
-  const g = Math.max(0, parseInt(hex.slice(3,5),16) - Math.round(255*amt))
-  const b = Math.max(0, parseInt(hex.slice(5,7),16) - Math.round(255*amt))
-  return `rgb(${r},${g},${b})`
-}
+// ── Colours: the charts read the colours of the ZAVERO tokens each time they draw (zvChartColors.js) ──
+// a see-through copy of a colour
+const alpha = withAlpha
+// a lighter and a darker shade, for the gradient of the biggest slice of the donut
+const lighten = (colour, amt) => shade(colour, amt)
+const darken = (colour, amt) => shade(colour, -amt)
+// the dot of a category in the table, in the colour of its slice (series colours --c1..--c8)
+const seriesClass = (i) => `sc${(i % 8) + 1}`
 
 function compactNum(n) {
   if (n >= 1e9) return (n/1e9).toFixed(1) + 'B'
@@ -463,12 +320,24 @@ function destroyAllCharts() {
   if (donutChart) { donutChart.destroy(); donutChart = null }
 }
 
+// the charts follow a switch between the light and the dark theme
+let stopThemeWatch = () => {}
+onMounted(() => {
+  stopThemeWatch = onThemeChange(() => {
+    if (!trendChart && !donutChart) return
+    renderTrendChart(trendRows)
+    renderDonutChart()
+  })
+})
+onBeforeUnmount(() => stopThemeWatch())
+
 // ── TREND CHART — IDENTICAL to Sales Dashboard renderTrendChart ──
 function renderTrendChart(rows) {
   if (trendChart) { trendChart.destroy(); trendChart = null }
   const canvas = trendChartCanvas.value
   if (!canvas || !rows.length) return
   const ctx = canvas.getContext('2d')
+  const c = chartColours()
 
   const labels = rows.map(r => r.period ?? r.month)
   const values = rows.map(r => r.value ?? r.expense)
@@ -487,10 +356,10 @@ function renderTrendChart(rows) {
           type: 'line',
           label: 'Total Expense',
           data: values,
-          borderColor: '#3b82f6',
-          backgroundColor: alpha('#3b82f6', 0.08),
-          pointBackgroundColor: '#3b82f6',
-          pointBorderColor: '#1e3a5f',
+          borderColor: c.tone.blue,
+          backgroundColor: alpha(c.tone.blue, 0.08),
+          pointBackgroundColor: c.tone.blue,
+          pointBorderColor: c.card,
           pointRadius: 4,
           pointHoverRadius: 6,
           fill: true,
@@ -501,10 +370,10 @@ function renderTrendChart(rows) {
           type: 'line',
           label: 'MoM Growth %',
           data: growthRates,
-          borderColor: '#10b981',
+          borderColor: c.tone.green,
           backgroundColor: 'transparent',
-          pointBackgroundColor: '#10b981',
-          pointBorderColor: '#064e3b',
+          pointBackgroundColor: c.tone.green,
+          pointBorderColor: c.card,
           pointRadius: 4,
           pointHoverRadius: 6,
           fill: false,
@@ -520,7 +389,7 @@ function renderTrendChart(rows) {
       maintainAspectRatio: false,
       interaction: { mode: 'index', intersect: false },
       plugins: {
-        legend: { labels: { color: '#ffffff', font: { size: 11 } } },
+        legend: { labels: { color: c.text, font: { size: 11 } } },
         tooltip: {
           callbacks: {
             label: ctx => {
@@ -531,9 +400,9 @@ function renderTrendChart(rows) {
         }
       },
       scales: {
-        x:  { ticks: { color: '#ffffff', font: { size: 10 } }, grid: { color: '#1f2937' } },
-        y:  { position: 'left',  ticks: { color: '#ffffff', font: { size: 10 }, callback: v => Number(v).toLocaleString('en-US', { notation: 'compact' }) }, grid: { color: '#1f2937' } },
-        y2: { position: 'right', ticks: { color: '#10b981', font: { size: 10 }, callback: v => v + '%' }, grid: { drawOnChartArea: false } },
+        x:  { ticks: { color: c.text, font: { size: 10 } }, grid: { color: c.grid } },
+        y:  { position: 'left',  ticks: { color: c.text, font: { size: 10 }, callback: v => Number(v).toLocaleString('en-US', { notation: 'compact' }) }, grid: { color: c.grid } },
+        y2: { position: 'right', ticks: { color: c.tone.green, font: { size: 10 }, callback: v => v + '%' }, grid: { drawOnChartArea: false } },
       }
     }
   })
@@ -551,10 +420,12 @@ function renderDonutChart() {
   const ctx  = canvas.getContext('2d')
   const rows = categoryBreakdown.value.slice(0, 12)
   const total = rows.reduce((s, r) => s + r.total, 0)
+  const c = chartColours()
+  const col = (i) => seriesColour(c, i)
 
   // Build colors — dominant slice gets gradient for 3D feel
   const backgroundColors = rows.map((_, i) => {
-    const baseColor = PALETTE[i % PALETTE.length]
+    const baseColor = col(i)
     if (i === 0) {
       const grad = ctx.createLinearGradient(-150, -150, 150, 150)
       grad.addColorStop(0, lighten(baseColor, 0.35))
@@ -572,7 +443,7 @@ function renderDonutChart() {
       datasets: [{
         data: rows.map(r => r.total),
         backgroundColor: backgroundColors,
-        borderColor: rows.map((_, i) => PALETTE[i % PALETTE.length]),
+        borderColor: rows.map((_, i) => col(i)),
         borderWidth: 1.5,
         hoverOffset: 12,
         hoverBorderWidth: 2,
@@ -586,7 +457,7 @@ function renderDonutChart() {
         legend: {
           position: 'right',
           labels: {
-            color: '#ffffff',
+            color: c.ink,
             font: { size: 11 },
             padding: 10,
             usePointStyle: true,
@@ -597,9 +468,9 @@ function renderDonutChart() {
                 const pct = total > 0 ? ((val / total) * 100).toFixed(1) : 0
                 return {
                   text: `${label}  ${pct}%`,
-                  fillStyle: PALETTE[i % PALETTE.length],
-                  strokeStyle: PALETTE[i % PALETTE.length],
-                  fontColor: '#ffffff',
+                  fillStyle: col(i),
+                  strokeStyle: col(i),
+                  fontColor: c.ink,
                   pointStyle: 'rect',
                   index: i,
                 }
@@ -628,12 +499,12 @@ function renderDonutChart() {
         const cy = (chartArea.top + chartArea.bottom) / 2
         ctx.save()
         ctx.font = 'bold 10px sans-serif'
-        ctx.fillStyle = '#6b7280'
+        ctx.fillStyle = c.text
         ctx.textAlign = 'center'
         ctx.textBaseline = 'middle'
         ctx.fillText('TOTAL', cx, cy - 9)
         ctx.font = 'bold 13px sans-serif'
-        ctx.fillStyle = '#ffffff'
+        ctx.fillStyle = c.ink
         ctx.fillText(compactNum(total), cx, cy + 8)
         ctx.restore()
       }
@@ -669,8 +540,9 @@ async function loadData() {
     await loadChartJs()
     await nextTick()
     // Same pattern as Sales Dashboard
+    trendRows = res.data.monthly_trend || []
     chartTimer = setTimeout(() => {
-      renderTrendChart(res.data.monthly_trend || [])
+      renderTrendChart(trendRows)
       renderDonutChart()
     }, 100)
   } catch (e) {
@@ -769,3 +641,307 @@ function fmt(val) {
   return Number(val).toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 0 })
 }
 </script>
+<style scoped>
+.db-dates .inp {
+  width: 150px;
+}
+
+.db-head {
+  justify-content: space-between;
+}
+
+/* the expense / revenue tile in its state: green up to 60%, amber up to 80%, red above
+   (stronger than the tile colours by position, so the whole tile takes the state) */
+.tiles > .tile.ok { --tc: var(--k3); }
+.tiles > .tile.warn { --tc: var(--k2); }
+.tiles > .tile.warn > b { color: var(--amber-ink); }
+.tiles > .tile.bad { --tc: var(--red); }
+.tiles > .tile.bad > b { color: var(--red-ink); }
+
+.db-canvas {
+  position: relative;
+  height: 280px;
+}
+
+/* large numbers: three tiles to a row, so a number is not broken over two lines */
+.db-kpis {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+}
+
+.db-k1 { color: var(--k1); }
+.db-k3 { color: var(--k3); }
+
+.db-donut {
+  position: relative;
+  height: 300px;
+}
+
+/* the dot of a category, in the colour of its slice */
+.db-dot {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-inline-end: 8px;
+  border-radius: 50%;
+  background: currentColor;
+  vertical-align: baseline;
+}
+
+.db-dot.sc1 { color: var(--c1); }
+.db-dot.sc2 { color: var(--c2); }
+.db-dot.sc3 { color: var(--c3); }
+.db-dot.sc4 { color: var(--c4); }
+.db-dot.sc5 { color: var(--c5); }
+.db-dot.sc6 { color: var(--c6); }
+.db-dot.sc7 { color: var(--c7); }
+.db-dot.sc8 { color: var(--c8); }
+
+/* the top items, each with a bar as long as its share */
+.db-items {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.db-items > li {
+  display: grid;
+  grid-template-columns: minmax(0, 180px) minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--s3);
+}
+
+.db-item-name {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  font-size: 13px;
+  text-align: end;
+}
+
+.db-item-name > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.db-bar {
+  display: block;
+  height: 14px;
+  overflow: hidden;
+  border-radius: 99px;
+  background: var(--surface-3);
+}
+
+.db-bar > span {
+  display: block;
+  height: 100%;
+  border-radius: 99px;
+  background: linear-gradient(90deg, var(--sec-btn), var(--sec-2));
+}
+
+.db-item-fig {
+  display: flex;
+  justify-content: flex-end;
+  gap: 6px;
+  font-size: 12.5px;
+  white-space: nowrap;
+}
+
+/* min / avg / max: the range of a category and its average */
+.db-range {
+  position: relative;
+  display: block;
+  min-width: 120px;
+  height: 14px;
+  overflow: hidden;
+  border-radius: 99px;
+  background: var(--surface-3);
+}
+
+.db-range-span {
+  position: absolute;
+  top: 0;
+  height: 100%;
+  border-radius: 99px;
+  background: color-mix(in srgb, var(--blue) 35%, transparent);
+}
+
+.db-range-avg {
+  position: absolute;
+  top: 0;
+  width: 4px;
+  height: 100%;
+  background: var(--blue);
+}
+
+.db-insights {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
+  gap: var(--s3);
+  margin-bottom: var(--s4);
+}
+
+.db-insight {
+  display: flex;
+  gap: var(--s3);
+  margin-bottom: 0;
+}
+
+.db-icon {
+  flex: none;
+  font-size: 22px;
+  line-height: 1;
+}
+
+/* the saved notes */
+.db-note {
+  padding: var(--s3) 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.db-avatar {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--sec-btn);
+  color: white;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.db-author {
+  display: block;
+  font-size: 13.5px;
+}
+
+/* the editor under the notes */
+.db-editor {
+  margin-top: var(--s4);
+}
+
+.db-ed-head {
+  gap: var(--s3);
+  margin-bottom: var(--s2);
+}
+
+.ed-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 0;
+  padding: 6px 8px;
+  border: 1.5px solid var(--line-2);
+  border-bottom: 0;
+  border-radius: var(--r-sm) var(--r-sm) 0 0;
+  background: var(--surface-2);
+}
+
+.ed-grp {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 0 8px;
+  border-inline-end: 1px solid var(--line-2);
+}
+
+.ed-grp:first-child {
+  padding-inline-start: 0;
+}
+
+.ed-grp:last-child {
+  border-inline-end: 0;
+}
+
+.ed-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-width: 28px;
+  height: 28px;
+  padding: 0 4px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--mute);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.ed-btn.wide {
+  padding: 0 8px;
+  font-size: 12px;
+}
+
+.ed-btn svg {
+  width: 16px;
+  height: 16px;
+}
+
+.ed-btn:hover {
+  background: var(--surface-3);
+  color: var(--ink);
+}
+
+/* a highlight swatch, in the colour the highlight writes into the note */
+.ed-sw {
+  width: 20px;
+  height: 20px;
+  margin: 0 2px;
+  border: 1px solid var(--line-2);
+  border-radius: 5px;
+  background: var(--hl);
+  cursor: pointer;
+}
+
+.ed-sw:hover {
+  transform: scale(1.1);
+}
+
+.ed-sw.none {
+  display: inline-grid;
+  place-items: center;
+  background: var(--surface-3);
+  color: var(--ink);
+  font-size: 11px;
+  line-height: 1;
+}
+
+.editor-area {
+  min-height: 180px;
+  padding: 12px 16px;
+  border: 1.5px solid var(--line-2);
+  border-radius: 0 0 var(--r-sm) var(--r-sm);
+  background: var(--field);
+  color: var(--ink);
+  font-size: 13.5px;
+  line-height: 1.6;
+  outline: none;
+}
+
+.editor-area:focus {
+  border-color: var(--blue);
+}
+
+.editor-area:empty::before {
+  content: attr(data-placeholder);
+  color: var(--faint);
+  pointer-events: none;
+}
+
+/* the rich text of a saved note and of the editor (v-html content, so :deep) */
+.prose-dark :deep(h1), .editor-area :deep(h1) { margin: 12px 0 6px; color: var(--ink); font-size: 1.4em; font-weight: 400; }
+.prose-dark :deep(h2), .editor-area :deep(h2) { margin: 10px 0 4px; color: var(--ink); font-size: 1.2em; font-weight: 400; }
+/* a heading inside a note is text, not a page heading: no ZAVERO heading bar */
+.prose-dark :deep(h2)::before, .editor-area :deep(h2)::before { content: none; }
+.prose-dark :deep(p), .editor-area :deep(p) { margin: 4px 0; }
+.prose-dark :deep(ul), .editor-area :deep(ul) { margin: 6px 0; padding-inline-start: 1.5rem; list-style: disc; }
+.prose-dark :deep(ol), .editor-area :deep(ol) { margin: 6px 0; padding-inline-start: 1.5rem; list-style: decimal; }
+</style>
