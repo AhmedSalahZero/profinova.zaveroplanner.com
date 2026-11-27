@@ -101,7 +101,7 @@
     </template>
 
     <!-- ── YEAR-ON-YEAR MODE ── -->
-    <template v-else-if="currentMode === 'yoy'">
+    <template v-else-if="currentMode === 'yoy' && activeTab !== 'ratios'">
 
       <div v-if="yoySummaryKpis.length" class="tiles">
         <div v-for="kpi in yoySummaryKpis" :key="kpi.label" class="tile">
@@ -145,7 +145,7 @@
                   <td class="num cmp-month"><span class="cmp-v" :class="rowTotalClass(yoyGetVal(monthNum,'A',row.key), row)">{{ formatNum(yoyGetVal(monthNum, 'A', row.key)) }}</span></td>
                   <td class="num cmp-b"><span class="cmp-v">{{ formatNum(yoyGetVal(monthNum, 'B', row.key)) }}</span></td>
                   <td v-if="showPctChange" class="num">
-                    <span v-if="yoyGetVal(monthNum,'B',row.key) !== 0" class="small" :class="changePctColor(row.key, yoyPct(monthNum,row.key))">{{ yoyPct(monthNum,row.key) >= 0 ? '+' : '' }}{{ yoyPct(monthNum,row.key).toFixed(1) }}%</span>
+                    <span v-if="yoyGetVal(monthNum,'B',row.key) !== 0" class="small" :class="changePctColor(row.key, yoyPct(monthNum,row))">{{ yoyPct(monthNum,row) >= 0 ? '+' : '' }}{{ yoyPct(monthNum,row).toFixed(1) }}%</span>
                     <span v-else class="small mute">—</span>
                   </td>
                 </template>
@@ -153,7 +153,7 @@
                 <td class="num cmp-month cmp-ytd"><span class="cmp-v" :class="ytdClass(ytdVal('A',row.key))">{{ formatNum(ytdVal('A', row.key)) }}</span></td>
                 <td class="num cmp-b"><span class="cmp-v">{{ formatNum(ytdVal('B', row.key)) }}</span></td>
                 <td v-if="showPctChange" class="num">
-                  <span v-if="ytdVal('B',row.key) !== 0" class="small" :class="changePctColor(row.key, ytdPct(row.key))">{{ ytdPct(row.key) >= 0 ? '+' : '' }}{{ ytdPct(row.key).toFixed(1) }}%</span>
+                  <span v-if="ytdVal('B',row.key) !== 0" class="small" :class="changePctColor(row.key, ytdPct(row))">{{ ytdPct(row) >= 0 ? '+' : '' }}{{ ytdPct(row).toFixed(1) }}%</span>
                   <span v-else class="small mute">—</span>
                 </td>
               </tr>

@@ -127,6 +127,23 @@ describe('the portfolio credit rating in the ZAVERO design', () => {
     expect(painted(w.find('.cr-compare').element)).toEqual([])
   })
 
+  it('compares only the two chosen sessions, each stream with its grade in its tone and its ECL', async () => {
+    const w = await open({ sessions: [SESSION(1, 'Q1', 'A', 2.1), SESSION(2, 'Q2', 'CCC', 12.4), SESSION(3, 'Q3', 'B', 7.5, 'npl')] })
+    await w.findAll('.pagehead .actions button')[0].trigger('click')
+    await w.findAll('button').find((b) => b.text() === 'Compare two sessions').trigger('click')
+    const cards = () => w.findAll('.cr-session')
+    await cards()[0].trigger('click')
+    expect(w.find('.cr-compare').exists()).toBe(false)
+    await cards()[2].trigger('click')
+    const cols = w.findAll('.cr-compare .cr-cmp-col')
+    expect(cols.map((c) => c.findAll('.cr-cmp-card p').map((p) => p.text().trim()))).toEqual([
+      ['Q1', '2026-11-01 · IFRS 9', 'Blended ECL', '2.10%'], ['Q3', '2026-11-01 · NPL', 'Blended ECL', '7.50%'],
+    ])
+    expect(cols.map((c) => c.findAll('.cr-cmp-row').map((r) => [r.find('span').text(), r.find('strong').text(), r.find('strong').classes().filter((k) => k.startsWith('tone-') || k === 'cr-orange'), r.find('.small').text()]))).toEqual([
+      [['Leasing', 'A', ['tone-green'], '2.10%']], [['Leasing', 'B', ['cr-orange'], '7.50%']],
+    ])
+  })
+
   it('saves a session from the ZAVERO dialog', async () => {
     const w = await open()
     w.vm.modelType = 'ifrs9'

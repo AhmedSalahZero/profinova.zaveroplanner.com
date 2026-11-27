@@ -43,7 +43,28 @@
         </div>
       </div>
       <div v-if="compareMode && compareSelected.length === 2" class="cr-compare">
-        <ComparePanel :sessions="compareSessionObjects" :ratingColor="ratingColor" />
+        <div class="cr-cmp">
+          <h3>Side-by-Side Comparison</h3>
+          <div class="cr-cmp-grid">
+            <div v-for="s in compareSessionObjects" :key="s.id" class="cr-cmp-col">
+              <div class="cr-cmp-card">
+                <p class="mb0"><strong>{{ s.session_name }}</strong></p>
+                <p class="mute small mb0">{{ s.created_at }} · {{ s.model_type === 'ifrs9' ? 'IFRS 9' : 'NPL' }}</p>
+                <div class="row gap2 mt2">
+                  <span class="cr-big cr-rated" :class="ratingColor(s.overall_rating)">{{ s.overall_rating }}</span>
+                  <div>
+                    <p class="mute small mb0">Blended ECL</p>
+                    <p class="mb0"><strong>{{ s.overall_ecl.toFixed(2) }}%</strong></p>
+                  </div>
+                </div>
+              </div>
+              <div v-for="stream in s.streams" :key="stream.stream_key" class="row cr-cmp-row">
+                <span>{{ stream.stream_label }}</span>
+                <span><strong class="cr-rated" :class="ratingColor(stream.rating)">{{ stream.rating }}</strong> <span class="small">{{ stream.weighted_ecl.toFixed(2) }}%</span></span>
+              </div>
+            </div>
+          </div>
+        </div>
       </div>
     </section>
 
@@ -388,41 +409,6 @@ const compareSessionObjects = computed(() =>
 )
 </script>
 
-<!-- ComparePanel as inline component -->
-<script>
-export default {
-  components: {
-    ComparePanel: {
-      props: ['sessions', 'ratingColor'],
-      template: `
-        <div class="cr-cmp">
-          <h3>Side-by-Side Comparison</h3>
-          <div class="cr-cmp-grid">
-            <div v-for="s in sessions" :key="s.id" class="cr-cmp-col">
-              <div class="cr-cmp-card">
-                <p class="mb0"><strong>{{ s.session_name }}</strong></p>
-                <p class="mute small mb0">{{ s.created_at }} · {{ s.model_type === 'ifrs9' ? 'IFRS 9' : 'NPL' }}</p>
-                <div class="row gap2 mt2">
-                  <span class="cr-big cr-rated" :class="ratingColor(s.overall_rating)">{{ s.overall_rating }}</span>
-                  <div>
-                    <p class="mute small mb0">Blended ECL</p>
-                    <p class="mb0"><strong>{{ s.overall_ecl.toFixed(2) }}%</strong></p>
-                  </div>
-                </div>
-              </div>
-              <div v-for="stream in s.streams" :key="stream.stream_key" class="row cr-cmp-row">
-                <span>{{ stream.stream_label }}</span>
-                <span><strong class="cr-rated" :class="ratingColor(stream.rating)">{{ stream.rating }}</strong> <span class="small">{{ stream.weighted_ecl.toFixed(2) }}%</span></span>
-              </div>
-            </div>
-          </div>
-        </div>
-      `
-    }
-  }
-}
-</script>
-
 <style scoped>
 .cr-head {
   justify-content: space-between;
@@ -700,37 +686,32 @@ export default {
   font-size: 12px;
 }
 
-/* the side-by-side comparison (an inner component: its markup is styled through :deep) */
-.cr-compare :deep(.cr-cmp-grid) {
+/* the side-by-side comparison */
+.cr-cmp-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--s4);
 }
 
-.cr-compare :deep(.cr-cmp-col) {
+.cr-cmp-col {
   display: flex;
   flex-direction: column;
   gap: var(--s2);
 }
 
-.cr-compare :deep(.cr-cmp-card),
-.cr-compare :deep(.cr-cmp-row) {
+.cr-cmp-card,
+.cr-cmp-row {
   padding: 10px 12px;
   border: 1px solid var(--line);
   border-radius: var(--r-sm);
   background: var(--surface-2);
 }
 
-.cr-compare :deep(.cr-cmp-row) {
+.cr-cmp-row {
   justify-content: space-between;
 }
 
-.cr-compare :deep(.cr-big) {
+.cr-compare .cr-big {
   font-size: 30px;
-  font-weight: 900;
 }
-
-.cr-compare :deep(.cr-rated) { color: color-mix(in srgb, var(--tone, var(--ink)) 78%, var(--ink)); }
-.cr-compare :deep(.cr-orange) { --tone: color-mix(in srgb, var(--amber) 55%, var(--red)); }
-.cr-compare :deep(.cr-deep) { --tone: color-mix(in srgb, var(--red) 75%, var(--ink)); }
 </style>

@@ -175,6 +175,22 @@ describe('the multi-period view in the ZAVERO design: year against year', () => 
     expect(w.vm.changePctColor('cogs', 25)).toBe('neg')
   })
 
+  it('works out the change of each section row from its own two years, for the month and the year to date', async () => {
+    const w = await yoy()
+    const change = (label) => { const tds = rowOf(w, label).findAll('td'); return [tds[3], tds[6]].map((td) => [clean(td.text()), td.find('span').classes().filter((c) => c === 'pos' || c === 'neg')]) }
+    expect(change('Sales Revenue')).toEqual([['+20.0%', ['pos']], ['+20.0%', ['pos']]])
+    expect(change('COGS')).toEqual([['+25.0%', ['neg']], ['+25.0%', ['neg']]])
+    expect(change('Net Profit')).toEqual([['-16.7%', ['neg']], ['-16.7%', ['neg']]])
+  })
+
+  it('asks to switch mode on the ratios tab instead of showing the year-on-year table', async () => {
+    const w = await yoy()
+    await button(w, '📐 Ratio Analysis').trigger('click')
+    expect([...w.find('.empty').element.children].map((c) => clean(c.textContent))).toEqual(['📐 Ratio Analysis', 'Switch to Monthly or Custom mode to view ratio trends across periods.'])
+    expect(w.find('.cmp-table').exists()).toBe(false)
+    expect(w.find('.tiles').exists()).toBe(false)
+  })
+
 })
 
 describe('the multi-period view in the ZAVERO design: custom periods and ratios', () => {
