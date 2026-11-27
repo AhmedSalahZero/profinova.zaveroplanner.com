@@ -258,16 +258,17 @@ describe('the change and its colour', () => {
 
   it('more profit is green and less is red', async () => {
     const w = await open()
-    expect(w.vm.changePctColor('net_profit', 10)).toBe('text-green-400')
-    expect(w.vm.changePctColor('net_profit', -10)).toBe('text-red-400')
-    expect(w.vm.changePctColor('net_profit', 0)).toBe('text-green-400')
+    // the colours are ZAVERO classes now: green is pos, red is neg
+    expect(w.vm.changePctColor('net_profit', 10)).toBe('pos')
+    expect(w.vm.changePctColor('net_profit', -10)).toBe('neg')
+    expect(w.vm.changePctColor('net_profit', 0)).toBe('pos')
   })
 
   it.each(['cogs', 'marketing_expenses', 'ga_expenses', 'depreciation', 'taxes', 'funding_loans', 'lease_rent_liabilities', 'lt_bank_loans', 'other_lt_liabilities', 'other_creditors', 'total_liabilities'])(
     'a rise in %s (a cost or a liability) is red and a fall is green', async (key) => {
       const w = await open()
-      expect(w.vm.changePctColor(key, 10)).toBe('text-red-400')
-      expect(w.vm.changePctColor(key, -10)).toBe('text-green-400')
+      expect(w.vm.changePctColor(key, 10)).toBe('neg')
+      expect(w.vm.changePctColor(key, -10)).toBe('pos')
     })
 })
 
@@ -316,13 +317,14 @@ describe('the ratios', () => {
     for (const bad of [null, undefined, NaN, Infinity]) expect(w.vm.formatRatioVal(bad, 'pct')).toBe('—')
   })
 
-  const E = 'text-emerald-400', Y = 'text-yellow-400', R = 'text-red-400'
+  // the same thresholds; the colours are ZAVERO classes now: strong (pos), moderate (t-amber), weak (neg)
+  const E = 'pos', Y = 't-amber', R = 'neg'
   it.each([
     [15, true, 'pct', E], [14.9, true, 'pct', Y], [6, true, 'pct', Y], [5.9, true, 'pct', R],
     [40, false, 'pct', E], [40.1, false, 'pct', Y], [60, false, 'pct', Y], [60.1, false, 'pct', R],
     [1.5, true, 'x', E], [1.49, true, 'x', Y], [0.8, true, 'x', Y], [0.79, true, 'x', R],
     [4, false, 'x', E], [4.1, false, 'x', Y], [7, false, 'x', Y], [7.1, false, 'x', R],
-    [50, true, 'num', 'text-gray-200'], [5, true, 'days', 'text-gray-200'], [null, true, 'pct', 'text-gray-600'], [NaN, false, 'x', 'text-gray-600'],
+    [50, true, 'num', ''], [5, true, 'days', ''], [null, true, 'pct', 'mute'], [NaN, false, 'x', 'mute'],
   ])('%s (higher better: %s, %s) is coloured %s', async (value, higher, fmt, colour) => {
     expect((await open()).vm.ratioColor(value, higher, fmt)).toBe(colour)
   })

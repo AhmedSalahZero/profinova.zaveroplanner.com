@@ -1,674 +1,298 @@
 <template>
   <Head :title="`Multi-Period View — ${company.name}`" />
-  <ZaveroLayout legacy>
-    <div class="min-h-screen bg-[#0c203d] text-white">
+  <ZaveroLayout accent="blue">
 
-      <!-- ═══════════════════ HEADER ═══════════════════ -->
-      <div class="bg-[#0c203d] border-b border-[#1490A8]">
-        <div class="max-w-full mx-auto px-4 sm:px-6 lg:px-8 py-5">
-
-          <Link :href="`/companies/${company.id}/financial-statements`"
-            class="flex items-center gap-2 text-sm text-white hover:text-white transition-colors mb-3 w-fit">
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/>
-            </svg>
-            Back to Statements
-          </Link>
-
-          <div class="flex flex-wrap items-center gap-4 justify-between">
-            <div>
-              <h1 class="text-2xl font-bold text-white">📊 Multi-Period Financial View</h1>
-              <p class="text-white text-sm mt-0.5">{{ company.name }}</p>
-            </div>
-
-            <div class="flex flex-wrap items-center gap-3">
-
-              <!-- Mode switcher -->
-              <div class="flex items-center bg-[#0C1829] rounded-lg p-1 gap-0.5">
-                <button v-for="m in modes" :key="m.key"
-                  @click="switchMode(m.key)"
-                  :class="[
-                    'px-3 py-1.5 text-xs font-semibold rounded-md transition-colors',
-                    currentMode === m.key ? 'bg-blue-600 text-white' : 'text-white hover:text-white'
-                  ]">
-                  {{ m.label }}
-                </button>
-              </div>
-
-              <!-- Year selectors -->
-              <template v-if="currentMode === 'monthly' || currentMode === 'yoy'">
-                <select v-model="selectedYearA" @change="reloadData"
-                  class="bg-[#0C1829] border border-blue-700/50 text-white text-sm rounded-lg px-3 py-2 focus:border-blue-500 focus:outline-none">
-                  <option v-for="y in availableYears" :key="y" :value="y">{{ y }}</option>
-                </select>
-                <template v-if="currentMode === 'yoy'">
-                  <span class="text-gray-500 text-sm">vs</span>
-                  <select v-model="selectedYearB" @change="reloadData"
-                    class="bg-[#0C1829] border border-blue-700/50 text-white text-sm rounded-lg px-3 py-2 focus:border-blue-500 focus:outline-none">
-                    <option v-for="y in availableYears" :key="y" :value="y">{{ y }}</option>
-                  </select>
-                </template>
-              </template>
-
-              <!-- Expand / Collapse all -->
-              <button @click="toggleAllSections"
-                class="flex items-center gap-1.5 text-xs text-white hover:text-white bg-[#0C1829] hover:bg-gray-700 border border-blue-700/50 px-3 py-2 rounded-lg transition-colors">
-                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                    d="M4 6h16M4 12h16M4 18h7"/>
-                </svg>
-                {{ allExpanded ? 'Collapse All' : 'Expand All' }}
-              </button>
-
-              <!-- Common-size toggle (monthly only) -->
-              <label v-if="currentMode !== 'yoy'" class="flex items-center gap-2 cursor-pointer select-none">
-                <span class="text-xs text-white">Common-Size %</span>
-                <div @click="showCommonSize = !showCommonSize"
-                  :class="showCommonSize ? 'bg-blue-600' : 'bg-gray-700'"
-                  class="relative w-10 h-5 rounded-full transition-colors cursor-pointer">
-                  <div :class="showCommonSize ? 'translate-x-5' : 'translate-x-0.5'"
-                    class="absolute top-0.5 w-4 h-4 bg-white rounded-full shadow transition-transform"></div>
-                </div>
-              </label>
-
-              <!-- % change toggle (YoY only) -->
-              <label v-if="currentMode === 'yoy'" class="flex items-center gap-2 cursor-pointer select-none">
-                <span class="text-xs text-white">Show Δ%</span>
-                <div @click="showPctChange = !showPctChange"
-                  :class="showPctChange ? 'bg-purple-600' : 'bg-gray-700'"
-                  class="relative w-10 h-5 rounded-full transition-colors cursor-pointer">
-                  <div :class="showPctChange ? 'translate-x-5' : 'translate-x-0.5'"
-                    class="absolute top-0.5 w-4 h-4 bg-white rounded-full shadow transition-transform"></div>
-                </div>
-              </label>
-
-            </div>
-          </div>
-
-          <!-- Statement tabs -->
-          <div class="flex gap-1 mt-5 border-b border-[#1490A8] -mb-[1px]">
-            <button v-for="tab in statementTabs" :key="tab.key"
-              @click="setTab(tab.key)"
-              :class="[
-                'px-5 py-2.5 text-sm font-medium rounded-t-lg border-b-2 transition-colors',
-                activeTab === tab.key
-                  ? 'border-blue-500 text-blue-400 bg-blue-950/20'
-                  : 'border-transparent text-white hover:text-white'
-              ]">
-              {{ tab.icon }} {{ tab.label }}
-            </button>
-          </div>
-        </div>
-      </div>
-
-      <!-- ═══════════════════ CONTENT ═══════════════════ -->
-      <div class="px-4 sm:px-6 lg:px-8 py-6">
-
-        <div v-if="activeTab !== 'ratios' && !filteredRows.length" class="bg-[#0C1829] rounded-xl border border-[#1490A8] p-12 text-center">
-          <p class="text-white">No data available for the selected period and statement type.</p>
-        </div>
-
-        <!-- ── MONTHLY MODE ── -->
-        <template v-else-if="currentMode === 'monthly' && activeTab !== 'ratios'">
-          <div class="bg-[#0C1829] rounded-xl border border-[#1490A8] overflow-x-auto">
-            <table class="text-sm" style="min-width: max-content; width: 100%;">
-              <thead>
-                <tr class="border-b border-[#1490A8] bg-[#0C1829]/60">
-                  <th class="sticky left-0 z-10 bg-[#0C1829] text-left text-xs font-semibold text-blue-400 uppercase tracking-widest px-5 py-3.5 min-w-56">
-                    Description
-                  </th>
-                  <th v-for="col in columnsA" :key="col.label"
-                    :class="[
-                      'text-right text-xs font-semibold uppercase tracking-widest px-4 py-3.5 min-w-36 whitespace-nowrap',
-                      col.col_type === 'quarter' ? 'text-purple-400 bg-purple-950/20 border-l border-purple-900/40' :
-                      col.col_type === 'ytd'     ? 'text-emerald-400 bg-emerald-950/20 border-l border-emerald-900/40' :
-                                                   'text-blue-400'
-                    ]">
-                    <div>{{ col.label }}</div>
-                    <div v-if="col.col_type === 'quarter'" class="text-purple-600 font-normal normal-case text-xs mt-0.5">Quarterly</div>
-                    <div v-if="col.col_type === 'ytd'"     class="text-emerald-600 font-normal normal-case text-xs mt-0.5">Year-to-Date</div>
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                <template v-for="row in filteredRows" :key="row.key">
-
-                  <!-- ── SECTION HEADER ROW ── -->
-                  <tr :class="[
-                    'border-t transition-colors cursor-pointer select-none',
-                    row.is_computed
-                      ? 'bg-blue-950/20 border-blue-800/30 hover:bg-blue-950/40'
-                      : 'border-[#1490A8] hover:bg-[#0C1829]/40 bg-[#0C1829]/20'
-                  ]"
-                    @click="!row.is_computed && toggleSection(row.key)">
-
-                    <td class="sticky left-0 z-10 px-5 py-3"
-                      :class="row.is_computed ? 'bg-blue-950/40' : 'bg-[#0C1829]/40'">
-                      <div class="flex items-center gap-2">
-                        <!-- Expand chevron for non-computed rows with sub-items -->
-                        <span v-if="!row.is_computed && (row.line_item_labels?.length ?? 0) > 0"
-                          class="text-gray-500 transition-transform duration-200 shrink-0"
-                          :class="expandedSections.has(row.key) ? 'rotate-90' : ''">
-                          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M9 5l7 7-7 7"/>
-                          </svg>
-                        </span>
-                        <!-- Spacer for computed rows -->
-                        <span v-else class="w-3.5 h-3.5 shrink-0 inline-block"></span>
-                        <span v-if="row.is_computed" class="text-xs bg-blue-800/60 text-blue-300 px-1.5 py-0.5 rounded shrink-0">AUTO</span>
-                        <span :class="row.is_computed ? 'text-blue-300 font-bold' : 'text-white font-bold'">
-                          {{ row.label }}
-                        </span>
-                        <span v-if="!row.is_computed && (row.line_item_labels?.length ?? 0) > 0"
-                          class="text-xs text-gray-600 font-normal">
-                          ({{ row.line_item_labels.length }})
-                        </span>
-                      </div>
-                    </td>
-
-                    <!-- Section total per column -->
-                    <td v-for="col in columnsA" :key="col.label"
-                      :class="[
-                        'px-4 py-3 text-right',
-                        col.col_type === 'quarter' ? 'bg-purple-950/10 border-l border-purple-900/30' :
-                        col.col_type === 'ytd'     ? 'bg-emerald-950/10 border-l border-emerald-900/30' : ''
-                      ]">
-                      <div :class="[
-                        'font-bold tabular-nums',
-                        getVal(col, row.key) < 0       ? 'text-red-400' :
-                        col.col_type === 'ytd'         ? 'text-emerald-300' :
-                        col.col_type === 'quarter'     ? 'text-purple-300' :
-                        row.is_computed                ? 'text-blue-300' :
-                                                         'text-gray-100'
-                      ]">
-                        {{ formatNum(getVal(col, row.key)) }}
-                      </div>
-                      <div v-if="showCommonSize && getCommonBase(col, row.statement_type) !== 0"
-                        class="text-xs text-gray-500 mt-0.5 tabular-nums">
-                        {{ commonSizePct(col, row) }}%
-                      </div>
-                    </td>
-                  </tr>
-
-                  <!-- ── SUB-ROWS (line items) — shown when section expanded ── -->
-                  <template v-if="!row.is_computed && expandedSections.has(row.key)">
-                    <tr v-for="label in row.line_item_labels" :key="label"
-                      class="border-t border-[#1490A8]/60 hover:bg-[#0C1829]/20 transition-colors">
-
-                      <!-- Label with indent -->
-                      <td class="sticky left-0 z-10 bg-[#0C1829] px-5 py-2.5">
-                        <div class="flex items-center gap-2 pl-6">
-                          <span class="w-1 h-1 rounded-full bg-gray-600 shrink-0"></span>
-                          <span class="text-white text-xs font-medium">{{ label }}</span>
-                        </div>
-                      </td>
-
-                      <!-- Amount per column -->
-                      <td v-for="col in columnsA" :key="col.label"
-                        :class="[
-                          'px-4 py-2.5 text-right',
-                          col.col_type === 'quarter' ? 'bg-purple-950/5 border-l border-purple-900/20' :
-                          col.col_type === 'ytd'     ? 'bg-emerald-950/5 border-l border-emerald-900/20' : ''
-                        ]">
-                        <span :class="[
-                          'tabular-nums text-xs',
-                          getLineItemVal(col, row.key, label) < 0 ? 'text-red-400' :
-                          getLineItemVal(col, row.key, label) === 0 ? 'text-gray-700' :
-                          col.col_type !== 'month' ? 'text-white' : 'text-white'
-                        ]">
-                          {{ getLineItemVal(col, row.key, label) !== 0
-                              ? formatNum(getLineItemVal(col, row.key, label))
-                              : '—' }}
-                        </span>
-                      </td>
-                    </tr>
-                  </template>
-
-                </template>
-              </tbody>
-            </table>
-          </div>
-
-          <!-- Legend -->
-          <div class="mt-3 flex flex-wrap items-center gap-5 text-xs text-gray-500">
-            <div class="flex items-center gap-1.5"><div class="w-3 h-3 rounded-sm bg-blue-600/60"></div><span>Monthly</span></div>
-            <div class="flex items-center gap-1.5"><div class="w-3 h-3 rounded-sm bg-purple-600/60"></div><span>Quarterly total</span></div>
-            <div class="flex items-center gap-1.5"><div class="w-3 h-3 rounded-sm bg-emerald-600/60"></div><span>Year-to-Date</span></div>
-            <div class="flex items-center gap-1.5">
-              <svg class="w-3.5 h-3.5 text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M9 5l7 7-7 7"/>
-              </svg>
-              <span>Click a section row to expand/collapse sub-items</span>
-            </div>
-          </div>
-        </template>
-
-        <!-- ── YEAR-ON-YEAR MODE ── -->
-        <template v-else-if="currentMode === 'yoy'">
-
-          <!-- KPI summary cards -->
-          <div v-if="yoySummaryKpis.length" class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
-            <div v-for="kpi in yoySummaryKpis" :key="kpi.label"
-              class="bg-[#0C1829] rounded-xl border border-[#1490A8] p-4">
-              <p class="text-xs text-gray-500 mb-1">{{ kpi.label }}</p>
-              <p class="text-gray-200 font-bold text-base tabular-nums">{{ kpi.valueA }}</p>
-              <p class="text-gray-500 text-xs tabular-nums">{{ kpi.valueB }}</p>
-              <div class="mt-2 flex items-center gap-1">
-                <span :class="kpi.positive ? 'text-green-400' : 'text-red-400'" class="text-sm font-semibold">
-                  {{ kpi.positive ? '▲' : '▼' }} {{ kpi.pct }}%
-                </span>
-                <span class="text-gray-600 text-xs">vs {{ yearB }}</span>
-              </div>
-            </div>
-          </div>
-
-          <!-- YoY table -->
-          <div class="bg-[#0C1829] rounded-xl border border-[#1490A8] overflow-x-auto">
-            <table class="text-sm" style="min-width: max-content; width: 100%;">
-              <thead>
-                <!-- Month group labels -->
-                <tr class="border-b border-blue-700/50/50 bg-[#0C1829]/40">
-                  <th class="sticky left-0 z-10 bg-[#0C1829] px-5 py-2"></th>
-                  <template v-for="monthNum in yoyMonths" :key="'yh'+monthNum">
-                    <th :colspan="showPctChange ? 3 : 2"
-                      class="text-center text-xs text-gray-500 font-medium px-3 py-2 border-l border-blue-700/50/50">
-                      {{ monthName(monthNum) }}
-                    </th>
-                  </template>
-                  <th :colspan="showPctChange ? 3 : 2"
-                    class="text-center text-xs text-emerald-500 font-semibold px-4 py-2 border-l border-blue-700/50">
-                    Full YTD
-                  </th>
-                </tr>
-                <!-- Year sub-headers -->
-                <tr class="border-b border-[#1490A8] bg-[#0C1829]/60">
-                  <th class="sticky left-0 z-10 bg-[#0C1829] text-left text-xs font-semibold text-blue-400 uppercase tracking-widest px-5 py-3.5 min-w-56">
-                    Description
-                  </th>
-                  <template v-for="monthNum in yoyMonths" :key="'mh'+monthNum">
-                    <th class="text-right text-xs font-semibold text-blue-400 px-3 py-3.5 min-w-28 border-l border-blue-700/50/50 whitespace-nowrap">{{ yearA }}</th>
-                    <th class="text-right text-xs font-semibold text-gray-500 px-3 py-3.5 min-w-28 whitespace-nowrap">{{ yearB }}</th>
-                    <th v-if="showPctChange" class="text-right text-xs font-semibold text-purple-400 px-3 py-3.5 min-w-16">Δ%</th>
-                  </template>
-                  <th class="text-right text-xs font-semibold text-emerald-400 px-4 py-3.5 min-w-28 border-l border-blue-700/50 whitespace-nowrap">{{ yearA }}</th>
-                  <th class="text-right text-xs font-semibold text-gray-500 px-4 py-3.5 min-w-28 whitespace-nowrap">{{ yearB }}</th>
-                  <th v-if="showPctChange" class="text-right text-xs font-semibold text-purple-400 px-4 py-3.5 min-w-16">Δ%</th>
-                </tr>
-              </thead>
-              <tbody>
-                <template v-for="row in filteredRows" :key="row.key">
-
-                  <!-- Section header row -->
-                  <tr :class="[
-                    'border-t transition-colors',
-                    row.is_computed
-                      ? 'bg-blue-950/20 border-blue-800/30 hover:bg-blue-950/30'
-                      : 'border-[#1490A8] bg-[#0C1829]/20 hover:bg-[#0C1829]/40 cursor-pointer select-none'
-                  ]"
-                    @click="!row.is_computed && toggleSection(row.key)">
-
-                    <td class="sticky left-0 z-10 px-5 py-3"
-                      :class="row.is_computed ? 'bg-blue-950/40' : 'bg-[#0C1829]/40'">
-                      <div class="flex items-center gap-2">
-                        <span v-if="!row.is_computed && (row.line_item_labels?.length ?? 0) > 0"
-                          class="text-gray-500 transition-transform duration-200 shrink-0"
-                          :class="expandedSections.has(row.key) ? 'rotate-90' : ''">
-                          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M9 5l7 7-7 7"/>
-                          </svg>
-                        </span>
-                        <span v-else class="w-3.5 h-3.5 shrink-0 inline-block"></span>
-                        <span v-if="row.is_computed" class="text-xs bg-blue-800/60 text-blue-300 px-1.5 py-0.5 rounded shrink-0">AUTO</span>
-                        <span :class="row.is_computed ? 'text-blue-300 font-bold' : 'text-white font-bold'">{{ row.label }}</span>
-                        <span v-if="!row.is_computed && (row.line_item_labels?.length ?? 0) > 0"
-                          class="text-xs text-gray-600 font-normal">({{ row.line_item_labels.length }})</span>
-                      </div>
-                    </td>
-
-                    <!-- Month pairs — section totals -->
-                    <template v-for="monthNum in yoyMonths" :key="'mv'+monthNum">
-                      <td class="px-3 py-3 text-right border-l border-blue-700/50/50">
-                        <span :class="['font-bold tabular-nums', yoyGetVal(monthNum,'A',row.key) < 0 ? 'text-red-400' : row.is_computed ? 'text-blue-300' : 'text-gray-200']">
-                          {{ formatNum(yoyGetVal(monthNum, 'A', row.key)) }}
-                        </span>
-                      </td>
-                      <td class="px-3 py-3 text-right">
-                        <span class="text-gray-500 tabular-nums font-semibold">{{ formatNum(yoyGetVal(monthNum, 'B', row.key)) }}</span>
-                      </td>
-                      <td v-if="showPctChange" class="px-3 py-3 text-right">
-                        <template v-if="yoyGetVal(monthNum,'B',row.key) !== 0">
-                          <span :class="changePctColor(row.key, yoyPct(monthNum,row.key))" class="text-xs font-semibold tabular-nums">
-                            {{ yoyPct(monthNum,row.key) >= 0 ? '+' : '' }}{{ yoyPct(monthNum,row.key).toFixed(1) }}%
-                          </span>
-                        </template>
-                        <span v-else class="text-gray-700 text-xs">—</span>
-                      </td>
-                    </template>
-
-                    <!-- YTD totals -->
-                    <td class="px-4 py-3 text-right border-l border-blue-700/50">
-                      <span :class="['font-bold tabular-nums', ytdVal('A',row.key) < 0 ? 'text-red-400' : row.is_computed ? 'text-emerald-300' : 'text-emerald-400']">
-                        {{ formatNum(ytdVal('A', row.key)) }}
-                      </span>
-                    </td>
-                    <td class="px-4 py-3 text-right">
-                      <span class="text-gray-500 tabular-nums font-semibold">{{ formatNum(ytdVal('B', row.key)) }}</span>
-                    </td>
-                    <td v-if="showPctChange" class="px-4 py-3 text-right">
-                      <template v-if="ytdVal('B',row.key) !== 0">
-                        <span :class="changePctColor(row.key, ytdPct(row.key))" class="text-xs font-semibold tabular-nums">
-                          {{ ytdPct(row.key) >= 0 ? '+' : '' }}{{ ytdPct(row.key).toFixed(1) }}%
-                        </span>
-                      </template>
-                      <span v-else class="text-gray-700 text-xs">—</span>
-                    </td>
-                  </tr>
-
-                  <!-- Sub-rows for YoY mode -->
-                  <template v-if="!row.is_computed && expandedSections.has(row.key)">
-                    <tr v-for="label in row.line_item_labels" :key="label"
-                      class="border-t border-[#1490A8]/60 hover:bg-[#0C1829]/20 transition-colors">
-
-                      <td class="sticky left-0 z-10 bg-[#0C1829] px-5 py-2">
-                        <div class="flex items-center gap-2 pl-6">
-                          <span class="w-1 h-1 rounded-full bg-gray-600 shrink-0"></span>
-                          <span class="text-white text-xs font-medium">{{ label }}</span>
-                        </div>
-                      </td>
-
-                      <template v-for="monthNum in yoyMonths" :key="'sli'+monthNum">
-                        <td class="px-3 py-2 text-right border-l border-blue-700/50/30">
-                          <span :class="['tabular-nums text-xs', yoyGetLineItemVal(monthNum,'A',row.key,label) < 0 ? 'text-red-400' : 'text-white']">
-                            {{ yoyGetLineItemVal(monthNum,'A',row.key,label) !== 0 ? formatNum(yoyGetLineItemVal(monthNum,'A',row.key,label)) : '—' }}
-                          </span>
-                        </td>
-                        <td class="px-3 py-2 text-right">
-                          <span class="text-gray-600 tabular-nums text-xs">
-                            {{ yoyGetLineItemVal(monthNum,'B',row.key,label) !== 0 ? formatNum(yoyGetLineItemVal(monthNum,'B',row.key,label)) : '—' }}
-                          </span>
-                        </td>
-                        <td v-if="showPctChange" class="px-3 py-2 text-right">
-                          <template v-if="yoyGetLineItemVal(monthNum,'B',row.key,label) !== 0">
-                            <span :class="changePctColor(row.key, pctChange(yoyGetLineItemVal(monthNum,'B',row.key,label), yoyGetLineItemVal(monthNum,'A',row.key,label)))" class="text-xs tabular-nums">
-                              {{ pctChange(yoyGetLineItemVal(monthNum,'B',row.key,label), yoyGetLineItemVal(monthNum,'A',row.key,label)).toFixed(1) }}%
-                            </span>
-                          </template>
-                          <span v-else class="text-gray-700 text-xs">—</span>
-                        </td>
-                      </template>
-
-                      <!-- YTD sub-row -->
-                      <td class="px-4 py-2 text-right border-l border-blue-700/50">
-                        <span :class="['tabular-nums text-xs', ytdLineItemVal('A',row.key,label) < 0 ? 'text-red-400' : 'text-white']">
-                          {{ ytdLineItemVal('A',row.key,label) !== 0 ? formatNum(ytdLineItemVal('A',row.key,label)) : '—' }}
-                        </span>
-                      </td>
-                      <td class="px-4 py-2 text-right">
-                        <span class="text-gray-600 tabular-nums text-xs">
-                          {{ ytdLineItemVal('B',row.key,label) !== 0 ? formatNum(ytdLineItemVal('B',row.key,label)) : '—' }}
-                        </span>
-                      </td>
-                      <td v-if="showPctChange" class="px-4 py-2 text-right">
-                        <template v-if="ytdLineItemVal('B',row.key,label) !== 0">
-                          <span :class="changePctColor(row.key, pctChange(ytdLineItemVal('B',row.key,label), ytdLineItemVal('A',row.key,label)))" class="text-xs tabular-nums">
-                            {{ pctChange(ytdLineItemVal('B',row.key,label), ytdLineItemVal('A',row.key,label)).toFixed(1) }}%
-                          </span>
-                        </template>
-                        <span v-else class="text-gray-700 text-xs">—</span>
-                      </td>
-                    </tr>
-                  </template>
-
-                </template>
-              </tbody>
-            </table>
-          </div>
-
-          <!-- Legend -->
-          <div class="mt-4 flex flex-wrap items-center gap-5 text-xs text-gray-500">
-            <div class="flex items-center gap-1.5"><div class="w-3 h-3 rounded-sm bg-blue-600"></div><span class="text-gray-300 font-medium">{{ yearA }}</span><span>(current)</span></div>
-            <div class="flex items-center gap-1.5"><div class="w-3 h-3 rounded-sm bg-gray-600"></div><span>{{ yearB }} (comparison)</span></div>
-            <div v-if="showPctChange" class="flex items-center gap-1.5"><div class="w-3 h-3 rounded-sm bg-purple-600"></div><span>% Change</span></div>
-            <div class="flex items-center gap-1.5"><span class="text-green-400">▲ green</span> = improvement &nbsp; <span class="text-red-400">▼ red</span> = decline</div>
-          </div>
-        </template>
-
-        <!-- ── CUSTOM MODE (with selected periods) ── -->
-        <template v-else-if="currentMode === 'custom' && customColumns.length > 0 && activeTab !== 'ratios'">
-          <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
-            <p class="text-sm text-white">
-              Comparing <span class="text-purple-400 font-medium">{{ customColumns.length }}</span> selected period(s)
-            </p>
-            <Link :href="`/companies/${company.id}/financial-statements`"
-              class="text-sm text-purple-400 hover:text-purple-300 font-medium inline-flex items-center gap-1.5">
-              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/>
-              </svg>
-              Change periods
-            </Link>
-          </div>
-          <div class="bg-[#0C1829] rounded-xl border border-[#1490A8] overflow-x-auto">
-            <table class="text-sm" style="min-width: max-content; width: 100%;">
-              <thead>
-                <tr class="border-b border-[#1490A8] bg-[#0C1829]/60">
-                  <th class="sticky left-0 z-10 bg-[#0C1829] text-left text-xs font-semibold text-purple-400 uppercase tracking-widest px-5 py-3.5 min-w-56">
-                    Description
-                  </th>
-                  <th v-for="col in customColumns" :key="col.id || col.label"
-                    class="text-right text-xs font-semibold text-purple-400 uppercase tracking-widest px-4 py-3.5 min-w-36 whitespace-nowrap">
-                    {{ col.label }}
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                <template v-for="row in filteredRows" :key="row.key">
-
-                  <tr :class="[
-                    'border-t transition-colors cursor-pointer select-none',
-                    row.is_computed
-                      ? 'bg-blue-950/20 border-blue-800/30 hover:bg-blue-950/40'
-                      : 'border-[#1490A8] hover:bg-[#0C1829]/40 bg-[#0C1829]/20'
-                  ]"
-                    @click="!row.is_computed && toggleSection(row.key)">
-
-                    <td class="sticky left-0 z-10 px-5 py-3"
-                      :class="row.is_computed ? 'bg-blue-950/40' : 'bg-[#0C1829]/40'">
-                      <div class="flex items-center gap-2">
-                        <span v-if="!row.is_computed && (row.line_item_labels?.length ?? 0) > 0"
-                          class="text-gray-500 transition-transform duration-200 shrink-0"
-                          :class="expandedSections.has(row.key) ? 'rotate-90' : ''">
-                          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M9 5l7 7-7 7"/>
-                          </svg>
-                        </span>
-                        <span v-else class="w-3.5 h-3.5 shrink-0 inline-block"></span>
-                        <span v-if="row.is_computed" class="text-xs bg-blue-800/60 text-blue-300 px-1.5 py-0.5 rounded shrink-0">AUTO</span>
-                        <span :class="row.is_computed ? 'text-blue-300 font-bold' : 'text-white font-bold'">
-                          {{ row.label }}
-                        </span>
-                        <span v-if="!row.is_computed && (row.line_item_labels?.length ?? 0) > 0"
-                          class="text-xs text-gray-600 font-normal">
-                          ({{ row.line_item_labels.length }})
-                        </span>
-                      </div>
-                    </td>
-
-                    <td v-for="col in customColumns" :key="col.id || col.label"
-                      class="px-4 py-3 text-right">
-                      <div :class="[
-                        'font-bold tabular-nums',
-                        getVal(col, row.key) < 0 ? 'text-red-400' :
-                        row.is_computed ? 'text-blue-300' : 'text-gray-100'
-                      ]">
-                        {{ formatNum(getVal(col, row.key)) }}
-                      </div>
-                      <div v-if="showCommonSize && getCommonBase(col, row.statement_type) !== 0"
-                        class="text-xs text-gray-500 mt-0.5 tabular-nums">
-                        {{ commonSizePct(col, row) }}%
-                      </div>
-                    </td>
-                  </tr>
-
-                  <template v-if="!row.is_computed && expandedSections.has(row.key)">
-                    <tr v-for="label in row.line_item_labels" :key="label"
-                      class="border-t border-[#1490A8]/60 hover:bg-[#0C1829]/20 transition-colors">
-                      <td class="sticky left-0 z-10 bg-[#0C1829] px-5 py-2.5">
-                        <div class="flex items-center gap-2 pl-6">
-                          <span class="w-1 h-1 rounded-full bg-gray-600 shrink-0"></span>
-                          <span class="text-white text-xs font-medium">{{ label }}</span>
-                        </div>
-                      </td>
-                      <td v-for="col in customColumns" :key="col.id || col.label"
-                        class="px-4 py-2.5 text-right">
-                        <span :class="[
-                          'tabular-nums text-xs',
-                          getLineItemVal(col, row.key, label) < 0 ? 'text-red-400' :
-                          getLineItemVal(col, row.key, label) === 0 ? 'text-gray-700' : 'text-white'
-                        ]">
-                          {{ getLineItemVal(col, row.key, label) !== 0
-                              ? formatNum(getLineItemVal(col, row.key, label))
-                              : '—' }}
-                        </span>
-                      </td>
-                    </tr>
-                  </template>
-
-                </template>
-              </tbody>
-            </table>
-          </div>
-
-          <div class="mt-3 flex flex-wrap items-center gap-5 text-xs text-gray-500">
-            <div class="flex items-center gap-1.5"><div class="w-3 h-3 rounded-sm bg-purple-600/60"></div><span>Custom periods</span></div>
-            <div class="flex items-center gap-1.5">
-              <svg class="w-3.5 h-3.5 text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M9 5l7 7-7 7"/>
-              </svg>
-              <span>Click a section row to expand/collapse line items</span>
-            </div>
-            <Link :href="`/companies/${company.id}/financial-statements`"
-              class="text-purple-400 hover:text-purple-300 font-medium">
-              ← Back to Statements
-            </Link>
-          </div>
-        </template>
-
-        <!-- ── RATIO ANALYSIS TAB (monthly + custom modes) ── -->
-        <template v-else-if="activeTab === 'ratios' && (currentMode === 'monthly' || currentMode === 'custom')">
-
-          <!-- Info banner -->
-          <div class="mb-5 bg-blue-950/20 border border-blue-800/30 rounded-xl px-5 py-3 flex items-center gap-3">
-            <span class="text-blue-400 text-lg">📐</span>
-            <div>
-              <p class="text-blue-300 text-sm font-medium">Ratio Analysis — Computed from Statement Totals</p>
-              <p class="text-gray-500 text-xs mt-0.5">Ratios are derived from the P&L and Balance Sheet figures in each period column. Color thresholds are indicative benchmarks.</p>
-            </div>
-          </div>
-
-          <!-- One card per ratio group -->
-          <div v-for="group in ratioGroups" :key="group.key" class="mb-5">
-            <div class="bg-[#0C1829] rounded-xl border border-[#1490A8] overflow-x-auto">
-              <table class="text-sm" style="min-width: max-content; width: 100%;">
-                <thead>
-                  <tr :class="['border-b', groupColorClass(group.color, 'header')]">
-                    <!-- Group label as sticky header cell -->
-                    <th class="sticky left-0 z-10 text-left px-5 py-3 min-w-56"
-                      :class="groupColorClass(group.color, 'header')">
-                      <div class="flex items-center gap-2">
-                        <span class="text-xs font-bold uppercase tracking-widest"
-                          :class="groupColorClass(group.color, 'label')">
-                          {{ group.label }}
-                        </span>
-                      </div>
-                    </th>
-                    <th v-for="col in ratioColumns" :key="col.label ?? col.id"
-                      :class="[
-                        'text-right text-xs font-semibold uppercase tracking-widest px-4 py-3 min-w-32 whitespace-nowrap',
-                        col.col_type === 'quarter' ? 'text-purple-400 bg-purple-950/20 border-l border-purple-900/40' :
-                        col.col_type === 'ytd'     ? 'text-emerald-400 bg-emerald-950/20 border-l border-emerald-900/40' :
-                                                     groupColorClass(group.color, 'label')
-                      ]">
-                      {{ col.label }}
-                    </th>
-                  </tr>
-                </thead>
-                <tbody>
-                  <tr v-for="ratio in group.ratios" :key="ratio.key"
-                    class="border-t border-[#1490A8]/60 hover:bg-[#0C1829]/20 transition-colors">
-
-                    <!-- Ratio label -->
-                    <td class="sticky left-0 z-10 bg-[#0C1829] px-5 py-3">
-                      <div class="flex items-center gap-2.5">
-                        <span class="text-xs px-1.5 py-0.5 rounded font-mono"
-                          :class="groupColorClass(group.color, 'badge')">
-                          {{ ratio.format === 'pct' ? '%' : ratio.format === 'x' ? '×' : ratio.format === 'days' ? 'd' : '#' }}
-                        </span>
-                        <span class="text-gray-300 font-medium text-sm">{{ ratio.label }}</span>
-                        <span class="text-gray-600 text-xs">({{ ratio.higherBetter ? '↑ better' : '↓ better' }})</span>
-                      </div>
-                    </td>
-
-                    <!-- Value per column -->
-                    <td v-for="col in ratioColumns" :key="col.label ?? col.id"
-                      :class="[
-                        'px-4 py-3 text-right',
-                        col.col_type === 'quarter' ? 'bg-purple-950/10 border-l border-purple-900/30' :
-                        col.col_type === 'ytd'     ? 'bg-emerald-950/10 border-l border-emerald-900/30' : ''
-                      ]">
-                      <span :class="[
-                        'tabular-nums font-semibold text-sm',
-                        ratioColor(calcRatio(ratio.fn, col), ratio.higherBetter, ratio.format)
-                      ]">
-                        {{ formatRatioVal(calcRatio(ratio.fn, col), ratio.format) }}
-                      </span>
-                    </td>
-                  </tr>
-                </tbody>
-              </table>
-            </div>
-          </div>
-
-          <!-- Legend -->
-          <div class="mt-3 flex flex-wrap items-center gap-5 text-xs text-gray-500">
-            <div class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-sm bg-emerald-600/60 inline-block"></span><span>Strong</span></div>
-            <div class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-sm bg-yellow-600/60 inline-block"></span><span>Moderate</span></div>
-            <div class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-sm bg-red-600/60 inline-block"></span><span>Weak</span></div>
-            <div class="flex items-center gap-1.5"><span class="text-gray-600">—</span><span>Insufficient data for this period</span></div>
-            <div class="ml-auto text-gray-600 italic">Ratios requiring Balance Sheet data (liquidity, leverage) will show — for periods without BS entries.</div>
-          </div>
-
-        </template>
-
-        <!-- ── RATIO TAB — YoY mode not supported ── -->
-        <template v-else-if="activeTab === 'ratios' && currentMode === 'yoy'">
-          <div class="bg-[#0C1829] rounded-xl border border-[#1490A8] p-12 text-center">
-            <div class="w-14 h-14 bg-blue-950/50 rounded-xl flex items-center justify-center mx-auto mb-4">
-              <span class="text-3xl">📐</span>
-            </div>
-            <p class="text-gray-300 font-medium mb-1">Ratio Analysis</p>
-            <p class="text-gray-500 text-sm">Switch to <strong class="text-gray-300">Monthly</strong> or <strong class="text-gray-300">Custom</strong> mode to view ratio trends across periods.</p>
-          </div>
-        </template>
-
-        <!-- ── CUSTOM MODE (no periods selected — empty state) ── -->
-        <template v-else-if="currentMode === 'custom'">
-          <div class="bg-[#0C1829] rounded-xl border border-[#1490A8] p-12 text-center">
-            <div class="w-14 h-14 bg-purple-950/50 rounded-xl flex items-center justify-center mx-auto mb-4">
-              <svg class="w-7 h-7 text-purple-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/>
-              </svg>
-            </div>
-            <p class="text-gray-300 font-medium mb-1">Custom Period Comparison</p>
-            <p class="text-gray-500 text-sm mb-5">Go back to the statements list, tick the checkboxes on the periods you want, then click "Compare".</p>
-            <Link :href="`/companies/${company.id}/financial-statements`"
-              class="bg-purple-600 hover:bg-purple-700 text-white text-sm font-medium px-5 py-2.5 rounded-lg transition-colors inline-block">
-              ← Back to Statements
-            </Link>
-          </div>
-        </template>
-
+    <div class="pagehead">
+      <div>
+        <Link :href="`/companies/${company.id}/financial-statements`" class="backlink">← Back to Statements</Link>
+        <p class="eyebrow mt2">Financial Statements</p>
+        <h2>📊 Multi-Period Financial View</h2>
+        <p class="lead mb0">{{ company.name }}</p>
       </div>
     </div>
+
+    <!-- the mode, the years and the view switches -->
+    <div class="row cmp-bar">
+      <div class="seg cmp-modes" role="group" aria-label="Mode">
+        <button v-for="m in modes" :key="m.key" type="button" class="btn sm" :class="{ 'btn-line': currentMode !== m.key }" :aria-pressed="String(currentMode === m.key)" @click="switchMode(m.key)">{{ m.label }}</button>
+      </div>
+
+      <template v-if="currentMode === 'monthly' || currentMode === 'yoy'">
+        <select v-model="selectedYearA" class="sel" aria-label="Year" @change="reloadData">
+          <option v-for="y in availableYears" :key="y" :value="y">{{ y }}</option>
+        </select>
+        <template v-if="currentMode === 'yoy'">
+          <span class="mute small">vs</span>
+          <select v-model="selectedYearB" class="sel" aria-label="Compare with" @change="reloadData">
+            <option v-for="y in availableYears" :key="y" :value="y">{{ y }}</option>
+          </select>
+        </template>
+      </template>
+
+      <button type="button" class="btn btn-line sm" @click="toggleAllSections">{{ allExpanded ? 'Collapse All' : 'Expand All' }}</button>
+
+      <label v-if="currentMode !== 'yoy'" class="row gap2 cmp-switch-label">
+        <span class="small">Common-Size %</span>
+        <input v-model="showCommonSize" type="checkbox" role="switch" class="cmp-switch" />
+      </label>
+      <label v-if="currentMode === 'yoy'" class="row gap2 cmp-switch-label">
+        <span class="small">Show Δ%</span>
+        <input v-model="showPctChange" type="checkbox" role="switch" class="cmp-switch" />
+      </label>
+    </div>
+
+    <!-- the statements -->
+    <nav class="subtabs" aria-label="Statements">
+      <button v-for="tab in statementTabs" :key="tab.key" type="button" :class="{ on: activeTab === tab.key }" :aria-pressed="String(activeTab === tab.key)" @click="setTab(tab.key)">
+        {{ tab.icon }} {{ tab.label }}
+      </button>
+    </nav>
+
+    <div v-if="activeTab !== 'ratios' && !filteredRows.length" class="empty">No data available for the selected period and statement type.</div>
+
+    <!-- ── MONTHLY MODE ── -->
+    <template v-else-if="currentMode === 'monthly' && activeTab !== 'ratios'">
+      <div class="tw nomax cmp-table">
+        <table>
+          <thead>
+            <tr>
+              <th>Description</th>
+              <th v-for="col in columnsA" :key="col.label" class="num" :class="colTypeClass(col)">
+                <div>{{ col.label }}</div>
+                <div v-if="col.col_type === 'quarter'" class="cmp-sub">Quarterly</div>
+                <div v-if="col.col_type === 'ytd'" class="cmp-sub">Year-to-Date</div>
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            <template v-for="row in filteredRows" :key="row.key">
+              <tr :class="row.is_computed ? 'sub' : 'cmp-sec'" @click="!row.is_computed && toggleSection(row.key)">
+                <td>
+                  <button v-if="!row.is_computed && (row.line_item_labels?.length ?? 0) > 0" type="button" class="cmp-toggle" :aria-expanded="String(expandedSections.has(row.key))" @click.stop="toggleSection(row.key)">
+                    <span class="cmp-chev" :class="{ 'cmp-open': expandedSections.has(row.key) }" aria-hidden="true">›</span>{{ row.label }}<span class="mute small cmp-count">({{ row.line_item_labels.length }})</span>
+                  </button>
+                  <span v-else class="cmp-label"><span v-if="row.is_computed" class="badge cmp-auto">AUTO</span>{{ row.label }}</span>
+                </td>
+                <td v-for="col in columnsA" :key="col.label" class="num" :class="colTypeClass(col)">
+                  <div class="cmp-v" :class="totalClass(getVal(col, row.key), col, row)">{{ formatNum(getVal(col, row.key)) }}</div>
+                  <div v-if="showCommonSize && getCommonBase(col, row.statement_type) !== 0" class="cmp-cs">{{ commonSizePct(col, row) }}%</div>
+                </td>
+              </tr>
+
+              <template v-if="!row.is_computed && expandedSections.has(row.key)">
+                <tr v-for="label in row.line_item_labels" :key="label" class="cmp-li">
+                  <td><span class="cmp-dot" aria-hidden="true"></span>{{ label }}</td>
+                  <td v-for="col in columnsA" :key="col.label" class="num" :class="colTypeClass(col)">
+                    <span class="cmp-lv" :class="lineClass(getLineItemVal(col, row.key, label))">{{ getLineItemVal(col, row.key, label) !== 0 ? formatNum(getLineItemVal(col, row.key, label)) : '—' }}</span>
+                  </td>
+                </tr>
+              </template>
+            </template>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="chart-leg cmp-leg">
+        <span><i class="sq cmp-k-m"></i>Monthly</span>
+        <span><i class="sq cmp-k-q"></i>Quarterly total</span>
+        <span><i class="sq cmp-k-y"></i>Year-to-Date</span>
+        <span class="mute">› Click a section row to expand/collapse sub-items</span>
+      </div>
+    </template>
+
+    <!-- ── YEAR-ON-YEAR MODE ── -->
+    <template v-else-if="currentMode === 'yoy'">
+
+      <div v-if="yoySummaryKpis.length" class="tiles">
+        <div v-for="kpi in yoySummaryKpis" :key="kpi.label" class="tile">
+          <span>{{ kpi.label }}</span>
+          <b>{{ kpi.valueA }}</b>
+          <span>{{ kpi.valueB }} <span class="badge cmp-chg" :class="kpi.positive ? 'b-green' : 'b-red'">{{ kpi.positive ? '▲' : '▼' }} {{ kpi.pct }}% vs {{ yearB }}</span></span>
+        </div>
+      </div>
+
+      <div class="tw nomax cmp-table">
+        <table>
+          <thead>
+            <tr>
+              <th></th>
+              <th v-for="monthNum in yoyMonths" :key="'yh'+monthNum" :colspan="showPctChange ? 3 : 2" class="tc cmp-month">{{ monthName(monthNum) }}</th>
+              <th :colspan="showPctChange ? 3 : 2" class="tc cmp-month cmp-ytd">Full YTD</th>
+            </tr>
+            <tr>
+              <th>Description</th>
+              <template v-for="monthNum in yoyMonths" :key="'mh'+monthNum">
+                <th class="num cmp-month">{{ yearA }}</th>
+                <th class="num cmp-b">{{ yearB }}</th>
+                <th v-if="showPctChange" class="num cmp-d">Δ%</th>
+              </template>
+              <th class="num cmp-month cmp-ytd">{{ yearA }}</th>
+              <th class="num cmp-b">{{ yearB }}</th>
+              <th v-if="showPctChange" class="num cmp-d">Δ%</th>
+            </tr>
+          </thead>
+          <tbody>
+            <template v-for="row in filteredRows" :key="row.key">
+              <tr :class="row.is_computed ? 'sub' : 'cmp-sec'" @click="!row.is_computed && toggleSection(row.key)">
+                <td>
+                  <button v-if="!row.is_computed && (row.line_item_labels?.length ?? 0) > 0" type="button" class="cmp-toggle" :aria-expanded="String(expandedSections.has(row.key))" @click.stop="toggleSection(row.key)">
+                    <span class="cmp-chev" :class="{ 'cmp-open': expandedSections.has(row.key) }" aria-hidden="true">›</span>{{ row.label }}<span class="mute small cmp-count">({{ row.line_item_labels.length }})</span>
+                  </button>
+                  <span v-else class="cmp-label"><span v-if="row.is_computed" class="badge cmp-auto">AUTO</span>{{ row.label }}</span>
+                </td>
+
+                <template v-for="monthNum in yoyMonths" :key="'mv'+monthNum">
+                  <td class="num cmp-month"><span class="cmp-v" :class="rowTotalClass(yoyGetVal(monthNum,'A',row.key), row)">{{ formatNum(yoyGetVal(monthNum, 'A', row.key)) }}</span></td>
+                  <td class="num cmp-b"><span class="cmp-v">{{ formatNum(yoyGetVal(monthNum, 'B', row.key)) }}</span></td>
+                  <td v-if="showPctChange" class="num">
+                    <span v-if="yoyGetVal(monthNum,'B',row.key) !== 0" class="small" :class="changePctColor(row.key, yoyPct(monthNum,row.key))">{{ yoyPct(monthNum,row.key) >= 0 ? '+' : '' }}{{ yoyPct(monthNum,row.key).toFixed(1) }}%</span>
+                    <span v-else class="small mute">—</span>
+                  </td>
+                </template>
+
+                <td class="num cmp-month cmp-ytd"><span class="cmp-v" :class="ytdClass(ytdVal('A',row.key))">{{ formatNum(ytdVal('A', row.key)) }}</span></td>
+                <td class="num cmp-b"><span class="cmp-v">{{ formatNum(ytdVal('B', row.key)) }}</span></td>
+                <td v-if="showPctChange" class="num">
+                  <span v-if="ytdVal('B',row.key) !== 0" class="small" :class="changePctColor(row.key, ytdPct(row.key))">{{ ytdPct(row.key) >= 0 ? '+' : '' }}{{ ytdPct(row.key).toFixed(1) }}%</span>
+                  <span v-else class="small mute">—</span>
+                </td>
+              </tr>
+
+              <template v-if="!row.is_computed && expandedSections.has(row.key)">
+                <tr v-for="label in row.line_item_labels" :key="label" class="cmp-li">
+                  <td><span class="cmp-dot" aria-hidden="true"></span>{{ label }}</td>
+
+                  <template v-for="monthNum in yoyMonths" :key="'sli'+monthNum">
+                    <td class="num cmp-month"><span class="cmp-lv" :class="{ neg: yoyGetLineItemVal(monthNum,'A',row.key,label) < 0 }">{{ yoyGetLineItemVal(monthNum,'A',row.key,label) !== 0 ? formatNum(yoyGetLineItemVal(monthNum,'A',row.key,label)) : '—' }}</span></td>
+                    <td class="num cmp-b"><span class="cmp-lv">{{ yoyGetLineItemVal(monthNum,'B',row.key,label) !== 0 ? formatNum(yoyGetLineItemVal(monthNum,'B',row.key,label)) : '—' }}</span></td>
+                    <td v-if="showPctChange" class="num">
+                      <span v-if="yoyGetLineItemVal(monthNum,'B',row.key,label) !== 0" class="small" :class="changePctColor(row.key, pctChange(yoyGetLineItemVal(monthNum,'B',row.key,label), yoyGetLineItemVal(monthNum,'A',row.key,label)))">{{ pctChange(yoyGetLineItemVal(monthNum,'B',row.key,label), yoyGetLineItemVal(monthNum,'A',row.key,label)).toFixed(1) }}%</span>
+                      <span v-else class="small mute">—</span>
+                    </td>
+                  </template>
+
+                  <td class="num cmp-month cmp-ytd"><span class="cmp-lv" :class="{ neg: ytdLineItemVal('A',row.key,label) < 0 }">{{ ytdLineItemVal('A',row.key,label) !== 0 ? formatNum(ytdLineItemVal('A',row.key,label)) : '—' }}</span></td>
+                  <td class="num cmp-b"><span class="cmp-lv">{{ ytdLineItemVal('B',row.key,label) !== 0 ? formatNum(ytdLineItemVal('B',row.key,label)) : '—' }}</span></td>
+                  <td v-if="showPctChange" class="num">
+                    <span v-if="ytdLineItemVal('B',row.key,label) !== 0" class="small" :class="changePctColor(row.key, pctChange(ytdLineItemVal('B',row.key,label), ytdLineItemVal('A',row.key,label)))">{{ pctChange(ytdLineItemVal('B',row.key,label), ytdLineItemVal('A',row.key,label)).toFixed(1) }}%</span>
+                    <span v-else class="small mute">—</span>
+                  </td>
+                </tr>
+              </template>
+            </template>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="chart-leg cmp-leg">
+        <span><i class="sq cmp-k-m"></i><b>{{ yearA }}</b>(current)</span>
+        <span><i class="sq cmp-k-b"></i>{{ yearB }} (comparison)</span>
+        <span v-if="showPctChange"><i class="sq cmp-k-d"></i>% Change</span>
+        <span><span class="pos">▲ green</span> = improvement · <span class="neg">▼ red</span> = decline</span>
+      </div>
+    </template>
+
+    <!-- ── CUSTOM MODE (with chosen periods) ── -->
+    <template v-else-if="currentMode === 'custom' && customColumns.length > 0 && activeTab !== 'ratios'">
+      <div class="row cmp-custom-head">
+        <p class="mb0">Comparing <strong>{{ customColumns.length }}</strong> selected period(s)</p>
+        <Link :href="`/companies/${company.id}/financial-statements`" class="btn btn-line sm">Change periods</Link>
+      </div>
+      <div class="tw nomax cmp-table">
+        <table>
+          <thead>
+            <tr>
+              <th>Description</th>
+              <th v-for="col in customColumns" :key="col.id || col.label" class="num">{{ col.label }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            <template v-for="row in filteredRows" :key="row.key">
+              <tr :class="row.is_computed ? 'sub' : 'cmp-sec'" @click="!row.is_computed && toggleSection(row.key)">
+                <td>
+                  <button v-if="!row.is_computed && (row.line_item_labels?.length ?? 0) > 0" type="button" class="cmp-toggle" :aria-expanded="String(expandedSections.has(row.key))" @click.stop="toggleSection(row.key)">
+                    <span class="cmp-chev" :class="{ 'cmp-open': expandedSections.has(row.key) }" aria-hidden="true">›</span>{{ row.label }}<span class="mute small cmp-count">({{ row.line_item_labels.length }})</span>
+                  </button>
+                  <span v-else class="cmp-label"><span v-if="row.is_computed" class="badge cmp-auto">AUTO</span>{{ row.label }}</span>
+                </td>
+                <td v-for="col in customColumns" :key="col.id || col.label" class="num">
+                  <div class="cmp-v" :class="rowTotalClass(getVal(col, row.key), row)">{{ formatNum(getVal(col, row.key)) }}</div>
+                  <div v-if="showCommonSize && getCommonBase(col, row.statement_type) !== 0" class="cmp-cs">{{ commonSizePct(col, row) }}%</div>
+                </td>
+              </tr>
+
+              <template v-if="!row.is_computed && expandedSections.has(row.key)">
+                <tr v-for="label in row.line_item_labels" :key="label" class="cmp-li">
+                  <td><span class="cmp-dot" aria-hidden="true"></span>{{ label }}</td>
+                  <td v-for="col in customColumns" :key="col.id || col.label" class="num">
+                    <span class="cmp-lv" :class="lineClass(getLineItemVal(col, row.key, label))">{{ getLineItemVal(col, row.key, label) !== 0 ? formatNum(getLineItemVal(col, row.key, label)) : '—' }}</span>
+                  </td>
+                </tr>
+              </template>
+            </template>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="chart-leg cmp-leg">
+        <span><i class="sq cmp-k-c"></i>Custom periods</span>
+        <span class="mute">› Click a section row to expand/collapse line items</span>
+        <Link :href="`/companies/${company.id}/financial-statements`">← Back to Statements</Link>
+      </div>
+    </template>
+
+    <!-- ── RATIOS (monthly and custom) ── -->
+    <template v-else-if="activeTab === 'ratios' && (currentMode === 'monthly' || currentMode === 'custom')">
+      <div class="note info">
+        <strong>📐 Ratio Analysis — Computed from Statement Totals</strong>
+        <p class="mb0 mt1 small">Ratios are derived from the P&amp;L and Balance Sheet figures in each period column. Color thresholds are indicative benchmarks.</p>
+      </div>
+
+      <div v-for="group in ratioGroups" :key="group.key" class="tw nomax cmp-ratio">
+        <table>
+          <thead>
+            <tr>
+              <th :class="groupColorClass(group.color, 'header')">{{ group.label }}</th>
+              <th v-for="col in ratioColumns" :key="col.label ?? col.id" class="num" :class="colTypeClass(col)">{{ col.label }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr v-for="ratio in group.ratios" :key="ratio.key">
+              <td>
+                <span class="badge cmp-fmt" :class="groupColorClass(group.color, 'badge')">{{ ratio.format === 'pct' ? '%' : ratio.format === 'x' ? '×' : ratio.format === 'days' ? 'd' : '#' }}</span>
+                {{ ratio.label }}
+                <span class="mute small">({{ ratio.higherBetter ? '↑ better' : '↓ better' }})</span>
+              </td>
+              <td v-for="col in ratioColumns" :key="col.label ?? col.id" class="num" :class="colTypeClass(col)">
+                <span class="num" :class="ratioColor(calcRatio(ratio.fn, col), ratio.higherBetter, ratio.format)">{{ formatRatioVal(calcRatio(ratio.fn, col), ratio.format) }}</span>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="chart-leg cmp-leg">
+        <span><i class="sq cmp-k-good"></i>Strong</span>
+        <span><i class="sq cmp-k-mid"></i>Moderate</span>
+        <span><i class="sq cmp-k-bad"></i>Weak</span>
+        <span><span class="mute">—</span> Insufficient data for this period</span>
+        <span class="mute cmp-leg-note"><i>Ratios requiring Balance Sheet data (liquidity, leverage) will show — for periods without BS entries.</i></span>
+      </div>
+    </template>
+
+    <!-- ── RATIOS — not in year against year ── -->
+    <div v-else-if="activeTab === 'ratios' && currentMode === 'yoy'" class="empty">
+      <strong>📐 Ratio Analysis</strong>
+      <p class="mute small mb0">Switch to <strong>Monthly</strong> or <strong>Custom</strong> mode to view ratio trends across periods.</p>
+    </div>
+
+    <!-- ── CUSTOM MODE with no periods ── -->
+    <div v-else-if="currentMode === 'custom'" class="empty">
+      <strong>Custom Period Comparison</strong>
+      <p class="mute small mb0">Go back to the statements list, tick the checkboxes on the periods you want, then click "Compare".</p>
+      <Link :href="`/companies/${company.id}/financial-statements`" class="btn">← Back to Statements</Link>
+    </div>
+
   </ZaveroLayout>
 </template>
 
@@ -846,7 +470,34 @@ const expenseKeys = [
 function changePctColor(key, val) {
   const isExpense = expenseKeys.includes(key)
   const good = isExpense ? val <= 0 : val >= 0
-  return good ? 'text-green-400' : 'text-red-400'
+  return good ? 'pos' : 'neg'
+}
+
+// ── The colours of the figures, as ZAVERO classes ──
+// the tone of a quarter or a year-to-date column
+function colTypeClass(col) {
+  return col?.col_type === 'quarter' ? 'cmp-q' : col?.col_type === 'ytd' ? 'cmp-ytd' : ''
+}
+// a section total in the monthly table: red below zero, then the tone of its column, then blue for a computed one
+function totalClass(value, col, row) {
+  if (value < 0) return 'neg'
+  if (col?.col_type === 'ytd') return 'cmp-ytd-v'
+  if (col?.col_type === 'quarter') return 'cmp-q-v'
+  return row.is_computed ? 'st-auto' : ''
+}
+// a section total with no column tone (year against year, custom periods): red below zero, blue for a computed one
+function rowTotalClass(value, row) {
+  if (value < 0) return 'neg'
+  return row.is_computed ? 'st-auto' : ''
+}
+// a year-to-date total of year A: red below zero, green otherwise
+function ytdClass(value) {
+  return value < 0 ? 'neg' : 'cmp-ytd-v'
+}
+// a line item: red below zero, faint for nothing
+function lineClass(value) {
+  if (value < 0) return 'neg'
+  return value === 0 ? 'mute' : ''
 }
 
 // KPI summary cards
@@ -962,32 +613,28 @@ function formatRatioVal(val, fmt) {
   return val.toFixed(2)
 }
 
+// the colour of a ratio as a ZAVERO class: strong (pos), moderate (t-amber), weak (neg), no data (mute), plain ('')
 function ratioColor(val, higherBetter, fmt) {
-  if (val === null || val === undefined || isNaN(val) || !isFinite(val)) return 'text-gray-600'
+  if (val === null || val === undefined || isNaN(val) || !isFinite(val)) return 'mute'
   const n = parseFloat(val)
-  if (fmt === 'num') return 'text-gray-200'
+  if (fmt === 'num') return ''
   if (fmt === 'pct') {
-    if (higherBetter) return n >= 15 ? 'text-emerald-400' : n >= 6  ? 'text-yellow-400' : 'text-red-400'
+    if (higherBetter) return n >= 15 ? 'pos' : n >= 6  ? 't-amber' : 'neg'
     // lower is better (costs, ratios): NBFS benchmarks — cost-to-income <50%, funding cost <40%
-    return n <= 40 ? 'text-emerald-400' : n <= 60 ? 'text-yellow-400' : 'text-red-400'
+    return n <= 40 ? 'pos' : n <= 60 ? 't-amber' : 'neg'
   }
   if (fmt === 'x') {
-    if (higherBetter) return n >= 1.5 ? 'text-emerald-400' : n >= 0.8 ? 'text-yellow-400' : 'text-red-400'
+    if (higherBetter) return n >= 1.5 ? 'pos' : n >= 0.8 ? 't-amber' : 'neg'
     // lower is better: portfolio-to-equity <5x good, debt-to-equity <4x good
-    return n <= 4 ? 'text-emerald-400' : n <= 7 ? 'text-yellow-400' : 'text-red-400'
+    return n <= 4 ? 'pos' : n <= 7 ? 't-amber' : 'neg'
   }
-  return 'text-gray-200'
+  return ''
 }
 
+// the tone of a ratio group (its head and its format badges); the same tone for every part
 function groupColorClass(color, type) {
-  const map = {
-    blue:    { header: 'bg-blue-950/30 border-blue-800/40',      badge: 'bg-blue-800/60 text-blue-300',       label: 'text-blue-400'    },
-    emerald: { header: 'bg-emerald-950/30 border-emerald-800/40',badge: 'bg-emerald-800/60 text-emerald-300', label: 'text-emerald-400' },
-    orange:  { header: 'bg-orange-950/30 border-orange-800/40',  badge: 'bg-orange-800/60 text-orange-300',   label: 'text-orange-400'  },
-    purple:  { header: 'bg-purple-950/30 border-purple-800/40',  badge: 'bg-purple-800/60 text-purple-300',   label: 'text-purple-400'  },
-    red:     { header: 'bg-red-950/30 border-red-800/40',        badge: 'bg-red-800/60 text-red-300',         label: 'text-red-400'     },
-  }
-  return map[color]?.[type] ?? ''
+  const map = { blue: 'tone-blue', emerald: 'tone-green', orange: 'tone-amber', purple: 'tone-violet', red: 'tone-red' }
+  return ['header', 'badge', 'label'].includes(type) ? (map[color] ?? '') : ''
 }
 
 // Which columns to use for ratio tab (same logic as monthly/custom table)
@@ -1011,3 +658,233 @@ function formatNum(val) {
   return parseFloat(val).toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 0 })
 }
 </script>
+
+<style scoped>
+.cmp-bar {
+  margin-bottom: var(--s4);
+}
+
+/* a year select sizes to its text: room for the chevron */
+.cmp-bar .sel {
+  min-width: 96px;
+}
+
+.cmp-switch-label {
+  cursor: pointer;
+}
+
+/* a ZAVERO switch: a checkbox drawn as a sliding switch */
+.cmp-switch {
+  position: relative;
+  width: 38px;
+  height: 22px;
+  margin: 0;
+  border-radius: 999px;
+  background: var(--surface-3);
+  box-shadow: inset 0 0 0 1.5px var(--line-2);
+  cursor: pointer;
+  appearance: none;
+}
+
+.cmp-switch::after {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--card);
+  box-shadow: 0 1px 3px color-mix(in srgb, var(--ink) 25%, transparent);
+  content: "";
+  transition: transform .15s;
+}
+
+.cmp-switch:checked {
+  background: var(--sec-btn);
+  box-shadow: none;
+}
+
+.cmp-switch:checked::after {
+  transform: translateX(16px);
+}
+
+.cmp-switch:focus-visible {
+  outline: 2px solid var(--sec);
+  outline-offset: 2px;
+}
+
+/* the quarter and year-to-date columns, each in its tone */
+.cmp-table th.cmp-q,
+.cmp-table td.cmp-q,
+.cmp-ratio th.cmp-q,
+.cmp-ratio td.cmp-q {
+  border-inline-start: 1px solid color-mix(in srgb, var(--k4) 30%, var(--line));
+  background: color-mix(in srgb, var(--k4) 7%, var(--row-bg, var(--card)));
+}
+
+.cmp-table th.cmp-ytd,
+.cmp-table td.cmp-ytd,
+.cmp-ratio th.cmp-ytd,
+.cmp-ratio td.cmp-ytd {
+  border-inline-start: 1px solid color-mix(in srgb, var(--k3) 30%, var(--line));
+  background: color-mix(in srgb, var(--k3) 7%, var(--row-bg, var(--card)));
+}
+
+.cmp-sub {
+  font-size: 11px;
+  font-weight: 500;
+  text-transform: none;
+}
+
+.cmp-q-v { color: color-mix(in srgb, var(--k4) 75%, var(--ink)); }
+.cmp-ytd-v { color: color-mix(in srgb, var(--k3) 75%, var(--ink)); }
+.st-auto { color: var(--blue-ink); }
+
+/* a sub-total row's own colour would hide the sign and the tones of its figures */
+.cmp-table tr.sub .neg { color: var(--neg); }
+.cmp-table tr.sub .st-auto { color: var(--blue-ink); }
+.cmp-table tr.sub .cmp-q-v { color: color-mix(in srgb, var(--k4) 75%, var(--ink)); }
+.cmp-table tr.sub .cmp-ytd-v { color: color-mix(in srgb, var(--k3) 75%, var(--ink)); }
+
+.cmp-v {
+  font-weight: 700;
+}
+
+.cmp-cs {
+  margin-top: 2px;
+  color: var(--mute);
+  font-size: 11.5px;
+}
+
+/* a section: its label folds its line items */
+.cmp-sec {
+  cursor: pointer;
+}
+
+.cmp-toggle,
+.cmp-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 700;
+}
+
+.cmp-toggle {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.cmp-chev {
+  display: inline-block;
+  width: 12px;
+  color: var(--mute);
+  font-size: 16px;
+  line-height: 1;
+  transition: transform .15s;
+}
+
+.cmp-chev.cmp-open {
+  transform: rotate(90deg);
+}
+
+.cmp-label {
+  padding-inline-start: 18px;
+}
+
+.cmp-count {
+  font-weight: 400;
+}
+
+.cmp-auto {
+  height: 18px;
+  padding: 0 6px;
+  font-size: 10.5px;
+}
+
+.cmp-li td {
+  font-size: 12.5px;
+}
+
+.cmp-li td:first-child {
+  padding-inline-start: 40px;
+}
+
+.cmp-dot {
+  display: inline-block;
+  width: 4px;
+  height: 4px;
+  margin-inline-end: 8px;
+  border-radius: 50%;
+  background: var(--faint);
+  vertical-align: middle;
+}
+
+/* year against year: the earlier year steps back */
+.cmp-month {
+  border-inline-start: 1px solid var(--line);
+}
+
+.cmp-b,
+.cmp-b .cmp-v,
+.cmp-b .cmp-lv {
+  color: var(--mute);
+  font-weight: 600;
+}
+
+.cmp-chg {
+  margin-inline-start: 6px;
+}
+
+.cmp-custom-head {
+  justify-content: space-between;
+  margin-bottom: var(--s3);
+}
+
+/* the ratio tables: the group head and the format badges in the tone of the group */
+.cmp-ratio {
+  margin-bottom: var(--s4);
+}
+
+.cmp-ratio th:first-child {
+  color: color-mix(in srgb, var(--tone, var(--faint)) 55%, var(--ink));
+  letter-spacing: .04em;
+  text-transform: uppercase;
+}
+
+.cmp-fmt {
+  min-width: 22px;
+  height: 18px;
+  margin-inline-end: 6px;
+  padding: 0 5px;
+  background: color-mix(in srgb, var(--tone, var(--faint)) 16%, var(--card));
+  color: color-mix(in srgb, var(--tone, var(--faint)) 55%, var(--ink));
+  font-family: ui-monospace, monospace;
+  font-size: 11px;
+}
+
+/* the legends */
+.cmp-leg {
+  margin: var(--s3) 0 var(--s4);
+}
+
+/* a long legend note wraps (the legend items do not) */
+.cmp-leg-note {
+  margin-inline-start: auto;
+  white-space: normal;
+}
+
+.cmp-k-m { color: var(--k1); }
+.cmp-k-q { color: var(--k4); }
+.cmp-k-y { color: var(--k3); }
+.cmp-k-b { color: var(--faint); }
+.cmp-k-d { color: var(--k4); }
+.cmp-k-c { color: var(--k4); }
+.cmp-k-good { color: var(--pos); }
+.cmp-k-mid { color: var(--amber); }
+.cmp-k-bad { color: var(--neg); }
+</style>
