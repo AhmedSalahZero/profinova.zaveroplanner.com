@@ -102,13 +102,14 @@ describe('what the page knows about the figures entered', () => {
     expect(w.vm.formatNum(null)).toBe('0')
   })
 
-  it.each([['AAA', 'text-emerald-400'], ['BBB', 'text-blue-400'], ['BB', 'text-yellow-400'], ['CCC', 'text-red-400'], ['D', 'text-red-600'], ['?', 'text-white']])(
+  // ZAVERO tone classes now: the A grades green, BBB blue, BB amber, CCC red, D a deeper red, an unknown grade none
+  it.each([['AAA', 'tone-green'], ['BBB', 'tone-blue'], ['BB', 'tone-amber'], ['CCC', 'tone-red'], ['D', 'cr-deep'], ['?', '']])(
     'the rating %s is shown in %s', async (rating, colour) => {
       const w = await open()
       expect(w.vm.ratingColor(rating)).toBe(colour)
     })
 
-  it.each([[1.5, 'text-emerald-400'], [2, 'text-emerald-400'], [3, 'text-yellow-400'], [4, 'text-orange-400'], [4.5, 'text-red-400']])(
+  it.each([[1.5, 'tone-green'], [2, 'tone-green'], [3, 'tone-amber'], [4, 'cr-orange'], [4.5, 'tone-red']])(
     'an NPL score of %s is shown in %s', async (score, colour) => {
       const w = await open()
       expect(w.vm.scoreColor(score)).toBe(colour)
@@ -183,16 +184,17 @@ describe('saving a session', () => {
     w.vm.results = { overall_rating: 'A', overall_ecl: 3, streams: [] }
     await nextTick()
     await button(w, 'Save Session').trigger('click')
-    const save = w.findAll('button').find((b) => b.text().trim() === 'Save')
-    expect(save.attributes('disabled')).toBeDefined()
+    // the save box is a ZvModal now, shown on the page body
+    const save = () => [...document.body.querySelectorAll('[role="dialog"] button')].find((b) => b.textContent.trim() === 'Save')
+    expect(save().disabled).toBe(true)
     w.vm.sessionName = '   '
     await nextTick()
-    expect(save.attributes('disabled')).toBeDefined()
+    expect(save().disabled).toBe(true)
     await w.vm.saveSession()
     expect(http.post).not.toHaveBeenCalled()
     w.vm.sessionName = 'Q4'
     await nextTick()
-    expect(save.attributes('disabled')).toBeUndefined()
+    expect(save().disabled).toBe(false)
   })
 
   it('sends the figures with the trimmed name and shows it in the history', async () => {
