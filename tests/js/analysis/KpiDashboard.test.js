@@ -33,7 +33,7 @@ function open(extra = {}, company = { id: 7, name: 'Nile Finance', currency: 'EG
 }
 
 // the card grid is the first group of cards; the detail table repeats the names
-const cardBoxes = (w) => w.findAll('.grid > div')
+const cardBoxes = (w) => w.findAll('.kpi-cards > section')
 const tableRows = (w) => w.findAll('tbody tr')
 
 beforeEach(() => resetInertia())
@@ -92,11 +92,12 @@ describe('the KPI cards', () => {
   })
 
   it('colours the status dot green, red, yellow and grey', () => {
-    const dots = cardBoxes(open()).map((c) => c.find('span.rounded-full').classes())
-    expect(dots[0]).toContain('bg-green-500')
-    expect(dots[1]).toContain('bg-red-500')
-    expect(dots[2]).toContain('bg-yellow-500')
-    expect(dots[3]).toContain('bg-gray-600')
+    // ZAVERO tone classes: green, red and amber; no data has no tone (the grey of the dot)
+    const dots = cardBoxes(open()).map((c) => c.find('.kpi-dot').classes())
+    expect(dots[0]).toContain('tone-green')
+    expect(dots[1]).toContain('tone-red')
+    expect(dots[2]).toContain('tone-amber')
+    expect(dots[3].some((c) => c.startsWith('tone-'))).toBe(false)
   })
 
   it('puts a plus sign on a positive variance and none on a negative one', () => {
@@ -108,14 +109,14 @@ describe('the KPI cards', () => {
 
   it('draws one sparkline bar per period of the trend', () => {
     const w = open()
-    expect(cardBoxes(w)[0].findAll('.h-7 > div')).toHaveLength(3)
-    expect(cardBoxes(w)[2].findAll('.h-7 > div')).toHaveLength(0)
+    expect(cardBoxes(w)[0].findAll('.kpi-spark > span')).toHaveLength(3)
+    expect(cardBoxes(w)[2].findAll('.kpi-spark > span')).toHaveLength(0)
   })
 
   it('shows a period with no figure as a grey bar', () => {
-    const bars = cardBoxes(open())[1].findAll('.h-7 > div')
-    expect(bars[1].classes()).toContain('bg-gray-700')
-    expect(bars[0].classes()).toContain('bg-blue-500/60')
+    const bars = cardBoxes(open())[1].findAll('.kpi-spark > span')
+    expect(bars[1].classes()).toContain('kpi-gap')
+    expect(bars[0].classes()).toContain('kpi-v')
   })
 
   it('tells apart figures that came from a statement and figures typed by hand', () => {

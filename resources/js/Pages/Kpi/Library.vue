@@ -1,252 +1,143 @@
 <template>
   <Head :title="`KPI Library — ${company.name}`" />
-  <ZaveroLayout legacy>
-    <div class="min-h-screen bg-[#0c203d] text-white">
+  <ZaveroLayout accent="blue">
 
-      <!-- PAGE HEADER -->
-      <div class="bg-[#0c203d] border-b border-[#1490A8]">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5">
-          <Link :href="route('company.kpis.index', company.id)"
-            class="flex items-center gap-2 text-sm text-gray-400 hover:text-white transition-colors mb-3 w-fit">
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7" />
-            </svg>
-            Back to KPI Dashboard
-          </Link>
-          <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
-            <div>
-              <h1 class="text-2xl font-bold text-white">KPI Library</h1>
-              <p class="text-gray-400 text-sm mt-0.5">{{ company.name }} — Manage tracked KPIs</p>
-            </div>
-            <button @click="openAddModal"
-              class="flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium px-4 py-2 rounded-lg transition-colors w-fit">
-              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
-              </svg>
-              Add Custom KPI
-            </button>
-          </div>
-        </div>
+    <div class="pagehead">
+      <div>
+        <Link :href="route('company.kpis.index', company.id)" class="backlink">← Back to KPI Dashboard</Link>
+        <p class="eyebrow mt2">KPIs</p>
+        <h2>KPI Library</h2>
+        <p class="lead mb0">{{ company.name }} — Manage tracked KPIs</p>
       </div>
-
-      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
-
-        <!-- Flash -->
-        <div v-if="$page.props.flash?.success"
-          class="bg-green-900 border border-green-700 text-green-300 px-4 py-3 rounded-lg text-sm">
-          ✅ {{ $page.props.flash.success }}
-        </div>
-
-        <!-- Financial KPIs -->
-        <div>
-          <p class="text-xs font-semibold text-blue-400 uppercase tracking-widest mb-4">💰 Financial KPIs</p>
-          <div class="bg-[#0C1829] border border-[#1490A8] rounded-xl overflow-hidden">
-            <table class="w-full text-sm">
-              <thead>
-                <tr class="border-b border-[#1490A8]">
-                  <th class="text-left text-xs font-semibold text-blue-400 uppercase tracking-widest px-6 py-4">KPI Name</th>
-                  <th class="text-left text-xs font-semibold text-blue-400 uppercase tracking-widest px-4 py-4">Unit</th>
-                  <th class="text-left text-xs font-semibold text-blue-400 uppercase tracking-widest px-4 py-4">Source</th>
-                  <th class="text-left text-xs font-semibold text-blue-400 uppercase tracking-widest px-4 py-4">Direction</th>
-                  <th class="text-left text-xs font-semibold text-blue-400 uppercase tracking-widest px-4 py-4">Type</th>
-                  <th class="text-center text-xs font-semibold text-blue-400 uppercase tracking-widest px-4 py-4">Active</th>
-                  <th class="text-center text-xs font-semibold text-blue-400 uppercase tracking-widest px-4 py-4">Actions</th>
-                </tr>
-              </thead>
-              <tbody>
-                <template v-for="def in financialDefs" :key="def.id">
-                  <tr :class="['hover:bg-[#0C1829]/50 transition-colors', !def.is_active && 'opacity-40']">
-                    <td class="px-6 py-4">{{ def.name }}</td>
-                    <td class="px-4 py-4">{{ formatUnit(def.unit) }}</td>
-                    <td class="px-4 py-4">
-                      <span :class="sourceBadge(def.source)" class="text-xs px-2 py-0.5 rounded-full font-medium">{{ sourceLabel(def.source) }}</span>
-                    </td>
-                    <td class="px-4 py-4">
-                      <span class="text-xs px-2 py-0.5 rounded-full font-medium"
-                        :class="def.higher_is_better ? 'bg-green-900 text-green-400 border border-green-700' : 'bg-red-900 text-red-400 border border-red-700'">
-                        {{ def.higher_is_better ? '↑ Higher Better' : '↓ Lower Better' }}
-                      </span>
-                    </td>
-                    <td class="px-4 py-4">{{ def.organization_id ? 'Custom' : 'Standard' }}</td>
-                    <td class="px-4 py-4 text-center">
-                      <label class="relative inline-flex items-center cursor-pointer">
-                        <input type="checkbox" :checked="def.is_active" class="sr-only peer"
-                          @change="toggleActive(def)" />
-                        <div class="w-11 h-6 bg-gray-700 peer-focus:outline-none rounded-full peer
-                          peer-checked:after:translate-x-full rtl:peer-checked:after:-translate-x-full peer-checked:after:border-white
-                          after:content-[''] after:absolute after:top-[2px] after:start-[2px] after:bg-white after:border-gray-300
-                          after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-blue-600">
-                        </div>
-                      </label>
-                    </td>
-                    <td class="px-4 py-4 text-center">
-                      <div class="flex justify-center gap-2">
-                        <button v-if="def.organization_id" @click="openEditModal(def)" class="text-blue-400 hover:text-blue-300">
-                          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
-                          </svg>
-                        </button>
-                        <button v-if="def.organization_id" @click="confirmDelete(def)" class="text-red-400 hover:text-red-300">
-                          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-                          </svg>
-                        </button>
-                        <span v-if="!def.organization_id" class="text-xs text-gray-600 italic">Standard</span>
-                      </div>
-                    </td>
-                  </tr>
-                </template>
-              </tbody>
-            </table>
-          </div>
-        </div>
-
-        <!-- Non-Financial KPIs -->
-        <div>
-          <p class="text-xs font-semibold text-blue-400 uppercase tracking-widest mb-4">📊 Non-Financial KPIs</p>
-          <div class="bg-[#0C1829] border border-[#1490A8] rounded-xl overflow-hidden">
-            <table class="w-full text-sm">
-              <thead>
-                <tr class="border-b border-[#1490A8]">
-                  <th class="text-left text-xs font-semibold text-blue-400 uppercase tracking-widest px-6 py-4">KPI Name</th>
-                  <th class="text-left text-xs font-semibold text-blue-400 uppercase tracking-widest px-4 py-4">Unit</th>
-                  <th class="text-left text-xs font-semibold text-blue-400 uppercase tracking-widest px-4 py-4">Source</th>
-                  <th class="text-left text-xs font-semibold text-blue-400 uppercase tracking-widest px-4 py-4">Direction</th>
-                  <th class="text-left text-xs font-semibold text-blue-400 uppercase tracking-widest px-4 py-4">Type</th>
-                  <th class="text-center text-xs font-semibold text-blue-400 uppercase tracking-widest px-4 py-4">Active</th>
-                  <th class="text-center text-xs font-semibold text-blue-400 uppercase tracking-widest px-4 py-4">Actions</th>
-                </tr>
-              </thead>
-              <tbody>
-                <template v-for="def in nonFinancialDefs" :key="def.id">
-                  <tr :class="['hover:bg-[#0C1829]/50 transition-colors', !def.is_active && 'opacity-40']">
-                    <td class="px-6 py-4">{{ def.name }}</td>
-                    <td class="px-4 py-4">{{ formatUnit(def.unit) }}</td>
-                    <td class="px-4 py-4">
-                      <span :class="sourceBadge(def.source)" class="text-xs px-2 py-0.5 rounded-full font-medium">{{ sourceLabel(def.source) }}</span>
-                    </td>
-                    <td class="px-4 py-4">
-                      <span class="text-xs px-2 py-0.5 rounded-full font-medium"
-                        :class="def.higher_is_better ? 'bg-green-900 text-green-400 border border-green-700' : 'bg-red-900 text-red-400 border border-red-700'">
-                        {{ def.higher_is_better ? '↑ Higher Better' : '↓ Lower Better' }}
-                      </span>
-                    </td>
-                    <td class="px-4 py-4">{{ def.organization_id ? 'Custom' : 'Standard' }}</td>
-                    <td class="px-4 py-4 text-center">
-                      <label class="relative inline-flex items-center cursor-pointer">
-                        <input type="checkbox" :checked="def.is_active" class="sr-only peer"
-                          @change="toggleActive(def)" />
-                        <div class="w-11 h-6 bg-gray-700 peer-focus:outline-none rounded-full peer
-                          peer-checked:after:translate-x-full rtl:peer-checked:after:-translate-x-full peer-checked:after:border-white
-                          after:content-[''] after:absolute after:top-[2px] after:start-[2px] after:bg-white after:border-gray-300
-                          after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-blue-600">
-                        </div>
-                      </label>
-                    </td>
-                    <td class="px-4 py-4 text-center">
-                      <div class="flex justify-center gap-2">
-                        <button v-if="def.organization_id" @click="openEditModal(def)" class="text-blue-400 hover:text-blue-300">
-                          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
-                          </svg>
-                        </button>
-                        <button v-if="def.organization_id" @click="confirmDelete(def)" class="text-red-400 hover:text-red-300">
-                          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-                          </svg>
-                        </button>
-                        <span v-if="!def.organization_id" class="text-xs text-gray-600 italic">Standard</span>
-                      </div>
-                    </td>
-                  </tr>
-                </template>
-              </tbody>
-            </table>
-          </div>
-        </div>
-
-        <!-- Add/Edit Modal -->
-        <Teleport to="body">
-          <div v-if="showModal" class="fixed inset-0 bg-[#0C1829]/70 flex items-center justify-center z-50 px-4">
-            <div class="bg-[#0C1829] rounded-xl p-6 w-full max-w-lg border border-[#1490A8]">
-              <h2 class="text-lg font-bold text-white mb-6">{{ isEditMode ? 'Edit KPI' : 'Add Custom KPI' }}</h2>
-              <div class="space-y-4">
-                <div>
-                  <label class="text-xs font-semibold text-blue-400 uppercase tracking-widest block mb-1">Name</label>
-                  <input v-model="kpiForm.name" type="text"
-                    class="w-full bg-[#0C1829] text-white rounded-lg px-3 py-2 text-sm border border-blue-700/50 focus:outline-none focus:border-blue-500"
-                    placeholder="e.g. Customer Acquisition Cost" />
-                </div>
-                <div>
-                  <label class="text-xs font-semibold text-blue-400 uppercase tracking-widest block mb-1">Category</label>
-                  <select v-model="kpiForm.category"
-                    class="w-full bg-[#0C1829] text-white rounded-lg px-3 py-2 text-sm border border-blue-700/50 focus:outline-none focus:border-blue-500">
-                    <option value="financial">Financial</option>
-                    <option value="non_financial">Non-Financial</option>
-                  </select>
-                </div>
-                <div>
-                  <label class="text-xs font-semibold text-blue-400 uppercase tracking-widest block mb-1">Unit</label>
-                  <select v-model="kpiForm.unit"
-                    class="w-full bg-[#0C1829] text-white rounded-lg px-3 py-2 text-sm border border-blue-700/50 focus:outline-none focus:border-blue-500">
-                    <option value="currency">Currency ($)</option>
-                    <option value="number">Number</option>
-                    <option value="percentage">Percentage (%)</option>
-                    <option value="ratio">Ratio</option>
-                  </select>
-                </div>
-                <div>
-                  <label class="text-xs font-semibold text-blue-400 uppercase tracking-widest block mb-1">Direction</label>
-                  <select v-model="kpiForm.higher_is_better"
-                    class="w-full bg-[#0C1829] text-white rounded-lg px-3 py-2 text-sm border border-blue-700/50 focus:outline-none focus:border-blue-500">
-                    <option :value="true">↑ Higher is Better (e.g. Revenue, Profit)</option>
-                    <option :value="false">↓ Lower is Better (e.g. Costs, Churn)</option>
-                  </select>
-                </div>
-                <div>
-                  <label class="text-xs font-semibold text-blue-400 uppercase tracking-widest block mb-1">Description (Optional)</label>
-                  <textarea v-model="kpiForm.description" rows="2"
-                    class="w-full bg-[#0C1829] text-white rounded-lg px-3 py-2 text-sm border border-blue-700/50 focus:outline-none focus:border-blue-500"
-                    placeholder="What does this KPI measure?"></textarea>
-                </div>
-              </div>
-
-              <div class="flex justify-end gap-3 mt-6">
-                <button @click="closeModal"
-                  class="px-4 py-2 bg-[#0C1829] hover:bg-gray-700 border border-blue-700/50 text-gray-300 rounded-lg text-sm transition-colors">
-                  Cancel
-                </button>
-                <button @click="submitKpi" :disabled="kpiForm.processing"
-                  class="px-4 py-2 bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-white rounded-lg text-sm font-semibold transition-colors">
-                  {{ kpiForm.processing ? 'Saving...' : (isEditMode ? 'Update KPI' : 'Add KPI') }}
-                </button>
-              </div>
-            </div>
-          </div>
-        </Teleport>
-
-        <!-- Delete Confirmation Modal -->
-        <Teleport to="body">
-          <div v-if="showDeleteConfirm" class="fixed inset-0 bg-black/50 flex items-center justify-center z-50 px-4">
-            <div class="bg-[#0C1829] rounded-xl p-6 w-full max-w-md border border-[#1490A8]">
-              <h2 class="text-lg font-bold text-white mb-4">Confirm Delete</h2>
-              <p class="text-gray-300 mb-6">Are you sure you want to delete "{{ selectedDef?.name }}"? This action cannot be undone.</p>
-              <div class="flex justify-end gap-3">
-                <button @click="showDeleteConfirm = false"
-                  class="px-4 py-2 bg-[#0C1829] hover:bg-gray-700 border border-blue-700/50 text-gray-300 rounded-lg text-sm transition-colors">
-                  Cancel
-                </button>
-                <button @click="deleteKpi" :disabled="deleting"
-                  class="px-4 py-2 bg-red-600 hover:bg-red-700 disabled:opacity-50 text-white rounded-lg text-sm font-semibold transition-colors">
-                  {{ deleting ? 'Deleting...' : 'Delete' }}
-                </button>
-              </div>
-            </div>
-          </div>
-        </Teleport>
-
+      <div class="actions">
+        <button type="button" class="btn" @click="openAddModal">Add Custom KPI</button>
       </div>
     </div>
+
+    <p v-if="$page.props.flash?.success" class="note ok">✅ {{ $page.props.flash.success }}</p>
+
+    <p class="eyebrow">💰 Financial KPIs</p>
+    <div class="tw nomax">
+      <table>
+        <thead>
+          <tr>
+            <th>KPI Name</th>
+            <th>Unit</th>
+            <th>Source</th>
+            <th>Direction</th>
+            <th>Type</th>
+            <th class="tc">Active</th>
+            <th class="tc">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr v-for="def in financialDefs" :key="def.id" :class="{ 'kpi-off': !def.is_active }">
+            <td><strong>{{ def.name }}</strong></td>
+            <td>{{ formatUnit(def.unit) }}</td>
+            <td><span :class="sourceBadge(def.source)">{{ sourceLabel(def.source) }}</span></td>
+            <td><span class="badge" :class="def.higher_is_better ? 'b-green' : 'b-red'">{{ def.higher_is_better ? '↑ Higher Better' : '↓ Lower Better' }}</span></td>
+            <td>{{ def.organization_id ? 'Custom' : 'Standard' }}</td>
+            <td class="tc">
+              <input type="checkbox" role="switch" class="kpi-switch" :checked="def.is_active" :aria-label="`${def.name} active`" @change="toggleActive(def)" />
+            </td>
+            <td class="tc">
+              <div class="row gap2 kpi-acts">
+                <button v-if="def.organization_id" type="button" class="btn btn-line sm" @click="openEditModal(def)">Edit</button>
+                <button v-if="def.organization_id" type="button" class="btn btn-line sm dng" @click="confirmDelete(def)">Delete</button>
+                <span v-if="!def.organization_id" class="mute small"><i>Standard</i></span>
+              </div>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <p class="eyebrow mt3">📊 Non-Financial KPIs</p>
+    <div class="tw nomax">
+      <table>
+        <thead>
+          <tr>
+            <th>KPI Name</th>
+            <th>Unit</th>
+            <th>Source</th>
+            <th>Direction</th>
+            <th>Type</th>
+            <th class="tc">Active</th>
+            <th class="tc">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr v-for="def in nonFinancialDefs" :key="def.id" :class="{ 'kpi-off': !def.is_active }">
+            <td><strong>{{ def.name }}</strong></td>
+            <td>{{ formatUnit(def.unit) }}</td>
+            <td><span :class="sourceBadge(def.source)">{{ sourceLabel(def.source) }}</span></td>
+            <td><span class="badge" :class="def.higher_is_better ? 'b-green' : 'b-red'">{{ def.higher_is_better ? '↑ Higher Better' : '↓ Lower Better' }}</span></td>
+            <td>{{ def.organization_id ? 'Custom' : 'Standard' }}</td>
+            <td class="tc">
+              <input type="checkbox" role="switch" class="kpi-switch" :checked="def.is_active" :aria-label="`${def.name} active`" @change="toggleActive(def)" />
+            </td>
+            <td class="tc">
+              <div class="row gap2 kpi-acts">
+                <button v-if="def.organization_id" type="button" class="btn btn-line sm" @click="openEditModal(def)">Edit</button>
+                <button v-if="def.organization_id" type="button" class="btn btn-line sm dng" @click="confirmDelete(def)">Delete</button>
+                <span v-if="!def.organization_id" class="mute small"><i>Standard</i></span>
+              </div>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- add or edit a custom KPI -->
+    <ZvModal :open="showModal" :title="isEditMode ? 'Edit KPI' : 'Add Custom KPI'" @close="closeModal">
+      <div class="kpi-form">
+        <div class="fld">
+          <label class="fld-label" for="kpi-name">Name</label>
+          <input id="kpi-name" v-model="kpiForm.name" type="text" class="inp" placeholder="e.g. Customer Acquisition Cost" />
+        </div>
+        <div class="fld">
+          <label class="fld-label" for="kpi-category">Category</label>
+          <select id="kpi-category" v-model="kpiForm.category" class="sel">
+            <option value="financial">Financial</option>
+            <option value="non_financial">Non-Financial</option>
+          </select>
+        </div>
+        <div class="fld">
+          <label class="fld-label" for="kpi-unit">Unit</label>
+          <select id="kpi-unit" v-model="kpiForm.unit" class="sel">
+            <option value="currency">Currency ($)</option>
+            <option value="number">Number</option>
+            <option value="percentage">Percentage (%)</option>
+            <option value="ratio">Ratio</option>
+          </select>
+        </div>
+        <div class="fld">
+          <label class="fld-label" for="kpi-direction">Direction</label>
+          <select id="kpi-direction" v-model="kpiForm.higher_is_better" class="sel">
+            <option :value="true">↑ Higher is Better (e.g. Revenue, Profit)</option>
+            <option :value="false">↓ Lower is Better (e.g. Costs, Churn)</option>
+          </select>
+        </div>
+        <div class="fld">
+          <label class="fld-label" for="kpi-description">Description (Optional)</label>
+          <textarea id="kpi-description" v-model="kpiForm.description" rows="2" class="inp kpi-textarea" placeholder="What does this KPI measure?"></textarea>
+        </div>
+      </div>
+      <template #footer>
+        <button type="button" class="btn btn-line" @click="closeModal">Cancel</button>
+        <button type="button" class="btn" :disabled="kpiForm.processing" @click="submitKpi">{{ kpiForm.processing ? 'Saving...' : (isEditMode ? 'Update KPI' : 'Add KPI') }}</button>
+      </template>
+    </ZvModal>
+
+    <!-- delete a custom KPI -->
+    <ZvModal :open="showDeleteConfirm" title="Confirm Delete" @close="showDeleteConfirm = false">
+      <p class="mb0">Are you sure you want to delete "{{ selectedDef?.name }}"? This action cannot be undone.</p>
+      <template #footer>
+        <button type="button" class="btn btn-line" @click="showDeleteConfirm = false">Cancel</button>
+        <button type="button" class="btn btn-red" :disabled="deleting" @click="deleteKpi">{{ deleting ? 'Deleting...' : 'Delete' }}</button>
+      </template>
+    </ZvModal>
+
   </ZaveroLayout>
 </template>
 
@@ -254,6 +145,7 @@
 import { ref, computed } from 'vue'
 import { Head, Link, router, useForm } from '@inertiajs/vue3'
 import ZaveroLayout from '@/Layouts/ZaveroLayout.vue'
+import ZvModal from '@/Components/Zavero/ZvModal.vue'
 
 const props = defineProps({
   company:     Object,
@@ -351,13 +243,95 @@ function formatUnit(unit) {
   return unit.charAt(0).toUpperCase() + unit.slice(1)
 }
 
+// the badge of a source, as ZAVERO classes: a figure synced from the statements in cyan, a typed one plain
 function sourceBadge(source) {
-  return source === 'auto_fs'
-    ? 'bg-teal-950 text-teal-400 border border-teal-800'
-    : 'bg-[#0C1829] text-gray-400 border border-blue-700/50'
+  return source === 'auto_fs' ? 'badge kpi-tone tone-cyan' : 'badge kpi-plain'
 }
 
 function sourceLabel(source) {
   return source === 'auto_fs' ? '⚡ Auto' : '✏️ Manual'
 }
 </script>
+
+<style scoped>
+.fld-label {
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+/* a switched-off KPI steps back */
+.kpi-off td {
+  opacity: .45;
+}
+
+.kpi-acts {
+  justify-content: center;
+}
+
+.kpi-tone {
+  background: color-mix(in srgb, var(--tone, var(--faint)) 14%, var(--card));
+  color: color-mix(in srgb, var(--tone, var(--mute)) 72%, var(--ink));
+}
+
+.kpi-plain {
+  background: var(--surface-3);
+  color: var(--mute);
+}
+
+/* the active switch: a checkbox drawn as a sliding switch */
+.kpi-switch {
+  position: relative;
+  width: 40px;
+  height: 22px;
+  margin: 0;
+  border-radius: 999px;
+  background: var(--surface-3);
+  box-shadow: inset 0 0 0 1.5px var(--line-2);
+  cursor: pointer;
+  appearance: none;
+  vertical-align: middle;
+}
+
+.kpi-switch::after {
+  position: absolute;
+  top: 3px;
+  inset-inline-start: 3px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--card);
+  box-shadow: 0 1px 3px color-mix(in srgb, var(--ink) 25%, transparent);
+  content: "";
+  transition: transform .15s;
+}
+
+.kpi-switch:checked {
+  background: var(--sec-btn);
+  box-shadow: none;
+}
+
+.kpi-switch:checked::after {
+  transform: translateX(18px);
+}
+
+[dir="rtl"] .kpi-switch:checked::after {
+  transform: translateX(-18px);
+}
+
+.kpi-switch:focus-visible {
+  outline: 2px solid var(--sec);
+  outline-offset: 2px;
+}
+
+.kpi-form {
+  display: grid;
+  gap: var(--s3);
+}
+
+.kpi-textarea {
+  height: auto;
+  padding: 8px 10px;
+  resize: vertical;
+}
+</style>

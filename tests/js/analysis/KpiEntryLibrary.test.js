@@ -143,8 +143,9 @@ describe('the KPI Library page', () => {
     const w = await library()
     expect(w.vm.sourceLabel('auto_fs')).toContain('Auto')
     expect(w.vm.sourceLabel('manual')).toContain('Manual')
-    expect(w.vm.sourceBadge('auto_fs')).toContain('teal')
-    expect(w.vm.sourceBadge('manual')).toContain('gray')
+    // ZAVERO classes: a synced figure in the cyan tone, a typed one plain
+    expect(w.vm.sourceBadge('auto_fs')).toContain('tone-cyan')
+    expect(w.vm.sourceBadge('manual')).toContain('kpi-plain')
     expect(w.vm.formatUnit('currency')).toBe('Currency')
     expect(w.vm.formatUnit('')).toBe('')
     expect(w.vm.formatUnit(null)).toBe('')
@@ -192,8 +193,8 @@ describe('the KPI Library page', () => {
 
     it('shows a switched-off KPI faded', async () => {
       const w = await library()
-      expect(w.findAll('tbody tr')[1].classes()).toContain('opacity-40')
-      expect(w.findAll('tbody tr')[0].classes()).not.toContain('opacity-40')
+      expect(w.findAll('tbody tr')[1].classes()).toContain('kpi-off')
+      expect(w.findAll('tbody tr')[0].classes()).not.toContain('kpi-off')
     })
   })
 
