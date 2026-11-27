@@ -1,322 +1,143 @@
 <template>
   <Head :title="`Financial Statements — ${company.name}`" />
-  <ZaveroLayout legacy>
-    <div class="min-h-screen bg-[#0c203d] text-white">
+  <ZaveroLayout accent="blue">
 
-      <!-- HEADER -->
-      <div class="bg-[#0c203d] border-b border-[#1490A8]">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
-        
-          <div class="flex items-center justify-between">
-            <div>
-              <h1 class="text-2xl font-bold text-white">📄 Financial Statements</h1>
-              <p class="text-gray-400 text-sm mt-0.5">{{ company.name }}</p>
-            </div>
-            <div class="flex items-center gap-3">
-              <Link v-if="statements.length >= 2"
-                :href="`/companies/${company.id}/financial-statements/compare?mode=monthly`"
-                class="flex items-center gap-2 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium px-4 py-2.5 rounded-lg transition-colors">
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/>
-                </svg>
-                📊 Multi-Period View
-              </Link>
-              <button v-if="selected.length >= 2"
-                @click="goCompare"
-                class="flex items-center gap-2 bg-purple-600 hover:bg-purple-700 text-white text-sm font-medium px-4 py-2.5 rounded-lg transition-colors">
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/>
-                </svg>
-                Compare {{ selected.length }} Selected
-              </button>
-              <Link :href="`/companies/${company.id}/financial-statements/create`"
-                class="flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium px-4 py-2.5 rounded-lg transition-colors">
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/>
-                </svg>
-                New Statement
-              </Link>
-              <Link :href="`/companies/${company.id}/financial-statements/upload`"
-                class="flex items-center gap-2 bg-[#0C1829] hover:bg-gray-700 text-gray-300 hover:text-white text-sm font-medium px-4 py-2.5 rounded-lg transition-colors">
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                    d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"/>
-                </svg>
-                Upload Excel
-              </Link>
-            </div>
-          </div>
-        </div>
+    <div class="pagehead">
+      <div>
+        <p class="eyebrow">Financial Statements</p>
+        <h2>📄 Financial Statements</h2>
+        <p class="lead mb0">{{ company.name }}</p>
       </div>
-
-      <!-- CONTENT -->
-      <div class="max-w-8xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-
-        <!-- Flash -->
-        <div v-if="$page.props.flash?.success"
-          class="mb-6 bg-green-900 border border-green-700 text-green-300 px-4 py-3 rounded-lg text-sm">
-          {{ $page.props.flash.success }}
-        </div>
-
-        <!-- Compare hint -->
-        <div v-if="statements.length >= 2 && selected.length < 2"
-          class="mb-4 bg-purple-950/30 border border-purple-800/50 text-purple-300 px-4 py-3 rounded-lg text-sm flex items-center gap-2">
-          <svg class="w-4 h-4 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
-          </svg>
-          Tip: Tick the checkboxes on 2 or more statements to enable the multi-period comparison view.
-        </div>
-
-        <!-- Empty state -->
-        <div v-if="statements.length === 0"
-          class="bg-[#0C1829] rounded-xl border border-[#1490A8] border-dashed p-16 text-center">
-          <div class="w-14 h-14 bg-green-950/50 rounded-xl flex items-center justify-center mx-auto mb-4">
-            <svg class="w-7 h-7 text-green-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
-            </svg>
-          </div>
-          <p class="text-gray-400 font-medium mb-1">No financial statements yet</p>
-          <p class="text-gray-600 text-sm mb-5">Add the first income statement, balance sheet and cash flow for {{ company.name }}</p>
-          <Link :href="`/companies/${company.id}/financial-statements/create`"
-            class="bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium px-5 py-2.5 rounded-lg transition-colors inline-block">
-            + New Statement
-          </Link>
-        </div>
-
-        <!-- Year-Grouped Table -->
-        <div v-else class="space-y-4">
-          <template v-for="[year, group] in statementsByYear" :key="year">
-            <div class="bg-[#0C1829] rounded-xl border border-[#1490A8] overflow-hidden">
-
-              <!-- Year Header Row (Father) -->
-              <div
-                class="flex items-center justify-between px-5 py-3 bg-[#0C1829]/70 border-b border-blue-700/50 cursor-pointer select-none"
-                @click="toggleYear(year)">
-                <div class="flex items-center gap-3">
-                  <!-- Chevron -->
-                  <svg
-                    class="w-4 h-4 text-gray-400 transition-transform duration-200"
-                    :class="expandedYears[year] !== false ? 'rotate-90' : 'rotate-0'"
-                    fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/>
-                  </svg>
-                  <!-- Year Badge -->
-                  <span class="text-xs font-bold text-blue-400 uppercase tracking-widest bg-blue-950/50 border border-blue-800/60 px-3 py-1 rounded-full">
-                    {{ year }}
-                  </span>
-                  <span class="text-xs text-gray-500">{{ group.length }} statement{{ group.length !== 1 ? 's' : '' }}</span>
-                </div>
-                <!-- Year-level stats -->
-                <div class="flex items-center gap-4 text-xs text-gray-500">
-                  <span v-if="group.filter(s => s.status === 'final').length > 0"
-                    class="text-green-500 font-medium">
-                    {{ group.filter(s => s.status === 'final').length }} Final
-                  </span>
-                  <span v-if="group.filter(s => s.status === 'draft').length > 0"
-                    class="text-yellow-500 font-medium">
-                    {{ group.filter(s => s.status === 'draft').length }} Draft
-                  </span>
-                </div>
-              </div>
-
-              <!-- Children rows -->
-              <div v-show="expandedYears[year] !== false">
-                <table class="w-full text-sm">
-                  <thead>
-                    <tr class="border-b border-[#1490A8]/60">
-                      <th class="px-4 py-3 w-10">
-                        <span class="text-xs text-gray-600 uppercase tracking-widest">Cmp</span>
-                      </th>
-                      <th class="text-left text-xs font-semibold text-blue-400 uppercase tracking-widest px-6 py-3">Period</th>
-                      <th class="text-left text-xs font-semibold text-blue-400 uppercase tracking-widest px-6 py-3">Currency</th>
-                      <th class="text-left text-xs font-semibold text-blue-400 uppercase tracking-widest px-6 py-3">Status</th>
-                      <th class="text-left text-xs font-semibold text-blue-400 uppercase tracking-widest px-6 py-3">Created</th>
-                      <th class="text-center text-xs font-semibold text-blue-400 uppercase tracking-widest px-6 py-3">Actions</th>
-                    </tr>
-                  </thead>
-                  <tbody class="divide-y divide-gray-800/60">
-                    <template v-for="stmt in group" :key="stmt.id">
-                      <tr class="hover:bg-[#0C1829]/40 transition-colors">
-
-                        <!-- Checkbox -->
-                        <td class="px-4 py-4 text-center">
-                          <input type="checkbox"
-                            :value="stmt.id"
-                            v-model="selected"
-                            class="w-4 h-4 rounded border-gray-600 bg-gray-700 text-purple-500 focus:ring-purple-500 cursor-pointer"/>
-                        </td>
-
-                        <!-- Period -->
-                        <td class="px-6 py-4">
-                          <div class="font-semibold text-white">{{ formatDate(stmt.period_from) }}</div>
-                          <div class="text-s text-gray-400 mt-0.5">to {{ formatDate(stmt.period_to) }}</div>
-                        </td>
-
-                        <!-- Currency -->
-                        <td class="px-6 py-4 text-gray-300 font-medium">{{ stmt.currency }}</td>
-
-                        <!-- Status -->
-                        <td class="px-6 py-4">
-                          <span :class="stmt.status === 'final'
-                            ? 'bg-green-900 text-green-400 border border-green-700'
-                            : 'bg-yellow-900 text-yellow-400 border border-yellow-700'"
-                            class="text-xs font-semibold px-2.5 py-1 rounded-full uppercase tracking-wide">
-                            {{ stmt.status === 'final' ? '✓ Final' : '✏ Draft' }}
-                          </span>
-                        </td>
-
-                        <!-- Created -->
-                        <td class="px-6 py-4 text-gray-400 text-xs">{{ stmt.created_at }}</td>
-
-                        <!-- Actions -->
-                        <td class="px-6 py-4">
-                          <div class="flex items-center justify-center gap-2">
-                            <!-- View -->
-                            <Link :href="`/companies/${company.id}/financial-statements/${stmt.id}`"
-                              class="w-8 h-8 flex items-center justify-center rounded-lg bg-[#0C1829] hover:bg-green-600 text-gray-400 hover:text-white transition-colors"
-                              title="View & Analysis">
-                              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/>
-                              </svg>
-                            </Link>
-                            <!-- Export -->
-                            <a :href="`/companies/${company.id}/financial-statements/${stmt.id}/export`"
-                              class="w-8 h-8 flex items-center justify-center rounded-lg bg-[#0C1829] hover:bg-emerald-600 text-gray-400 hover:text-white transition-colors"
-                              title="Export to Excel">
-                              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/>
-                              </svg>
-                            </a>
-                            <!-- Copy -->
-                            <button @click="confirmCopy(stmt)"
-                              class="w-8 h-8 flex items-center justify-center rounded-lg bg-[#0C1829] hover:bg-amber-600 text-gray-400 hover:text-white transition-colors"
-                              title="Copy Statement">
-                              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/>
-                              </svg>
-                            </button>
-                            <!-- Edit -->
-                            <Link :href="`/companies/${company.id}/financial-statements/${stmt.id}/edit`"
-                              class="w-8 h-8 flex items-center justify-center rounded-lg bg-[#0C1829] hover:bg-blue-600 text-gray-400 hover:text-white transition-colors"
-                              title="Edit">
-                              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/>
-                              </svg>
-                            </Link>
-                            <!-- Delete -->
-                            <button @click="confirmDelete(stmt)"
-                              class="w-8 h-8 flex items-center justify-center rounded-lg bg-[#0C1829] hover:bg-red-600 text-gray-400 hover:text-white transition-colors"
-                              title="Delete">
-                              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
-                              </svg>
-                            </button>
-                          </div>
-                        </td>
-                      </tr>
-                    </template>
-                  </tbody>
-                </table>
-              </div>
-
-            </div>
-          </template>
-        </div>
-
+      <div class="actions">
+        <Link v-if="statements.length >= 2" :href="`/companies/${company.id}/financial-statements/compare?mode=monthly`" class="btn btn-line">📊 Multi-Period View</Link>
+        <button v-if="selected.length >= 2" type="button" class="btn" @click="goCompare">Compare {{ selected.length }} Selected</button>
+        <Link :href="`/companies/${company.id}/financial-statements/create`" class="btn">New Statement</Link>
+        <Link :href="`/companies/${company.id}/financial-statements/upload`" class="btn btn-line">Upload Excel</Link>
       </div>
     </div>
 
-    <!-- ── Delete Confirm Modal ── -->
-    <div v-if="deleteTarget"
-      class="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm">
-      <div class="bg-[#0C1829] border border-blue-700/50 rounded-2xl p-6 w-full max-w-md mx-4 shadow-2xl">
-        <div class="flex items-center gap-3 mb-4">
-          <div class="w-10 h-10 bg-red-900/50 rounded-xl flex items-center justify-center">
-            <svg class="w-5 h-5 text-red-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
-            </svg>
-          </div>
-          <h3 class="text-lg font-bold text-white">Delete Statement?</h3>
-        </div>
-        <p class="text-gray-400 text-sm mb-6">
-          This will permanently delete the statement for
-          <span class="text-white font-semibold">{{ formatDate(deleteTarget.period_from) }} — {{ formatDate(deleteTarget.period_to) }}</span>
-          including all line items and calculated ratios. This cannot be undone.
-        </p>
-        <div class="flex gap-3 justify-end">
-          <button @click="deleteTarget = null"
-            class="px-4 py-2 rounded-lg bg-[#0C1829] hover:bg-gray-700 text-gray-300 text-sm font-medium transition-colors">
-            Cancel
-          </button>
-          <button @click="doDelete"
-            class="px-4 py-2 rounded-lg bg-red-600 hover:bg-red-700 text-white text-sm font-medium transition-colors">
-            Yes, Delete
-          </button>
-        </div>
-      </div>
+    <p v-if="$page.props.flash?.success" class="note ok">{{ $page.props.flash.success }}</p>
+
+    <p v-if="statements.length >= 2 && selected.length < 2" class="note info">
+      Tip: Tick the checkboxes on 2 or more statements to enable the multi-period comparison view.
+    </p>
+
+    <!-- nothing yet -->
+    <div v-if="statements.length === 0" class="empty">
+      <strong>No financial statements yet</strong>
+      <p class="mute small mb0">Add the first income statement, balance sheet and cash flow for {{ company.name }}</p>
+      <Link :href="`/companies/${company.id}/financial-statements/create`" class="btn">+ New Statement</Link>
     </div>
 
-    <!-- ── Copy Confirm Modal ── -->
-    <div v-if="copyTarget"
-      class="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm">
-      <div class="bg-[#0C1829] border border-blue-700/50 rounded-2xl p-6 w-full max-w-md mx-4 shadow-2xl">
-        <div class="flex items-center gap-3 mb-4">
-          <div class="w-10 h-10 bg-amber-900/50 rounded-xl flex items-center justify-center">
-            <svg class="w-5 h-5 text-amber-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/>
-            </svg>
-          </div>
-          <h3 class="text-lg font-bold text-white">Copy Statement</h3>
+    <!-- one card per year -->
+    <template v-else>
+      <section v-for="[year, group] in statementsByYear" :key="year" class="card st-year">
+        <button type="button" class="st-year-head" :aria-expanded="String(expandedYears[year] !== false)" @click="toggleYear(year)">
+          <span class="st-chev" :class="{ 'st-open': expandedYears[year] !== false }" aria-hidden="true">›</span>
+          <span class="badge">{{ year }}</span>
+          <span class="mute small">{{ group.length }} statement{{ group.length !== 1 ? 's' : '' }}</span>
+          <span class="st-counts">
+            <span v-if="group.filter(s => s.status === 'final').length > 0" class="badge b-green">{{ group.filter(s => s.status === 'final').length }} Final</span>
+            <span v-if="group.filter(s => s.status === 'draft').length > 0" class="badge b-amber">{{ group.filter(s => s.status === 'draft').length }} Draft</span>
+          </span>
+        </button>
+
+        <div v-show="expandedYears[year] !== false" class="tw nomax mt3">
+          <table>
+            <thead>
+              <tr>
+                <th class="tc">Cmp</th>
+                <th>Period</th>
+                <th>Currency</th>
+                <th>Status</th>
+                <th>Created</th>
+                <th class="tc">Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-for="stmt in group" :key="stmt.id">
+                <td class="tc">
+                  <input v-model="selected" type="checkbox" :value="stmt.id" :aria-label="`Compare ${formatDate(stmt.period_from)} to ${formatDate(stmt.period_to)}`" />
+                </td>
+                <td>
+                  <strong class="st-from">{{ formatDate(stmt.period_from) }}</strong>
+                  <span class="mute small st-to">to {{ formatDate(stmt.period_to) }}</span>
+                </td>
+                <td>{{ stmt.currency }}</td>
+                <td><span class="badge" :class="stmt.status === 'final' ? 'b-green' : 'b-amber'">{{ stmt.status === 'final' ? '✓ Final' : '✏ Draft' }}</span></td>
+                <td class="mute small">{{ stmt.created_at }}</td>
+                <td>
+                  <div class="st-acts">
+                    <Link :href="`/companies/${company.id}/financial-statements/${stmt.id}`" class="st-ic" title="View & Analysis" aria-label="View & Analysis">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/>
+                      </svg>
+                    </Link>
+                    <a :href="`/companies/${company.id}/financial-statements/${stmt.id}/export`" class="st-ic" title="Export to Excel" aria-label="Export to Excel">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+                    </a>
+                    <button type="button" class="st-ic" title="Copy Statement" aria-label="Copy Statement" @click="confirmCopy(stmt)">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/></svg>
+                    </button>
+                    <Link :href="`/companies/${company.id}/financial-statements/${stmt.id}/edit`" class="st-ic" title="Edit" aria-label="Edit">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
+                    </Link>
+                    <button type="button" class="st-ic dng" title="Delete" aria-label="Delete" @click="confirmDelete(stmt)">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            </tbody>
+          </table>
         </div>
-        <p class="text-gray-400 text-sm mb-5">
+      </section>
+    </template>
+
+    <!-- the delete question -->
+    <ZvModal :open="!!deleteTarget" title="Delete Statement?" @close="deleteTarget = null">
+      <p v-if="deleteTarget" class="mb0">
+        This will permanently delete the statement for
+        <strong>{{ formatDate(deleteTarget.period_from) }} — {{ formatDate(deleteTarget.period_to) }}</strong>
+        including all line items and calculated ratios. This cannot be undone.
+      </p>
+      <template #footer>
+        <button type="button" class="btn btn-line" @click="deleteTarget = null">Cancel</button>
+        <button type="button" class="btn btn-red" @click="doDelete">Yes, Delete</button>
+      </template>
+    </ZvModal>
+
+    <!-- the copy question -->
+    <ZvModal :open="!!copyTarget" title="Copy Statement" @close="copyTarget = null; copyError = null">
+      <template v-if="copyTarget">
+        <p>
           A copy of
-          <span class="text-white font-semibold">{{ formatDate(copyTarget.period_from) }} — {{ formatDate(copyTarget.period_to) }}</span>
-          will be created as a <span class="text-yellow-400 font-semibold">Draft</span> with all the same line items and structure.
+          <strong>{{ formatDate(copyTarget.period_from) }} — {{ formatDate(copyTarget.period_to) }}</strong>
+          will be created as a <span class="badge b-amber">Draft</span> with all the same line items and structure.
           You can then edit the dates and amounts.
         </p>
-
-        <!-- New period inputs -->
-        <div class="grid grid-cols-2 gap-3 mb-5">
-          <div>
-            <label class="text-xs text-blue-400 uppercase tracking-widest font-semibold block mb-1">New Period From</label>
-            <input type="date" v-model="copyForm.period_from"
-              class="w-full bg-[#0C1829] border border-blue-700/50 rounded-lg px-3 py-2 text-sm text-white focus:border-blue-500 focus:outline-none"/>
+        <div class="st-copy-dates">
+          <div class="fld">
+            <label class="fld-label" for="copy-from">New Period From</label>
+            <input id="copy-from" v-model="copyForm.period_from" type="date" class="inp" />
           </div>
-          <div>
-            <label class="text-xs text-blue-400 uppercase tracking-widest font-semibold block mb-1">New Period To</label>
-            <input type="date" v-model="copyForm.period_to"
-              class="w-full bg-[#0C1829] border border-blue-700/50 rounded-lg px-3 py-2 text-sm text-white focus:border-blue-500 focus:outline-none"/>
+          <div class="fld">
+            <label class="fld-label" for="copy-to">New Period To</label>
+            <input id="copy-to" v-model="copyForm.period_to" type="date" class="inp" />
           </div>
         </div>
-
-        <!-- Copy amounts toggle -->
-        <div class="flex items-center gap-3 mb-5 bg-[#0C1829]/60 rounded-lg px-3 py-2.5">
-          <input type="checkbox" id="copyAmounts" v-model="copyForm.copy_amounts"
-            class="w-4 h-4 rounded border-gray-600 bg-gray-700 text-amber-500 focus:ring-amber-500"/>
-          <label for="copyAmounts" class="text-sm text-gray-300 cursor-pointer select-none">
-            Also copy the amounts <span class="text-gray-500 text-xs">(uncheck to copy structure only, with all amounts set to 0)</span>
-          </label>
-        </div>
-
-        <div v-if="copyError" class="text-red-400 text-xs mb-3">{{ copyError }}</div>
-
-        <div class="flex gap-3 justify-end">
-          <button @click="copyTarget = null; copyError = null"
-            class="px-4 py-2 rounded-lg bg-[#0C1829] hover:bg-gray-700 text-gray-300 text-sm font-medium transition-colors">
-            Cancel
-          </button>
-          <button @click="doCopy" :disabled="copyLoading"
-            class="px-4 py-2 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-sm font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2">
-            <svg v-if="copyLoading" class="w-4 h-4 animate-spin" fill="none" viewBox="0 0 24 24">
-              <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/>
-              <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"/>
-            </svg>
-            {{ copyLoading ? 'Copying…' : '📋 Create Copy' }}
-          </button>
-        </div>
-      </div>
-    </div>
+        <label class="row gap2 st-copy-amounts" for="copyAmounts">
+          <input id="copyAmounts" v-model="copyForm.copy_amounts" type="checkbox" />
+          <span>Also copy the amounts <span class="mute small">(uncheck to copy structure only, with all amounts set to 0)</span></span>
+        </label>
+        <p v-if="copyError" class="note bad mt3 mb0">{{ copyError }}</p>
+      </template>
+      <template #footer>
+        <button type="button" class="btn btn-line" @click="copyTarget = null; copyError = null">Cancel</button>
+        <button type="button" class="btn btn-amber" :disabled="copyLoading" @click="doCopy">{{ copyLoading ? 'Copying…' : '📋 Create Copy' }}</button>
+      </template>
+    </ZvModal>
 
   </ZaveroLayout>
 </template>
@@ -325,6 +146,7 @@
 import { ref, computed, reactive } from 'vue'
 import { Head, Link, router } from '@inertiajs/vue3'
 import ZaveroLayout from '@/Layouts/ZaveroLayout.vue'
+import ZvModal from '@/Components/Zavero/ZvModal.vue'
 
 const props = defineProps({
   company:    Object,
@@ -444,3 +266,105 @@ function goCompare() {
   router.visit(`/companies/${props.company.id}/financial-statements/compare?mode=custom&${ids}`)
 }
 </script>
+
+<style scoped>
+/* a year: its head folds the table */
+.st-year-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s2) var(--s3);
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.st-chev {
+  display: inline-block;
+  width: 14px;
+  color: var(--mute);
+  font-size: 18px;
+  line-height: 1;
+  transition: transform .15s;
+}
+
+.st-chev.st-open {
+  transform: rotate(90deg);
+}
+
+.st-counts {
+  display: flex;
+  gap: var(--s2);
+  margin-inline-start: auto;
+}
+
+.st-from,
+.st-to {
+  display: block;
+}
+
+.st-acts {
+  display: flex;
+  justify-content: center;
+  gap: 6px;
+}
+
+/* a small square action of a row */
+.st-ic {
+  display: inline-grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 1.5px solid var(--line-2);
+  border-radius: 8px;
+  background: var(--card);
+  color: var(--mute);
+  cursor: pointer;
+}
+
+.st-ic svg {
+  width: 16px;
+  height: 16px;
+}
+
+.st-ic:hover,
+.st-ic:focus-visible {
+  border-color: var(--sec);
+  color: var(--sec-ink);
+}
+
+.st-ic.dng {
+  color: var(--red-ink);
+}
+
+.st-ic.dng:hover,
+.st-ic.dng:focus-visible {
+  border-color: var(--red);
+  background: var(--red-soft);
+}
+
+/* the copy question */
+.fld-label {
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.st-copy-dates {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--s3);
+}
+
+.st-copy-amounts {
+  align-items: flex-start;
+  margin-top: var(--s3);
+  cursor: pointer;
+}
+</style>

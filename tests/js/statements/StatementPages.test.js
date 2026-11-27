@@ -260,7 +260,8 @@ describe('the ratios', () => {
     expect(w.vm.ratioHint('mystery')).toBe('')
   })
 
-  const G = 'text-green-400', Y = 'text-yellow-400', R = 'text-red-400'
+  // the same thresholds; the colours are ZAVERO classes now: good (pos), watch (t-amber), poor (neg)
+  const G = 'pos', Y = 't-amber', R = 'neg'
   it.each([
     ['net_margin_pct', 20, G], ['net_margin_pct', 19.9, Y], ['net_margin_pct', 8, Y], ['net_margin_pct', 7.9, R],
     ['roa', 3, G], ['roa', 1, Y], ['roa', 0.9, R], ['roe', 12, G], ['roe', 6, Y], ['roe', 5.9, R],
@@ -274,7 +275,7 @@ describe('the ratios', () => {
     ['cash_to_st_liab', 1.5, G], ['cash_to_st_liab', 1, Y], ['cash_to_st_liab', 0.9, R], ['liquid_assets_ratio', 10, G], ['liquid_assets_ratio', 5, Y], ['liquid_assets_ratio', 4, R],
     ['debt_to_equity', 3, G], ['debt_to_equity', 6, Y], ['debt_to_equity', 7, R], ['equity_ratio', 15, G], ['equity_ratio', 8, Y], ['equity_ratio', 7, R],
     ['interest_coverage', 3, G], ['interest_coverage', 1.5, Y], ['interest_coverage', 1.4, R], ['capital_adequacy', 15, G], ['capital_adequacy', 10, Y], ['capital_adequacy', 9, R],
-    ['unknown_ratio', 3, 'text-blue-300'],
+    ['unknown_ratio', 3, 'st-info'],
   ])('%s of %s is coloured %s', async (key, value, colour) => {
     expect((await view()).vm.ratioColor(key, value)).toBe(colour)
   })
@@ -283,7 +284,8 @@ describe('the ratios', () => {
     const w = await view()
     await button(w, 'Ratios').trigger('click')
     expect(text(w)).toContain('12.35%')
-    expect(w.html()).toContain('text-green-400')
+    // net margin 12.345% is between 8 and 20: the value itself carries the amber class
+    expect(w.findAll('.st-ratio-value').find((v) => v.text() === '12.35%').classes()).toContain('t-amber')
     expect(w.vm.groupIcon('profitability')).toBeTruthy()
     expect(w.vm.groupIcon('nothing')).toBeTruthy()
   })
