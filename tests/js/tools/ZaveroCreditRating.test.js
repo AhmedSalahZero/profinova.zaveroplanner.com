@@ -11,7 +11,7 @@ import '../helpers/mocks.js'
 import { describe, it, expect, beforeEach, vi } from 'vitest'
 import { nextTick } from 'vue'
 import { resetInertia } from '../helpers/inertia.js'
-import { resetHttp, openPage } from '../helpers/behaviour.js'
+import { resetHttp, openPage, tick } from '../helpers/behaviour.js'
 
 vi.mock('axios', async () => (await import('../helpers/behaviour.js')).axiosModule())
 
@@ -142,6 +142,28 @@ describe('the portfolio credit rating in the ZAVERO design', () => {
     expect(cols.map((c) => c.findAll('.cr-cmp-row').map((r) => [r.find('span').text(), r.find('strong').text(), r.find('strong').classes().filter((k) => k.startsWith('tone-') || k === 'cr-orange'), r.find('.small').text()]))).toEqual([
       [['Leasing', 'A', ['tone-green'], '2.10%']], [['Leasing', 'B', ['cr-orange'], '7.50%']],
     ])
+  })
+
+  it('drops a deleted session from the comparison, so another one can be chosen', async () => {
+    const confirm = window.confirm
+    window.confirm = vi.fn(() => true)
+    try {
+      const w = await open({ sessions: [SESSION(1, 'Q1', 'A', 2.1), SESSION(2, 'Q2', 'CCC', 12.4), SESSION(3, 'Q3', 'B', 7.5)] })
+      await w.findAll('.pagehead .actions button')[0].trigger('click')
+      await w.findAll('button').find((b) => b.text() === 'Compare two sessions').trigger('click')
+      const cards = () => w.findAll('.cr-session')
+      await cards()[0].trigger('click')
+      await cards()[1].trigger('click')
+      await cards()[1].find('.dng').trigger('click')
+      await tick()
+      expect(cards().map((c) => c.find('strong').text())).toEqual(['Q1', 'Q3'])
+      expect(w.find('.cr-compare').exists()).toBe(false)
+      await cards()[1].trigger('click')
+      expect(cards().map((c) => c.classes('on'))).toEqual([true, true])
+      expect(w.findAll('.cr-compare .cr-cmp-card > p:first-child strong').map((s) => s.text())).toEqual(['Q1', 'Q3'])
+    } finally {
+      window.confirm = confirm
+    }
   })
 
   it('saves a session from the ZAVERO dialog', async () => {

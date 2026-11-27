@@ -145,7 +145,7 @@
                   <td class="num cmp-month"><span class="cmp-v" :class="rowTotalClass(yoyGetVal(monthNum,'A',row.key), row)">{{ formatNum(yoyGetVal(monthNum, 'A', row.key)) }}</span></td>
                   <td class="num cmp-b"><span class="cmp-v">{{ formatNum(yoyGetVal(monthNum, 'B', row.key)) }}</span></td>
                   <td v-if="showPctChange" class="num">
-                    <span v-if="yoyGetVal(monthNum,'B',row.key) !== 0" class="small" :class="changePctColor(row.key, yoyPct(monthNum,row))">{{ yoyPct(monthNum,row) >= 0 ? '+' : '' }}{{ yoyPct(monthNum,row).toFixed(1) }}%</span>
+                    <span v-if="hasMonthA(monthNum) && yoyGetVal(monthNum,'B',row.key) !== 0" class="small" :class="changePctColor(row.key, yoyPct(monthNum,row))">{{ yoyPct(monthNum,row) >= 0 ? '+' : '' }}{{ yoyPct(monthNum,row).toFixed(1) }}%</span>
                     <span v-else class="small mute">—</span>
                   </td>
                 </template>
@@ -153,7 +153,7 @@
                 <td class="num cmp-month cmp-ytd"><span class="cmp-v" :class="ytdClass(ytdVal('A',row.key))">{{ formatNum(ytdVal('A', row.key)) }}</span></td>
                 <td class="num cmp-b"><span class="cmp-v">{{ formatNum(ytdVal('B', row.key)) }}</span></td>
                 <td v-if="showPctChange" class="num">
-                  <span v-if="ytdVal('B',row.key) !== 0" class="small" :class="changePctColor(row.key, ytdPct(row))">{{ ytdPct(row) >= 0 ? '+' : '' }}{{ ytdPct(row).toFixed(1) }}%</span>
+                  <span v-if="hasYtdA && ytdVal('B',row.key) !== 0" class="small" :class="changePctColor(row.key, ytdPct(row))">{{ ytdPct(row) >= 0 ? '+' : '' }}{{ ytdPct(row).toFixed(1) }}%</span>
                   <span v-else class="small mute">—</span>
                 </td>
               </tr>
@@ -166,7 +166,7 @@
                     <td class="num cmp-month"><span class="cmp-lv" :class="{ neg: yoyGetLineItemVal(monthNum,'A',row.key,label) < 0 }">{{ yoyGetLineItemVal(monthNum,'A',row.key,label) !== 0 ? formatNum(yoyGetLineItemVal(monthNum,'A',row.key,label)) : '—' }}</span></td>
                     <td class="num cmp-b"><span class="cmp-lv">{{ yoyGetLineItemVal(monthNum,'B',row.key,label) !== 0 ? formatNum(yoyGetLineItemVal(monthNum,'B',row.key,label)) : '—' }}</span></td>
                     <td v-if="showPctChange" class="num">
-                      <span v-if="yoyGetLineItemVal(monthNum,'B',row.key,label) !== 0" class="small" :class="changePctColor(row.key, pctChange(yoyGetLineItemVal(monthNum,'B',row.key,label), yoyGetLineItemVal(monthNum,'A',row.key,label)))">{{ pctChange(yoyGetLineItemVal(monthNum,'B',row.key,label), yoyGetLineItemVal(monthNum,'A',row.key,label)).toFixed(1) }}%</span>
+                      <span v-if="hasMonthA(monthNum) && yoyGetLineItemVal(monthNum,'B',row.key,label) !== 0" class="small" :class="changePctColor(row.key, yoyLinePct(monthNum,row,label))">{{ yoyLinePct(monthNum,row,label) >= 0 ? '+' : '' }}{{ yoyLinePct(monthNum,row,label).toFixed(1) }}%</span>
                       <span v-else class="small mute">—</span>
                     </td>
                   </template>
@@ -174,7 +174,7 @@
                   <td class="num cmp-month cmp-ytd"><span class="cmp-lv" :class="{ neg: ytdLineItemVal('A',row.key,label) < 0 }">{{ ytdLineItemVal('A',row.key,label) !== 0 ? formatNum(ytdLineItemVal('A',row.key,label)) : '—' }}</span></td>
                   <td class="num cmp-b"><span class="cmp-lv">{{ ytdLineItemVal('B',row.key,label) !== 0 ? formatNum(ytdLineItemVal('B',row.key,label)) : '—' }}</span></td>
                   <td v-if="showPctChange" class="num">
-                    <span v-if="ytdLineItemVal('B',row.key,label) !== 0" class="small" :class="changePctColor(row.key, pctChange(ytdLineItemVal('B',row.key,label), ytdLineItemVal('A',row.key,label)))">{{ pctChange(ytdLineItemVal('B',row.key,label), ytdLineItemVal('A',row.key,label)).toFixed(1) }}%</span>
+                    <span v-if="hasYtdA && ytdLineItemVal('B',row.key,label) !== 0" class="small" :class="changePctColor(row.key, ytdLinePct(row,label))">{{ ytdLinePct(row,label) >= 0 ? '+' : '' }}{{ ytdLinePct(row,label).toFixed(1) }}%</span>
                     <span v-else class="small mute">—</span>
                   </td>
                 </tr>
@@ -460,11 +460,28 @@ function ytdPct(row) {
   return pctChange(ytdVal('B', row.key), ytdVal('A', row.key))
 }
 
-// Expense-aware color logic — keys where an increase is bad (costs / liabilities)
+// the change of a line item, for a month and for the year to date
+function yoyLinePct(monthNum, row, label) {
+  return pctChange(yoyGetLineItemVal(monthNum, 'B', row.key, label), yoyGetLineItemVal(monthNum, 'A', row.key, label))
+}
+
+function ytdLinePct(row, label) {
+  return pctChange(ytdLineItemVal('B', row.key, label), ytdLineItemVal('A', row.key, label))
+}
+
+// a change needs a statement of the current year: a month it has not reached, or a year with
+// one statement (no year-to-date column), shows no change instead of -100%
+function hasMonthA(monthNum) {
+  return Boolean(yoyMapA.value[monthNum])
+}
+const hasYtdA = computed(() => Boolean(ytdColA.value))
+
+// Expense-aware color logic — keys where an increase is bad (costs / liabilities / credit risk)
 const expenseKeys = [
   'cogs', 'marketing_expenses', 'ga_expenses', 'depreciation', 'taxes',
   'funding_loans', 'lease_rent_liabilities', 'lt_bank_loans',
   'other_lt_liabilities', 'other_creditors', 'total_liabilities',
+  'portfolio_non_performing', 'ecl_reserve',
 ]
 
 function changePctColor(key, val) {

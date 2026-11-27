@@ -170,7 +170,7 @@ describe('the multi-period view in the ZAVERO design: year against year', () => 
     // the line items have their own change, worked out from their own figures
     const items = w.findAll('.cmp-table tbody tr.cmp-li')
     const interest = items.find((r) => r.find('td').text().includes('Interest income'))
-    expect(clean(interest.findAll('td')[3].text())).toBe('25.0%')
+    expect(clean(interest.findAll('td')[3].text())).toBe('+25.0%')
     expect(interest.findAll('td')[3].find('span').classes()).toContain('pos')
     expect(w.vm.changePctColor('cogs', 25)).toBe('neg')
   })
@@ -181,6 +181,41 @@ describe('the multi-period view in the ZAVERO design: year against year', () => 
     expect(change('Sales Revenue')).toEqual([['+20.0%', ['pos']], ['+20.0%', ['pos']]])
     expect(change('COGS')).toEqual([['+25.0%', ['neg']], ['+25.0%', ['neg']]])
     expect(change('Net Profit')).toEqual([['-16.7%', ['neg']], ['-16.7%', ['neg']]])
+  })
+
+  it('works out every month from its own figures, and shows no change where the current year has no statement', async () => {
+    const A2 = [
+      column('Jan 2026', 'month', { sales_revenue: 1200, cogs: 500 }, { sales_revenue: { Fees: 200 } }, 1),
+      column('Feb 2026', 'month', { sales_revenue: 900, cogs: 450 }, { sales_revenue: { Fees: 300 } }, 2),
+      column('YTD 2026', 'ytd', { sales_revenue: 2100, cogs: 950 }, { sales_revenue: { Fees: 600 } }),
+    ]
+    const B3 = [
+      column('Jan 2025', 'month', { sales_revenue: 1000, cogs: 400 }, { sales_revenue: { Fees: 250 } }, 1),
+      column('Feb 2025', 'month', { sales_revenue: 1000, cogs: 500 }, { sales_revenue: { Fees: 200 } }, 2),
+      column('Mar 2025', 'month', { sales_revenue: 1000, cogs: 500 }, { sales_revenue: { Fees: 100 } }, 3),
+      column('YTD 2025', 'ytd', { sales_revenue: 3000, cogs: 1400 }, { sales_revenue: { Fees: 550 } }),
+    ]
+    // the change is every third cell after the label: Jan, Feb, Mar, then the year to date
+    const changes = (r) => r.findAll('td').filter((_, i) => i > 0 && i % 3 === 0).map((td) => [clean(td.text()), td.find('span').classes().filter((c) => ['pos', 'neg', 'mute'].includes(c))])
+    const w = await yoy({ columns: A2, columnsA: A2, columnsB: B3 })
+    expect(changes(rowOf(w, 'Sales Revenue'))).toEqual([['+20.0%', ['pos']], ['-10.0%', ['neg']], ['—', ['mute']], ['-30.0%', ['neg']]])
+    expect(changes(rowOf(w, 'COGS'))).toEqual([['+25.0%', ['neg']], ['-10.0%', ['pos']], ['—', ['mute']], ['-32.1%', ['pos']]])
+    w.vm.toggleAllSections()
+    await nextTick()
+    const fees = w.findAll('.cmp-table tbody tr.cmp-li').find((r) => r.find('td').text().includes('Fees'))
+    expect(changes(fees)).toEqual([['-20.0%', ['neg']], ['+50.0%', ['pos']], ['—', ['mute']], ['+9.1%', ['pos']]])
+    // a year with one statement has no year-to-date column, so there is no change to show for it
+    const one = await yoy({ columns: [A2[0]], columnsA: [A2[0]], columnsB: B3 })
+    expect(changes(rowOf(one, 'Sales Revenue')).map((c) => c[0])).toEqual(['+20.0%', '—', '—', '—'])
+    one.vm.toggleAllSections()
+    await nextTick()
+    expect(changes(one.findAll('.cmp-table tbody tr.cmp-li').find((r) => r.find('td').text().includes('Fees'))).map((c) => c[0])).toEqual(['-20.0%', '—', '—', '—'])
+  })
+
+  it('counts a rise in the non-performing portfolio or the ECL reserve as bad, like a cost', async () => {
+    const w = await yoy()
+    expect(['portfolio_non_performing', 'ecl_reserve', 'cogs'].map((k) => [w.vm.changePctColor(k, 50), w.vm.changePctColor(k, -50)])).toEqual([['neg', 'pos'], ['neg', 'pos'], ['neg', 'pos']])
+    expect(['portfolio_performing', 'sales_revenue'].map((k) => w.vm.changePctColor(k, 50))).toEqual(['pos', 'pos'])
   })
 
   it('asks to switch mode on the ratios tab instead of showing the year-on-year table', async () => {

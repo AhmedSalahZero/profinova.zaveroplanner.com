@@ -385,6 +385,8 @@ const deleteSession = async id => {
       route('company.credit-rating.destroy', { company: props.company.id, session: id })
     )
     savedSessions.value = savedSessions.value.filter(s => s.id !== id)
+    // a deleted session leaves the comparison too, so another one can be chosen
+    compareSelected.value = compareSelected.value.filter(i => i !== id)
   } catch (e) {
     console.error('Delete error:', e.response?.data ?? e)
   }

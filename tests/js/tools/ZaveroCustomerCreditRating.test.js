@@ -198,16 +198,25 @@ describe('the customer credit rating in the ZAVERO design', () => {
     expect(parts(w.findAll('.cc-results .tile')[3].element)).toEqual(['Policy Flags', '0 KPIs', 'all clear'])
   })
 
-  it('draws the grade scale in the tone of each grade, as wide as its range, with the needle at the score', async () => {
+  it('draws the grade scale from the lowest score to the highest, on the same scale as the axis, with the needle in the band of the grade', async () => {
     const w = await open()
     w.vm.result = RESULT
     await nextTick()
     const bands = w.findAll('.cc-bar .cc-band')
     expect(bands.map((b) => [b.text(), tones(b), b.attributes('style')])).toEqual([
-      ['AAA', ['tone-green'], 'width: 16%;'], ['AA', ['tone-green'], 'width: 10%;'], ['A', ['cc-lime'], 'width: 10%;'], ['BBB', ['tone-amber'], 'width: 10%;'],
-      ['BB', ['cc-orange'], 'width: 10%;'], ['B', ['tone-red'], 'width: 10%;'], ['D', ['cc-deep'], 'width: 35%;'],
+      ['D', ['cc-deep'], 'width: 35%;'], ['B', ['tone-red'], 'width: 10%;'], ['BB', ['cc-orange'], 'width: 10%;'], ['BBB', ['tone-amber'], 'width: 10%;'],
+      ['A', ['cc-lime'], 'width: 10%;'], ['AA', ['tone-green'], 'width: 10%;'], ['AAA', ['tone-green'], 'width: 15%;'],
     ])
-    expect(w.find('.cc-needle').attributes('style')).toBe('left: 72.4%;')
+    // the needle stands at the score from the start side (left in English, right in Arabic)
+    expect(w.find('.cc-needle').attributes('style')).toBe('--at: 72.4%;')
+    let start = 0
+    const under = bands.map((b) => { const width = parseFloat(b.attributes('style').slice(7)); const from = start; start += width; return [b.text(), from, start] }).find(([, from, to]) => from <= 72.4 && 72.4 < to)
+    expect([under[0], start]).toEqual(['A', 100])
+    // the server may send the grades in any order
+    const shuffled = await open({ gradeScale: [4, 0, 6, 2, 5, 1, 3].map((i) => PROPS.gradeScale[i]) })
+    shuffled.vm.result = RESULT
+    await nextTick()
+    expect(shuffled.findAll('.cc-bar .cc-band').map((b) => b.text())).toEqual(['D', 'B', 'BB', 'BBB', 'A', 'AA', 'AAA'])
     expect(w.findAll('.cc-axis span').map((s) => s.text())).toEqual(['0', '35', '45', '55', '65', '75', '85', '100'])
   })
 

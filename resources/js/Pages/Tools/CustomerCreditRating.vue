@@ -166,8 +166,8 @@
               <span>100</span>
             </div>
             <div class="cc-bar">
-              <div v-for="band in gradeScale" :key="band.grade" class="cc-band" :class="gradeColor(band.grade)" :style="{ width: (band.max - band.min + 1) + '%' }"><span>{{ band.grade }}</span></div>
-              <div class="cc-needle" :style="{ left: result.overall_score + '%' }"></div>
+              <div v-for="band in scaleBands" :key="band.grade" class="cc-band" :class="gradeColor(band.grade)" :style="{ width: band.width + '%' }"><span>{{ band.grade }}</span></div>
+              <div class="cc-needle" :style="{ '--at': result.overall_score + '%' }"></div>
             </div>
           </div>
 
@@ -340,6 +340,12 @@ const sessionA = computed(() =>
 const sessionB = computed(() =>
   localSessions.value.find(s => s.id === compareB.value) ?? null
 )
+
+// the grade bands from the lowest score to the highest, like the axis; each reaches the next one
+const scaleBands = computed(() => {
+  const bands = [...props.gradeScale].sort((a, b) => a.min - b.min)
+  return bands.map((band, i) => ({ ...band, width: (bands[i + 1]?.min ?? 100) - band.min }))
+})
 
 // ── Product selection ──────────────────────────────────────────────
 function selectProduct(pt) {
@@ -789,14 +795,16 @@ function fmt(v) { return v !== null && v !== undefined ? Number(v).toFixed(1) : 
   font-weight: 700;
 }
 
+/* the needle stands at the score from the start side, so it follows an Arabic page too */
 .cc-needle {
   position: absolute;
   top: -5px;
   bottom: -5px;
+  inset-inline-start: var(--at);
   width: 3px;
+  margin-inline-start: -1.5px;
   border-radius: 2px;
   background: var(--ink);
-  transform: translateX(-50%);
   pointer-events: none;
 }
 
