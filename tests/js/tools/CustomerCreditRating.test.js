@@ -87,9 +87,9 @@ describe('scores and weights', () => {
 
   it('scores 4 and 5 are high, 3 is middle, 1 and 2 are low', async () => {
     const w = await open()
-    expect([5, 4].map(w.vm.scoreClass)).toEqual(['score-btn--high', 'score-btn--high'])
-    expect(w.vm.scoreClass(3)).toBe('score-btn--mid')
-    expect([2, 1].map(w.vm.scoreClass)).toEqual(['score-btn--low', 'score-btn--low'])
+    expect([5, 4].map(w.vm.scoreClass)).toEqual(['tone-green', 'tone-green'])
+    expect(w.vm.scoreClass(3)).toBe('tone-amber')
+    expect([2, 1].map(w.vm.scoreClass)).toEqual(['tone-red', 'tone-red'])
   })
 
   it('uses the weights the company saved for the product', async () => {
@@ -120,7 +120,7 @@ describe('the KPI policy check', () => {
   it('is empty until an actual value is typed', async () => {
     const w = await open()
     expect(w.vm.kpiPassed(kpi(w, 'dscr'))).toBeNull()
-    expect(w.vm.kpiPassClass(kpi(w, 'dscr'))).toContain('text-slate-500')
+    expect(w.vm.kpiPassClass(kpi(w, 'dscr'))).toBe('mute')
   })
 
   it('"at least" passes when the actual is equal or above the threshold', async () => {
@@ -129,7 +129,7 @@ describe('the KPI policy check', () => {
     expect(w.vm.kpiPassed(kpi(w, 'dscr'))).toBe(true)
     kpi(w, 'dscr').actual_value = 1.19
     expect(w.vm.kpiPassed(kpi(w, 'dscr'))).toBe(false)
-    expect(w.vm.kpiPassClass(kpi(w, 'dscr'))).toContain('text-red-400')
+    expect(w.vm.kpiPassClass(kpi(w, 'dscr'))).toBe('neg')
   })
 
   it('"at most" passes when the actual is equal or below the threshold', async () => {
@@ -282,14 +282,14 @@ describe('the History tab', () => {
     const w = await open()
     w.vm.activeTab = 'history'
     await nextTick()
-    expect(w.findAll('.history-row')).toHaveLength(0)
+    expect(w.findAll('.cc-session')).toHaveLength(0)
   })
 
   it('lists every saved session with its product, grade and red flags', async () => {
     const w = await open({ sessions })
     w.vm.activeTab = 'history'
     await nextTick()
-    expect(w.findAll('.history-row')).toHaveLength(2)
+    expect(w.findAll('.cc-session')).toHaveLength(2)
     expect(text(w)).toContain('Acme Ltd')
     expect(text(w)).toContain('Leasing')
   })
@@ -311,7 +311,8 @@ describe('the History tab', () => {
     w.vm.confirmDelete(sessions[0])
     await nextTick()
     expect(w.vm.deleteTarget.id).toBe(1)
-    await button(w, 'Cancel').trigger('click')
+    ;[...document.body.querySelectorAll('[role="dialog"] button')].find((b) => b.textContent.trim() === 'Cancel').click()
+    await nextTick()
     expect(w.vm.deleteTarget).toBeNull()
     expect(http.delete).not.toHaveBeenCalled()
   })
@@ -325,7 +326,7 @@ describe('the History tab', () => {
     await tick()
     expect(http.delete.mock.calls[0][0]).toContain('company.customer-credit.destroy')
     expect(w.vm.deleteTarget).toBeNull()
-    expect(w.findAll('.history-row')).toHaveLength(1)
+    expect(w.findAll('.cc-session')).toHaveLength(1)
     expect(text(w)).not.toContain('Acme Ltd')
   })
 
@@ -371,10 +372,10 @@ describe('the Compare tab', () => {
     const w = await open()
     const score = w.vm.compareFields.find((f) => f.key === 'overall_score')
     const flags = w.vm.compareFields.find((f) => f.key === 'red_flags_count')
-    expect(w.vm.compareValueClass(score, a, b)).toContain('text-green-400')
-    expect(w.vm.compareValueClass(score, b, a)).not.toContain('text-green-400')
-    expect(w.vm.compareValueClass(flags, a, b)).toContain('text-green-400')
-    expect(w.vm.compareValueClass(flags, b, a)).not.toContain('text-green-400')
+    expect(w.vm.compareValueClass(score, a, b)).toBe('pos')
+    expect(w.vm.compareValueClass(score, b, a)).not.toContain('pos')
+    expect(w.vm.compareValueClass(flags, a, b)).toBe('pos')
+    expect(w.vm.compareValueClass(flags, b, a)).not.toContain('pos')
   })
 
   it('writes the compare rows readably', async () => {
@@ -394,11 +395,11 @@ describe('small helpers', () => {
     expect(w.vm.formatProductLabel('new_thing')).toBe('new_thing')
   })
 
-  it('colours each grade and uses grey for an unknown one', async () => {
+  it('gives each grade its tone and no tone to an unknown one', async () => {
     const w = await open()
-    expect(w.vm.gradeColor('AAA')).toBe('#22c55e')
-    expect(w.vm.gradeColor('D')).toBe('#ef4444')
-    expect(w.vm.gradeColor('?')).toBe('#94a3b8')
+    expect(w.vm.gradeColor('AAA')).toBe('tone-green')
+    expect(w.vm.gradeColor('D')).toBe('cc-deep')
+    expect(w.vm.gradeColor('?')).toBe('')
   })
 
   it('writes a figure with one decimal, or a dash', async () => {
