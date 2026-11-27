@@ -303,7 +303,7 @@ describe.each(PAGES)('the $name dashboard', (cfg) => {
     it('turns a colour into a see-through rgba colour', async () => {
       const w = await open()
       // a ported dashboard reads its colours from the ZAVERO tokens, which the browser gives as rgb()
-      if (cfg.name === 'Revenues') expect(w.vm.alpha('rgb(59, 130, 246)', 0.5)).toBe('rgba(59, 130, 246, 0.5)')
+      if (['Revenues', 'Sales'].includes(cfg.name)) expect(w.vm.alpha('rgb(59, 130, 246)', 0.5)).toBe('rgba(59, 130, 246, 0.5)')
       else expect(w.vm.alpha('#3b82f6', 0.5)).toBe('rgba(59,130,246,0.5)')
     })
 

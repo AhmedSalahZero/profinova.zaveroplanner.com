@@ -37,7 +37,7 @@
 
       <!-- the period -->
       <p class="eyebrow">Period Performance</p>
-      <div class="tiles">
+      <div class="tiles db-kpis">
         <div class="tile">
           <span>Last Month in Range · {{ kpis.current_month_label }}</span>
           <b>{{ fmt(kpis.current_month) }}</b>
@@ -547,6 +547,11 @@ onMounted(() => loadDashboard())
 .db-canvas {
   position: relative;
   height: 280px;
+}
+
+/* the period figures are large numbers: three to a row, as before, so a number is not broken */
+.db-kpis {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
 }
 
 .db-k1 { color: var(--k1); }

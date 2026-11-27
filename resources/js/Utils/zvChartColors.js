@@ -21,15 +21,32 @@ export function cssColour(value) {
   return colour
 }
 
+// the red, green and blue (0-255) of a computed colour: rgb(), rgba() or color(srgb …); null when it cannot read it
+function channels(text) {
+  const rgb = text.match(/^rgba?\(\s*([\d.]+)[\s,]+([\d.]+)[\s,]+([\d.]+)/)
+  if (rgb) return [rgb[1], rgb[2], rgb[3]].map(Number)
+  const srgb = text.match(/^color\(srgb\s+([\d.]+)\s+([\d.]+)\s+([\d.]+)/)
+  if (srgb) return [srgb[1], srgb[2], srgb[3]].map((v) => Math.round(Number(v) * 255))
+  return null
+}
+
 // the same colour with an opacity, for the fill under a line or a bar, e.g. "rgba(37, 99, 235, 0.2)".
 // A colour it cannot read is returned as it is.
 export function withAlpha(colour, alpha) {
   const text = String(colour ?? '')
-  const rgb = text.match(/^rgba?\(\s*([\d.]+)[\s,]+([\d.]+)[\s,]+([\d.]+)/)
-  if (rgb) return `rgba(${rgb[1]}, ${rgb[2]}, ${rgb[3]}, ${alpha})`
-  const srgb = text.match(/^color\(srgb\s+([\d.]+)\s+([\d.]+)\s+([\d.]+)/)
-  if (srgb) return `rgba(${[srgb[1], srgb[2], srgb[3]].map((v) => Math.round(Number(v) * 255)).join(', ')}, ${alpha})`
-  return text
+  const rgb = channels(text)
+  return rgb ? `rgba(${rgb.join(', ')}, ${alpha})` : text
+}
+
+// a lighter (amount > 0) or darker (amount < 0) shade of a colour: the amount of 255 is added to each channel,
+// kept between 0 and 255, e.g. shade("rgb(100, 100, 100)", 0.35) is "rgb(189, 189, 189)".
+// A colour it cannot read is returned as it is.
+export function shade(colour, amount) {
+  const text = String(colour ?? '')
+  const rgb = channels(text)
+  if (!rgb) return text
+  const step = Math.round(255 * Math.abs(amount)) * Math.sign(amount)
+  return `rgb(${rgb.map((v) => Math.min(255, Math.max(0, v + step))).join(', ')})`
 }
 
 // every colour a chart needs, read from the tokens of the theme the page shows now
