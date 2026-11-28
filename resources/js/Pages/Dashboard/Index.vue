@@ -57,8 +57,8 @@
               <span class="hm-perf-ic" aria-hidden="true">{{ c.icon }}</span>
             </div>
             <dl v-if="perf[c.key]?.has_data" class="hm-trio">
-              <div><dt>Current Month</dt><dd class="num" :class="c.signed ? signClass(perf[c.key].current) : 'hm-tone-text'">{{ fmt(perf[c.key].current) }}</dd></div>
-              <div><dt>Last 3 Months</dt><dd class="num hm-tone-text">{{ fmt(perf[c.key].l3) }}</dd></div>
+              <div><dt>{{ c.now }}</dt><dd class="num" :class="c.signed ? signClass(perf[c.key].current) : 'hm-tone-text'">{{ fmt(perf[c.key].current) }}</dd></div>
+              <div><dt>{{ c.l3 }}</dt><dd class="num hm-tone-text">{{ fmt(perf[c.key].l3) }}</dd></div>
               <div><dt>Year-to-Date</dt><dd class="num hm-tone-text">{{ fmt(perf[c.key].ytd) }}</dd></div>
             </dl>
             <div v-if="perf[c.key]?.has_data && Object.keys(perf[c.key].monthly ?? {}).length" class="hm-bars" role="img" :aria-label="c.label + ' by month'">
@@ -345,11 +345,13 @@ function momBadge(pct, inverse = false) {
 
 // ── Performance cards ─────────────────────────────────────────────────────────
 // each module in its tone; expenses read a rise as bad, profitability is coloured by its sign
+// the figures of a card: the profit card counts financial statements, the others count months
+const BY_MONTH = { now: 'Current Month', l3: 'Last 3 Months' }
 const PERF_CARDS = [
-  { key: 'sales',         label: 'Sales / Disbursements',  icon: '📤', tone: 'tone-blue',   empty: 'No sales data uploaded yet' },
-  { key: 'revenues',      label: 'Revenues Analysis',      icon: '💰', tone: 'tone-cyan',   empty: 'No revenues data uploaded yet' },
-  { key: 'expenses',      label: 'Expenses Analysis',      icon: '💸', tone: 'tone-amber',  empty: 'No expenses data uploaded yet', inverse: true },
-  { key: 'profitability', label: 'Profitability Analysis', icon: '📊', tone: 'tone-violet', empty: 'No financial statements yet', signed: true },
+  { key: 'sales',         label: 'Sales / Disbursements',  icon: '📤', tone: 'tone-blue',   empty: 'No sales data uploaded yet', ...BY_MONTH },
+  { key: 'revenues',      label: 'Revenues Analysis',      icon: '💰', tone: 'tone-cyan',   empty: 'No revenues data uploaded yet', ...BY_MONTH },
+  { key: 'expenses',      label: 'Expenses Analysis',      icon: '💸', tone: 'tone-amber',  empty: 'No expenses data uploaded yet', inverse: true, ...BY_MONTH },
+  { key: 'profitability', label: 'Profitability Analysis', icon: '📊', tone: 'tone-violet', empty: 'No financial statements yet', signed: true, now: 'Net Profit (Latest)', l3: 'Last 3 Periods' },
 ]
 const signClass = val => (val >= 0 ? 'pos' : 'neg')
 

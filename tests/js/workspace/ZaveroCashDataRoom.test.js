@@ -283,6 +283,24 @@ describe('the data room in the ZAVERO design', () => {
     expect(upload().disabled).toBe(false)
   })
 
+  it('opens the file chooser from the drop zone by a click, by Enter and by Space, and puts the focus in the dialog', async () => {
+    const w = await openRoom()
+    await w.find('.dr-add').trigger('click')
+    await tick()
+    expect(dialog().contains(document.activeElement)).toBe(true)
+    const drop = dialog().querySelector('.dr-drop')
+    const chooser = vi.spyOn(dialog().querySelector('input[type=file]'), 'click').mockImplementation(() => {})
+    const press = (key) => drop.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }))
+    press('Enter')
+    expect(chooser).toHaveBeenCalledTimes(1)
+    press(' ')
+    expect(chooser).toHaveBeenCalledTimes(2)
+    press('a')
+    expect(chooser).toHaveBeenCalledTimes(2)
+    drop.click()
+    expect(chooser).toHaveBeenCalledTimes(3)
+  })
+
   it('renames and deletes in ZAVERO dialogs', async () => {
     const w = await openRoom()
     await w.findAll('.dr-doc')[0].findAll('.dr-ic-btn')[0].trigger('click')

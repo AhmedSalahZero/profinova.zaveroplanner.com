@@ -10,6 +10,7 @@
 import '../helpers/mocks.js'
 import { describe, it, expect, beforeEach } from 'vitest'
 import { nextTick } from 'vue'
+import fs from 'node:fs'
 import { mount } from '@vue/test-utils'
 import { inertia } from '../helpers/inertia.js'
 import { openPage } from '../helpers/behaviour.js'
@@ -53,6 +54,15 @@ describe('the guest layout in the ZAVERO design', () => {
 
   // The app shell puts the user's theme on <html> and leaves it there. After Log Out, or when the app asks to
   // confirm the password, this screen opens in the same document: its white form must not take the dark notes.
+  // The form side scrolls. A form taller than a small screen, centred, starts above the top of its side,
+  // where no scroll reaches: the logo was cut off on a phone. "safe" keeps the start of the form in view.
+  it('starts a form taller than the screen at the top of its side, where the scroll reaches it', () => {
+    const css = fs.readFileSync('resources/css/zavero/auth.css', 'utf8')
+    const side = css.match(/\.lg-side\{([^}]*)\}/)[1]
+    expect(side).toMatch(/align-content:safe center/)
+    expect(css.match(/\.lg-side\{[^}]*\}/g).filter((rule) => /align-content:(?!safe)/.test(rule))).toEqual([])
+  })
+
   it('keeps the sign-in screen light when the app left the dark theme on the page', async () => {
     document.documentElement.setAttribute('data-theme', 'dark')
     layout()

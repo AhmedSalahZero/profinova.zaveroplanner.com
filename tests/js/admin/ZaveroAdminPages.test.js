@@ -10,8 +10,9 @@
 import '../helpers/mocks.js'
 import { describe, it, expect, beforeEach } from 'vitest'
 import { nextTick } from 'vue'
+import fs from 'node:fs'
 import { inertia } from '../helpers/inertia.js'
-import { openPage } from '../helpers/behaviour.js'
+import { openPage, tick } from '../helpers/behaviour.js'
 import { mount } from '@vue/test-utils'
 import UserForm from '@/Pages/Users/UserForm.vue'
 
@@ -120,6 +121,15 @@ describe('the command center in the ZAVERO design', () => {
     expect(cards.map((c) => pick(c.find('.hm-main b'), ['pos', 'neg', 'hm-tone-text']))).toEqual([['hm-tone-text'], ['hm-tone-text'], ['hm-tone-text'], ['neg']])
     expect(cards[0].findAll('.hm-trio dd').map((d) => d.text())).toEqual(['EGP 1.50M', 'EGP 4.50M', 'EGP 13.50M'])
     expect(cards[3].findAll('.hm-trio dd').map((d) => pick(d, ['pos', 'neg', 'hm-tone-text']))).toEqual([['neg'], ['hm-tone-text'], ['hm-tone-text']])
+  })
+
+  // the old page named the profit figures by statements, not by months
+  it('names the three figures of each card as before: the profit card by its latest statement and its last 3 periods', async () => {
+    const w = await openHome()
+    const MONTHS = ['Current Month', 'Last 3 Months', 'Year-to-Date']
+    expect(w.findAll('.hm-perf-card').map((c) => c.findAll('.hm-trio dt').map((d) => d.text()))).toEqual([
+      MONTHS, MONTHS, MONTHS, ['Net Profit (Latest)', 'Last 3 Periods', 'Year-to-Date'],
+    ])
   })
 
   it('draws the monthly bars in the card tone, a profit bar green or red by its sign', async () => {
@@ -449,8 +459,20 @@ const SETTINGS = {
 }
 const openSettings = () => openPage('CompanySettings/Index.vue', { props: SETTINGS })
 const settingsTab = async (w, label) => { await w.findAll('.subtabs button').find((b) => b.text() === label).trigger('click') }
+// one rule of the page's own styles, by its selector
+const scopedRule = (file, selector) => {
+  const css = fs.readFileSync(file, 'utf8').split('<style scoped>')[1]
+  const at = css.indexOf(`\n${selector} {`)
+  return at < 0 ? '' : css.slice(at, css.indexOf('}', at))
+}
 
 describe('the company settings in the ZAVERO design', () => {
+  // a grid column is as wide as its widest child unless it may shrink: the branches table then widened the
+  // whole page on a phone instead of scrolling inside its card
+  it('lets a wide table scroll inside its card instead of widening the page', () => {
+    expect(scopedRule('resources/js/Pages/CompanySettings/Index.vue', '.cg-tab')).toMatch(/grid-template-columns:\s*minmax\(0,\s*1fr\)/)
+  })
+
   it('uses only labelled zv fields and paints nothing inline but bar widths, on every tab and while editing', async () => {
     const w = await openSettings()
     for (const label of ['Leasing Products', 'Manpower Structure', 'Costs & Expenses', 'Fixed Assets', 'Microfinance Branches', 'Credit Rating']) {
@@ -760,5 +782,14 @@ describe('the profile in the ZAVERO design', () => {
     expect(dialog().getAttribute('aria-label')).toBe('Are you sure you want to delete your account?')
     expect(unlabelled(dialog())).toEqual([])
     expect([...dialog().querySelectorAll('button')].map((b) => [b.textContent.trim(), b.classList.contains('btn-red')])).toContainEqual(['Delete Account', true])
+  })
+
+  // the dialog puts the focus on its first control (the close button) unless the page already put it inside
+  it('puts the cursor in the password box when the dialog opens, so Enter deletes the account', async () => {
+    const w = await openPage('Profile/Partials/DeleteUserForm.vue')
+    await w.find('button.btn-red').trigger('click')
+    await tick()
+    expect(document.activeElement.id).toBe('delete-password')
+    expect(w.vm.confirmingUserDeletion).toBe(true)
   })
 })

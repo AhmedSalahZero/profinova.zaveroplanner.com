@@ -19,7 +19,7 @@
     .lg-feats b{font-size:clamp(12px,1vw,13.5px);color:#fff}
     .lg-feats span{font-size:clamp(10.5px,.85vw,12px);line-height:1.35;color:rgba(255,255,255,.75)}
     .lg-tag{margin:0;font-size:clamp(13px,1.2vw,16px);font-weight:700;color:#fff}
-    .lg-side{display:grid;place-items:center;align-content:center;padding:14px 20px;background:#fff;border-inline-start:1px solid #E3E8F0;overflow-y:auto}
+    .lg-side{display:grid;place-items:center;align-content:safe center;padding:14px 20px;background:#fff;border-inline-start:1px solid #E3E8F0;overflow-y:auto}
     .lg-form{width:100%;display:flex;flex-direction:column;gap:4px;color:#101B2E}
     .lg-form h1{font-size:21px;margin:4px 0 0;color:#101B2E}
     .lg-sub{font-size:13px}

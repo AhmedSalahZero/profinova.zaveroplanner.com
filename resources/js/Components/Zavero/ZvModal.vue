@@ -25,6 +25,8 @@ watch(
     if (!open) return
     document.addEventListener('keydown', onKey)
     await nextTick()
+    // a page that put the focus inside the dialog itself (the password box of the delete question) keeps it
+    if (box.value?.contains(document.activeElement)) return
     box.value?.querySelector('input, select, textarea, button')?.focus()
   },
   { immediate: true },

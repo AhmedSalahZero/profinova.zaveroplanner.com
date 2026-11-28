@@ -28,7 +28,7 @@
         <div class="tile">
           <span>Latest Value</span>
           <b class="num">{{ latestEntry ? formatValue(latestEntry.value) : '—' }}</b>
-          <span>{{ latestEntry ? series.unit + ' · ' + formatDate(latestEntry.entry_date) : 'No data' }}</span>
+          <span>{{ latestEntry ? [series.unit, formatDate(latestEntry.entry_date)].filter(Boolean).join(' · ') : 'No data' }}</span>
         </div>
         <div class="tile" :class="popChange === null ? 'sx-none' : popChange >= 0 ? 'ok' : 'bad'">
           <span>Period Change</span>

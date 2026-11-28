@@ -78,7 +78,6 @@ const props = defineProps({
   stepKey:        { type: String, required: true },
   stepLabel:      { type: String, required: true },
   stepIcon:       { type: String, default: '📋' },
-  accentColor:    { type: String, default: '#3b82f6' },   // kept for callers; the ZAVERO drawer has its own colours
 
   // Saved state from parent
   savedText:      { type: String,  default: '' },

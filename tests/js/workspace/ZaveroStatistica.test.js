@@ -213,6 +213,12 @@ describe('the Statistica series page in the ZAVERO design', () => {
     expect(one.findAll('.sx-tiles .tile b').map((b) => b.text())).toEqual(['5.00', '—', '1', '—'])
   })
 
+  // the unit is saved as '' when the user leaves it out: the old page then showed the date alone
+  it('shows the date alone under the latest value of a series that has no unit', async () => {
+    const latest = async (unit) => clean((await openShow({ series: { ...ONE, unit } })).findAll('.sx-tiles .tile')[0].element.children[2].textContent)
+    expect([await latest(''), await latest(null), await latest('EGP')]).toEqual(['04 Jan 2026', '04 Jan 2026', 'EGP · 04 Jan 2026'])
+  })
+
   it('chooses the date range with a ZAVERO segmented control and labelled date boxes, and the forecast with a switch', async () => {
     const w = await openShow()
     const ranges = () => w.findAll('.sx-controls .seg button').map((b) => [b.text(), b.attributes('aria-pressed'), b.classes('btn-line')])

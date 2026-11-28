@@ -4,8 +4,9 @@
 //
 //  No page uses the old AuthenticatedLayout or the old StudyNav any more, and
 //  no page is still marked <ZaveroLayout legacy>: every page inside the app is
-//  fully ported. A ported page, a sign-in screen and the guest layout carry no
-//  old colours at all.
+//  fully ported. A ported page, a sign-in screen, the parts pages are built
+//  from and the guest layout carry no old colours at all, and every spacing
+//  helper a page uses exists.
 // ════════════════════════════════════════════════════════════════════
 import { describe, expect, it } from 'vitest'
 import fs from 'node:fs'
@@ -38,6 +39,8 @@ const legacy = pages.filter((p) => p.legacy)
 // the sign-in screens are not on the shell: they sit on the guest layout, which is ported the same way
 const GUEST_LAYOUT = path.join(ROOT, 'resources/js/Layouts/GuestLayout.vue')
 const guest = pages.filter((p) => /<GuestLayout\b/.test(p.src))
+// the parts pages are built from (a form, a write-up box, the profile forms) are on neither layout
+const parts = pages.filter((p) => !p.onShell && !guest.includes(p))
 
 // Tailwind colour utilities, with the state prefixes the old pages use (hover:, focus: …)
 const COLOUR_CLASS =
@@ -107,7 +110,15 @@ describe('a fully ported page carries no old colours', () => {
     ])
   })
 
-  const checked = [...ported, ...guest, { file: rel(GUEST_LAYOUT), src: read(GUEST_LAYOUT) }]
+  it('checks the parts that pages are built from too', () => {
+    expect(parts.map((p) => p.file).sort()).toEqual([
+      'resources/js/Pages/Companies/CompanyForm.vue', 'resources/js/Pages/FinancialStudies/StudyWriteup.vue',
+      'resources/js/Pages/Profile/Partials/DeleteUserForm.vue', 'resources/js/Pages/Profile/Partials/UpdatePasswordForm.vue',
+      'resources/js/Pages/Profile/Partials/UpdateProfileInformationForm.vue', 'resources/js/Pages/Users/UserForm.vue',
+    ])
+  })
+
+  const checked = [...ported, ...guest, ...parts, { file: rel(GUEST_LAYOUT), src: read(GUEST_LAYOUT) }]
   it.each(checked.map((p) => [p.file, p]))('%s', (_file, page) => {
     const template = templateOf(page.src)
     expect(template.match(COLOUR_CLASS) ?? []).toEqual([])
@@ -119,3 +130,18 @@ describe('a fully ported page carries no old colours', () => {
   })
 })
 
+// a spacing helper no stylesheet defines does nothing: .gap3 left its rows at the 10px of .row
+describe('every spacing helper a page uses exists', () => {
+  const UTILITIES = fs.readFileSync(path.join(ROOT, 'resources/css/zavero/utilities.css'), 'utf8')
+  const HELPER = /^(?:gap|mt|mb|ms|me|ml|mr)\d$/
+  const used = [...new Set(vueFiles(path.join(ROOT, 'resources/js')).flatMap((file) =>
+    [...templateOf(read(file)).matchAll(/\bclass="([^"]*)"/g)].flatMap((m) => m[1].split(/\s+/)).filter((c) => HELPER.test(c))))].sort()
+
+  it('finds the helpers the pages use', () => {
+    expect(used).toEqual(expect.arrayContaining(['gap1', 'gap2', 'mb0', 'mt3']))
+  })
+
+  it.each(used)('.%s is defined', (helper) => {
+    expect(UTILITIES).toMatch(new RegExp(`\\.${helper}\\{`))
+  })
+})
