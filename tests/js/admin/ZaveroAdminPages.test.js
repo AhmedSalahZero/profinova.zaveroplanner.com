@@ -16,7 +16,8 @@ import { mount } from '@vue/test-utils'
 import UserForm from '@/Pages/Users/UserForm.vue'
 
 export const painted = (root) => [root, ...root.querySelectorAll('[style]')].filter((el) => el.hasAttribute('style')).map((el) => el.getAttribute('style')).filter((st) => /color|background|border|fill|stroke/.test(st))
-export const notZvIn = (root) => [...root.querySelectorAll('input:not([type=checkbox]):not([type=radio]), select, textarea')].filter((f) => !['inp', 'sel', 'pin'].some((c) => f.classList.contains(c))).map((f) => f.outerHTML.slice(0, 80))
+// a text field must be a ZAVERO .inp / .sel / .pin (checkboxes, radios and range sliders are not text fields)
+export const notZvIn = (root) => [...root.querySelectorAll('input:not([type=checkbox]):not([type=radio]):not([type=range]), select, textarea')].filter((f) => !['inp', 'sel', 'pin'].some((c) => f.classList.contains(c))).map((f) => f.outerHTML.slice(0, 80))
 export const unlabelled = (root) => [...root.querySelectorAll('input:not([type=hidden]), select, textarea')].filter((f) => !f.getAttribute('aria-label') && !f.closest('label') && !(f.id && root.querySelector(`label[for="${f.id}"]`))).map((f) => f.outerHTML.slice(0, 80))
 const clean = (t) => t.replace(/\s+/g, ' ').trim()
 const pick = (el, list) => el.classes().filter((c) => list.includes(c))
@@ -579,5 +580,185 @@ describe('the projects list in the ZAVERO design', () => {
     await w.findAll('.wk-project')[2].find('.wk-ic.dng').trigger('click')
     expect(dialog().getAttribute('aria-label')).toBe('Delete Project?')
     expect([...dialog().querySelectorAll('button')].find((b) => b.textContent.trim() === 'Delete').classList.contains('btn-red')).toBe(true)
+  })
+})
+
+// ───────────────────────── one project ───────────────────────────────────
+const TASK = (id, order, name, status, priority, o = {}) => ({ id, order, name, status, priority, description: null, depends_on_task_id: null, progress_pct: 40, due_date: '2026-03-01', start_date: '2026-01-01', estimated_days: 5, total_hours: 6, assignees: [{ id: 1, name: 'Mona Ali' }], logs: [], ...o })
+const ONE_PROJECT = {
+  id: 1, name: 'Due Diligence', phase: 'Phase 1', status: 'in_progress', start_date: '2026-01-01', end_date: '2026-06-30', currency: 'USD',
+  total_internal_cost: 3000, total_external_cost: 1200, total_project_cost: 4200,
+  tasks: [TASK(1, 1, 'Collect files', 'completed', 'low', { progress_pct: 100, logs: [{ id: 3, user_name: 'Mona Ali', log_date: '2026-01-05', hours: 2, progress_pct: 50, notes: 'Started' }] }), TASK(2, 2, 'Review books', 'in_progress', 'high', { depends_on_task_id: 1 }), TASK(3, 3, 'Sign off', 'blocked', 'medium'), TASK(4, 4, 'Report', 'not_started', 'low')],
+  expenses: [{ id: 9, category: 'legal', display_category: null, description: 'Lawyer', expense_date: '2026-02-01', amount: 1000, created_by_name: 'Mona Ali' }, { id: 10, category: 'maintenance', display_category: 'Repairs', description: 'Fix', expense_date: '2026-02-02', amount: 200, created_by_name: 'Omar' }],
+}
+const openProject = (project = ONE_PROJECT) => openPage('Projects/Show.vue', { props: { company: { id: 4, name: 'Acme' }, project, companyUsers: [{ id: 1, name: 'Mona Ali' }, { id: 2, name: 'Omar Said' }] } })
+
+describe('one project in the ZAVERO design', () => {
+  it('uses labelled zv fields and paints nothing inline but bar widths, in both views and every dialog', async () => {
+    const w = await openProject()
+    expect(painted(w.element)).toEqual([])
+    w.vm.viewMode = 'kanban'
+    await nextTick()
+    expect(painted(w.element)).toEqual([])
+    for (const open of [() => { w.vm.showAddTaskModal = true }, () => w.vm.openLogModal(ONE_PROJECT.tasks[0]), () => { w.vm.showExpenseModal = true }]) {
+      open()
+      await nextTick()
+      const d = [...document.body.querySelectorAll('[role="dialog"]')].pop()
+      expect(notZvIn(d)).toEqual([])
+      expect(unlabelled(d)).toEqual([])
+      expect(painted(d)).toEqual([])
+      w.vm.closeTaskModal(); w.vm.showLogModal = false; w.vm.showExpenseModal = false
+      await nextTick()
+    }
+    expect(w.problems).toEqual([])
+  })
+
+  it('has a ZAVERO page head with the status, a segmented view switch and Add Task, and the figures in tiles', async () => {
+    const w = await openProject()
+    expect([w.find('.pagehead h2').text(), clean(w.find('.pagehead .wk-status').text()), pick(w.find('.pagehead .wk-status'), ['tone-blue'])]).toEqual(['Due Diligence', 'In Progress', ['tone-blue']])
+    expect(w.findAll('.pagehead .seg button').map((b) => [b.text(), b.attributes('aria-pressed'), b.classes('btn-line')])).toEqual([['List', 'true', false], ['Kanban', 'false', true]])
+    expect(w.findAll('.wk-tiles .tile b').map((b) => b.text())).toEqual(['4', '1', expect.any(String), expect.any(String), expect.any(String)])
+    expect(w.find('.wk-big').attributes('role')).toBe('progressbar')
+  })
+
+  it('lists the tasks: the status dot, priority and status badges in their tones, a toggle that says whether the logs are open', async () => {
+    const w = await openProject()
+    const rows = w.findAll('.wk-task')
+    expect(rows.map((r) => [pick(r.find('.wk-dot'), TONES), r.findAll('.wk-status').map((b) => pick(b, [...TONES, 'wk-flat']))])).toEqual([
+      [['tone-green'], [['wk-flat'], ['tone-green']]], [['tone-blue'], [['tone-red'], ['tone-blue']]], [['tone-red'], [['tone-amber'], ['tone-red']]], [[], [['wk-flat'], ['wk-flat']]],
+    ])
+    const toggle = rows[0].find('.wk-task-toggle')
+    expect([toggle.attributes('aria-expanded'), toggle.attributes('aria-label')]).toEqual(['false', 'Time logs of Collect files'])
+    await toggle.trigger('click')
+    expect(w.findAll('.wk-task')[0].find('.wk-task-toggle').attributes('aria-expanded')).toBe('true')
+    expect(clean(w.findAll('.wk-task')[0].find('.wk-logs li').text())).toContain('Mona Ali')
+    expect(rows[1].findAll('.wk-tools button').map((b) => b.attributes('aria-label'))).toEqual(['Log time on Review books', 'Edit Review books', 'Delete Review books'])
+  })
+
+  it('shows the kanban columns headed in the tone of their status', async () => {
+    const w = await openProject()
+    await w.findAll('.pagehead .seg button')[1].trigger('click')
+    expect(w.findAll('.wk-col').map((c) => [c.find('.wk-col-head strong').text(), pick(c, TONES), c.findAll('.wk-kcard').length])).toEqual([
+      ['Not Started', [], 1], ['In Progress', ['tone-blue'], 1], ['Blocked', ['tone-red'], 1], ['Completed', ['tone-green'], 1],
+    ])
+  })
+
+  it('lists the external expenses in a ZAVERO table, each category in its tone or grey', async () => {
+    const w = await openProject()
+    const rows = w.findAll('.tw tbody tr')
+    expect(rows.map((r) => [clean(r.find('.badge').text()), pick(r.find('.badge'), [...TONES, 'wk-flat'])])).toEqual([['legal', ['tone-red']], ['Repairs', ['wk-flat']]])
+    expect(w.find('.tw tfoot tr').classes()).toContain('tot')
+    expect(w.vm.expenseCategoryClass('accounting')).toBe('wk-tag wk-orange')
+  })
+
+  it('assigns a task with buttons that say who is chosen', async () => {
+    const w = await openProject()
+    w.vm.showAddTaskModal = true
+    await nextTick()
+    const people = () => [...dialog().querySelectorAll('.wk-assign button')].map((b) => [b.getAttribute('aria-pressed'), b.classList.contains('btn-line')])
+    expect(people()).toEqual([['false', true], ['false', true]])
+    dialog().querySelectorAll('.wk-assign button')[1].click()
+    await nextTick()
+    expect(people()).toEqual([['false', true], ['true', false]])
+  })
+})
+
+// ───────────────────────── my tasks ──────────────────────────────────────
+const MY = (id, o = {}) => ({ id, title: `Task ${id}`, description: '', priority: 'medium', status: 'not_started', company_id: 1, company_name: null, expected_start_date: null, expected_duration_days: null, expected_end_date: null, actual_start_date: null, actual_duration_days: null, actual_end_date: null, reminder_enabled: true, completion_notes: '', is_overdue: false, is_due_today: false, delay_days: null, ...o })
+const MY_TASKS = [
+  MY(1, { title: 'Prepare budget', status: 'in_progress', priority: 'high', expected_end_date: '2026-03-01', delay_days: 3 }),
+  MY(2, { title: 'Send report', status: 'completed', priority: 'low', actual_end_date: '2026-02-01' }),
+  MY(3, { title: 'Chase client', is_overdue: true, expected_end_date: '2026-01-10' }),
+  MY(4, { title: 'Call bank', is_due_today: true, expected_end_date: '2026-11-28', company_name: 'Acme' }),
+]
+const openTasks = (tasks = MY_TASKS) => openPage('Tasks/Index.vue', { props: { tasks, companies: [{ id: 1, name: 'Acme' }], counts: { total: 4, in_progress: 1, completed: 1, overdue: 1, due_today: 1 } } })
+
+describe('my tasks in the ZAVERO design', () => {
+  it('uses labelled zv fields and paints nothing inline, also in its dialogs', async () => {
+    const w = await openTasks()
+    expect(notZvIn(w.element)).toEqual([])
+    expect(unlabelled(w.element)).toEqual([])
+    expect(painted(w.element)).toEqual([])
+    w.vm.openModal(MY_TASKS[0])
+    await nextTick()
+    expect(notZvIn(dialog())).toEqual([])
+    expect(unlabelled(dialog())).toEqual([])
+    expect(painted(dialog())).toEqual([])
+    expect(w.problems).toEqual([])
+  })
+
+  it('counts the tasks in cards that filter and say which one is on, each count in its tone', async () => {
+    const w = await openTasks()
+    const cards = () => w.findAll('.tk-card').map((c) => [clean(c.find('.tk-card-label').text()), pick(c, TONES), c.attributes('aria-pressed')])
+    expect(cards()).toEqual([['Total', [], 'true'], ['In Progress', ['tone-blue'], 'false'], ['Completed', ['tone-green'], 'false'], ['Overdue', ['tone-red'], 'false'], ['Due Today', ['tone-amber'], 'false']])
+    await w.findAll('.tk-card')[3].trigger('click')
+    expect(w.vm.filterStatus).toBe('overdue')
+    expect(cards()[3][2]).toBe('true')
+    expect(w.findAll('.tk-filters .seg')[0].findAll('button').map((b) => b.attributes('aria-pressed'))).toEqual(['false', 'false', 'false', 'false', 'true'])
+  })
+
+  it('shows each task: an overdue one framed red, one due today amber, the badges in their tones, a labelled status circle', async () => {
+    const w = await openTasks()
+    const cards = w.findAll('.tk-task')
+    expect(cards.map((c) => pick(c, ['tone-red', 'tone-amber']))).toEqual([[], [], ['tone-red'], ['tone-amber']])
+    expect(cards.map((c) => c.findAll('.tk-badges .badge').map((b) => pick(b, [...TONES, 'tk-flat'])))).toEqual([
+      [['tone-red'], ['tone-blue']], [['tone-green'], ['tone-green']], [['tone-amber'], ['tk-flat']], [['tone-amber'], ['tk-flat']],
+    ])
+    expect(cards.map((c) => c.find('.tk-circle').classes().filter((k) => k.startsWith('tk-') && k !== 'tk-circle'))).toEqual([['tk-going'], ['tk-done'], [], []])
+    expect(cards[0].find('.tk-circle').attributes('aria-label')).toBe('Move Prepare budget to the next status')
+    expect(cards[1].find('.tk-struck').exists()).toBe(true)
+    expect(pick(cards[2].find('.tk-meta span'), ['neg', 't-amber'])).toEqual(['neg'])
+    expect(pick(cards[0].findAll('.tk-meta span').at(-1), ['neg', 'pos'])).toEqual(['neg'])
+  })
+
+  it('asks in a ZAVERO dialog before deleting a task', async () => {
+    const w = await openTasks()
+    await w.findAll('.tk-task')[1].find('.tk-ic.dng').trigger('click')
+    expect(dialog().getAttribute('aria-label')).toBe('Delete this task?')
+    expect([...dialog().querySelectorAll('button')].find((b) => b.textContent.trim() === 'Delete').classList.contains('btn-red')).toBe(true)
+  })
+
+  it('says in the dialog how far a task is behind, and turns the reminder on and off with a switch', async () => {
+    const w = await openTasks()
+    w.vm.openModal(MY_TASKS[0])
+    Object.assign(w.vm.form, { expected_end_date: '2026-03-01', actual_end_date: '2026-03-04' })
+    await nextTick()
+    const delay = [...dialog().querySelectorAll('.tk-set p')].find((p) => p.textContent.includes('schedule'))
+    expect([delay?.textContent.trim(), delay && [...delay.classList].includes('neg')]).toEqual(['⚠️ 3 day(s) behind schedule', true])
+    expect(dialog().querySelector('#tk-reminder').getAttribute('role')).toBe('switch')
+  })
+})
+
+// ───────────────────────── the profile ───────────────────────────────────
+describe('the profile in the ZAVERO design', () => {
+  beforeEach(() => { inertia.page.props.auth = { user: { id: 1, name: 'Mona Ali', email: 'mona@test.test', email_verified_at: null, role: 'company_admin', is_super_admin: false, company_id: 4 } } })
+
+  it('shows the three forms in ZAVERO cards with labelled zv fields, ZAVERO Save buttons and nothing painted inline', async () => {
+    const w = await openPage('Profile/Edit.vue', { props: { mustVerifyEmail: true, status: null } })
+    expect(notZvIn(w.element)).toEqual([])
+    expect(unlabelled(w.element)).toEqual([])
+    expect(painted(w.element)).toEqual([])
+    expect(w.findAll('.card h3').map((h) => h.text())).toEqual(['Profile Information', 'Update Password', 'Delete Account'])
+    expect(w.findAll('button[type=submit]').map((b) => [b.text(), b.classes('btn')])).toEqual([['Save', true], ['Save', true]])
+    expect(w.find('.note.warn').text()).toContain('Your email address is unverified.')
+    expect(w.problems).toEqual([])
+  })
+
+  it('marks a refused field invalid and says Saved. in a status line', async () => {
+    const w = await openPage('Profile/Partials/UpdatePasswordForm.vue')
+    const form = w.vm.form
+    form.errors = { current_password: 'Wrong password.' }
+    form.recentlySuccessful = true
+    await nextTick()
+    expect([w.find('#current_password').attributes('aria-invalid'), w.find('#current_password-error').text()]).toEqual(['true', 'Wrong password.'])
+    expect([w.find('[role=status]').text(), w.find('[role=status]').classes('pos')]).toEqual(['Saved.', true])
+  })
+
+  it('asks for the password in a ZAVERO dialog before deleting the account', async () => {
+    const w = await openPage('Profile/Partials/DeleteUserForm.vue')
+    await w.find('button.btn-red').trigger('click')
+    expect(dialog().getAttribute('aria-label')).toBe('Are you sure you want to delete your account?')
+    expect(unlabelled(dialog())).toEqual([])
+    expect([...dialog().querySelectorAll('button')].map((b) => [b.textContent.trim(), b.classList.contains('btn-red')])).toContainEqual(['Delete Account', true])
   })
 })

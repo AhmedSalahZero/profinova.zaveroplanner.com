@@ -1,622 +1,332 @@
 <template>
   <Head :title="`${project.name} — Projects`" />
-  <ZaveroLayout legacy>
-    <div class="min-h-screen bg-[#0C1829] text-white">
-
-      <!-- ══ HEADER ══ -->
-      <div class="bg-[#0E1E34] border-b border-blue-800/50 sticky top-0 z-30">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
-          <div class="flex items-center justify-between">
-            <div class="flex items-center gap-3 min-w-0">
-              <Link :href="`/companies/${company.id}/projects`"
-                class="text-gray-400 hover:text-white text-sm transition-colors flex-shrink-0">← Projects</Link>
-              <span class="text-gray-700">/</span>
-              <div class="min-w-0">
-                <div v-if="project.phase" class="text-xs text-blue-400 font-semibold uppercase tracking-widest">{{ project.phase }}</div>
-                <h1 class="text-lg font-bold text-white truncate">{{ project.name }}</h1>
-              </div>
-              <span :class="statusBadgeClass(project.status)"
-                class="text-xs font-semibold px-2.5 py-1 rounded-full uppercase tracking-wide flex-shrink-0">
-                {{ statusLabel(project.status) }}
-              </span>
-            </div>
-            <div class="flex items-center gap-2 flex-shrink-0">
-              <!-- List / Kanban toggle -->
-              <div class="flex gap-1 bg-[#0C1829] rounded-lg p-1">
-                <button @click="viewMode = 'list'"
-                  :class="viewMode === 'list' ? 'bg-blue-600 text-white' : 'text-gray-400 hover:text-white'"
-                  class="flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-md transition-all">
-                  <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/>
-                  </svg>
-                  List
-                </button>
-                <button @click="viewMode = 'kanban'"
-                  :class="viewMode === 'kanban' ? 'bg-blue-600 text-white' : 'text-gray-400 hover:text-white'"
-                  class="flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-md transition-all">
-                  <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 17V7m0 10a2 2 0 01-2 2H5a2 2 0 01-2-2V7a2 2 0 012-2h2a2 2 0 012 2m0 10a2 2 0 002 2h2a2 2 0 002-2M9 7a2 2 0 012-2h2a2 2 0 012 2m0 10V7m0 10a2 2 0 002 2h2a2 2 0 002-2V7a2 2 0 00-2-2h-2a2 2 0 00-2 2"/>
-                  </svg>
-                  Kanban
-                </button>
-              </div>
-              <button @click="showAddTaskModal = true"
-                class="flex items-center gap-1.5 bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold px-3 py-2 rounded-lg transition-colors">
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/>
-                </svg>
-                Add Task
-              </button>
-            </div>
-          </div>
+  <ZaveroLayout accent="blue">
+    <div class="pagehead">
+      <div class="wk-title">
+        <Link :href="`/companies/${company.id}/projects`" class="small wk-back">← Projects</Link>
+        <p v-if="project.phase" class="eyebrow mb0">{{ project.phase }}</p>
+        <div class="row gap2 wk-name">
+          <h2 class="mb0">{{ project.name }}</h2>
+          <span class="badge wk-status" :class="statusBadgeClass(project.status)">{{ statusLabel(project.status) }}</span>
         </div>
       </div>
-
-      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
-
-        <!-- ══ KPI SUMMARY ROW ══ -->
-        <div class="grid grid-cols-2 md:grid-cols-5 gap-4">
-          <div class="bg-[#0E1E34] border border-blue-800/50 rounded-xl p-4 text-center">
-            <p class="text-xs font-semibold text-blue-400 uppercase tracking-widest mb-1">Tasks</p>
-            <p class="text-2xl font-bold text-white">{{ project.tasks.length }}</p>
-          </div>
-          <div class="bg-[#0E1E34] border border-blue-800/50 rounded-xl p-4 text-center">
-            <p class="text-xs font-semibold text-blue-400 uppercase tracking-widest mb-1">Done</p>
-            <p class="text-2xl font-bold text-green-400">{{ doneTasks }}</p>
-          </div>
-          <div class="bg-[#0E1E34] border border-blue-800/50 rounded-xl p-4 text-center">
-            <p class="text-xs font-semibold text-blue-400 uppercase tracking-widest mb-1">Hours Logged</p>
-            <p class="text-2xl font-bold text-white">{{ totalHours.toFixed(1) }}</p>
-          </div>
-          <div class="bg-[#0E1E34] border border-blue-800/50 rounded-xl p-4 text-center">
-            <p class="text-xs font-semibold text-blue-400 uppercase tracking-widest mb-1">Internal Cost</p>
-            <p class="text-2xl font-bold text-amber-400">{{ fmtMoney(project.total_internal_cost) }}</p>
-          </div>
-          <div class="bg-[#0E1E34] border border-blue-800/50 rounded-xl p-4 text-center">
-            <p class="text-xs font-semibold text-blue-400 uppercase tracking-widest mb-1">Total Cost</p>
-            <p class="text-2xl font-bold text-white">{{ fmtMoney(project.total_project_cost) }}</p>
-          </div>
+      <div class="actions">
+        <div class="seg" role="group" aria-label="View">
+          <button type="button" class="btn sm" :class="{ 'btn-line': viewMode !== 'list' }" :aria-pressed="String(viewMode === 'list')" @click="viewMode = 'list'">List</button>
+          <button type="button" class="btn sm" :class="{ 'btn-line': viewMode !== 'kanban' }" :aria-pressed="String(viewMode === 'kanban')" @click="viewMode = 'kanban'">Kanban</button>
         </div>
-
-        <!-- Overall progress bar -->
-        <div class="bg-[#0E1E34] border border-blue-800/50 rounded-xl px-5 py-4">
-          <div class="flex items-center justify-between text-sm mb-2">
-            <span class="text-gray-300 font-medium">Overall Progress</span>
-            <span class="text-blue-400 font-bold">{{ overallProgress }}%</span>
-          </div>
-          <div class="h-2.5 bg-[#0C1829] rounded-full overflow-hidden">
-            <div class="h-full rounded-full transition-all duration-500"
-              :class="overallProgress >= 100 ? 'bg-green-500' : 'bg-blue-500'"
-              :style="`width:${overallProgress}%`"></div>
-          </div>
-          <div class="flex items-center gap-6 mt-2 text-xs text-gray-500">
-            <span>📅 {{ fmtDate(project.start_date) || 'No start date' }}</span>
-            <span>🏁 {{ fmtDate(project.end_date) || 'No end date' }}</span>
-          </div>
-        </div>
-
-        <!-- ══════════════════════════════════════════
-             LIST VIEW
-        ═══════════════════════════════════════════ -->
-        <div v-if="viewMode === 'list'" class="space-y-2">
-          <div v-if="project.tasks.length === 0" class="bg-[#0E1E34] border border-dashed border-blue-700/50 rounded-xl p-10 text-center">
-            <p class="text-gray-500 text-sm">No tasks yet — click "Add Task" to get started</p>
-          </div>
-
-          <template v-for="task in project.tasks" :key="task.id">
-            <div class="bg-[#0E1E34] border border-blue-800/50 rounded-xl overflow-hidden hover:border-blue-700/50 transition-all">
-              <!-- Task header row -->
-              <div class="flex items-center gap-3 px-4 py-3 cursor-pointer"
-                @click="toggleTask(task.id)">
-                <!-- Order badge -->
-                <span class="w-7 h-7 bg-[#0C1829] rounded-lg flex items-center justify-center text-xs font-bold text-gray-400 flex-shrink-0">
-                  {{ task.order }}
-                </span>
-
-                <!-- Status dot -->
-                <span :class="taskStatusDotClass(task.status)" class="w-2.5 h-2.5 rounded-full flex-shrink-0"></span>
-
-                <!-- Name + description -->
-                <div class="flex-1 min-w-0">
-                  <div class="flex items-center gap-2">
-                    <span class="font-semibold text-white text-sm truncate">{{ task.name }}</span>
-                    <span v-if="task.depends_on_task_id" class="text-xs text-gray-600 flex-shrink-0">
-                      ← depends on #{{ taskOrderById(task.depends_on_task_id) }}
-                    </span>
-                  </div>
-                  <p v-if="task.description" class="text-xs text-gray-500 truncate mt-0.5">{{ task.description }}</p>
-                </div>
-
-                <!-- Priority -->
-                <span :class="priorityBadgeClass(task.priority)"
-                  class="text-xs font-semibold px-2 py-0.5 rounded-full uppercase tracking-wide flex-shrink-0">
-                  {{ task.priority }}
-                </span>
-
-                <!-- Status badge -->
-                <span :class="taskStatusBadgeClass(task.status)"
-                  class="text-xs font-semibold px-2.5 py-0.5 rounded-full uppercase flex-shrink-0">
-                  {{ taskStatusLabel(task.status) }}
-                </span>
-
-                <!-- Progress -->
-                <div class="w-20 flex-shrink-0">
-                  <div class="flex items-center justify-between text-xs mb-0.5">
-                    <span class="text-gray-500">{{ task.progress_pct }}%</span>
-                  </div>
-                  <div class="h-1.5 bg-[#0C1829] rounded-full overflow-hidden">
-                    <div class="h-full bg-blue-500 rounded-full" :style="`width:${task.progress_pct}%`"></div>
-                  </div>
-                </div>
-
-                <!-- Due date -->
-                <span class="text-xs flex-shrink-0"
-                  :class="isOverdue(task.due_date, task.status) ? 'text-red-400 font-semibold' : 'text-gray-500'">
-                  {{ task.due_date ? fmtDate(task.due_date) : '—' }}
-                </span>
-
-                <!-- Assignees avatars -->
-                <div class="flex -space-x-1 flex-shrink-0">
-                  <template v-for="a in task.assignees.slice(0, 3)" :key="a.id">
-                    <div class="w-6 h-6 rounded-full bg-blue-700 border border-gray-900 flex items-center justify-center text-xs font-bold text-white"
-                      :title="a.name">{{ a.name.charAt(0).toUpperCase() }}</div>
-                  </template>
-                  <div v-if="task.assignees.length > 3"
-                    class="w-6 h-6 rounded-full bg-gray-700 border border-gray-900 flex items-center justify-center text-xs text-gray-300">
-                    +{{ task.assignees.length - 3 }}
-                  </div>
-                </div>
-
-                <!-- Hours -->
-                <span class="text-xs text-gray-500 flex-shrink-0">⏱ {{ task.total_hours.toFixed(1) }}h</span>
-
-                <!-- Actions -->
-                <div class="flex items-center gap-1 flex-shrink-0" @click.stop>
-                  <button @click="openLogModal(task)"
-                    class="w-7 h-7 flex items-center justify-center rounded bg-green-900/30 hover:bg-green-600 text-green-400 hover:text-white transition-colors text-xs font-bold"
-                    title="Log time">⏱</button>
-                  <button @click="openEditTask(task)"
-                    class="w-7 h-7 flex items-center justify-center rounded bg-[#0C1829] hover:bg-blue-600 text-gray-400 hover:text-white transition-colors"
-                    title="Edit task">
-                    <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.232 5.232l3.536 3.536M9 11l6.536-6.536a2 2 0 012.828 2.828L11.828 13.828 9 14l.172-2.828z"/>
-                    </svg>
-                  </button>
-                  <button @click="deleteTask(task.id)"
-                    class="w-7 h-7 flex items-center justify-center rounded bg-[#0C1829] hover:bg-red-600 text-gray-400 hover:text-white transition-colors"
-                    title="Delete">
-                    <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
-                    </svg>
-                  </button>
-                </div>
-
-                <svg class="w-4 h-4 text-gray-600 flex-shrink-0 transition-transform"
-                  :class="expandedTasks.includes(task.id) ? 'rotate-180' : ''"
-                  fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
-                </svg>
-              </div>
-
-              <!-- Expanded detail: logs list -->
-              <div v-if="expandedTasks.includes(task.id)"
-                class="border-t border-blue-800/50 px-4 py-3 bg-[#0C1829]/60">
-                <div v-if="task.logs.length === 0" class="text-xs text-gray-600 text-center py-2">No time logs yet</div>
-                <div v-else class="space-y-1.5">
-                  <div v-for="log in task.logs" :key="log.id"
-                    class="flex items-center gap-3 text-xs bg-[#0E1E34] rounded-lg px-3 py-2">
-                    <span class="font-semibold text-blue-400 w-24 flex-shrink-0">{{ log.user_name }}</span>
-                    <span class="text-gray-500">{{ fmtDate(log.log_date) }}</span>
-                    <span class="text-white font-semibold">{{ log.hours }}h</span>
-                    <span v-if="log.progress_pct" class="text-gray-400">→ {{ log.progress_pct }}% progress</span>
-                    <span v-if="log.notes" class="text-gray-400 flex-1 truncate">{{ log.notes }}</span>
-                    <button @click="deleteLog(task.id, log.id)"
-                      class="ml-auto text-red-500 hover:text-red-300 transition-colors">✕</button>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </template>
-        </div>
-
-        <!-- ══════════════════════════════════════════
-             KANBAN VIEW
-        ═══════════════════════════════════════════ -->
-        <div v-else class="grid grid-cols-2 md:grid-cols-4 gap-4">
-          <template v-for="col in kanbanColumns" :key="col.status">
-            <div class="bg-[#0E1E34] border border-blue-800/50 rounded-xl overflow-hidden">
-              <!-- Column header -->
-              <div :class="col.headerClass" class="px-4 py-3 flex items-center justify-between">
-                <span class="text-sm font-bold">{{ col.label }}</span>
-                <span class="text-xs font-semibold bg-black/20 px-2 py-0.5 rounded-full">
-                  {{ tasksByStatus(col.status).length }}
-                </span>
-              </div>
-              <!-- Cards -->
-              <div class="p-3 space-y-2 min-h-40">
-                <div v-for="task in tasksByStatus(col.status)" :key="task.id"
-                  class="bg-[#0C1829] border border-blue-700/50 rounded-lg p-3 hover:border-gray-600 transition-all cursor-pointer group">
-                  <div class="flex items-start justify-between gap-2 mb-2">
-                    <span class="text-sm font-semibold text-white leading-tight">{{ task.name }}</span>
-                    <span :class="priorityBadgeClass(task.priority)"
-                      class="text-xs font-semibold px-1.5 py-0.5 rounded-full uppercase tracking-wide flex-shrink-0">
-                      {{ task.priority.charAt(0).toUpperCase() }}
-                    </span>
-                  </div>
-                  <!-- Progress bar -->
-                  <div class="h-1 bg-gray-700 rounded-full overflow-hidden mb-2">
-                    <div class="h-full bg-blue-500 rounded-full" :style="`width:${task.progress_pct}%`"></div>
-                  </div>
-                  <div class="flex items-center justify-between text-xs text-gray-500">
-                    <span>{{ task.due_date ? fmtDate(task.due_date) : '—' }}</span>
-                    <span>⏱ {{ task.total_hours.toFixed(1) }}h</span>
-                  </div>
-                  <!-- Assignees -->
-                  <div class="flex items-center justify-between mt-2">
-                    <div class="flex -space-x-1">
-                      <template v-for="a in task.assignees.slice(0, 3)" :key="a.id">
-                        <div class="w-5 h-5 rounded-full bg-blue-700 border border-blue-800/50 flex items-center justify-center text-xs font-bold text-white"
-                          :title="a.name">{{ a.name.charAt(0) }}</div>
-                      </template>
-                    </div>
-                    <!-- Quick actions (appear on hover) -->
-                    <div class="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
-                      <button @click.stop="openLogModal(task)"
-                        class="w-6 h-6 flex items-center justify-center rounded bg-green-900/50 hover:bg-green-600 text-green-400 hover:text-white text-xs transition-colors">⏱</button>
-                      <button @click.stop="openEditTask(task)"
-                        class="w-6 h-6 flex items-center justify-center rounded bg-gray-700 hover:bg-blue-600 text-gray-400 hover:text-white transition-colors">
-                        <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.232 5.232l3.536 3.536M9 11l6.536-6.536a2 2 0 012.828 2.828L11.828 13.828 9 14l.172-2.828z"/>
-                        </svg>
-                      </button>
-                    </div>
-                  </div>
-                </div>
-                <div v-if="tasksByStatus(col.status).length === 0" class="text-center py-6">
-                  <p class="text-xs text-gray-700">No tasks</p>
-                </div>
-              </div>
-            </div>
-          </template>
-        </div>
-
-        <!-- ══════════════════════════════════════════
-             PROJECT EXPENSES SECTION
-        ═══════════════════════════════════════════ -->
-        <div class="bg-[#0E1E34] border border-blue-800/50 rounded-xl overflow-hidden">
-          <div class="flex items-center justify-between px-5 py-4 border-b border-blue-800/50">
-            <div>
-              <p class="text-xs font-semibold text-blue-400 uppercase tracking-widest mb-0.5">External Expenses</p>
-              <p class="text-white font-bold">Project Cost Card</p>
-            </div>
-            <div class="flex items-center gap-4">
-              <div class="text-right">
-                <p class="text-xs text-gray-500">Total External</p>
-                <p class="text-lg font-bold text-amber-400">{{ fmtMoney(project.total_external_cost) }}</p>
-              </div>
-              <button @click="showExpenseModal = true"
-                class="flex items-center gap-1.5 bg-amber-600 hover:bg-amber-700 text-white text-sm font-semibold px-3 py-2 rounded-lg transition-colors">
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/>
-                </svg>
-                Add Expense
-              </button>
-            </div>
-          </div>
-
-          <div v-if="project.expenses.length === 0" class="p-8 text-center text-gray-600 text-sm">
-            No external expenses logged yet
-          </div>
-          <div v-else class="overflow-x-auto">
-            <table class="w-full text-sm">
-              <thead>
-                <tr class="border-b border-blue-800/50">
-                  <th class="text-left text-xs font-semibold text-blue-400 uppercase px-5 py-3">Category</th>
-                  <th class="text-left text-xs font-semibold text-blue-400 uppercase px-5 py-3">Description</th>
-                  <th class="text-left text-xs font-semibold text-blue-400 uppercase px-5 py-3">Date</th>
-                  <th class="text-right text-xs font-semibold text-blue-400 uppercase px-5 py-3">Amount</th>
-                  <th class="text-center text-xs font-semibold text-blue-400 uppercase px-5 py-3">By</th>
-                  <th class="px-5 py-3"></th>
-                </tr>
-              </thead>
-              <tbody class="divide-y divide-gray-800">
-                <template v-for="exp in project.expenses" :key="exp.id">
-                  <tr class="hover:bg-[#0C1829]/40 transition-colors">
-                    <td class="px-5 py-3">
-                      <span :class="expenseCategoryClass(exp.category)"
-                        class="text-xs font-semibold px-2 py-0.5 rounded-full uppercase">
-                        {{ exp.display_category || exp.category }}
-                      </span>
-                    </td>
-                    <td class="px-5 py-3 text-gray-300">{{ exp.description }}</td>
-                    <td class="px-5 py-3 text-gray-500">{{ fmtDate(exp.expense_date) }}</td>
-                    <td class="px-5 py-3 text-right font-semibold text-white">{{ fmtMoney(exp.amount) }}</td>
-                    <td class="px-5 py-3 text-center text-gray-500 text-xs">{{ exp.created_by_name }}</td>
-                    <td class="px-5 py-3 text-center">
-                      <button @click="deleteExpense(exp.id)"
-                        class="w-6 h-6 flex items-center justify-center rounded bg-[#0C1829] hover:bg-red-600 text-gray-500 hover:text-white mx-auto transition-colors">
-                        <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
-                        </svg>
-                      </button>
-                    </td>
-                  </tr>
-                </template>
-              </tbody>
-              <tfoot>
-                <tr class="border-t border-blue-700/50 bg-[#0C1829]/30">
-                  <td colspan="3" class="px-5 py-3 text-sm font-bold text-gray-300">Total Internal Labor + External</td>
-                  <td class="px-5 py-3 text-right">
-                    <div class="text-xs text-gray-500">Internal: {{ fmtMoney(project.total_internal_cost) }}</div>
-                    <div class="text-lg font-bold text-white">{{ fmtMoney(project.total_project_cost) }}</div>
-                  </td>
-                  <td colspan="2"></td>
-                </tr>
-              </tfoot>
-            </table>
-          </div>
-        </div>
-
-      </div><!-- end main content -->
-
-      <!-- ══════════════════════════════════════════
-           ADD / EDIT TASK MODAL
-      ═══════════════════════════════════════════ -->
-      <div v-if="showAddTaskModal || editingTask"
-        class="fixed inset-0 z-[200] bg-black/70 backdrop-blur-sm flex items-start justify-center p-4"
-        style="padding-top: 72px;"
-        @click.self="closeTaskModal">
-        <div class="bg-[#0E1E34] border border-blue-700/50 rounded-2xl w-full max-w-xl shadow-2xl flex flex-col" style="max-height: calc(100vh - 88px);">
-          <div class="flex items-center justify-between px-6 py-4 border-b border-blue-800/50 flex-shrink-0">
-            <h3 class="font-bold text-white">{{ editingTask ? 'Edit Task' : 'Add Task' }}</h3>
-            <button @click="closeTaskModal" class="text-gray-500 hover:text-white">✕</button>
-          </div>
-          <div class="px-6 py-5 space-y-4 overflow-y-auto flex-1">
-            <div>
-              <label class="block text-xs font-semibold text-blue-400 uppercase tracking-widest mb-1.5">Task Name *</label>
-              <input v-model="taskForm.name" type="text" placeholder="e.g. Review financial statements"
-                class="w-full bg-[#0C1829] border border-blue-700/50 text-white rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-blue-500"/>
-            </div>
-            <div>
-              <label class="block text-xs font-semibold text-blue-400 uppercase tracking-widest mb-1.5">Description</label>
-              <textarea v-model="taskForm.description" rows="2"
-                class="w-full bg-[#0C1829] border border-blue-700/50 text-white rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-blue-500 resize-none"/>
-            </div>
-            <div class="grid grid-cols-2 gap-4">
-              <div>
-                <label class="block text-xs font-semibold text-blue-400 uppercase tracking-widest mb-1.5">Status</label>
-                <select v-model="taskForm.status"
-                  class="w-full bg-[#0C1829] border border-blue-700/50 text-white rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-blue-500">
-                  <option value="not_started">Not Started</option>
-                  <option value="in_progress">In Progress</option>
-                  <option value="completed">Completed</option>
-                  <option value="blocked">Blocked</option>
-                </select>
-              </div>
-              <div>
-                <label class="block text-xs font-semibold text-blue-400 uppercase tracking-widest mb-1.5">Priority</label>
-                <select v-model="taskForm.priority"
-                  class="w-full bg-[#0C1829] border border-blue-700/50 text-white rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-blue-500">
-                  <option value="low">Low</option>
-                  <option value="medium">Medium</option>
-                  <option value="high">High</option>
-                </select>
-              </div>
-            </div>
-            <div class="grid grid-cols-2 gap-4">
-              <div>
-                <label class="block text-xs font-semibold text-blue-400 uppercase tracking-widest mb-1.5">Start Date</label>
-                <input v-model="taskForm.start_date" type="date"
-                  class="w-full bg-[#0C1829] border border-blue-700/50 text-white rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-blue-500"/>
-              </div>
-              <div>
-                <label class="block text-xs font-semibold text-blue-400 uppercase tracking-widest mb-1.5">Due Date</label>
-                <input v-model="taskForm.due_date" type="date"
-                  class="w-full bg-[#0C1829] border border-blue-700/50 text-white rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-blue-500"/>
-              </div>
-            </div>
-            <div class="grid grid-cols-2 gap-4">
-              <div>
-                <label class="block text-xs font-semibold text-blue-400 uppercase tracking-widest mb-1.5">Estimated Days</label>
-                <input v-model="taskForm.estimated_days" type="number" min="1"
-                  class="w-full bg-[#0C1829] border border-blue-700/50 text-white rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-blue-500"/>
-              </div>
-              <div>
-                <label class="block text-xs font-semibold text-blue-400 uppercase tracking-widest mb-1.5">Progress %</label>
-                <input v-model="taskForm.progress_pct" type="number" min="0" max="100"
-                  class="w-full bg-[#0C1829] border border-blue-700/50 text-white rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-blue-500"/>
-              </div>
-            </div>
-            <!-- Depends on -->
-            <div v-if="project.tasks.length > 0">
-              <label class="block text-xs font-semibold text-blue-400 uppercase tracking-widest mb-1.5">Depends On (runs after)</label>
-              <select v-model="taskForm.depends_on_task_id"
-                class="w-full bg-[#0C1829] border border-blue-700/50 text-white rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-blue-500">
-                <option :value="null">— None —</option>
-                <template v-for="t in project.tasks" :key="t.id">
-                  <option v-if="!editingTask || t.id !== editingTask.id" :value="t.id">
-                    #{{ t.order }} {{ t.name }}
-                  </option>
-                </template>
-              </select>
-            </div>
-            <!-- Assignees -->
-            <div>
-              <label class="block text-xs font-semibold text-blue-400 uppercase tracking-widest mb-1.5">Assign To</label>
-              <div class="flex flex-wrap gap-2">
-                <template v-for="user in companyUsers" :key="user.id">
-                  <button
-                    @click="toggleAssignee(user.id)"
-                    :class="taskForm.assignee_ids.includes(user.id)
-                      ? 'bg-blue-600 text-white border-blue-500'
-                      : 'bg-[#0C1829] text-gray-300 border-blue-700/50 hover:border-gray-500'"
-                    class="flex items-center gap-1.5 text-xs font-medium px-3 py-1.5 rounded-lg border transition-colors">
-                    <span class="w-4 h-4 rounded-full bg-blue-700/50 flex items-center justify-center font-bold text-xs">
-                      {{ user.name.charAt(0) }}
-                    </span>
-                    {{ user.name }}
-                  </button>
-                </template>
-              </div>
-            </div>
-          </div>
-          <div class="px-6 py-4 border-t border-blue-800/50 flex justify-end gap-3 flex-shrink-0">
-            <button @click="closeTaskModal"
-              class="px-4 py-2 text-sm text-gray-400 bg-[#0C1829] hover:bg-gray-700 rounded-lg transition-colors">Cancel</button>
-            <button @click="saveTask" :disabled="saving"
-              class="px-5 py-2 text-sm font-semibold bg-blue-600 hover:bg-blue-700 text-white rounded-lg transition-colors disabled:opacity-50">
-              {{ saving ? 'Saving...' : (editingTask ? 'Update Task' : 'Add Task') }}
-            </button>
-          </div>
-        </div>
+        <button type="button" class="btn" @click="showAddTaskModal = true">+ Add Task</button>
       </div>
-
-      <!-- ══════════════════════════════════════════
-           LOG TIME MODAL
-      ═══════════════════════════════════════════ -->
-      <div v-if="showLogModal && loggingTask"
-        class="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4"
-        @click.self="showLogModal = false">
-        <div class="bg-[#0E1E34] border border-blue-700/50 rounded-2xl w-full max-w-md shadow-2xl">
-          <div class="flex items-center justify-between px-6 py-4 border-b border-blue-800/50">
-            <div>
-              <h3 class="font-bold text-white">Log Time</h3>
-              <p class="text-xs text-gray-500 mt-0.5">{{ loggingTask.name }}</p>
-            </div>
-            <button @click="showLogModal = false" class="text-gray-500 hover:text-white">✕</button>
-          </div>
-          <div class="px-6 py-5 space-y-4">
-            <div class="grid grid-cols-2 gap-4">
-              <div>
-                <label class="block text-xs font-semibold text-blue-400 uppercase tracking-widest mb-1.5">Date *</label>
-                <input v-model="logForm.log_date" type="date"
-                  class="w-full bg-[#0C1829] border border-blue-700/50 text-white rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-blue-500"/>
-              </div>
-              <div>
-                <label class="block text-xs font-semibold text-blue-400 uppercase tracking-widest mb-1.5">Hours *</label>
-                <input v-model="logForm.hours" type="number" min="0.25" max="24" step="0.25" placeholder="e.g. 3.5"
-                  class="w-full bg-[#0C1829] border border-blue-700/50 text-white rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-blue-500"/>
-              </div>
-            </div>
-            <div>
-              <label class="block text-xs font-semibold text-blue-400 uppercase tracking-widest mb-1.5">
-                Update Progress % <span class="text-gray-600">(optional)</span>
-              </label>
-              <div class="flex items-center gap-3">
-                <input v-model="logForm.progress_pct" type="range" min="0" max="100" step="5"
-                  class="flex-1 accent-blue-500"/>
-                <span class="text-white font-bold w-10 text-right">{{ logForm.progress_pct || 0 }}%</span>
-              </div>
-            </div>
-            <div>
-              <label class="block text-xs font-semibold text-blue-400 uppercase tracking-widest mb-1.5">Notes</label>
-              <textarea v-model="logForm.notes" rows="2" placeholder="What did you accomplish?"
-                class="w-full bg-[#0C1829] border border-blue-700/50 text-white rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-blue-500 resize-none"/>
-            </div>
-          </div>
-          <div class="px-6 py-4 border-t border-blue-800/50 flex justify-end gap-3">
-            <button @click="showLogModal = false"
-              class="px-4 py-2 text-sm text-gray-400 bg-[#0C1829] hover:bg-gray-700 rounded-lg transition-colors">Cancel</button>
-            <button @click="saveLog" :disabled="saving"
-              class="px-5 py-2 text-sm font-semibold bg-green-600 hover:bg-green-700 text-white rounded-lg transition-colors disabled:opacity-50">
-              {{ saving ? 'Saving...' : 'Log Time' }}
-            </button>
-          </div>
-        </div>
-      </div>
-
-      <!-- ══════════════════════════════════════════
-           ADD EXPENSE MODAL
-      ═══════════════════════════════════════════ -->
-      <div v-if="showExpenseModal"
-        class="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4"
-        @click.self="showExpenseModal = false">
-        <div class="bg-[#0E1E34] border border-blue-700/50 rounded-2xl w-full max-w-md shadow-2xl">
-          <div class="flex items-center justify-between px-6 py-4 border-b border-blue-800/50">
-            <h3 class="font-bold text-white">Add External Expense</h3>
-            <button @click="showExpenseModal = false" class="text-gray-500 hover:text-white">✕</button>
-          </div>
-          <div class="px-6 py-5 space-y-4">
-
-            <div>
-              <label class="block text-xs font-semibold text-blue-400 uppercase tracking-widest mb-1.5">Category *</label>
-              <select v-model="expenseForm.category"
-                class="w-full bg-[#0C1829] border border-blue-700/50 text-white rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-blue-500">
-                <optgroup label="People">
-                  <option value="consultant">Consultant</option>
-                  <option value="freelancer">Freelancer</option>
-                  <option value="legal">Legal Fees</option>
-                  <option value="accounting">Accounting &amp; Audit</option>
-                  <option value="training">Training</option>
-                </optgroup>
-                <optgroup label="Technology">
-                  <option value="software">Software / IT</option>
-                  <option value="saas_subscription">SaaS Subscription</option>
-                  <option value="hardware">Hardware / Equipment</option>
-                </optgroup>
-                <optgroup label="Operations">
-                  <option value="purchase">Purchase</option>
-                  <option value="raw_materials">Raw Materials</option>
-                  <option value="maintenance">Maintenance &amp; Repair</option>
-                  <option value="logistics">Logistics &amp; Shipping</option>
-                  <option value="insurance">Insurance</option>
-                </optgroup>
-                <optgroup label="Commercial">
-                  <option value="marketing">Marketing</option>
-                  <option value="travel">Travel</option>
-                  <option value="accommodation">Accommodation</option>
-                </optgroup>
-                <optgroup label="Finance &amp; Admin">
-                  <option value="government_fees">Government Fees</option>
-                  <option value="bank_charges">Bank Charges</option>
-                </optgroup>
-                <optgroup label="Other">
-                  <option value="other">Other</option>
-                </optgroup>
-              </select>
-            </div>
-            <div>
-            <label class="block text-xs font-semibold text-blue-400 uppercase tracking-widest mb-1.5">
-                Custom Label
-                <span class="text-gray-600 normal-case font-normal ml-1">(optional — overrides category name in display)</span>
-            </label>
-            <input v-model="expenseForm.custom_category" type="text"
-                :placeholder="expenseCategoryPlaceholder(expenseForm.category)"
-                class="w-full bg-[#0C1829] border border-blue-700/50 text-white rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-blue-500"/>
-            <p v-if="expenseForm.custom_category" class="text-xs text-blue-400 mt-1.5">
-                Will display as: <strong class="text-white">{{ expenseForm.custom_category }}</strong>
-            </p>
-            </div>
-            <div>
-              <label class="block text-xs font-semibold text-blue-400 uppercase tracking-widest mb-1.5">Description *</label>
-              <input v-model="expenseForm.description" type="text" placeholder="e.g. Legal review by Smith & Co"
-                class="w-full bg-[#0C1829] border border-blue-700/50 text-white rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-blue-500"/>
-            </div>
-            <div class="grid grid-cols-2 gap-4">
-              <div>
-                <label class="block text-xs font-semibold text-blue-400 uppercase tracking-widest mb-1.5">Amount *</label>
-                <input v-model="expenseForm.amount" type="number" min="0" step="0.01" placeholder="0.00"
-                  class="w-full bg-[#0C1829] border border-blue-700/50 text-white rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-blue-500"/>
-              </div>
-              <div>
-                <label class="block text-xs font-semibold text-blue-400 uppercase tracking-widest mb-1.5">Date *</label>
-                <input v-model="expenseForm.expense_date" type="date"
-                  class="w-full bg-[#0C1829] border border-blue-700/50 text-white rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-blue-500"/>
-              </div>
-            </div>
-          </div>
-          <div class="px-6 py-4 border-t border-blue-800/50 flex justify-end gap-3">
-            <button @click="showExpenseModal = false"
-              class="px-4 py-2 text-sm text-gray-400 bg-[#0C1829] hover:bg-gray-700 rounded-lg transition-colors">Cancel</button>
-            <button @click="saveExpense" :disabled="saving"
-              class="px-5 py-2 text-sm font-semibold bg-amber-600 hover:bg-amber-700 text-white rounded-lg transition-colors disabled:opacity-50">
-              {{ saving ? 'Saving...' : 'Add Expense' }}
-            </button>
-          </div>
-        </div>
-      </div>
-
     </div>
+
+    <div class="wk-page">
+      <div class="tiles wk-tiles">
+        <div class="tile"><span>Tasks</span><b class="num">{{ project.tasks.length }}</b></div>
+        <div class="tile ok"><span>Done</span><b class="num">{{ doneTasks }}</b></div>
+        <div class="tile"><span>Hours Logged</span><b class="num">{{ totalHours.toFixed(1) }}</b></div>
+        <div class="tile wk-amber"><span>Internal Cost</span><b class="num">{{ fmtMoney(project.total_internal_cost) }}</b></div>
+        <div class="tile"><span>Total Cost</span><b class="num">{{ fmtMoney(project.total_project_cost) }}</b></div>
+      </div>
+
+      <section class="card">
+        <div class="row wk-progress-head">
+          <strong class="small">Overall Progress</strong>
+          <b class="num wk-blue">{{ overallProgress }}%</b>
+        </div>
+        <div class="wk-meter wk-big" role="progressbar" :aria-valuenow="overallProgress" aria-valuemin="0" aria-valuemax="100" aria-label="Overall progress"><span :class="overallProgress >= 100 ? 'tone-green' : 'tone-blue'" :style="{ width: overallProgress + '%' }"></span></div>
+        <p class="small mute mb0 wk-dates"><span>📅 {{ fmtDate(project.start_date) || 'No start date' }}</span><span>🏁 {{ fmtDate(project.end_date) || 'No end date' }}</span></p>
+      </section>
+
+      <!-- the tasks as a list -->
+      <div v-if="viewMode === 'list'" class="wk-tasks">
+        <div v-if="project.tasks.length === 0" class="empty wk-empty"><p class="mute small mb0">No tasks yet — click "Add Task" to get started</p></div>
+        <article v-for="task in project.tasks" :key="task.id" class="card wk-task">
+          <div class="wk-task-row">
+            <button type="button" class="wk-task-toggle" :aria-expanded="String(expandedTasks.includes(task.id))" :aria-label="'Time logs of ' + task.name" @click="toggleTask(task.id)">
+              <span class="wk-order">{{ task.order }}</span>
+              <i class="wk-dot" :class="taskStatusDotClass(task.status)" aria-hidden="true"></i>
+              <span class="wk-task-name">
+                <strong>{{ task.name }}</strong>
+                <span v-if="task.depends_on_task_id" class="small mute"> ← depends on #{{ taskOrderById(task.depends_on_task_id) }}</span>
+                <span v-if="task.description" class="small mute wk-task-desc">{{ task.description }}</span>
+              </span>
+              <span class="wk-chev" :class="{ 'wk-open': expandedTasks.includes(task.id) }" aria-hidden="true">⌄</span>
+            </button>
+            <span class="badge wk-status" :class="priorityBadgeClass(task.priority)">{{ task.priority }}</span>
+            <span class="badge wk-status" :class="taskStatusBadgeClass(task.status)">{{ taskStatusLabel(task.status) }}</span>
+            <span class="wk-task-progress">
+              <span class="small mute num">{{ task.progress_pct }}%</span>
+              <span class="wk-meter"><span :style="{ width: task.progress_pct + '%' }"></span></span>
+            </span>
+            <span class="small num" :class="isOverdue(task.due_date, task.status) ? 'neg wk-strong' : 'mute'">{{ task.due_date ? fmtDate(task.due_date) : '—' }}</span>
+            <span class="wk-avatars">
+              <span v-for="a in task.assignees.slice(0, 3)" :key="a.id" class="wk-avatar" :title="a.name">{{ a.name.charAt(0).toUpperCase() }}</span>
+              <span v-if="task.assignees.length > 3" class="wk-avatar wk-more">+{{ task.assignees.length - 3 }}</span>
+            </span>
+            <span class="small mute num">⏱ {{ task.total_hours.toFixed(1) }}h</span>
+            <span class="wk-tools">
+              <button type="button" class="wk-ic wk-log" :aria-label="'Log time on ' + task.name" title="Log time" @click="openLogModal(task)">⏱</button>
+              <button type="button" class="wk-ic" :aria-label="'Edit ' + task.name" title="Edit task" @click="openEditTask(task)">✎</button>
+              <button type="button" class="wk-ic dng" :aria-label="'Delete ' + task.name" title="Delete" @click="deleteTask(task.id)">✕</button>
+            </span>
+          </div>
+          <div v-if="expandedTasks.includes(task.id)" class="wk-logs">
+            <p v-if="task.logs.length === 0" class="small mute tc mb0">No time logs yet</p>
+            <ul v-else>
+              <li v-for="log in task.logs" :key="log.id" class="row gap3 small">
+                <strong class="wk-blue wk-log-user">{{ log.user_name }}</strong>
+                <span class="mute">{{ fmtDate(log.log_date) }}</span>
+                <strong class="num">{{ log.hours }}h</strong>
+                <span v-if="log.progress_pct" class="mute">→ {{ log.progress_pct }}% progress</span>
+                <span v-if="log.notes" class="mute wk-log-notes">{{ log.notes }}</span>
+                <button type="button" class="wk-ic dng wk-end" :aria-label="'Delete the log of ' + log.user_name" @click="deleteLog(task.id, log.id)">✕</button>
+              </li>
+            </ul>
+          </div>
+        </article>
+      </div>
+
+      <!-- the tasks as a kanban board -->
+      <div v-else class="wk-kanban">
+        <section v-for="col in kanbanColumns" :key="col.status" class="card wk-col" :class="col.headerClass">
+          <div class="row wk-col-head">
+            <strong class="small">{{ col.label }}</strong>
+            <span class="badge wk-flat">{{ tasksByStatus(col.status).length }}</span>
+          </div>
+          <div class="wk-col-body">
+            <div v-for="task in tasksByStatus(col.status)" :key="task.id" class="wk-kcard">
+              <div class="row wk-kcard-head">
+                <strong class="small">{{ task.name }}</strong>
+                <span class="badge wk-status" :class="priorityBadgeClass(task.priority)" :title="task.priority">{{ task.priority.charAt(0).toUpperCase() }}</span>
+              </div>
+              <span class="wk-meter"><span :style="{ width: task.progress_pct + '%' }"></span></span>
+              <p class="row small mute mb0 wk-kcard-meta"><span>{{ task.due_date ? fmtDate(task.due_date) : '—' }}</span><span>⏱ {{ task.total_hours.toFixed(1) }}h</span></p>
+              <div class="row wk-kcard-foot">
+                <span class="wk-avatars"><span v-for="a in task.assignees.slice(0, 3)" :key="a.id" class="wk-avatar" :title="a.name">{{ a.name.charAt(0) }}</span></span>
+                <span class="wk-tools wk-hover">
+                  <button type="button" class="wk-ic wk-log" :aria-label="'Log time on ' + task.name" @click.stop="openLogModal(task)">⏱</button>
+                  <button type="button" class="wk-ic" :aria-label="'Edit ' + task.name" @click.stop="openEditTask(task)">✎</button>
+                </span>
+              </div>
+            </div>
+            <p v-if="tasksByStatus(col.status).length === 0" class="small mute tc mb0 wk-none">No tasks</p>
+          </div>
+        </section>
+      </div>
+
+      <!-- the external expenses -->
+      <section class="card">
+        <div class="row wk-exp-head">
+          <div>
+            <p class="eyebrow mb0">External Expenses</p>
+            <h3 class="mb0">Project Cost Card</h3>
+          </div>
+          <div class="row gap3">
+            <div class="wk-exp-total">
+              <span class="small mute">Total External</span>
+              <b class="num t-amber">{{ fmtMoney(project.total_external_cost) }}</b>
+            </div>
+            <button type="button" class="btn btn-amber" @click="showExpenseModal = true">+ Add Expense</button>
+          </div>
+        </div>
+        <p v-if="project.expenses.length === 0" class="small mute tc mb0 wk-none">No external expenses logged yet</p>
+        <div v-else class="tw nomax">
+          <table>
+            <thead>
+              <tr>
+                <th>Category</th>
+                <th>Description</th>
+                <th>Date</th>
+                <th class="num">Amount</th>
+                <th class="tc">By</th>
+                <th><span class="vh">Delete</span></th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-for="exp in project.expenses" :key="exp.id">
+                <td><span class="badge wk-status" :class="expenseCategoryClass(exp.category)">{{ exp.display_category || exp.category }}</span></td>
+                <td>{{ exp.description }}</td>
+                <td class="mute">{{ fmtDate(exp.expense_date) }}</td>
+                <td class="num"><strong>{{ fmtMoney(exp.amount) }}</strong></td>
+                <td class="tc small mute">{{ exp.created_by_name }}</td>
+                <td class="tc"><button type="button" class="wk-ic dng" :aria-label="'Delete ' + exp.description" @click="deleteExpense(exp.id)">✕</button></td>
+              </tr>
+            </tbody>
+            <tfoot>
+              <tr class="tot">
+                <td colspan="3">Total Internal Labor + External</td>
+                <td class="num"><span class="small mute">Internal: {{ fmtMoney(project.total_internal_cost) }}</span><br>{{ fmtMoney(project.total_project_cost) }}</td>
+                <td colspan="2"></td>
+              </tr>
+            </tfoot>
+          </table>
+        </div>
+      </section>
+    </div>
+
+    <!-- add or edit a task -->
+    <ZvModal :open="!!(showAddTaskModal || editingTask)" :title="editingTask ? 'Edit Task' : 'Add Task'" @close="closeTaskModal">
+      <div class="wk-form">
+        <div class="fld">
+          <label class="fld-label" for="wk-task-name">Task Name *</label>
+          <input id="wk-task-name" v-model="taskForm.name" type="text" placeholder="e.g. Review financial statements" class="inp" />
+        </div>
+        <div class="fld">
+          <label class="fld-label" for="wk-task-desc">Description</label>
+          <textarea id="wk-task-desc" v-model="taskForm.description" rows="2" class="inp"></textarea>
+        </div>
+        <div class="wk-pair">
+        <div class="fld">
+          <label class="fld-label" for="wk-task-status">Status</label>
+          <select id="wk-task-status" v-model="taskForm.status" class="sel">
+            <option value="not_started">Not Started</option>
+            <option value="in_progress">In Progress</option>
+            <option value="completed">Completed</option>
+            <option value="blocked">Blocked</option>
+          </select>
+        </div>
+        <div class="fld">
+          <label class="fld-label" for="wk-task-priority">Priority</label>
+          <select id="wk-task-priority" v-model="taskForm.priority" class="sel">
+            <option value="low">Low</option>
+            <option value="medium">Medium</option>
+            <option value="high">High</option>
+          </select>
+        </div>
+        <div class="fld">
+          <label class="fld-label" for="wk-task-start">Start Date</label>
+          <input id="wk-task-start" v-model="taskForm.start_date" type="date" class="inp" />
+        </div>
+        <div class="fld">
+          <label class="fld-label" for="wk-task-due">Due Date</label>
+          <input id="wk-task-due" v-model="taskForm.due_date" type="date" class="inp" />
+        </div>
+        <div class="fld">
+          <label class="fld-label" for="wk-task-days">Estimated Days</label>
+          <input id="wk-task-days" v-model="taskForm.estimated_days" type="number" min="1" class="inp" />
+        </div>
+        <div class="fld">
+          <label class="fld-label" for="wk-task-progress">Progress %</label>
+          <input id="wk-task-progress" v-model="taskForm.progress_pct" type="number" min="0" max="100" class="inp" />
+        </div>
+        </div>
+        <div v-if="project.tasks.length > 0" class="fld">
+          <label class="fld-label" for="wk-task-after">Depends On (runs after)</label>
+          <select id="wk-task-after" v-model="taskForm.depends_on_task_id" class="sel">
+            <option :value="null">— None —</option>
+            <template v-for="t in project.tasks" :key="t.id">
+              <option v-if="!editingTask || t.id !== editingTask.id" :value="t.id">#{{ t.order }} {{ t.name }}</option>
+            </template>
+          </select>
+        </div>
+        <div class="fld">
+          <span id="wk-assign-label" class="fld-label">Assign To</span>
+          <div class="wk-assign" role="group" aria-labelledby="wk-assign-label">
+            <button v-for="user in companyUsers" :key="user.id" type="button" class="btn sm" :class="{ 'btn-line': !taskForm.assignee_ids.includes(user.id) }" :aria-pressed="String(taskForm.assignee_ids.includes(user.id))" @click="toggleAssignee(user.id)"><span class="wk-avatar sm" aria-hidden="true">{{ user.name.charAt(0) }}</span> {{ user.name }}</button>
+          </div>
+        </div>
+      </div>
+      <template #footer>
+        <button type="button" class="btn btn-line" @click="closeTaskModal">Cancel</button>
+        <button type="button" class="btn" :disabled="saving" @click="saveTask">{{ saving ? 'Saving...' : (editingTask ? 'Update Task' : 'Add Task') }}</button>
+      </template>
+    </ZvModal>
+
+    <!-- log time on a task -->
+    <ZvModal :open="!!(showLogModal && loggingTask)" title="Log Time" :subtitle="loggingTask?.name || ''" @close="showLogModal = false">
+      <div class="wk-form">
+        <div class="wk-pair">
+        <div class="fld">
+          <label class="fld-label" for="wk-log-date">Date *</label>
+          <input id="wk-log-date" v-model="logForm.log_date" type="date" class="inp" />
+        </div>
+        <div class="fld">
+          <label class="fld-label" for="wk-log-hours">Hours *</label>
+          <input id="wk-log-hours" v-model="logForm.hours" type="number" min="0.25" max="24" step="0.25" placeholder="e.g. 3.5" class="inp" />
+        </div>
+        </div>
+        <div class="fld">
+          <label class="fld-label" for="wk-log-progress">Update Progress % <span class="mute">(optional)</span></label>
+          <div class="row gap3">
+            <input id="wk-log-progress" v-model="logForm.progress_pct" type="range" min="0" max="100" step="5" class="wk-range" />
+            <b class="num wk-range-value">{{ logForm.progress_pct || 0 }}%</b>
+          </div>
+        </div>
+        <div class="fld">
+          <label class="fld-label" for="wk-log-notes">Notes</label>
+          <textarea id="wk-log-notes" v-model="logForm.notes" rows="2" placeholder="What did you accomplish?" class="inp"></textarea>
+        </div>
+      </div>
+      <template #footer>
+        <button type="button" class="btn btn-line" @click="showLogModal = false">Cancel</button>
+        <button type="button" class="btn wk-green" :disabled="saving" @click="saveLog">{{ saving ? 'Saving...' : 'Log Time' }}</button>
+      </template>
+    </ZvModal>
+
+    <!-- add an external expense -->
+    <ZvModal :open="showExpenseModal" title="Add External Expense" @close="showExpenseModal = false">
+      <div class="wk-form">
+        <div class="fld">
+          <label class="fld-label" for="wk-exp-category">Category *</label>
+          <select id="wk-exp-category" v-model="expenseForm.category" class="sel">
+            <optgroup label="People">
+              <option value="consultant">Consultant</option>
+              <option value="freelancer">Freelancer</option>
+              <option value="legal">Legal Fees</option>
+              <option value="accounting">Accounting &amp; Audit</option>
+              <option value="training">Training</option>
+            </optgroup>
+            <optgroup label="Technology">
+              <option value="software">Software / IT</option>
+              <option value="saas_subscription">SaaS Subscription</option>
+              <option value="hardware">Hardware / Equipment</option>
+            </optgroup>
+            <optgroup label="Operations">
+              <option value="purchase">Purchase</option>
+              <option value="raw_materials">Raw Materials</option>
+              <option value="maintenance">Maintenance &amp; Repair</option>
+              <option value="logistics">Logistics &amp; Shipping</option>
+              <option value="insurance">Insurance</option>
+            </optgroup>
+            <optgroup label="Commercial">
+              <option value="marketing">Marketing</option>
+              <option value="travel">Travel</option>
+              <option value="accommodation">Accommodation</option>
+            </optgroup>
+            <optgroup label="Finance &amp; Admin">
+              <option value="government_fees">Government Fees</option>
+              <option value="bank_charges">Bank Charges</option>
+            </optgroup>
+            <optgroup label="Other">
+              <option value="other">Other</option>
+            </optgroup>
+          </select>
+        </div>
+        <div class="fld">
+          <label class="fld-label" for="wk-exp-label">Custom Label <span class="mute">(optional — overrides category name in display)</span></label>
+          <input id="wk-exp-label" v-model="expenseForm.custom_category" type="text" :placeholder="expenseCategoryPlaceholder(expenseForm.category)" class="inp" />
+          <p v-if="expenseForm.custom_category" class="small wk-blue mb0">Will display as: <strong>{{ expenseForm.custom_category }}</strong></p>
+        </div>
+        <div class="fld">
+          <label class="fld-label" for="wk-exp-desc">Description *</label>
+          <input id="wk-exp-desc" v-model="expenseForm.description" type="text" placeholder="e.g. Legal review by Smith &amp; Co" class="inp" />
+        </div>
+        <div class="wk-pair">
+        <div class="fld">
+          <label class="fld-label" for="wk-exp-amount">Amount *</label>
+          <input id="wk-exp-amount" v-model="expenseForm.amount" type="number" min="0" step="0.01" placeholder="0.00" class="inp" />
+        </div>
+        <div class="fld">
+          <label class="fld-label" for="wk-exp-date">Date *</label>
+          <input id="wk-exp-date" v-model="expenseForm.expense_date" type="date" class="inp" />
+        </div>
+        </div>
+      </div>
+      <template #footer>
+        <button type="button" class="btn btn-line" @click="showExpenseModal = false">Cancel</button>
+        <button type="button" class="btn btn-amber" :disabled="saving" @click="saveExpense">{{ saving ? 'Saving...' : 'Add Expense' }}</button>
+      </template>
+    </ZvModal>
   </ZaveroLayout>
 </template>
 
@@ -624,6 +334,7 @@
 import { ref, reactive, computed } from 'vue'
 import { Head, Link } from '@inertiajs/vue3'
 import ZaveroLayout from '@/Layouts/ZaveroLayout.vue'
+import ZvModal from '@/Components/Zavero/ZvModal.vue'
 
 const props = defineProps({
   company:      { type: Object, required: true },
@@ -705,10 +416,10 @@ const overallProgress = computed(() => {
 })
 
 const kanbanColumns = [
-  { status: 'not_started', label: 'Not Started', headerClass: 'bg-[#0C1829] text-gray-300' },
-  { status: 'in_progress', label: 'In Progress',  headerClass: 'bg-blue-900/60 text-blue-300' },
-  { status: 'blocked',     label: 'Blocked',       headerClass: 'bg-red-900/60 text-red-300' },
-  { status: 'completed',   label: 'Completed',     headerClass: 'bg-green-900/60 text-green-300' },
+  { status: 'not_started', label: 'Not Started', headerClass: '' },
+  { status: 'in_progress', label: 'In Progress',  headerClass: 'tone-blue' },
+  { status: 'blocked',     label: 'Blocked',       headerClass: 'tone-red' },
+  { status: 'completed',   label: 'Completed',     headerClass: 'tone-green' },
 ]
 
 function tasksByStatus(status) { return project.tasks.filter(t => t.status === status) }
@@ -818,44 +529,33 @@ function isOverdue(due, status) {
 function statusLabel(s) {
   return { not_started: 'Not Started', in_progress: 'In Progress', on_hold: 'On Hold', completed: 'Completed', cancelled: 'Cancelled' }[s] || s
 }
+// a tag in a tone ('wk-tag tone-x'), or grey ('wk-flat') when there is none
+const tag = tone => (tone ? 'wk-tag ' + tone : 'wk-flat')
 function statusBadgeClass(s) {
-  return { not_started: 'bg-[#0C1829] text-gray-400', in_progress: 'bg-blue-900/50 text-blue-300 border border-blue-700/40', on_hold: 'bg-yellow-900/50 text-yellow-300', completed: 'bg-green-900/50 text-green-300', cancelled: 'bg-red-900/50 text-red-300' }[s] || ''
+  return tag({ in_progress: 'tone-blue', on_hold: 'tone-amber', completed: 'tone-green', cancelled: 'tone-red' }[s])
 }
 function taskStatusLabel(s) {
   return { not_started: 'Not Started', in_progress: 'In Progress', completed: 'Done', blocked: 'Blocked' }[s] || s
 }
+const TASK_TONE = { in_progress: 'tone-blue', completed: 'tone-green', blocked: 'tone-red' }
 function taskStatusBadgeClass(s) {
-  return { not_started: 'bg-[#0C1829] text-gray-400', in_progress: 'bg-blue-900/50 text-blue-300', completed: 'bg-green-900/50 text-green-300', blocked: 'bg-red-900/50 text-red-400' }[s] || ''
+  return tag(TASK_TONE[s])
 }
 function taskStatusDotClass(s) {
-  return { not_started: 'bg-gray-600', in_progress: 'bg-blue-500', completed: 'bg-green-500', blocked: 'bg-red-500' }[s] || 'bg-gray-600'
+  return TASK_TONE[s] || ''
 }
 function priorityBadgeClass(p) {
-  return { low: 'bg-[#0C1829] text-gray-400', medium: 'bg-yellow-900/50 text-yellow-300', high: 'bg-red-900/50 text-red-300' }[p] || ''
+  return tag({ medium: 'tone-amber', high: 'tone-red' }[p])
 }
+// each expense category in a tone; the ones without one in grey
 function expenseCategoryClass(c) {
     const map = {
-      consultant: 'bg-purple-900/50 text-purple-300',
-      freelancer: 'bg-violet-900/50 text-violet-300',
-      legal: 'bg-red-900/50 text-red-300',
-      accounting: 'bg-orange-900/50 text-orange-300',
-      training: 'bg-yellow-900/50 text-yellow-300',
-      software: 'bg-blue-900/50 text-blue-300',
-      saas_subscription: 'bg-cyan-900/50 text-cyan-300',
-      hardware: 'bg-sky-900/50 text-sky-300',
-      purchase: 'bg-amber-900/50 text-amber-300',
-      raw_materials: 'bg-lime-900/50 text-lime-300',
-      maintenance: 'bg-stone-800 text-stone-300',
-      logistics: 'bg-teal-900/50 text-teal-300',
-      insurance: 'bg-indigo-900/50 text-indigo-300',
-      marketing: 'bg-pink-900/50 text-pink-300',
-      travel: 'bg-green-900/50 text-green-300',
-      accommodation: 'bg-emerald-900/50 text-emerald-300',
-      government_fees: 'bg-gray-700 text-gray-300',
-      bank_charges: 'bg-slate-800 text-slate-300',
-      other: 'bg-[#0C1829] text-gray-400',
+      consultant: 'tone-violet', freelancer: 'tone-violet', legal: 'tone-red', accounting: 'wk-orange',
+      training: 'tone-amber', software: 'tone-blue', saas_subscription: 'tone-cyan', hardware: 'tone-blue',
+      purchase: 'tone-amber', raw_materials: 'tone-green', logistics: 'tone-cyan', insurance: 'tone-violet',
+      marketing: 'tone-pink', travel: 'tone-green', accommodation: 'tone-green',
     }
-    return map[c] || 'bg-[#0C1829] text-gray-400'
+    return tag(map[c])
   }
 
 // ADD this new function right after expenseCategoryClass:
@@ -885,3 +585,414 @@ function expenseCategoryClass(c) {
   }
 
 </script>
+
+<style scoped>
+.wk-back {
+  display: inline-block;
+  margin-bottom: 2px;
+  color: var(--mute);
+}
+
+.wk-back:hover {
+  color: var(--ink);
+}
+
+.wk-title {
+  min-width: 0;
+}
+
+.wk-name {
+  flex-wrap: wrap;
+}
+
+.wk-page {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--s4);
+}
+
+.wk-page .card,
+.wk-page .tiles {
+  margin-bottom: 0;
+}
+
+.wk-tiles {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 160px), 1fr));
+}
+
+.wk-tiles > .tile > b {
+  font-size: 22px;
+}
+
+.tiles > .tile.ok { --tc: var(--k3); }
+.tiles > .tile.wk-amber { --tc: var(--k2); }
+
+.wk-strong { font-weight: 700; }
+.wk-blue { color: var(--blue-ink); }
+
+/* a tag in its tone, the ones without one in grey */
+.wk-status {
+  flex-shrink: 0;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.wk-tag {
+  background: color-mix(in srgb, var(--tone, var(--blue)) 14%, var(--card));
+  color: color-mix(in srgb, var(--tone, var(--blue)) 62%, var(--ink));
+}
+
+.wk-flat {
+  background: var(--surface-3);
+  color: var(--mute);
+}
+
+/* there is no orange token: orange is amber and red mixed */
+.wk-orange {
+  --tone: color-mix(in srgb, var(--amber) 55%, var(--red));
+  background: color-mix(in srgb, var(--tone) 14%, var(--card));
+  color: color-mix(in srgb, var(--tone) 62%, var(--ink));
+}
+
+.wk-progress-head {
+  justify-content: space-between;
+  margin-bottom: 6px;
+}
+
+.wk-meter {
+  display: block;
+  overflow: hidden;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--surface-3);
+}
+
+.wk-meter.wk-big {
+  height: 10px;
+}
+
+.wk-meter > span {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--tone, var(--blue));
+  transition: width 0.3s;
+}
+
+.wk-dates {
+  display: flex;
+  gap: var(--s5);
+  margin-top: 6px;
+}
+
+.wk-empty {
+  max-width: none;
+  align-items: center;
+}
+
+.wk-tasks {
+  display: grid;
+  gap: var(--s2);
+}
+
+.wk-task {
+  padding: 0;
+  overflow: hidden;
+}
+
+.wk-task-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s3);
+  padding: 10px 14px;
+}
+
+.wk-task-toggle {
+  display: flex;
+  flex: 1 1 280px;
+  align-items: center;
+  gap: var(--s3);
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.wk-order {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: var(--r-sm);
+  background: var(--surface-3);
+  color: var(--mute);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.wk-dot {
+  display: inline-block;
+  flex-shrink: 0;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--tone, var(--faint));
+}
+
+.wk-task-name {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.wk-task-name strong,
+.wk-task-desc {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.wk-chev {
+  margin-inline-start: auto;
+  color: var(--mute);
+  transition: transform 0.15s;
+}
+
+.wk-chev.wk-open {
+  transform: rotate(180deg);
+}
+
+.wk-task-progress {
+  display: grid;
+  gap: 2px;
+  width: 80px;
+}
+
+.wk-avatars {
+  display: flex;
+}
+
+.wk-avatar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  margin-inline-start: -4px;
+  border: 2px solid var(--card);
+  border-radius: 50%;
+  background: var(--blue);
+  color: var(--card);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.wk-avatar:first-child {
+  margin-inline-start: 0;
+}
+
+.wk-avatar.wk-more {
+  background: var(--surface-3);
+  color: var(--mute);
+}
+
+.wk-avatar.sm {
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  border: 0;
+  font-size: 10px;
+}
+
+.wk-tools {
+  display: flex;
+  gap: 4px;
+}
+
+.wk-ic {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  background: var(--card);
+  color: var(--mute);
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.wk-ic:hover {
+  background: var(--surface-3);
+  color: var(--ink);
+}
+
+.wk-ic.wk-log {
+  color: var(--pos);
+}
+
+.wk-ic.dng:hover {
+  background: var(--red-soft);
+  color: var(--red-ink);
+}
+
+.wk-logs {
+  padding: 10px 14px;
+  border-top: 1px solid var(--line);
+  background: var(--surface-2);
+}
+
+.wk-logs ul {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.wk-logs li {
+  flex-wrap: nowrap;
+  padding: 6px 10px;
+  border-radius: var(--r-sm);
+  background: var(--card);
+}
+
+.wk-log-user {
+  width: 96px;
+  flex-shrink: 0;
+}
+
+.wk-log-notes {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.wk-end {
+  margin-inline-start: auto;
+}
+
+/* the kanban columns, each headed in the tone of its status */
+.wk-kanban {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr));
+  gap: var(--s4);
+}
+
+.wk-col {
+  padding: 0;
+  overflow: hidden;
+  border-top: 4px solid var(--tone, var(--line-2));
+}
+
+.wk-col-head {
+  justify-content: space-between;
+  padding: 10px 14px;
+  background: color-mix(in srgb, var(--tone, var(--line)) 10%, var(--card));
+}
+
+.wk-col-body {
+  display: grid;
+  gap: var(--s2);
+  min-height: 160px;
+  align-content: start;
+  padding: 12px;
+}
+
+.wk-kcard {
+  display: grid;
+  gap: 6px;
+  padding: 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  background: var(--surface-2);
+}
+
+.wk-kcard-head,
+.wk-kcard-meta,
+.wk-kcard-foot {
+  justify-content: space-between;
+  gap: var(--s2);
+}
+
+.wk-hover {
+  opacity: 0;
+  transition: opacity 0.15s;
+}
+
+.wk-kcard:hover .wk-hover,
+.wk-kcard:focus-within .wk-hover {
+  opacity: 1;
+}
+
+.wk-none {
+  padding: var(--s4) 0;
+}
+
+.wk-exp-head {
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--s3);
+  margin-bottom: var(--s3);
+}
+
+.wk-exp-total {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+}
+
+.wk-exp-total b {
+  font-size: 18px;
+}
+
+/* the dialogs */
+.wk-form {
+  display: grid;
+  gap: var(--s3);
+}
+
+.fld-label {
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.wk-pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--s3);
+}
+
+.wk-assign {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s2);
+}
+
+.wk-range {
+  flex: 1;
+  accent-color: var(--blue);
+}
+
+.wk-range-value {
+  width: 44px;
+  text-align: end;
+}
+
+.btn.wk-green {
+  border-color: var(--green);
+  background: var(--green);
+  color: var(--card);
+}
+</style>

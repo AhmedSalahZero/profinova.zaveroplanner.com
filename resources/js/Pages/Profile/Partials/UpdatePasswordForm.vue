@@ -1,8 +1,32 @@
+<template>
+    <section>
+        <h3 class="mb0">Update Password</h3>
+        <p class="small mute mb0">Ensure your account is using a long, random password to stay secure.</p>
+        <form class="pf-form" @submit.prevent="updatePassword">
+            <div class="fld">
+                <label class="fld-label" for="current_password">Current Password</label>
+                <input id="current_password" ref="currentPasswordInput" v-model="form.current_password" type="password" autocomplete="current-password" class="inp" :aria-invalid="form.errors.current_password ? 'true' : null" :aria-describedby="form.errors.current_password ? 'current_password-error' : null" />
+                <p v-if="form.errors.current_password" id="current_password-error" class="small neg mb0">{{ form.errors.current_password }}</p>
+            </div>
+            <div class="fld">
+                <label class="fld-label" for="password">New Password</label>
+                <input id="password" ref="passwordInput" v-model="form.password" type="password" autocomplete="new-password" class="inp" :aria-invalid="form.errors.password ? 'true' : null" :aria-describedby="form.errors.password ? 'password-error' : null" />
+                <p v-if="form.errors.password" id="password-error" class="small neg mb0">{{ form.errors.password }}</p>
+            </div>
+            <div class="fld">
+                <label class="fld-label" for="password_confirmation">Confirm Password</label>
+                <input id="password_confirmation" v-model="form.password_confirmation" type="password" autocomplete="new-password" class="inp" :aria-invalid="form.errors.password_confirmation ? 'true' : null" :aria-describedby="form.errors.password_confirmation ? 'password_confirmation-error' : null" />
+                <p v-if="form.errors.password_confirmation" id="password_confirmation-error" class="small neg mb0">{{ form.errors.password_confirmation }}</p>
+            </div>
+            <div class="row gap3 pf-actions">
+                <button type="submit" class="btn" :disabled="form.processing">Save</button>
+                <span v-if="form.recentlySuccessful" class="small pos" role="status">Saved.</span>
+            </div>
+        </form>
+    </section>
+</template>
+
 <script setup>
-import InputError from '@/Components/InputError.vue';
-import InputLabel from '@/Components/InputLabel.vue';
-import PrimaryButton from '@/Components/PrimaryButton.vue';
-import TextInput from '@/Components/TextInput.vue';
 import { useForm } from '@inertiajs/vue3';
 import { ref } from 'vue';
 
@@ -33,90 +57,21 @@ const updatePassword = () => {
 };
 </script>
 
-<template>
-    <section>
-        <header>
-            <h2 class="text-lg font-medium text-gray-900 dark:text-gray-100">
-                Update Password
-            </h2>
+<style scoped>
+.pf-form {
+  display: grid;
+  gap: var(--s3);
+  max-width: 560px;
+  margin-top: var(--s4);
+}
 
-            <p class="mt-1 text-sm text-gray-600 dark:text-gray-400">
-                Ensure your account is using a long, random password to stay
-                secure.
-            </p>
-        </header>
+.fld-label {
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 600;
+}
 
-        <form @submit.prevent="updatePassword" class="mt-6 space-y-6">
-            <div>
-                <InputLabel for="current_password" value="Current Password" />
-
-                <TextInput
-                    id="current_password"
-                    ref="currentPasswordInput"
-                    v-model="form.current_password"
-                    type="password"
-                    class="mt-1 block w-full"
-                    autocomplete="current-password"
-                />
-
-                <InputError
-                    :message="form.errors.current_password"
-                    class="mt-2"
-                />
-            </div>
-
-            <div>
-                <InputLabel for="password" value="New Password" />
-
-                <TextInput
-                    id="password"
-                    ref="passwordInput"
-                    v-model="form.password"
-                    type="password"
-                    class="mt-1 block w-full"
-                    autocomplete="new-password"
-                />
-
-                <InputError :message="form.errors.password" class="mt-2" />
-            </div>
-
-            <div>
-                <InputLabel
-                    for="password_confirmation"
-                    value="Confirm Password"
-                />
-
-                <TextInput
-                    id="password_confirmation"
-                    v-model="form.password_confirmation"
-                    type="password"
-                    class="mt-1 block w-full"
-                    autocomplete="new-password"
-                />
-
-                <InputError
-                    :message="form.errors.password_confirmation"
-                    class="mt-2"
-                />
-            </div>
-
-            <div class="flex items-center gap-4">
-                <PrimaryButton :disabled="form.processing">Save</PrimaryButton>
-
-                <Transition
-                    enter-active-class="transition ease-in-out"
-                    enter-from-class="opacity-0"
-                    leave-active-class="transition ease-in-out"
-                    leave-to-class="opacity-0"
-                >
-                    <p
-                        v-if="form.recentlySuccessful"
-                        class="text-sm text-gray-600 dark:text-gray-400"
-                    >
-                        Saved.
-                    </p>
-                </Transition>
-            </div>
-        </form>
-    </section>
-</template>
+.pf-actions {
+  align-items: center;
+}
+</style>

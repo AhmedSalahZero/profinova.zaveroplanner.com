@@ -127,7 +127,8 @@ describe('every page is on the ZAVERO shell', () => {
       'resources/js/Pages/Dashboard/Index.vue', 'resources/js/Pages/Companies/Index.vue', 'resources/js/Pages/Companies/Show.vue',
       'resources/js/Pages/Companies/Create.vue', 'resources/js/Pages/Companies/Edit.vue',
       'resources/js/Pages/Users/Index.vue', 'resources/js/Pages/Users/Create.vue', 'resources/js/Pages/Users/Edit.vue',
-      'resources/js/Pages/CompanySettings/Index.vue', 'resources/js/Pages/Projects/Index.vue',
+      'resources/js/Pages/CompanySettings/Index.vue', 'resources/js/Pages/Projects/Index.vue', 'resources/js/Pages/Projects/Show.vue',
+      'resources/js/Pages/Tasks/Index.vue', 'resources/js/Pages/Profile/Edit.vue',
     ]))
   })
 })
@@ -149,9 +150,6 @@ describe('a fully ported page carries no old colours', () => {
 const OLD_FILES = [
   ...legacy.map((p) => p.file),
   // shared parts rendered inside the old pages
-  'resources/js/Pages/Profile/Partials/DeleteUserForm.vue',
-  'resources/js/Pages/Profile/Partials/UpdatePasswordForm.vue',
-  'resources/js/Pages/Profile/Partials/UpdateProfileInformationForm.vue',
   'resources/js/Components/Modal.vue',
   // form parts of the profile page
   'resources/js/Components/TextInput.vue',
@@ -168,9 +166,10 @@ describe('the colour bridge covers the old pages', () => {
 
   // 72 pages are on the shell (two dead pages were deleted): the old ones still marked legacy, and the ones fully
   // ported leave this list
-  it('finds the old pages', () => {
+  it('finds the pages, and none of them is still marked legacy', () => {
     expect(legacy.length + ported.length).toBeGreaterThanOrEqual(72)
-    expect(legacy.length).toBeGreaterThan(0)
+    // every page inside the app is fully ported; the bridge only serves the shared old parts left in OLD_FILES
+    expect(legacy.map((p) => p.file)).toEqual([])
   })
 
   it('has a rule for every old colour class the old pages still use', () => {

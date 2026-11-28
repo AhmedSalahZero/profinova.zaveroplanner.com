@@ -237,7 +237,7 @@ describe('Project detail', () => {
     it('every category has a label hint and a colour', async () => {
       const w = await openShow()
       expect(w.vm.expenseCategoryPlaceholder('legal')).toContain('SPA'); expect(w.vm.expenseCategoryPlaceholder('nope')).toBe('Describe this expense...')
-      expect(w.vm.expenseCategoryClass('nope')).toContain('text-gray-400')
+      expect(w.vm.expenseCategoryClass('nope')).toContain('wk-flat')
     })
   })
 })

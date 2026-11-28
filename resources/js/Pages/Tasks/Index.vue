@@ -1,368 +1,152 @@
 <template>
   <Head title="My Tasks" />
-  <ZaveroLayout legacy>
-    <div class="min-h-screen bg-[#0C1829] text-white">
-
-      <!-- ══ PAGE HEADER ══ -->
-      <div class="bg-[#0E1E34] border-b border-blue-800/50">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
-          <div class="flex items-center justify-between">
-            <div>
-              <h1 class="text-2xl font-bold text-white flex items-center gap-2">
-                ✅ My Tasks
-              </h1>
-              <p class="text-gray-400 text-sm mt-1">
-                {{ counts.total }} task{{ counts.total !== 1 ? 's' : '' }} ·
-                <span v-if="counts.overdue > 0" class="text-red-400 font-semibold">{{ counts.overdue }} overdue</span>
-                <span v-if="counts.overdue > 0 && counts.due_today > 0"> · </span>
-                <span v-if="counts.due_today > 0" class="text-amber-400 font-semibold">{{ counts.due_today }} due today</span>
-              </p>
-            </div>
-            <button @click="openModal()"
-              class="flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium px-4 py-2.5 rounded-lg transition-colors">
-              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/>
-              </svg>
-              New Task
-            </button>
-          </div>
-
-          <!-- KPI CARDS -->
-          <div class="grid grid-cols-2 sm:grid-cols-5 gap-3 mt-6">
-            <div v-for="card in kpiCards" :key="card.label"
-              @click="filterStatus = card.filter"
-              :class="[
-                'bg-[#0C1829] border rounded-xl p-4 cursor-pointer transition-all hover:border-blue-600/60',
-                filterStatus === card.filter ? 'border-blue-500 bg-blue-950/30' : 'border-blue-700/50'
-              ]">
-              <p class="text-xs text-gray-500 uppercase tracking-widest">{{ card.label }}</p>
-              <p class="text-2xl font-bold mt-1" :class="card.color">{{ card.value }}</p>
-            </div>
-          </div>
-
-          <!-- FILTERS ROW -->
-          <div class="flex flex-wrap items-center gap-2 mt-4">
-            <!-- Status filter pills -->
-            <div class="flex gap-1 bg-[#0C1829] rounded-lg p-1">
-              <button v-for="f in statusFilters" :key="f.value" @click="filterStatus = f.value"
-                :class="filterStatus === f.value ? 'bg-blue-600 text-white' : 'text-gray-400 hover:text-white'"
-                class="text-xs font-semibold px-3 py-1.5 rounded-md transition-colors">
-                {{ f.label }}
-              </button>
-            </div>
-            <!-- Priority filter -->
-            <div class="flex gap-1 bg-[#0C1829] rounded-lg p-1">
-              <button v-for="f in priorityFilters" :key="f.value" @click="filterPriority = f.value"
-                :class="filterPriority === f.value ? 'bg-gray-600 text-white' : 'text-gray-400 hover:text-white'"
-                class="text-xs font-semibold px-3 py-1.5 rounded-md transition-colors">
-                {{ f.label }}
-              </button>
-            </div>
-            <!-- Search -->
-            <input v-model="search" placeholder="🔍 Search tasks..."
-              class="ml-auto bg-[#0C1829] border border-blue-700/50 text-white text-sm rounded-lg px-3 py-1.5 w-52 focus:outline-none focus:border-blue-500 placeholder-gray-500"/>
-          </div>
-        </div>
+  <ZaveroLayout accent="blue">
+    <div class="pagehead">
+      <div>
+        <h2><span aria-hidden="true">✅</span> My Tasks</h2>
+        <p class="lead mb0">{{ counts.total }} task{{ counts.total !== 1 ? 's' : '' }}<template v-if="counts.overdue > 0 || counts.due_today > 0"> · </template><strong v-if="counts.overdue > 0" class="neg">{{ counts.overdue }} overdue</strong><span v-if="counts.overdue > 0 && counts.due_today > 0"> · </span><strong v-if="counts.due_today > 0" class="t-amber">{{ counts.due_today }} due today</strong></p>
       </div>
-
-      <!-- ══ TASK LIST ══ -->
-      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-
-        <!-- Empty state -->
-        <div v-if="filteredTasks.length === 0"
-          class="text-center py-20 bg-[#0E1E34] border border-blue-800/50 rounded-2xl">
-          <div class="text-5xl mb-4">📋</div>
-          <p class="text-white font-semibold text-lg">No tasks found</p>
-          <p class="text-gray-500 text-sm mt-2">
-            {{ tasks.length === 0 ? 'Click "New Task" to add your first task.' : 'Try adjusting the filters.' }}
-          </p>
-          <button v-if="tasks.length === 0" @click="openModal()"
-            class="mt-4 bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium px-4 py-2 rounded-lg transition-colors">
-            + Add First Task
-          </button>
-        </div>
-
-        <!-- Task cards -->
-        <div v-else class="space-y-3">
-          <template v-for="task in filteredTasks" :key="task.id">
-            <div :class="[
-              'bg-[#0E1E34] border rounded-xl overflow-hidden transition-all',
-              task.is_overdue ? 'border-red-700/60' : task.is_due_today ? 'border-amber-600/60' : 'border-blue-800/50',
-              'hover:border-gray-600'
-            ]">
-              <div class="p-4">
-                <div class="flex items-start gap-3">
-                  <!-- Status circle toggle -->
-                  <button @click="cycleStatus(task)"
-                    :class="statusCircleClass(task.status)"
-                    class="mt-0.5 w-5 h-5 rounded-full border-2 flex-shrink-0 flex items-center justify-center transition-all">
-                    <svg v-if="task.status === 'completed'" class="w-3 h-3 text-white" fill="currentColor" viewBox="0 0 20 20">
-                      <path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd"/>
-                    </svg>
-                  </button>
-
-                  <!-- Content -->
-                  <div class="flex-1 min-w-0">
-                    <div class="flex items-start justify-between gap-2">
-                      <div class="flex-1">
-                        <p :class="['font-semibold text-sm', task.status === 'completed' ? 'line-through text-gray-500' : 'text-white']">
-                          {{ task.title }}
-                        </p>
-                        <p v-if="task.description" class="text-gray-400 text-xs mt-0.5 line-clamp-2">{{ task.description }}</p>
-                      </div>
-                      <!-- Actions -->
-                      <div class="flex items-center gap-1 flex-shrink-0">
-                        <span :class="priorityBadge(task.priority)" class="text-xs font-semibold px-2 py-0.5 rounded-full">
-                          {{ priorityLabel(task.priority) }}
-                        </span>
-                        <span :class="statusBadge(task.status)" class="text-xs font-semibold px-2 py-0.5 rounded-full">
-                          {{ statusLabel(task.status) }}
-                        </span>
-                        <button @click="openModal(task)"
-                          class="p-1.5 text-gray-500 hover:text-blue-400 hover:bg-[#0C1829] rounded transition-colors">
-                          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/>
-                          </svg>
-                        </button>
-                        <button @click="confirmDelete(task)"
-                          class="p-1.5 text-gray-500 hover:text-red-400 hover:bg-[#0C1829] rounded transition-colors">
-                          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
-                          </svg>
-                        </button>
-                      </div>
-                    </div>
-
-                    <!-- Meta row -->
-                    <div class="flex flex-wrap items-center gap-3 mt-2 text-xs text-gray-500">
-                      <span v-if="task.expected_end_date" :class="task.is_overdue ? 'text-red-400 font-semibold' : task.is_due_today ? 'text-amber-400 font-semibold' : ''">
-                        📅 Due: {{ formatDate(task.expected_end_date) }}
-                        <span v-if="task.is_overdue"> ⚠️ Overdue</span>
-                        <span v-else-if="task.is_due_today"> ⏰ Today!</span>
-                      </span>
-                      <span v-if="task.expected_start_date">🚀 Start: {{ formatDate(task.expected_start_date) }}</span>
-                      <span v-if="task.expected_duration_days">⏱ {{ task.expected_duration_days }}d planned</span>
-                      <span v-if="task.company_name" class="text-blue-400">🏢 {{ task.company_name }}</span>
-                      <span v-if="task.delay_days != null && task.delay_days !== 0"
-                        :class="task.delay_days > 0 ? 'text-red-400' : 'text-green-400'">
-                        {{ task.delay_days > 0 ? `+${task.delay_days}d delay` : `${Math.abs(task.delay_days)}d early` }}
-                      </span>
-                      <span v-if="task.actual_end_date && task.status === 'completed'" class="text-green-400">
-                        ✅ Completed: {{ formatDate(task.actual_end_date) }}
-                      </span>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </template>
-        </div>
+      <div class="actions">
+        <button type="button" class="btn" @click="openModal()">+ New Task</button>
       </div>
-
-      <!-- ══════════════════════════════════════════
-           ADD / EDIT MODAL
-      ═══════════════════════════════════════════ -->
-      <Teleport to="body">
-        <!-- z-[999999] beats the study nav (9999) and nav dropdowns (99999) -->
-        <div v-if="modal.open"
-          class="fixed inset-0 bg-black/75 flex items-center justify-center z-[999999] p-4"
-          @click.self="modal.open = false">
-          <div class="bg-[#0E1E34] border border-blue-700/50 rounded-2xl w-full max-w-2xl shadow-2xl flex flex-col max-h-[90vh]">
-
-            <!-- Header -->
-            <div class="flex items-center justify-between px-6 py-4 border-b border-blue-800/50 flex-shrink-0">
-              <h2 class="text-white font-bold text-lg">{{ modal.editing ? 'Edit Task' : 'New Task' }}</h2>
-              <button @click="modal.open = false" class="w-8 h-8 flex items-center justify-center rounded-lg bg-[#0C1829] hover:bg-gray-700 text-gray-400">
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
-                </svg>
-              </button>
-            </div>
-
-            <!-- Body -->
-            <div class="overflow-y-auto flex-1 px-6 py-5 space-y-5">
-
-              <!-- Title -->
-              <div>
-                <label class="text-xs font-semibold text-blue-400 uppercase tracking-widest block mb-1.5">Task Name *</label>
-                <input v-model="form.title" placeholder="What needs to be done?"
-                  class="w-full bg-[#0C1829] border border-blue-700/50 text-white rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:border-blue-500 placeholder-gray-500"/>
-                <p v-if="errors.title" class="text-red-400 text-xs mt-1">{{ errors.title }}</p>
-              </div>
-
-              <!-- Description -->
-              <div>
-                <label class="text-xs font-semibold text-blue-400 uppercase tracking-widest block mb-1.5">Description</label>
-                <textarea v-model="form.description" rows="3" placeholder="Add details, context, or links..."
-                  class="w-full bg-[#0C1829] border border-blue-700/50 text-white rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:border-blue-500 placeholder-gray-500 resize-none"/>
-              </div>
-
-              <!-- Priority + Status row -->
-              <div class="grid grid-cols-2 gap-4">
-                <div>
-                  <label class="text-xs font-semibold text-blue-400 uppercase tracking-widest block mb-1.5">Priority</label>
-                  <select v-model="form.priority"
-                    class="w-full bg-[#0C1829] border border-blue-700/50 text-white rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:border-blue-500">
-                    <option value="low">🟢 Low</option>
-                    <option value="medium">🟡 Medium</option>
-                    <option value="high">🔴 High</option>
-                  </select>
-                </div>
-                <div>
-                  <label class="text-xs font-semibold text-blue-400 uppercase tracking-widest block mb-1.5">Status</label>
-                  <select v-model="form.status"
-                    class="w-full bg-[#0C1829] border border-blue-700/50 text-white rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:border-blue-500">
-                    <option value="not_started">⭕ Not Started</option>
-                    <option value="in_progress">🔵 In Progress</option>
-                    <option value="completed">✅ Completed</option>
-                    <option value="cancelled">❌ Cancelled</option>
-                  </select>
-                </div>
-              </div>
-
-              <!-- Related Company — only the company the user belongs to -->
-              <div>
-                <label class="text-xs font-semibold text-blue-400 uppercase tracking-widest block mb-1.5">Related Company (optional)</label>
-                <select v-model="form.company_id"
-                  class="w-full bg-[#0C1829] border border-blue-700/50 text-white rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:border-blue-500">
-                  <option :value="null">— None —</option>
-                  <option v-for="co in userCompanies" :key="co.id" :value="co.id">{{ co.name }}</option>
-                </select>
-              </div>
-
-              <!-- Divider: Planned Timeline -->
-              <div>
-                <p class="text-xs font-semibold text-gray-500 uppercase tracking-widest mb-3 flex items-center gap-2">
-                  <span class="flex-1 h-px bg-[#0C1829]"></span>
-                  📅 Planned Timeline
-                  <span class="flex-1 h-px bg-[#0C1829]"></span>
-                </p>
-                <div class="grid grid-cols-3 gap-3">
-                  <div>
-                    <label class="text-xs text-gray-400 block mb-1">Start Date</label>
-                    <input type="date" v-model="form.expected_start_date"
-                      @change="calcExpectedEnd"
-                      class="w-full bg-[#0C1829] border border-blue-700/50 text-white rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:border-blue-500"/>
-                  </div>
-                  <div>
-                    <label class="text-xs text-gray-400 block mb-1">Duration (days)</label>
-                    <input type="number" v-model.number="form.expected_duration_days" min="1"
-                      @input="calcExpectedEnd"
-                      placeholder="e.g. 7"
-                      class="w-full bg-[#0C1829] border border-blue-700/50 text-white rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:border-blue-500 placeholder-gray-500"/>
-                  </div>
-                  <div>
-                    <label class="text-xs text-gray-400 block mb-1">End Date</label>
-                    <input type="date" v-model="form.expected_end_date"
-                      class="w-full bg-[#0C1829] border border-blue-700/50 text-sm rounded-lg px-3 py-2.5 focus:outline-none focus:border-blue-500"
-                      :class="form.expected_end_date ? 'text-white border-blue-700/50' : 'text-gray-500 border-blue-700/50'"/>
-                  </div>
-                </div>
-                <p class="text-xs text-gray-600 mt-1.5">💡 Fill Start Date + Duration and End Date auto-calculates — or set End Date directly.</p>
-              </div>
-
-              <!-- Actual Timeline (visible when editing or status != not_started) -->
-              <div v-if="modal.editing || form.status !== 'not_started'">
-                <p class="text-xs font-semibold text-gray-500 uppercase tracking-widest mb-3 flex items-center gap-2">
-                  <span class="flex-1 h-px bg-[#0C1829]"></span>
-                  📊 Actual Timeline
-                  <span class="flex-1 h-px bg-[#0C1829]"></span>
-                </p>
-                <div class="grid grid-cols-3 gap-3">
-                  <div>
-                    <label class="text-xs text-gray-400 block mb-1">Actual Start</label>
-                    <input type="date" v-model="form.actual_start_date"
-                      @change="calcActualEnd"
-                      class="w-full bg-[#0C1829] border border-blue-700/50 text-white rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:border-blue-500"/>
-                  </div>
-                  <div>
-                    <label class="text-xs text-gray-400 block mb-1">Actual Duration</label>
-                    <input type="number" v-model.number="form.actual_duration_days" min="1"
-                      @input="calcActualEnd"
-                      placeholder="e.g. 10"
-                      class="w-full bg-[#0C1829] border border-blue-700/50 text-white rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:border-blue-500 placeholder-gray-500"/>
-                  </div>
-                  <div>
-                    <label class="text-xs text-gray-400 block mb-1">Actual End</label>
-                    <input type="date" v-model="form.actual_end_date"
-                      class="w-full bg-[#0C1829] border border-blue-700/50 text-white rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:border-blue-500"/>
-                  </div>
-                </div>
-                <!-- Delay indicator -->
-                <div v-if="computedDelay !== null" class="mt-2 text-xs font-semibold"
-                  :class="computedDelay > 0 ? 'text-red-400' : computedDelay < 0 ? 'text-green-400' : 'text-gray-400'">
-                  {{ computedDelay > 0 ? `⚠️ ${computedDelay} day(s) behind schedule` : computedDelay < 0 ? `✅ ${Math.abs(computedDelay)} day(s) ahead of schedule` : '✅ On schedule' }}
-                </div>
-              </div>
-
-              <!-- Completion Notes (shown when completed) -->
-              <div v-if="form.status === 'completed'">
-                <label class="text-xs font-semibold text-blue-400 uppercase tracking-widest block mb-1.5">Completion Notes</label>
-                <textarea v-model="form.completion_notes" rows="2" placeholder="Any notes on how this was completed..."
-                  class="w-full bg-[#0C1829] border border-blue-700/50 text-white rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:border-blue-500 placeholder-gray-500 resize-none"/>
-              </div>
-
-              <!-- Reminder toggle -->
-              <div class="flex items-center gap-3">
-                <button @click="form.reminder_enabled = !form.reminder_enabled"
-                  :class="form.reminder_enabled ? 'bg-blue-600' : 'bg-gray-700'"
-                  class="relative inline-flex h-5 w-9 items-center rounded-full transition-colors flex-shrink-0">
-                  <span :class="form.reminder_enabled ? 'translate-x-5' : 'translate-x-1'"
-                    class="inline-block h-3 w-3 transform rounded-full bg-white transition-transform"/>
-                </button>
-                <span class="text-sm text-gray-300">🔔 Alert me on the due date</span>
-              </div>
-
-            </div>
-
-            <p v-if="errors.form" class="px-6 pb-2 text-red-400 text-xs">{{ errors.form }}</p>
-            <!-- Footer -->
-            <div class="px-6 py-4 border-t border-blue-800/50 flex justify-end gap-3 flex-shrink-0">
-              <button @click="modal.open = false"
-                class="px-4 py-2 text-sm text-gray-400 hover:text-white bg-[#0C1829] hover:bg-gray-700 rounded-lg transition-colors">
-                Cancel
-              </button>
-              <button @click="saveTask" :disabled="saving"
-                class="px-5 py-2 text-sm font-semibold bg-blue-600 hover:bg-blue-500 text-white rounded-lg transition-colors disabled:opacity-50 flex items-center gap-2">
-                <svg v-if="saving" class="animate-spin w-4 h-4" fill="none" viewBox="0 0 24 24">
-                  <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/>
-                  <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z"/>
-                </svg>
-                {{ modal.editing ? 'Save Changes' : 'Create Task' }}
-              </button>
-            </div>
-          </div>
-        </div>
-      </Teleport>
-
-      <!-- ══ DELETE CONFIRM MODAL ══ -->
-      <Teleport to="body">
-        <!-- z-[1000000] sits above the main modal -->
-        <div v-if="deleteTarget"
-          class="fixed inset-0 bg-black/75 flex items-center justify-center z-[1000000] p-4"
-          @click.self="deleteTarget = null">
-          <div class="bg-[#0E1E34] border border-red-700/50 rounded-2xl w-full max-w-sm p-6 shadow-2xl">
-            <div class="text-center mb-5">
-              <div class="text-4xl mb-3">🗑️</div>
-              <p class="text-white font-semibold">Delete this task?</p>
-              <p class="text-gray-400 text-sm mt-1">"{{ deleteTarget.title }}"</p>
-              <p class="text-red-400 text-xs mt-2">This cannot be undone.</p>
-            </div>
-            <div class="flex gap-3">
-              <button @click="deleteTarget = null"
-                class="flex-1 py-2 text-sm text-gray-400 bg-[#0C1829] hover:bg-gray-700 rounded-lg transition-colors">
-                Cancel
-              </button>
-              <button @click="deleteTask"
-                class="flex-1 py-2 text-sm font-semibold bg-red-600 hover:bg-red-500 text-white rounded-lg transition-colors">
-                Delete
-              </button>
-            </div>
-          </div>
-        </div>
-      </Teleport>
-
     </div>
+
+    <div class="tk-cards" role="group" aria-label="Show">
+      <button v-for="card in kpiCards" :key="card.label" type="button" class="tk-card" :class="[card.color, { on: filterStatus === card.filter }]" :aria-pressed="String(filterStatus === card.filter)" @click="filterStatus = card.filter">
+        <span class="tk-card-label">{{ card.label }}</span>
+        <b class="num">{{ card.value }}</b>
+      </button>
+    </div>
+
+    <div class="row tk-filters">
+      <div class="seg" role="group" aria-label="Status">
+        <button v-for="f in statusFilters" :key="f.value" type="button" class="btn sm" :class="{ 'btn-line': filterStatus !== f.value }" :aria-pressed="String(filterStatus === f.value)" @click="filterStatus = f.value">{{ f.label }}</button>
+      </div>
+      <div class="seg" role="group" aria-label="Priority">
+        <button v-for="f in priorityFilters" :key="f.value" type="button" class="btn sm" :class="{ 'btn-line': filterPriority !== f.value }" :aria-pressed="String(filterPriority === f.value)" @click="filterPriority = f.value">{{ f.label }}</button>
+      </div>
+      <div class="fld tk-search">
+        <label for="tk-search" class="vh">Search tasks</label>
+        <input id="tk-search" v-model="search" type="search" placeholder="🔍 Search tasks..." class="inp" />
+      </div>
+    </div>
+
+    <div v-if="filteredTasks.length === 0" class="empty tk-empty">
+      <span class="tk-empty-ic" aria-hidden="true">📋</span>
+      <strong>No tasks found</strong>
+      <p class="mute small mb0">{{ tasks.length === 0 ? 'Click "New Task" to add your first task.' : 'Try adjusting the filters.' }}</p>
+      <button v-if="tasks.length === 0" type="button" class="btn" @click="openModal()">+ Add First Task</button>
+    </div>
+
+    <div v-else class="tk-list">
+      <article v-for="task in filteredTasks" :key="task.id" class="card tk-task" :class="{ 'tone-red': task.is_overdue, 'tone-amber': !task.is_overdue && task.is_due_today }">
+        <button type="button" class="tk-circle" :class="statusCircleClass(task.status)" :aria-label="'Move ' + task.title + ' to the next status'" @click="cycleStatus(task)"><span v-if="task.status === 'completed'" aria-hidden="true">✓</span></button>
+        <div class="tk-main">
+          <div class="tk-top">
+            <div class="tk-text">
+              <p class="mb0" :class="{ 'tk-struck': task.status === 'completed' }"><strong>{{ task.title }}</strong></p>
+              <p v-if="task.description" class="small mute mb0 tk-desc">{{ task.description }}</p>
+            </div>
+            <div class="row gap2 tk-badges">
+              <span class="badge" :class="priorityBadge(task.priority)">{{ priorityLabel(task.priority) }}</span>
+              <span class="badge" :class="statusBadge(task.status)">{{ statusLabel(task.status) }}</span>
+              <button type="button" class="tk-ic" :aria-label="'Edit ' + task.title" title="Edit" @click="openModal(task)">✎</button>
+              <button type="button" class="tk-ic dng" :aria-label="'Delete ' + task.title" title="Delete" @click="confirmDelete(task)">✕</button>
+            </div>
+          </div>
+          <p class="small mute mb0 tk-meta">
+            <span v-if="task.expected_end_date" :class="task.is_overdue ? 'neg tk-strong' : task.is_due_today ? 't-amber tk-strong' : ''">📅 Due: {{ formatDate(task.expected_end_date) }}<template v-if="task.is_overdue"> ⚠️ Overdue</template><template v-else-if="task.is_due_today"> ⏰ Today!</template></span>
+            <span v-if="task.expected_start_date">🚀 Start: {{ formatDate(task.expected_start_date) }}</span>
+            <span v-if="task.expected_duration_days">⏱ {{ task.expected_duration_days }}d planned</span>
+            <span v-if="task.company_name" class="tk-blue">🏢 {{ task.company_name }}</span>
+            <span v-if="task.delay_days != null && task.delay_days !== 0" :class="task.delay_days > 0 ? 'neg' : 'pos'">{{ task.delay_days > 0 ? `+${task.delay_days}d delay` : `${Math.abs(task.delay_days)}d early` }}</span>
+            <span v-if="task.actual_end_date && task.status === 'completed'" class="pos">✅ Completed: {{ formatDate(task.actual_end_date) }}</span>
+          </p>
+        </div>
+      </article>
+    </div>
+
+    <!-- add or edit a task -->
+    <ZvModal :open="modal.open" :title="modal.editing ? 'Edit Task' : 'New Task'" wide @close="modal.open = false">
+      <div class="tk-form">
+        <div class="fld">
+          <label class="fld-label" for="tk-title">Task Name *</label>
+          <input id="tk-title" v-model="form.title" placeholder="What needs to be done?" class="inp" :aria-invalid="errors.title ? 'true' : null" :aria-describedby="errors.title ? 'tk-title-error' : null" />
+          <p v-if="errors.title" id="tk-title-error" class="small neg mb0">{{ errors.title }}</p>
+        </div>
+        <div class="fld">
+          <label class="fld-label" for="tk-desc">Description</label>
+          <textarea id="tk-desc" v-model="form.description" rows="3" placeholder="Add details, context, or links..." class="inp"></textarea>
+        </div>
+        <div class="tk-grid2">
+          <div class="fld">
+            <label class="fld-label" for="tk-priority">Priority</label>
+            <select id="tk-priority" v-model="form.priority" class="sel">
+              <option value="low">🟢 Low</option>
+              <option value="medium">🟡 Medium</option>
+              <option value="high">🔴 High</option>
+            </select>
+          </div>
+          <div class="fld">
+            <label class="fld-label" for="tk-status">Status</label>
+            <select id="tk-status" v-model="form.status" class="sel">
+              <option value="not_started">⭕ Not Started</option>
+              <option value="in_progress">🔵 In Progress</option>
+              <option value="completed">✅ Completed</option>
+              <option value="cancelled">❌ Cancelled</option>
+            </select>
+          </div>
+        </div>
+        <div class="fld">
+          <label class="fld-label" for="tk-company">Related Company (optional)</label>
+          <select id="tk-company" v-model="form.company_id" class="sel">
+            <option :value="null">— None —</option>
+            <option v-for="co in userCompanies" :key="co.id" :value="co.id">{{ co.name }}</option>
+          </select>
+        </div>
+        <fieldset class="tk-set">
+          <legend class="eyebrow">📅 Planned Timeline</legend>
+          <div class="tk-grid3">
+            <div class="fld"><label class="fld-label" for="tk-start">Start Date</label><input id="tk-start" v-model="form.expected_start_date" type="date" class="inp" @change="calcExpectedEnd" /></div>
+            <div class="fld"><label class="fld-label" for="tk-days">Duration (days)</label><input id="tk-days" v-model.number="form.expected_duration_days" type="number" min="1" placeholder="e.g. 7" class="inp" @input="calcExpectedEnd" /></div>
+            <div class="fld"><label class="fld-label" for="tk-end">End Date</label><input id="tk-end" v-model="form.expected_end_date" type="date" class="inp" /></div>
+          </div>
+          <p class="small mute mb0">💡 Fill Start Date + Duration and End Date auto-calculates — or set End Date directly.</p>
+        </fieldset>
+        <fieldset v-if="modal.editing || form.status !== 'not_started'" class="tk-set">
+          <legend class="eyebrow">📊 Actual Timeline</legend>
+          <div class="tk-grid3">
+            <div class="fld"><label class="fld-label" for="tk-a-start">Actual Start</label><input id="tk-a-start" v-model="form.actual_start_date" type="date" class="inp" @change="calcActualEnd" /></div>
+            <div class="fld"><label class="fld-label" for="tk-a-days">Actual Duration</label><input id="tk-a-days" v-model.number="form.actual_duration_days" type="number" min="1" placeholder="e.g. 10" class="inp" @input="calcActualEnd" /></div>
+            <div class="fld"><label class="fld-label" for="tk-a-end">Actual End</label><input id="tk-a-end" v-model="form.actual_end_date" type="date" class="inp" /></div>
+          </div>
+          <p v-if="computedDelay !== null" class="small mb0 tk-strong" :class="computedDelay > 0 ? 'neg' : computedDelay < 0 ? 'pos' : 'mute'">{{ computedDelay > 0 ? `⚠️ ${computedDelay} day(s) behind schedule` : computedDelay < 0 ? `✅ ${Math.abs(computedDelay)} day(s) ahead of schedule` : '✅ On schedule' }}</p>
+        </fieldset>
+        <div v-if="form.status === 'completed'" class="fld">
+          <label class="fld-label" for="tk-notes">Completion Notes</label>
+          <textarea id="tk-notes" v-model="form.completion_notes" rows="2" placeholder="Any notes on how this was completed..." class="inp"></textarea>
+        </div>
+        <div class="row gap2">
+          <input id="tk-reminder" v-model="form.reminder_enabled" type="checkbox" role="switch" class="tk-switch" />
+          <label for="tk-reminder" class="small">🔔 Alert me on the due date</label>
+        </div>
+        <p v-if="errors.form" class="note bad small mb0">{{ errors.form }}</p>
+      </div>
+      <template #footer>
+        <button type="button" class="btn btn-line" @click="modal.open = false">Cancel</button>
+        <button type="button" class="btn" :disabled="saving" @click="saveTask">{{ modal.editing ? 'Save Changes' : 'Create Task' }}</button>
+      </template>
+    </ZvModal>
+
+    <!-- the delete question -->
+    <ZvModal :open="!!deleteTarget" title="Delete this task?" @close="deleteTarget = null">
+      <p class="mb0">"{{ deleteTarget?.title }}"</p>
+      <p class="small neg mb0">This cannot be undone.</p>
+      <template #footer>
+        <button type="button" class="btn btn-line" @click="deleteTarget = null">Cancel</button>
+        <button type="button" class="btn btn-red" @click="deleteTask">Delete</button>
+      </template>
+    </ZvModal>
   </ZaveroLayout>
 </template>
 
@@ -370,6 +154,7 @@
 import { ref, computed, reactive } from 'vue'
 import { Head, usePage } from '@inertiajs/vue3'
 import ZaveroLayout from '@/Layouts/ZaveroLayout.vue'
+import ZvModal from '@/Components/Zavero/ZvModal.vue'
 
 const props = defineProps({
   tasks:     { type: Array,  default: () => [] },
@@ -441,11 +226,11 @@ const filteredTasks = computed(() => {
 // ── KPI Cards ───────────────────────────────────────────────────────────────
 const counts = ref({ ...props.counts })
 const kpiCards = computed(() => [
-  { label: 'Total',       value: counts.value.total,       color: 'text-white',    filter: 'all' },
-  { label: 'In Progress', value: counts.value.in_progress, color: 'text-blue-400', filter: 'in_progress' },
-  { label: 'Completed',   value: counts.value.completed,   color: 'text-green-400', filter: 'completed' },
-  { label: 'Overdue',     value: counts.value.overdue,     color: 'text-red-400',  filter: 'overdue' },
-  { label: 'Due Today',   value: counts.value.due_today,   color: 'text-amber-400', filter: 'due_today' },
+  { label: 'Total',       value: counts.value.total,       color: '',           filter: 'all' },
+  { label: 'In Progress', value: counts.value.in_progress, color: 'tone-blue',  filter: 'in_progress' },
+  { label: 'Completed',   value: counts.value.completed,   color: 'tone-green', filter: 'completed' },
+  { label: 'Overdue',     value: counts.value.overdue,     color: 'tone-red',   filter: 'overdue' },
+  { label: 'Due Today',   value: counts.value.due_today,   color: 'tone-amber', filter: 'due_today' },
 ])
 
 // ── Helpers ──────────────────────────────────────────────────────────────────
@@ -480,19 +265,18 @@ const computedDelay = computed(() => {
 })
 
 // ── Badge helpers ────────────────────────────────────────────────────────────
+// the badge of a priority: high red, medium amber, low green
 function priorityBadge(p) {
-  return p === 'high'   ? 'bg-red-900/50 text-red-300 border border-red-700/40'
-       : p === 'medium' ? 'bg-amber-900/50 text-amber-300 border border-amber-700/40'
-       :                  'bg-green-900/50 text-green-300 border border-green-700/40'
+  return 'tk-tag ' + (p === 'high' ? 'tone-red' : p === 'medium' ? 'tone-amber' : 'tone-green')
 }
 function priorityLabel(p) {
   return p === 'high' ? '🔴 High' : p === 'medium' ? '🟡 Medium' : '🟢 Low'
 }
+// the badge of a status: completed green, in progress blue, the others grey
 function statusBadge(s) {
-  return s === 'completed'  ? 'bg-green-900/50 text-green-300 border border-green-700/40'
-       : s === 'in_progress' ? 'bg-blue-900/50 text-blue-300 border border-blue-700/40'
-       : s === 'cancelled'   ? 'bg-[#0C1829] text-gray-500 border border-blue-700/50'
-       :                       'bg-[#0C1829] text-gray-400 border border-blue-700/50'
+  return s === 'completed'   ? 'tk-tag tone-green'
+       : s === 'in_progress' ? 'tk-tag tone-blue'
+       :                       'tk-flat'
 }
 function statusLabel(s) {
   return s === 'completed'  ? '✅ Done'
@@ -500,10 +284,11 @@ function statusLabel(s) {
        : s === 'cancelled'   ? '❌ Cancelled'
        :                       '⭕ Not Started'
 }
+// the status circle: filled green when done, half blue in progress, empty otherwise
 function statusCircleClass(s) {
-  return s === 'completed'  ? 'border-green-500 bg-green-500'
-       : s === 'in_progress' ? 'border-blue-500 bg-blue-500/30'
-       :                       'border-gray-600 bg-transparent hover:border-gray-400'
+  return s === 'completed'   ? 'tk-done'
+       : s === 'in_progress' ? 'tk-going'
+       :                       ''
 }
 
 // ── Modal ────────────────────────────────────────────────────────────────────
@@ -625,3 +410,266 @@ function rebuildCounts() {
   Object.assign(counts.value, c)
 }
 </script>
+
+<style scoped>
+.tk-strong { font-weight: 700; }
+.tk-blue { color: var(--blue-ink); }
+
+/* the count cards filter the list; each in the tone of what it counts */
+.tk-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr));
+  gap: var(--s3);
+  margin-bottom: var(--s3);
+}
+
+.tk-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--card);
+  color: var(--ink);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.tk-card:hover {
+  border-color: color-mix(in srgb, var(--blue) 40%, var(--line));
+}
+
+.tk-card.on {
+  border-color: var(--blue);
+  background: var(--blue-soft);
+}
+
+.tk-card-label {
+  color: var(--mute);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.tk-card b {
+  color: color-mix(in srgb, var(--tone, var(--ink)) 70%, var(--ink));
+  font-size: 24px;
+}
+
+.tk-filters {
+  flex-wrap: wrap;
+  gap: var(--s2);
+  margin-bottom: var(--s4);
+}
+
+.tk-search {
+  margin-inline-start: auto;
+  width: 220px;
+}
+
+.tk-empty {
+  max-width: none;
+  align-items: center;
+  text-align: center;
+}
+
+.tk-empty-ic {
+  font-size: 40px;
+}
+
+.tk-list {
+  display: grid;
+  gap: var(--s3);
+}
+
+/* a task card: an overdue one framed red, one due today amber */
+.tk-task {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--s3);
+  margin-bottom: 0;
+  border-color: color-mix(in srgb, var(--tone, var(--line)) 55%, var(--line));
+}
+
+.tk-circle {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  margin-top: 2px;
+  padding: 0;
+  border: 2px solid var(--line-2);
+  border-radius: 50%;
+  background: transparent;
+  color: var(--card);
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.tk-circle:hover {
+  border-color: var(--mute);
+}
+
+.tk-circle.tk-going {
+  border-color: var(--blue);
+  background: color-mix(in srgb, var(--blue) 30%, var(--card));
+}
+
+.tk-circle.tk-done {
+  border-color: var(--green);
+  background: var(--green);
+}
+
+.tk-main {
+  flex: 1;
+  min-width: 0;
+}
+
+.tk-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--s2);
+}
+
+.tk-text {
+  min-width: 0;
+}
+
+.tk-struck {
+  color: var(--mute);
+  text-decoration: line-through;
+}
+
+.tk-desc {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.tk-badges {
+  flex-shrink: 0;
+  flex-wrap: nowrap;
+}
+
+.tk-tag {
+  background: color-mix(in srgb, var(--tone, var(--blue)) 14%, var(--card));
+  color: color-mix(in srgb, var(--tone, var(--blue)) 62%, var(--ink));
+}
+
+.tk-flat {
+  background: var(--surface-3);
+  color: var(--mute);
+}
+
+.tk-ic {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  background: var(--card);
+  color: var(--mute);
+  cursor: pointer;
+}
+
+.tk-ic:hover {
+  background: var(--surface-3);
+  color: var(--ink);
+}
+
+.tk-ic.dng:hover {
+  background: var(--red-soft);
+  color: var(--red-ink);
+}
+
+.tk-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px var(--s3);
+  margin-top: 6px;
+}
+
+/* the dialog */
+.tk-form {
+  display: grid;
+  gap: var(--s4);
+}
+
+.fld-label {
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.tk-grid2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--s3);
+}
+
+.tk-grid3 {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr));
+  gap: var(--s3);
+  margin-bottom: var(--s2);
+}
+
+.tk-set {
+  margin: 0;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+}
+
+.tk-set legend {
+  padding: 0 6px;
+}
+
+.tk-switch {
+  position: relative;
+  flex-shrink: 0;
+  width: 36px;
+  height: 20px;
+  margin: 0;
+  border-radius: 999px;
+  background: var(--line-2);
+  cursor: pointer;
+  appearance: none;
+}
+
+.tk-switch::after {
+  position: absolute;
+  top: 2px;
+  inset-inline-start: 2px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--card);
+  content: "";
+  transition: inset-inline-start 0.15s;
+}
+
+.tk-switch:checked {
+  background: var(--blue);
+}
+
+.tk-switch:checked::after {
+  inset-inline-start: 18px;
+}
+
+.tk-switch:focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: 2px;
+}
+</style>

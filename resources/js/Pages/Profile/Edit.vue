@@ -18,39 +18,40 @@ defineProps({
 <template>
     <Head title="Profile" />
 
-    <ZaveroLayout legacy>
-        <template #header>
-            <h2
-                class="text-xl font-semibold leading-tight text-gray-800 dark:text-gray-200"
-            >
-                Profile
-            </h2>
-        </template>
-
-        <div class="py-12">
-            <div class="mx-auto max-w-7xl space-y-6 sm:px-6 lg:px-8">
-                <div
-                    class="bg-white p-4 shadow sm:rounded-lg sm:p-8 dark:bg-[#0C1829]"
-                >
-                    <UpdateProfileInformationForm
-                        :must-verify-email="mustVerifyEmail"
-                        :status="status"
-                        class="max-w-xl"
-                    />
-                </div>
-
-                <div
-                    class="bg-white p-4 shadow sm:rounded-lg sm:p-8 dark:bg-[#0C1829]"
-                >
-                    <UpdatePasswordForm class="max-w-xl" />
-                </div>
-
-                <div
-                    class="bg-white p-4 shadow sm:rounded-lg sm:p-8 dark:bg-[#0C1829]"
-                >
-                    <DeleteUserForm class="max-w-xl" />
-                </div>
+    <ZaveroLayout accent="blue">
+        <div class="pagehead">
+            <div>
+                <p class="eyebrow">Account</p>
+                <h2 class="mb0">Profile</h2>
             </div>
+        </div>
+
+        <div class="pf-page">
+            <section class="card">
+                <UpdateProfileInformationForm :must-verify-email="mustVerifyEmail" :status="status" />
+            </section>
+            <section class="card">
+                <UpdatePasswordForm />
+            </section>
+            <section class="card pf-danger">
+                <DeleteUserForm />
+            </section>
         </div>
     </ZaveroLayout>
 </template>
+
+<style scoped>
+.pf-page {
+  display: grid;
+  gap: var(--s4);
+  max-width: 880px;
+}
+
+.pf-page .card {
+  margin-bottom: 0;
+}
+
+.pf-danger {
+  border-color: color-mix(in srgb, var(--red) 35%, var(--line));
+}
+</style>

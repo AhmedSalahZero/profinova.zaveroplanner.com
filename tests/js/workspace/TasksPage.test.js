@@ -41,7 +41,7 @@ describe('filters', () => {
   })
   it('the Due Today card shows only tasks due today', async () => {
     const w = await open()
-    const card = w.findAll('div').find((d) => d.text().startsWith('Due Today') && d.classes().includes('cursor-pointer'))
+    const card = w.findAll('button.tk-card').find((d) => d.text().startsWith('Due Today'))
     await card.trigger('click')
     expect(titles(w)).toEqual([4])
   })
