@@ -38,6 +38,9 @@ const pages = vueFiles(path.join(ROOT, 'resources/js/Pages')).map((file) => {
 })
 const ported = pages.filter((p) => p.onShell && !p.legacy)
 const legacy = pages.filter((p) => p.legacy)
+// the sign-in screens are not on the shell: they sit on the guest layout, which is ported the same way
+const GUEST_LAYOUT = path.join(ROOT, 'resources/js/Layouts/GuestLayout.vue')
+const guest = pages.filter((p) => /<GuestLayout\b/.test(p.src))
 
 // Tailwind colour utilities, with the state prefixes the old pages use (hover:, focus: …)
 const COLOUR_CLASS =
@@ -134,7 +137,14 @@ describe('every page is on the ZAVERO shell', () => {
 })
 
 describe('a fully ported page carries no old colours', () => {
-  it.each(ported.map((p) => [p.file, p]))('%s', (_file, page) => {
+  it('checks the sign-in screens and their layout too', () => {
+    expect(guest.map((p) => path.basename(p.file)).sort()).toEqual([
+      'ConfirmPassword.vue', 'ForgotPassword.vue', 'Login.vue', 'Register.vue', 'ResetPassword.vue', 'VerifyEmail.vue',
+    ])
+  })
+
+  const checked = [...ported, ...guest, { file: rel(GUEST_LAYOUT), src: read(GUEST_LAYOUT) }]
+  it.each(checked.map((p) => [p.file, p]))('%s', (_file, page) => {
     const template = templateOf(page.src)
     expect(template.match(COLOUR_CLASS) ?? []).toEqual([])
     expect(template.match(HEX) ?? []).toEqual([])
