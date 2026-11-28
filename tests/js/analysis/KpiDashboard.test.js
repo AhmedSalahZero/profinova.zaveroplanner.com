@@ -28,7 +28,7 @@ const CARDS = [
 function open(extra = {}, company = { id: 7, name: 'Nile Finance', currency: 'EGP' }) {
   return mount(Dashboard, {
     props: { company, cards: CARDS, periodType: 'monthly', periodLabel: '2026-03', ...extra },
-    global: { stubs: { AuthenticatedLayout: Shell, ZaveroLayout: Shell }, config: { warnHandler: () => {} } },
+    global: { stubs: { ZaveroLayout: Shell }, config: { warnHandler: () => {} } },
   })
 }
 

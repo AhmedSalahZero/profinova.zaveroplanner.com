@@ -18,8 +18,9 @@ function chooseLocale(value) {
 
 <template>
   <div class="seg top-lang" role="group" :aria-label="t('shell.language')">
-    <button type="button" class="btn" :class="{ 'btn-line': locale !== 'en' }" :aria-pressed="locale === 'en'" @click="chooseLocale('en')">EN</button>
-    <button type="button" class="btn" :class="{ 'btn-line': locale !== 'ar' }" :aria-pressed="locale === 'ar'" @click="chooseLocale('ar')">ع</button>
+    <!-- the button not in use says where it leads, in the language the user reads now -->
+    <button type="button" class="btn" :class="{ 'btn-line': locale !== 'en' }" :aria-pressed="locale === 'en'" :title="locale === 'en' ? null : 'التبديل إلى الإنجليزية'" @click="chooseLocale('en')">EN</button>
+    <button type="button" class="btn" :class="{ 'btn-line': locale !== 'ar' }" :aria-pressed="locale === 'ar'" :title="locale === 'ar' ? null : 'Switch to Arabic'" @click="chooseLocale('ar')">ع</button>
   </div>
   <button
     type="button"

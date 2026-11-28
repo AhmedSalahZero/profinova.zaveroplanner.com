@@ -161,7 +161,8 @@
     }
     /* small screens: the side menu becomes a horizontal strip */
     @media(max-width:1000px){
-      .sn-toggle{display:none}
+      /* as strong as ".sidenav :is(a,button)", which would show it again: a phone has no collapsed menu */
+      .sidenav .sn-toggle{display:none}
       .sn-group{display:none}
       .sidenav{position:static;flex-direction:row;align-items:center;justify-content:flex-start;height:auto;border-radius:16px;border-bottom:1px solid var(--line)}
       .sidenav :is(a,button){width:auto;white-space:nowrap}

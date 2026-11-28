@@ -6,7 +6,7 @@ function syncScope() {
   const body = document.body
 
   if (owners.size === 0) {
-    root.classList.remove('zv', 'sn-min', 'zv-legacy')
+    root.classList.remove('zv', 'sn-min')
     if (originalAccent === null) body.removeAttribute('data-accent')
     else body.setAttribute('data-accent', originalAccent)
     originalAccent = null
@@ -14,16 +14,14 @@ function syncScope() {
   }
 
   root.classList.add('zv')
-  const { accent, legacy } = [...owners.values()].at(-1)
+  const { accent } = [...owners.values()].at(-1)
   body.setAttribute('data-accent', accent)
-  // a page that still has its old markup: resources/css/zavero/legacy-bridge.css maps its colours
-  root.classList.toggle('zv-legacy', legacy)
 }
 
-export function enterZaveroScope(accent = 'violet', { legacy = false } = {}) {
+export function enterZaveroScope(accent = 'violet') {
   const owner = Symbol('zavero-scope')
   if (owners.size === 0) originalAccent = document.body.getAttribute('data-accent')
-  owners.set(owner, { accent, legacy })
+  owners.set(owner, { accent })
   syncScope()
 
   return () => {

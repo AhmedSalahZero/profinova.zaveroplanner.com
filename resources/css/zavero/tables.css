@@ -16,7 +16,7 @@
     th.num,td.num{text-align:end}
     td{padding:9px 13px;border-bottom:1px solid color-mix(in srgb,var(--line) 85%,transparent);white-space:nowrap;max-width:340px;overflow:hidden;text-overflow:ellipsis}
     .tw td{background:var(--row-bg,var(--card))}
-    &:where(:not(.zv-legacy)) tbody tr:last-child td{border-bottom:0}   /* an old table keeps its own line */
+    tbody tr:last-child td{border-bottom:0}
     :where(.tw tbody tr:nth-child(even)){--row-bg:color-mix(in srgb,var(--th) 4.5%,var(--card))}
     tbody tr:hover{--row-bg:var(--hover)}
     .tw tbody tr:hover{--row-bg:color-mix(in srgb,var(--th) 13%,var(--card))}

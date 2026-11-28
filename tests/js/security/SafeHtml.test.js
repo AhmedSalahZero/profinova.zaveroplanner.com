@@ -127,8 +127,8 @@ describe('every v-html and innerHTML in the pages is cleaned first', () => {
 
   // Text the code itself writes (never user text): empty strings and a plain space.
   const CONSTANT = /^(''|""|'&nbsp;'|"&nbsp;"|``)\s*;?\s*(\}|\)|$)/
-  // Icons drawn by the layout from its own fixed list of modules.
-  const REVIEWED = [{ rel: 'resources/js/Layouts/AuthenticatedLayout.vue', expr: 'mod.icon' }]
+  // Places checked by hand. None now: the old layout drew its module icons with v-html and went with it.
+  const REVIEWED = []
 
   it('finds the places', () => { expect(hits.length).toBeGreaterThan(10) })
 
@@ -142,9 +142,16 @@ describe('every v-html and innerHTML in the pages is cleaned first', () => {
     expect(unsafe.map((h) => `${h.rel}:${h.line} ${h.kind} ${h.expr}`), 'These put text on the page as live HTML without cleaning it').toEqual([])
   })
 
+  // The ZAVERO shell names each menu icon in its own menu list and draws it from its own icon list as plain
+  // <path d="…">, so the server never puts markup into the menu.
   it('the layout icons come from the layout\'s own list, not from the server', () => {
-    const src = fs.readFileSync(path.join(process.cwd(), 'resources/js/Layouts/AuthenticatedLayout.vue'), 'utf8')
-    expect(src).toMatch(/icon\s*:\s*['"`<]/)                       // icons are written in the file
-    expect(src).not.toMatch(/mod\.icon\s*=\s*page\.props/)
+    const read = (file) => fs.readFileSync(path.join(process.cwd(), file), 'utf8')
+    const menu = read('resources/js/Utils/appMenu.js')
+    expect(menu).toMatch(/icon\s*:\s*['"`]/)                       // icons are named in the file
+    expect(menu).not.toMatch(/page\.props|usePage/)
+    const icon = read('resources/js/Components/Zavero/ZvIcon.vue')
+    expect(icon).toMatch(/import \{ icons \} from '\.\/icons\.js'/)
+    expect(icon).toMatch(/<path v-for="path in paths" :key="path" :d="path" \/>/)
+    expect(icon).not.toMatch(/v-html|innerHTML/)
   })
 })

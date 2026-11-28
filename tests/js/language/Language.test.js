@@ -7,15 +7,16 @@
 //  language button in the top bar really changes the words on the screen.
 // ════════════════════════════════════════════════════════════════════
 import '../helpers/mocks.js'
-import { describe, it, expect, beforeEach, vi } from 'vitest'
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 import { mount, flushPromises } from '@vue/test-utils'
+import { createPinia } from 'pinia'
 import { h } from 'vue'
 import { inertia } from '../helpers/inertia.js'
 import { knownIssue } from '../helpers/known-issue.js'
 import i18n, { setLocale } from '@/i18n/index.js'
 import en from '@/i18n/en.js'
 import ar from '@/i18n/ar.js'
-import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue'
+import ZaveroLayout from '@/Layouts/ZaveroLayout.vue'
 import StudyNav from '@/Components/Study/StudyNav.vue'
 
 const flat = (obj, prefix = '') =>
@@ -28,7 +29,23 @@ const placeholders = (text) => (String(text).match(/\{[^}]+\}/g) ?? []).sort().j
 beforeEach(() => {
   setLocale('en')
   localStorage.clear()
+  // the shell asks the server for the number of open tasks; none here
+  vi.stubGlobal('fetch', vi.fn(() => Promise.resolve({ json: () => Promise.resolve({ count: 0 }) })))
 })
+
+afterEach(() => {
+  vi.unstubAllGlobals()
+  document.documentElement.classList.remove('zv', 'sn-min')
+})
+
+// the ZAVERO shell, as every page inside the app shows it
+function mountShell() {
+  return mount(ZaveroLayout, {
+    global: { plugins: [i18n, createPinia()], stubs: { SubscriptionNote: true }, config: { warnHandler: () => {} } },
+    slots: { default: () => h('div', 'body') },
+    attachTo: document.body,
+  })
+}
 
 // ───────────────────────────────────────────────────────────────────
 describe('the two translation files', () => {
@@ -146,61 +163,59 @@ describe('the language button in the top bar', () => {
       enabledFeatures: null,
     }
     window.history.pushState({}, '', '/companies')
-    return mount(AuthenticatedLayout, {
-      global: {  stubs: { SubscriptionAlert: true }, config: { warnHandler: () => {} } },
-      slots: { default: () => h('div', 'body') },
-      attachTo: document.body,
-    })
+    return mountShell()
   }
-  const button = (w) => w.find('button.fv-lang-btn')
-  const topLinks = (w) => w.find('nav').findAll('.fv-nav-link').map((a) => a.text().replace(/\s+/g, ' ').trim())
+  // the two language buttons: the one in use is pressed, the other one is the choice a click makes
+  const active = (w) => w.find('.top-lang button[aria-pressed="true"]')
+  const other = (w) => w.find('.top-lang button[aria-pressed="false"]')
+  const topLinks = (w) => w.find('nav.tabbar').findAll('a').map((a) => a.text().replace(/\s+/g, ' ').trim())
 
   it('starts in English: shows EN as active and Arabic as the other choice', () => {
     const w = mountTopBar()
-    expect(button(w).find('.fv-lang-active').text()).toBe('EN')
-    expect(button(w).find('.fv-lang-inactive').text()).toBe('ع')
+    expect(active(w).text()).toBe('EN')
+    expect(other(w).text()).toBe('ع')
   })
 
   it('one click switches to Arabic: the page turns right-to-left and the button flips', async () => {
     const w = mountTopBar()
-    await button(w).trigger('click')
+    await other(w).trigger('click')
     expect(document.documentElement.getAttribute('dir')).toBe('rtl')
-    expect(button(w).find('.fv-lang-active').text()).toBe('ع')
-    expect(button(w).find('.fv-lang-inactive').text()).toBe('EN')
+    expect(active(w).text()).toBe('ع')
+    expect(other(w).text()).toBe('EN')
   })
 
   it('a second click returns to English', async () => {
     const w = mountTopBar()
-    await button(w).trigger('click')
-    await button(w).trigger('click')
+    await other(w).trigger('click')
+    await other(w).trigger('click')
     expect(document.documentElement.getAttribute('dir')).toBe('ltr')
-    expect(button(w).find('.fv-lang-active').text()).toBe('EN')
+    expect(active(w).text()).toBe('EN')
   })
 
   it('the translated menu words change: Companies and Users', async () => {
     const w = mountTopBar()
     expect(topLinks(w)).toEqual(expect.arrayContaining([EN['nav.companies'], EN['nav.users']]))
-    await button(w).trigger('click')
+    await other(w).trigger('click')
     expect(topLinks(w)).toEqual(expect.arrayContaining([AR['nav.companies'], AR['nav.users']]))
   })
 
   it('"My Tasks" changes to Arabic', async () => {
     const w = mountTopBar()
-    await button(w).trigger('click')
-    expect(w.find('a.fv-tasks-btn').text()).toContain(AR['nav.myTasks'])
+    await other(w).trigger('click')
+    expect(topLinks(w)).toContain(AR['nav.myTasks'])
   })
 
   it('the language is remembered after a click', async () => {
     const w = mountTopBar()
-    await button(w).trigger('click')
+    await other(w).trigger('click')
     expect(localStorage.getItem('fv_locale')).toBe('ar')
   })
 
   it('the button tells the user where it leads, in the language of the destination', async () => {
     const w = mountTopBar()
-    expect(button(w).attributes('title')).toBe('Switch to Arabic')
-    await button(w).trigger('click')
-    expect(button(w).attributes('title')).toBe('التبديل إلى الإنجليزية')
+    expect(other(w).attributes('title')).toBe('Switch to Arabic')
+    await other(w).trigger('click')
+    expect(other(w).attributes('title')).toBe('التبديل إلى الإنجليزية')
   })
 })
 
@@ -217,16 +232,12 @@ describe('words that should follow the language but still stay in English', () =
     }
     window.history.pushState({}, '', '/dashboard')
     setLocale(locale)
-    return mount(AuthenticatedLayout, {
-      global: {  stubs: { SubscriptionAlert: true }, config: { warnHandler: () => {} } },
-      slots: { default: () => h('div', 'body') },
-      attachTo: document.body,
-    })
+    return mountShell()
   }
 
   it('the Dashboard link in the top bar', (ctx) => {
     const w = layoutIn('ar')
-    const dashboard = w.find('nav').find('.fv-nav-link').text().replace(/\s+/g, ' ').trim()
+    const dashboard = w.find('nav.tabbar').find('a').text().replace(/\s+/g, ' ').trim()
     knownIssue(ctx, 'the "Dashboard" link stays English in Arabic although nav.dashboard exists in ar.js', () => {
       expect(dashboard).toBe(AR['nav.dashboard'])
     })
@@ -235,7 +246,7 @@ describe('words that should follow the language but still stay in English', () =
 
   it('the module names in the side menu', (ctx) => {
     const w = layoutIn('ar')
-    const labels = w.find('aside').findAll('a.fv-sidebar-link').map((a) => a.text().trim())
+    const labels = w.find('aside').findAll('a .sn-t').map((a) => a.text().trim())
     const stillEnglish = labels.filter((l) => !ARABIC_LETTERS.test(l))
     knownIssue(ctx, `side menu stays English in Arabic (${stillEnglish.length} of ${labels.length} entries)`, () => {
       expect(stillEnglish).toEqual([])

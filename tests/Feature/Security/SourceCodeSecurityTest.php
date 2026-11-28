@@ -44,10 +44,11 @@ class SourceCodeSecurityTest extends StaticSecurityTestCase
         'app/Http/Controllers/ProfitabilityController.php',
     ];
 
-    /** Browser code that may put text on the page as live HTML (never user text): file => expression. */
-    private const REVIEWED_HTML_SINKS = [
-        'resources/js/Layouts/AuthenticatedLayout.vue' => ['mod.icon'],   // icons from the layout's own fixed list
-    ];
+    /**
+     * Browser code that may put text on the page as live HTML (never user text): file => expression.
+     * None now: the old layout drew its menu icons this way and was deleted with the ZAVERO shell.
+     */
+    private const REVIEWED_HTML_SINKS = [];
 
     public function test_no_code_turns_text_into_commands_or_code(): void
     {

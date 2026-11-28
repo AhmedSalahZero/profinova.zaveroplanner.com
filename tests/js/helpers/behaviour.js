@@ -59,7 +59,7 @@ export async function openPage(name, { props = {}, locale = 'en', page = {} } = 
     global: {
       plugins: [i18n, createPinia()],
       mocks: { route: globalThis.route, $page: inertia.page },
-      stubs: { AuthenticatedLayout: Shell, ZaveroLayout: Shell, GuestLayout: Shell, StudyBar: true },
+      stubs: { ZaveroLayout: Shell, GuestLayout: Shell, StudyBar: true },
       config: { warnHandler: () => {}, errorHandler: (e) => problems.push(e?.stack ?? String(e)) },
     },
   })

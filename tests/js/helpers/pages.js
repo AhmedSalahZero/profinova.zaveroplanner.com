@@ -72,7 +72,6 @@ export function mountPage(component, props = {}, options = {}) {
     props: baseProps(props),
     global: {
       stubs: {
-        AuthenticatedLayout: Shell,
         ZaveroLayout: Shell,
         StudyNav: NavStub,
         StudyBar: NavStub,
