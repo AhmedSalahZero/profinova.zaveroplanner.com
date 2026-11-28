@@ -1,201 +1,83 @@
 <template>
   <Head :title="`${t('users.subtitle')} — ProFinova NBFS`" />
-  <ZaveroLayout legacy>
-    <div class="min-h-screen bg-[#0c203d] text-white">
-
-      <!-- ══ PAGE HEADER ══════════════════════════════════════════════════════ -->
-      <div class="bg-[#0c203d] border-b border-[#1490A8]">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
-          <div class="flex items-center justify-between gap-4 flex-wrap">
-            <div>
-              <p class="text-xs font-semibold text-blue-400 uppercase tracking-widest mb-0.5">
-                {{ t('users.administration') }}
-              </p>
-              <h1 class="text-2xl font-bold fv-text-primary">{{ t('users.subtitle') }}</h1>
-            </div>
-            <Link
-              v-if="canManageUsers"
-              :href="route('users.create')"
-              class="fv-btn-primary"
-            >
-              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/>
-              </svg>
-              {{ t('users.addUser') }}
-            </Link>
-          </div>
-        </div>
+  <ZaveroLayout accent="blue">
+    <div class="pagehead">
+      <div>
+        <p class="eyebrow">{{ t('users.administration') }}</p>
+        <h2>{{ t('users.subtitle') }}</h2>
       </div>
-
-      <!-- ══ FILTERS ══════════════════════════════════════════════════════════ -->
-      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
-        <div class="flex flex-wrap gap-3 items-center">
-
-          <!-- Search -->
-          <div class="relative flex-1 min-w-[220px] max-w-sm">
-            <svg class="absolute start-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-4.35-4.35M17 11A6 6 0 1 0 5 11a6 6 0 0 0 12 0z"/>
-            </svg>
-            <input
-              v-model="search"
-              type="text"
-              :placeholder="t('users.searchUsers')"
-              class="fv-input ps-9 w-full"
-            />
-          </div>
-
-          <!-- Company filter (Super Admin only) -->
-          <select v-if="authRole === 'super_admin'" v-model="filterCompany" class="fv-input">
-            <option value="">{{ t('users.allCompanies') }}</option>
-            <option v-for="c in companies" :key="c.id" :value="c.id">{{ c.name }}</option>
-          </select>
-
-          <!-- Role filter -->
-          <select v-model="filterRole" class="fv-input">
-            <option value="">{{ t('users.allRoles') }}</option>
-            <option v-for="r in roleOptions" :key="r.value" :value="r.value">{{ r.label }}</option>
-          </select>
-
-          <!-- Status filter -->
-          <select v-model="filterStatus" class="fv-input">
-            <option value="">{{ t('users.allStatus') }}</option>
-            <option value="active">{{ t('common.active') }}</option>
-            <option value="inactive">{{ t('common.inactive') }}</option>
-          </select>
-
-          <!-- Count -->
-          <span class="text-sm text-slate-500 ms-auto">
-            {{ t('users.count', { n: filteredUsers.length }, filteredUsers.length) }}
-          </span>
-        </div>
+      <div v-if="canManageUsers" class="actions">
+        <Link :href="route('users.create')" class="btn">{{ t('users.addUser') }}</Link>
       </div>
-
-      <!-- ══ FLASH MESSAGE ════════════════════════════════════════════════════ -->
-      <div v-if="$page.props.flash?.success" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-2">
-        <div class="fv-alert-success flex items-center gap-2">
-          <svg class="w-4 h-4 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
-          </svg>
-          {{ $page.props.flash.success }}
-        </div>
-      </div>
-
-      <!-- ══ TABLE ════════════════════════════════════════════════════════════ -->
-      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-12">
-        <div class="fv-card overflow-hidden">
-
-          <!-- Empty state -->
-          <div v-if="filteredUsers.length === 0" class="py-16 text-center">
-            <svg class="w-12 h-12 mx-auto text-slate-700 mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M17 20h5v-2a4 4 0 00-5.916-3.5M9 20H4v-2a4 4 0 015.916-3.5M15 7a4 4 0 11-8 0 4 4 0 018 0zm6 3a3 3 0 11-6 0 3 3 0 016 0zm-18 0a3 3 0 116 0 3 3 0 01-6 0z"/>
-            </svg>
-            <p class="text-slate-400 text-sm">{{ t('users.noUsers') }}</p>
-          </div>
-
-          <!-- User rows -->
-          <div v-else class="divide-y fv-divide">
-            <div
-              v-for="user in filteredUsers"
-              :key="user.id"
-              class="flex items-center gap-4 px-6 py-4 hover:bg-white/[0.02] transition-colors"
-            >
-              <!-- Avatar -->
-              <div class="fv-avatar flex-shrink-0">
-                {{ initials(user.name) }}
-              </div>
-
-              <!-- Name + Email + Company -->
-              <div class="flex-1 min-w-0">
-                <div class="flex items-center gap-2 flex-wrap">
-                  <span class="font-semibold fv-text-primary text-sm">{{ user.name }}</span>
-                  <!-- Inactive badge -->
-                  <span v-if="!user.is_active" class="fv-badge-inactive">{{ t('common.inactive') }}</span>
-                </div>
-                <div class="text-xs text-slate-500 mt-0.5 truncate">{{ user.email }}</div>
-                <div v-if="user.job_title" class="text-xs text-slate-600 mt-0.5">{{ user.job_title }}</div>
-              </div>
-
-              <!-- Company (Super Admin view) -->
-              <div v-if="authRole === 'super_admin'" class="hidden md:block w-40 flex-shrink-0">
-                <span class="text-xs text-slate-400">{{ user.company?.name ?? '—' }}</span>
-              </div>
-
-              <!-- Role badge -->
-              <div class="flex-shrink-0">
-                <span :class="roleBadgeClass(user.role)">
-                  {{ roleLabel(user.role) }}
-                </span>
-              </div>
-
-              <!-- Actions -->
-              <div v-if="canManageUsers" class="flex items-center gap-2 flex-shrink-0">
-                <!-- Toggle active -->
-                <button
-                  @click="toggleActive(user)"
-                  :title="user.is_active ? t('users.deactivate') : t('users.activate')"
-                  class="fv-icon-btn"
-                  :class="user.is_active ? 'text-emerald-400 hover:text-red-400' : 'text-slate-500 hover:text-emerald-400'"
-                >
-                  <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path v-if="user.is_active" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                      d="M18.364 18.364A9 9 0 005.636 5.636m12.728 12.728A9 9 0 015.636 5.636m12.728 12.728L5.636 5.636"/>
-                    <path v-else stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                      d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
-                  </svg>
-                </button>
-
-                <!-- Edit -->
-                <Link :href="route('users.edit', user.id)" class="fv-icon-btn text-slate-400 hover:text-blue-400">
-                  <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                      d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/>
-                  </svg>
-                </Link>
-
-                <!-- Delete -->
-                <button
-                  @click="confirmDelete(user)"
-                  class="fv-icon-btn text-slate-400 hover:text-red-400"
-                >
-                  <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                      d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
-                  </svg>
-                </button>
-              </div>
-            </div>
-          </div>
-
-        </div>
-      </div>
-
-      <!-- ══ DELETE MODAL ═════════════════════════════════════════════════════ -->
-      <Transition name="modal">
-        <div v-if="deleteTarget" class="fixed inset-0 z-50 flex items-center justify-center p-4">
-          <div class="absolute inset-0 bg-black/60 backdrop-blur-sm" @click="deleteTarget = null"/>
-          <div class="relative fv-modal w-full max-w-sm">
-            <div class="p-6">
-              <div class="w-12 h-12 rounded-xl bg-red-500/10 border border-red-500/20 flex items-center justify-center mb-4 mx-auto">
-                <svg class="w-6 h-6 text-red-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                    d="M12 9v2m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/>
-                </svg>
-              </div>
-              <h3 class="text-lg font-bold fv-text-primary text-center mb-1">{{ t('users.deleteUser') }}</h3>
-              <p class="text-sm text-slate-400 text-center mb-6">
-                {{ t('users.deleteConfirm') }} <strong class="text-white">{{ deleteTarget.name }}</strong>?
-                {{ t('common.cannotUndo') }}
-              </p>
-              <div class="flex gap-3">
-                <button @click="deleteTarget = null" class="fv-btn-ghost flex-1">{{ t('common.cancel') }}</button>
-                <button @click="doDelete" class="fv-btn-danger flex-1">{{ t('common.delete') }}</button>
-              </div>
-            </div>
-          </div>
-        </div>
-      </Transition>
-
     </div>
+
+    <div class="us-filters">
+      <div class="fld us-search">
+        <label for="us-search" class="vh">{{ t('users.searchUsers') }}</label>
+        <input id="us-search" v-model="search" type="search" :placeholder="t('users.searchUsers')" class="inp" />
+      </div>
+      <div v-if="authRole === 'super_admin'" class="fld">
+        <label for="us-company" class="vh">{{ t('users.allCompanies') }}</label>
+        <select id="us-company" v-model="filterCompany" class="sel">
+          <option value="">{{ t('users.allCompanies') }}</option>
+          <option v-for="c in companies" :key="c.id" :value="c.id">{{ c.name }}</option>
+        </select>
+      </div>
+      <div class="fld">
+        <label for="us-role" class="vh">{{ t('users.allRoles') }}</label>
+        <select id="us-role" v-model="filterRole" class="sel">
+          <option value="">{{ t('users.allRoles') }}</option>
+          <option v-for="r in roleOptions" :key="r.value" :value="r.value">{{ r.label }}</option>
+        </select>
+      </div>
+      <div class="fld">
+        <label for="us-status" class="vh">{{ t('users.allStatus') }}</label>
+        <select id="us-status" v-model="filterStatus" class="sel">
+          <option value="">{{ t('users.allStatus') }}</option>
+          <option value="active">{{ t('common.active') }}</option>
+          <option value="inactive">{{ t('common.inactive') }}</option>
+        </select>
+      </div>
+      <span class="small mute us-count">{{ t('users.count', { n: filteredUsers.length }, filteredUsers.length) }}</span>
+    </div>
+
+    <p v-if="$page.props.flash?.success" class="note ok">{{ $page.props.flash.success }}</p>
+
+    <section class="card us-list">
+      <p v-if="filteredUsers.length === 0" class="mute small tc mb0 us-empty">{{ t('users.noUsers') }}</p>
+      <ul v-else>
+        <li v-for="user in filteredUsers" :key="user.id" class="us-row" :class="{ 'us-off': !user.is_active }">
+          <span class="us-avatar" aria-hidden="true">{{ initials(user.name) }}</span>
+          <div class="us-main">
+            <p class="mb0"><strong>{{ user.name }}</strong> <span v-if="!user.is_active" class="badge us-flat">{{ t('common.inactive') }}</span></p>
+            <p class="small mute mb0 us-email">{{ user.email }}</p>
+            <p v-if="user.job_title" class="small mute mb0">{{ user.job_title }}</p>
+          </div>
+          <span v-if="authRole === 'super_admin'" class="small mute us-company">{{ user.company?.name ?? '—' }}</span>
+          <span :class="roleBadgeClass(user.role)">{{ roleLabel(user.role) }}</span>
+          <div v-if="canManageUsers" class="us-tools">
+            <button type="button" class="us-ic" :class="user.is_active ? 'us-on' : ''" :aria-label="(user.is_active ? t('users.deactivate') : t('users.activate')) + ' ' + user.name" :title="user.is_active ? t('users.deactivate') : t('users.activate')" @click="toggleActive(user)">
+              <svg v-if="user.is_active" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
+              <svg v-else viewBox="0 0 24 24" aria-hidden="true"><path d="M18.364 18.364A9 9 0 005.636 5.636m12.728 12.728A9 9 0 015.636 5.636m12.728 12.728L5.636 5.636" /></svg>
+            </button>
+            <Link :href="route('users.edit', user.id)" class="us-ic" :aria-label="t('common.edit') + ' ' + user.name" :title="t('common.edit')">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" /></svg>
+            </Link>
+            <button type="button" class="us-ic dng" :aria-label="t('common.delete') + ' ' + user.name" :title="t('common.delete')" @click="confirmDelete(user)">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg>
+            </button>
+          </div>
+        </li>
+      </ul>
+    </section>
+
+    <ZvModal :open="!!deleteTarget" :title="t('users.deleteUser')" @close="deleteTarget = null">
+      <p class="mb0">{{ t('users.deleteConfirm') }} <strong>{{ deleteTarget?.name }}</strong>? {{ t('common.cannotUndo') }}</p>
+      <template #footer>
+        <button type="button" class="btn btn-line" @click="deleteTarget = null">{{ t('common.cancel') }}</button>
+        <button type="button" class="btn btn-red" @click="doDelete">{{ t('common.delete') }}</button>
+      </template>
+    </ZvModal>
   </ZaveroLayout>
 </template>
 
@@ -204,6 +86,7 @@ import { ref, computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { Head, Link, router } from '@inertiajs/vue3'
 import ZaveroLayout from '@/Layouts/ZaveroLayout.vue'
+import ZvModal from '@/Components/Zavero/ZvModal.vue'
 
 const { t } = useI18n()
 
@@ -251,15 +134,15 @@ function roleLabel(role) {
   return roleOptions.value.find(r => r.value === role)?.label ?? role
 }
 
+// the badge of a role, in the tone of the role (a viewer and an unknown role in grey)
 function roleBadgeClass(role) {
-  const base = 'text-xs font-semibold px-2.5 py-0.5 rounded-full border '
   const map = {
-    company_admin: 'bg-blue-500/10 text-blue-300 border-blue-500/30',
-    manager:       'bg-violet-500/10 text-violet-300 border-violet-500/30',
-    analyst:       'bg-amber-500/10 text-amber-300 border-amber-500/30',
-    viewer:        'bg-slate-500/10 text-slate-400 border-slate-500/30',
+    company_admin: 'tone-blue',
+    manager:       'tone-violet',
+    analyst:       'tone-amber',
+    viewer:        'us-flat',
   }
-  return base + (map[role] ?? map.viewer)
+  return 'badge us-role ' + (map[role] ?? map.viewer)
 }
 
 function initials(name) {
@@ -283,100 +166,153 @@ function doDelete() {
 </script>
 
 <style scoped>
-.fv-bg          { background-color: var(--card); }
-.fv-header-bg   { background-color: var(--surface-2); }
-.fv-border      { border-color: var(--line); }
-.fv-divide > * + * { border-color: var(--line); }
-.fv-text-primary { color: var(--ink); }
-
-.fv-card {
-  background-color: var(--card);
-  border: 1px solid var(--line);
-  border-radius: 0.75rem;
+.us-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s3);
+  margin-bottom: var(--s4);
 }
 
-.fv-modal {
-  background-color: var(--card);
-  border: 1px solid var(--line);
-  border-radius: 0.75rem;
-  box-shadow: 0 25px 50px -12px rgba(0,0,0,0.6);
+.us-search {
+  flex: 1 1 240px;
+  max-width: 380px;
 }
 
-.fv-input {
-  background-color: var(--card);
-  border: 1px solid var(--line);
-  border-radius: 0.5rem;
-  padding: 0.5rem 0.75rem;
-  font-size: 0.875rem;
-  color: var(--ink);
-  transition: border-color 0.15s;
-  outline: none;
+.us-count {
+  margin-inline-start: auto;
 }
-.fv-input:focus { border-color: #3B82F6; }
-.fv-input option { background-color: var(--card); }
 
-.fv-avatar {
-  width: 2.25rem;
-  height: 2.25rem;
-  background: linear-gradient(135deg, #1d4ed8, #3b82f6);
-  border-radius: 0.5rem;
+/* a select sizes to its longest option: room for the chevron */
+.us-filters .sel {
+  min-width: 168px;
+}
+
+.us-list {
+  padding: 0;
+  overflow: hidden;
+}
+
+.us-list ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.us-empty {
+  padding: var(--s6) var(--s4);
+}
+
+.us-row {
+  display: flex;
+  align-items: center;
+  gap: var(--s3);
+  padding: 14px 20px;
+  border-top: 1px solid var(--line);
+}
+
+.us-row:first-child {
+  border-top: 0;
+}
+
+.us-row:hover {
+  background: var(--surface-2);
+}
+
+.us-avatar {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  background: var(--blue-soft);
+  color: var(--blue-ink);
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.us-off .us-avatar {
+  background: var(--surface-3);
+  color: var(--mute);
+}
+
+.us-main {
+  flex: 1;
+  min-width: 0;
+}
+
+.us-email {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.us-company {
+  display: none;
+  width: 160px;
+  flex-shrink: 0;
+}
+
+@media (min-width: 768px) {
+  .us-company {
+    display: block;
+  }
+}
+
+.us-flat {
+  background: var(--surface-3);
+  color: var(--mute);
+}
+
+/* a role badge in the tone of its role */
+.us-role:not(.us-flat) {
+  background: color-mix(in srgb, var(--tone, var(--blue)) 13%, var(--card));
+  color: color-mix(in srgb, var(--tone, var(--blue)) 62%, var(--ink));
+}
+
+.us-tools {
+  display: flex;
+  flex-shrink: 0;
+  gap: 4px;
+}
+
+.us-ic {
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 0.7rem;
-  font-weight: 700;
-  color: #e0eaff;
-  letter-spacing: 0.02em;
-}
-
-.fv-icon-btn {
-  width: 2rem;
-  height: 2rem;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: 0.375rem;
-  transition: all 0.15s;
-  background: transparent;
-  border: none;
+  width: 30px;
+  height: 30px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  background: var(--card);
+  color: var(--mute);
   cursor: pointer;
 }
-.fv-icon-btn:hover { background-color: rgba(255,255,255,0.05); }
 
-.fv-btn-primary {
-  display: inline-flex; align-items: center; gap: 0.5rem;
-  padding: 0.5rem 1rem; border-radius: 0.5rem; font-size: 0.875rem; font-weight: 600;
-  background-color: #2563eb; color: white; text-decoration: none;
-  transition: background-color 0.15s;
-}
-.fv-btn-primary:hover { background-color: #1d4ed8; }
-
-.fv-btn-ghost {
-  padding: 0.5rem 1rem; border-radius: 0.5rem; font-size: 0.875rem; font-weight: 500;
-  background-color: transparent; border: 1px solid var(--line); color: var(--mute);
-  cursor: pointer; transition: all 0.15s;
-}
-.fv-btn-ghost:hover { border-color: var(--line); color: var(--ink); }
-
-.fv-btn-danger {
-  padding: 0.5rem 1rem; border-radius: 0.5rem; font-size: 0.875rem; font-weight: 600;
-  background-color: #dc2626; color: white; border: none; cursor: pointer;
-  transition: background-color 0.15s;
-}
-.fv-btn-danger:hover { background-color: #b91c1c; }
-
-.fv-badge-inactive {
-  font-size: 0.65rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em;
-  padding: 0.125rem 0.5rem; border-radius: 9999px;
-  background-color: rgba(239,68,68,0.1); color: var(--red-ink); border: 1px solid rgba(239,68,68,0.25);
+.us-ic:hover {
+  background: var(--surface-3);
+  color: var(--ink);
 }
 
-.fv-alert-success {
-  background-color: rgba(16,185,129,0.1); border: 1px solid rgba(16,185,129,0.25);
-  color: var(--green-ink); border-radius: 0.5rem; padding: 0.75rem 1rem; font-size: 0.875rem; font-weight: 500;
+.us-ic.us-on {
+  color: var(--pos);
 }
 
-/* Modal transition */
-.modal-enter-active, .modal-leave-active { transition: opacity 0.2s ease; }
-.modal-enter-from, .modal-leave-to { opacity: 0; }
+.us-ic.us-on:hover,
+.us-ic.dng:hover {
+  background: var(--red-soft);
+  color: var(--red-ink);
+}
+
+.us-ic svg {
+  width: 15px;
+  height: 15px;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 2;
+}
 </style>

@@ -1,46 +1,28 @@
 <template>
   <Head :title="`${t('users.newUser')} — FinVero NBFS`" />
-  <ZaveroLayout legacy>
-    <div class="min-h-screen bg-[#0c203d] text-white">
-
-      <!-- ══ PAGE HEADER ══════════════════════════════════════════════════════ -->
-      <div class="bg-[#0c203d] border-b border-[#1490A8]">
-        <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
-          <div class="flex items-center gap-4">
-            <Link :href="route('users.index')" class="fv-back-btn">
-              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"/>
-              </svg>
-            </Link>
-            <div>
-              <p class="text-xs font-semibold text-blue-400 uppercase tracking-widest mb-0.5">
-                {{ t('users.title') }} · {{ t('common.new') }}
-              </p>
-              <h1 class="text-2xl font-bold fv-text-primary">{{ t('users.addUser') }}</h1>
-            </div>
-          </div>
-        </div>
+  <ZaveroLayout accent="blue">
+    <div class="pagehead">
+      <div>
+        <Link :href="route('users.index')" class="small uf-back">← {{ t('users.title') }}</Link>
+        <p class="eyebrow">{{ t('users.title') }} · {{ t('common.new') }}</p>
+        <h2>{{ t('users.addUser') }}</h2>
       </div>
-
-      <!-- ══ FORM ══════════════════════════════════════════════════════════════ -->
-      <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        <UserForm
-          :form="form"
-          :errors="form.errors"
-          :companies="companies"
-          :roles="roles"
-          :auth-role="authRole"
-          :is-edit="false"
-          :submit-label="t('users.createUser')"
-          :processing="form.processing"
-          :admin-count="adminCount"
-          :user-limit="userLimit"
-          :user-count="userCount"
-          @submit="submit"
-        />
-      </div>
-
     </div>
+
+    <UserForm
+      :form="form"
+      :errors="form.errors"
+      :companies="companies"
+      :roles="roles"
+      :auth-role="authRole"
+      :is-edit="false"
+      :submit-label="t('users.createUser')"
+      :processing="form.processing"
+      :admin-count="adminCount"
+      :user-limit="userLimit"
+      :user-count="userCount"
+      @submit="submit"
+    />
   </ZaveroLayout>
 </template>
 
@@ -83,17 +65,13 @@ function submit() {
 </script>
 
 <style scoped>
-.fv-bg          { background-color: var(--card); }
-.fv-header-bg   { background-color: var(--card); }
-.fv-border      { border-color: var(--line); }
-.fv-text-primary { color: var(--ink); }
-
-.fv-back-btn {
-  width: 2.25rem; height: 2.25rem;
-  display: flex; align-items: center; justify-content: center;
-  background-color: var(--card); border: 1px solid var(--line);
-  border-radius: 0.5rem; color: var(--mute);
-  transition: all 0.15s; flex-shrink: 0; text-decoration: none;
+.uf-back {
+  display: inline-block;
+  margin-bottom: 2px;
+  color: var(--mute);
 }
-.fv-back-btn:hover { border-color: #3B82F6; color: var(--blue-ink); }
+
+.uf-back:hover {
+  color: var(--ink);
+}
 </style>

@@ -1,288 +1,147 @@
 <template>
   <Head :title="`Projects — ${company.name}`" />
-  <ZaveroLayout legacy>
-    <div class="min-h-screen bg-[#0C1829] text-white">
-
-      <!-- ══ HEADER ══ -->
-      <div class="bg-[#0E1E34] border-b border-blue-800/50">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
-          <div class="flex items-center justify-between">
-            <div>
-              <div class="flex items-center gap-2 mb-1">
-                <Link :href="`/companies/${company.id}`"
-                  class="text-xs text-gray-500 hover:text-gray-300 transition-colors">
-                  {{ company.name }}
-                </Link>
-                <span class="text-gray-700">/</span>
-                <span class="text-xs text-blue-400 font-semibold uppercase tracking-widest">Projects</span>
-              </div>
-              <h1 class="text-2xl font-bold text-white">Project & Task Management</h1>
-              <p class="text-gray-400 text-sm mt-1">{{ projects.length }} project{{ projects.length !== 1 ? 's' : '' }}</p>
-            </div>
-            <div class="flex items-center gap-3">
-              <button @click="openCostRatesModal"
-                class="flex items-center gap-2 bg-[#0C1829] hover:bg-gray-700 border border-blue-700/50 text-gray-300 text-sm font-medium px-4 py-2 rounded-lg transition-colors">
-                💰 Cost Rates
-              </button>
-              <button @click="openCreateModal"
-                class="flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium px-4 py-2.5 rounded-lg transition-colors">
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/>
-                </svg>
-                New Project
-              </button>
-            </div>
-          </div>
-        </div>
+  <ZaveroLayout accent="blue">
+    <div class="pagehead">
+      <div>
+        <Link :href="`/companies/${company.id}`" class="small wk-back">← {{ company.name }}</Link>
+        <p class="eyebrow">Projects</p>
+        <h2>Project &amp; Task Management</h2>
+        <p class="lead mb0">{{ projects.length }} project{{ projects.length !== 1 ? 's' : '' }}</p>
       </div>
+      <div class="actions">
+        <button type="button" class="btn btn-line" @click="openCostRatesModal">💰 Cost Rates</button>
+        <button type="button" class="btn" @click="openCreateModal">+ New Project</button>
+      </div>
+    </div>
 
-      <!-- ══ CONTENT ══ -->
-      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+    <p v-if="flash" class="note ok">{{ flash }}</p>
 
-        <!-- Flash -->
-        <div v-if="flash" class="mb-6 bg-green-900 border border-green-700 text-green-300 px-4 py-3 rounded-lg text-sm">{{ flash }}</div>
+    <div v-if="projects.length === 0" class="empty wk-empty">
+      <strong>No projects yet</strong>
+      <p class="mute small mb0">Create your first project to start tracking tasks and costs</p>
+      <button type="button" class="btn" @click="openCreateModal">+ Create Project</button>
+    </div>
 
-        <!-- Empty State -->
-        <div v-if="projects.length === 0"
-          class="bg-[#0E1E34] border border-dashed border-blue-700/50 rounded-xl p-16 text-center">
-          <div class="w-14 h-14 bg-blue-950/50 rounded-xl flex items-center justify-center mx-auto mb-4">
-            <svg class="w-7 h-7 text-blue-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"/>
-            </svg>
+    <div v-else class="wk-grid">
+      <article v-for="proj in projects" :key="proj.id" class="card wk-project" :class="statusBarClass(proj.status)">
+        <div class="wk-project-head">
+          <div class="wk-project-title">
+            <p v-if="proj.phase" class="eyebrow mb0">{{ proj.phase }}</p>
+            <h3 class="mb0">{{ proj.name }}</h3>
           </div>
-          <p class="text-white font-semibold mb-1">No projects yet</p>
-          <p class="text-gray-500 text-sm mb-5">Create your first project to start tracking tasks and costs</p>
-          <button @click="openCreateModal"
-            class="bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium px-5 py-2.5 rounded-lg transition-colors">
-            + Create Project
+          <span class="badge wk-status" :class="statusBadgeClass(proj.status)">{{ statusLabel(proj.status) }}</span>
+        </div>
+        <p v-if="proj.description" class="small mute mb0 wk-desc">{{ proj.description }}</p>
+
+        <div>
+          <div class="row wk-progress-head">
+            <span class="small mute">Tasks</span>
+            <b class="small num">{{ proj.task_done }} / {{ proj.task_total }}</b>
+          </div>
+          <div class="wk-meter" role="progressbar" :aria-valuenow="proj.task_done" aria-valuemin="0" :aria-valuemax="proj.task_total" :aria-label="'Tasks done in ' + proj.name"><span :style="{ width: (proj.task_total > 0 ? Math.round(proj.task_done / proj.task_total * 100) : 0) + '%' }"></span></div>
+        </div>
+
+        <p v-if="proj.start_date || proj.end_date" class="small mute mb0"><span v-if="proj.start_date">📅 {{ fmtDate(proj.start_date) }}</span><span v-if="proj.end_date"> → {{ fmtDate(proj.end_date) }}</span></p>
+
+        <div v-if="proj.total_cost > 0" class="row wk-cost">
+          <span class="small mute">External Cost</span>
+          <b class="t-amber num">{{ fmtMoney(proj.total_cost, proj.currency) }}</b>
+        </div>
+
+        <div class="wk-foot">
+          <Link :href="`/companies/${company.id}/projects/${proj.id}`" class="btn btn-line sm wk-open">Open Project →</Link>
+          <button type="button" class="wk-ic" :aria-label="'Edit ' + proj.name" title="Edit" @click="openEditModal(proj)">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" /></svg>
+          </button>
+          <button type="button" class="wk-ic dng" :aria-label="'Delete ' + proj.name" title="Delete" @click="confirmDelete(proj)">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg>
           </button>
         </div>
-
-        <!-- Project Cards Grid -->
-        <div v-else class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
-          <template v-for="proj in projects" :key="proj.id">
-            <div class="bg-[#0E1E34] border border-blue-800/50 rounded-xl overflow-hidden hover:border-blue-800/50 transition-all group">
-
-              <!-- Top color bar by status -->
-              <div :class="statusBarClass(proj.status)" class="h-1 w-full"></div>
-
-              <div class="p-5">
-                <!-- Header row -->
-                <div class="flex items-start justify-between mb-3">
-                  <div class="flex-1 min-w-0">
-                    <div v-if="proj.phase" class="text-xs font-semibold text-blue-400 uppercase tracking-widest mb-1">{{ proj.phase }}</div>
-                    <h3 class="font-bold text-white text-base leading-tight truncate">{{ proj.name }}</h3>
-                  </div>
-                  <div class="flex items-center gap-1.5 ml-3 flex-shrink-0">
-                    <span :class="statusBadgeClass(proj.status)"
-                      class="text-xs font-semibold px-2 py-0.5 rounded-full uppercase tracking-wide">
-                      {{ statusLabel(proj.status) }}
-                    </span>
-                  </div>
-                </div>
-
-                <p v-if="proj.description" class="text-gray-400 text-sm line-clamp-2 mb-4">{{ proj.description }}</p>
-
-                <!-- Task Progress -->
-                <div class="mb-4">
-                  <div class="flex items-center justify-between text-xs mb-1.5">
-                    <span class="text-gray-500">Tasks</span>
-                    <span class="text-gray-300 font-medium">{{ proj.task_done }} / {{ proj.task_total }}</span>
-                  </div>
-                  <div class="h-1.5 bg-[#0C1829] rounded-full overflow-hidden">
-                    <div class="h-full bg-blue-500 rounded-full transition-all"
-                      :style="`width:${proj.task_total > 0 ? Math.round(proj.task_done / proj.task_total * 100) : 0}%`"></div>
-                  </div>
-                </div>
-
-                <!-- Stats row -->
-                <div class="flex items-center gap-4 text-xs text-gray-500 mb-4">
-                  <span v-if="proj.start_date">📅 {{ fmtDate(proj.start_date) }}</span>
-                  <span v-if="proj.end_date">→ {{ fmtDate(proj.end_date) }}</span>
-                </div>
-
-                <!-- Cost card -->
-                <div v-if="proj.total_cost > 0"
-                  class="bg-[#0C1829]/60 rounded-lg px-3 py-2 mb-4 flex items-center justify-between">
-                  <span class="text-xs text-gray-400">External Cost</span>
-                  <span class="text-sm font-bold text-amber-400">{{ fmtMoney(proj.total_cost, proj.currency) }}</span>
-                </div>
-
-                <!-- Actions -->
-                <div class="flex items-center gap-2 pt-3 border-t border-blue-800/50">
-                  <Link :href="`/companies/${company.id}/projects/${proj.id}`"
-                    class="flex-1 text-center text-sm font-semibold bg-blue-600/20 hover:bg-blue-600/40 text-blue-400 py-1.5 rounded-lg transition-colors">
-                    Open Project →
-                  </Link>
-                  <button @click="openEditModal(proj)"
-                    class="w-8 h-8 flex items-center justify-center rounded-lg bg-[#0C1829] hover:bg-gray-700 text-gray-400 hover:text-white transition-colors">
-                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                        d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/>
-                    </svg>
-                  </button>
-                  <button @click="confirmDelete(proj)"
-                    class="w-8 h-8 flex items-center justify-center rounded-lg bg-[#0C1829] hover:bg-red-600 text-gray-400 hover:text-white transition-colors">
-                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                        d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
-                    </svg>
-                  </button>
-                </div>
-              </div>
-            </div>
-          </template>
-        </div>
-      </div>
-
-      <!-- ══════════════════════════════════════════
-           CREATE / EDIT PROJECT MODAL
-      ═══════════════════════════════════════════ -->
-      <div v-if="showProjectModal"
-        class="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4"
-        @click.self="showProjectModal = false">
-        <div class="bg-[#0E1E34] border border-blue-700/50 rounded-2xl w-full max-w-lg shadow-2xl">
-          <div class="flex items-center justify-between px-6 py-4 border-b border-blue-800/50">
-            <h3 class="text-base font-bold text-white">{{ editingProject ? 'Edit Project' : 'New Project' }}</h3>
-            <button @click="showProjectModal = false" class="text-gray-500 hover:text-white">✕</button>
-          </div>
-          <div class="px-6 py-5 space-y-4">
-            <div>
-              <label class="block text-xs font-semibold text-blue-400 uppercase tracking-widest mb-1.5">Project Name *</label>
-              <input v-model="form.name" type="text" placeholder="e.g. Acquisition Due Diligence"
-                class="w-full bg-[#0C1829] border border-blue-700/50 text-white rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-blue-500"/>
-            </div>
-            <div>
-              <label class="block text-xs font-semibold text-blue-400 uppercase tracking-widest mb-1.5">Phase / Category</label>
-              <input v-model="form.phase" type="text" placeholder="e.g. Phase 1: Due Diligence"
-                class="w-full bg-[#0C1829] border border-blue-700/50 text-white rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-blue-500"/>
-            </div>
-            <div>
-              <label class="block text-xs font-semibold text-blue-400 uppercase tracking-widest mb-1.5">Description</label>
-              <textarea v-model="form.description" rows="2" placeholder="Brief project summary..."
-                class="w-full bg-[#0C1829] border border-blue-700/50 text-white rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-blue-500 resize-none"/>
-            </div>
-            <div class="grid grid-cols-2 gap-4">
-              <div>
-                <label class="block text-xs font-semibold text-blue-400 uppercase tracking-widest mb-1.5">Status</label>
-                <select v-model="form.status"
-                  class="w-full bg-[#0C1829] border border-blue-700/50 text-white rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-blue-500">
-                  <option value="not_started">Not Started</option>
-                  <option value="in_progress">In Progress</option>
-                  <option value="on_hold">On Hold</option>
-                  <option value="completed">Completed</option>
-                  <option value="cancelled">Cancelled</option>
-                </select>
-              </div>
-              <div>
-                <label class="block text-xs font-semibold text-blue-400 uppercase tracking-widest mb-1.5">Currency</label>
-                <input v-model="form.currency" type="text" placeholder="USD"
-                  class="w-full bg-[#0C1829] border border-blue-700/50 text-white rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-blue-500"/>
-              </div>
-            </div>
-            <div class="grid grid-cols-2 gap-4">
-              <div>
-                <label class="block text-xs font-semibold text-blue-400 uppercase tracking-widest mb-1.5">Start Date</label>
-                <input v-model="form.start_date" type="date"
-                  class="w-full bg-[#0C1829] border border-blue-700/50 text-white rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-blue-500"/>
-              </div>
-              <div>
-                <label class="block text-xs font-semibold text-blue-400 uppercase tracking-widest mb-1.5">End Date</label>
-                <input v-model="form.end_date" type="date"
-                  class="w-full bg-[#0C1829] border border-blue-700/50 text-white rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-blue-500"/>
-              </div>
-            </div>
-          </div>
-          <div class="px-6 py-4 border-t border-blue-800/50 flex justify-end gap-3">
-            <button @click="showProjectModal = false"
-              class="px-4 py-2 text-sm text-gray-400 hover:text-white bg-[#0C1829] hover:bg-gray-700 rounded-lg transition-colors">
-              Cancel
-            </button>
-            <button @click="saveProject" :disabled="saving"
-              class="px-5 py-2 text-sm font-semibold bg-blue-600 hover:bg-blue-700 text-white rounded-lg transition-colors disabled:opacity-50">
-              {{ saving ? 'Saving...' : (editingProject ? 'Update Project' : 'Create Project') }}
-            </button>
-          </div>
-        </div>
-      </div>
-
-      <!-- ══════════════════════════════════════════
-           COST RATES MODAL
-      ═══════════════════════════════════════════ -->
-      <div v-if="showCostRatesModal"
-        class="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4"
-        @click.self="showCostRatesModal = false">
-        <div class="bg-[#0E1E34] border border-blue-700/50 rounded-2xl w-full max-w-2xl shadow-2xl">
-          <div class="flex items-center justify-between px-6 py-4 border-b border-blue-800/50">
-            <div>
-              <h3 class="text-base font-bold text-white">Team Cost Rates</h3>
-              <p class="text-xs text-gray-500 mt-0.5">Set hourly or daily rates per user to calculate project labor costs</p>
-            </div>
-            <button @click="showCostRatesModal = false" class="text-gray-500 hover:text-white">✕</button>
-          </div>
-          <div class="px-6 py-5">
-            <table class="w-full text-sm">
-              <thead>
-                <tr class="border-b border-blue-800/50">
-                  <th class="text-left text-xs font-semibold text-blue-400 uppercase tracking-widest pb-2">Team Member</th>
-                  <th class="text-center text-xs font-semibold text-blue-400 uppercase tracking-widest pb-2">Hourly Rate</th>
-                  <th class="text-center text-xs font-semibold text-blue-400 uppercase tracking-widest pb-2">Daily Rate</th>
-                  <th class="text-center text-xs font-semibold text-blue-400 uppercase tracking-widest pb-2">Currency</th>
-                </tr>
-              </thead>
-              <tbody class="divide-y divide-gray-800">
-                <template v-for="user in companyUsers" :key="user.id">
-                  <tr>
-                    <td class="py-3 text-white font-medium">{{ user.name }}</td>
-                    <td class="py-3 px-2">
-                      <input v-model="rateForm[user.id].hourly_rate" type="number" min="0" step="0.01" placeholder="0.00"
-                        class="w-full bg-[#0C1829] border border-blue-700/50 text-white rounded-lg px-2 py-1.5 text-sm text-center focus:outline-none focus:border-blue-500"/>
-                    </td>
-                    <td class="py-3 px-2">
-                      <input v-model="rateForm[user.id].daily_rate" type="number" min="0" step="0.01" placeholder="0.00"
-                        class="w-full bg-[#0C1829] border border-blue-700/50 text-white rounded-lg px-2 py-1.5 text-sm text-center focus:outline-none focus:border-blue-500"/>
-                    </td>
-                    <td class="py-3 px-2">
-                      <input v-model="rateForm[user.id].currency" type="text" placeholder="USD"
-                        class="w-full bg-[#0C1829] border border-blue-700/50 text-white rounded-lg px-2 py-1.5 text-sm text-center focus:outline-none focus:border-blue-500"/>
-                    </td>
-                  </tr>
-                </template>
-              </tbody>
-            </table>
-          </div>
-          <div class="px-6 py-4 border-t border-blue-800/50 flex justify-end gap-3">
-            <button @click="showCostRatesModal = false"
-              class="px-4 py-2 text-sm text-gray-400 bg-[#0C1829] hover:bg-gray-700 rounded-lg transition-colors">Cancel</button>
-            <button @click="saveCostRates" :disabled="saving"
-              class="px-5 py-2 text-sm font-semibold bg-blue-600 hover:bg-blue-700 text-white rounded-lg transition-colors disabled:opacity-50">
-              {{ saving ? 'Saving...' : 'Save Rates' }}
-            </button>
-          </div>
-        </div>
-      </div>
-
-      <!-- ══ DELETE CONFIRM ══ -->
-      <div v-if="deleteTarget"
-        class="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4"
-        @click.self="deleteTarget = null">
-        <div class="bg-[#0E1E34] border border-red-800 rounded-2xl w-full max-w-sm shadow-2xl p-6 text-center">
-          <div class="w-12 h-12 bg-red-900/40 rounded-xl flex items-center justify-center mx-auto mb-4">
-            <svg class="w-6 h-6 text-red-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
-            </svg>
-          </div>
-          <h3 class="text-base font-bold text-white mb-1">Delete Project?</h3>
-          <p class="text-gray-400 text-sm mb-5">This will permanently delete <strong class="text-white">{{ deleteTarget.name }}</strong> and all its tasks, logs, and expenses.</p>
-          <div class="flex gap-3 justify-center">
-            <button @click="deleteTarget = null" class="px-4 py-2 text-sm bg-[#0C1829] text-gray-300 rounded-lg hover:bg-gray-700 transition-colors">Cancel</button>
-            <button @click="deleteProject" class="px-5 py-2 text-sm font-semibold bg-red-600 hover:bg-red-700 text-white rounded-lg transition-colors">Delete</button>
-          </div>
-        </div>
-      </div>
-
+      </article>
     </div>
+
+    <!-- a project -->
+    <ZvModal :open="showProjectModal" :title="editingProject ? 'Edit Project' : 'New Project'" @close="showProjectModal = false">
+      <div class="wk-form">
+        <div class="fld">
+          <label class="fld-label" for="wk-name">Project Name *</label>
+          <input id="wk-name" v-model="form.name" type="text" placeholder="e.g. Acquisition Due Diligence" class="inp" />
+        </div>
+        <div class="fld">
+          <label class="fld-label" for="wk-phase">Phase / Category</label>
+          <input id="wk-phase" v-model="form.phase" type="text" placeholder="e.g. Phase 1: Due Diligence" class="inp" />
+        </div>
+        <div class="fld">
+          <label class="fld-label" for="wk-description">Description</label>
+          <textarea id="wk-description" v-model="form.description" rows="2" placeholder="Brief project summary..." class="inp"></textarea>
+        </div>
+        <div class="wk-pair">
+          <div class="fld">
+            <label class="fld-label" for="wk-status">Status</label>
+            <select id="wk-status" v-model="form.status" class="sel">
+              <option value="not_started">Not Started</option>
+              <option value="in_progress">In Progress</option>
+              <option value="on_hold">On Hold</option>
+              <option value="completed">Completed</option>
+              <option value="cancelled">Cancelled</option>
+            </select>
+          </div>
+          <div class="fld">
+            <label class="fld-label" for="wk-currency">Currency</label>
+            <input id="wk-currency" v-model="form.currency" type="text" placeholder="USD" class="inp" />
+          </div>
+          <div class="fld">
+            <label class="fld-label" for="wk-start">Start Date</label>
+            <input id="wk-start" v-model="form.start_date" type="date" class="inp" />
+          </div>
+          <div class="fld">
+            <label class="fld-label" for="wk-end">End Date</label>
+            <input id="wk-end" v-model="form.end_date" type="date" class="inp" />
+          </div>
+        </div>
+      </div>
+      <template #footer>
+        <button type="button" class="btn btn-line" @click="showProjectModal = false">Cancel</button>
+        <button type="button" class="btn" :disabled="saving" @click="saveProject">{{ saving ? 'Saving...' : (editingProject ? 'Update Project' : 'Create Project') }}</button>
+      </template>
+    </ZvModal>
+
+    <!-- the team cost rates -->
+    <ZvModal :open="showCostRatesModal" title="Team Cost Rates" subtitle="Set hourly or daily rates per user to calculate project labor costs" wide @close="showCostRatesModal = false">
+      <div class="tw nomax">
+        <table>
+          <thead>
+            <tr>
+              <th>Team Member</th>
+              <th class="tc">Hourly Rate</th>
+              <th class="tc">Daily Rate</th>
+              <th class="tc">Currency</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr v-for="user in companyUsers" :key="user.id">
+              <td><strong>{{ user.name }}</strong></td>
+              <td><input v-model="rateForm[user.id].hourly_rate" type="number" min="0" step="0.01" placeholder="0.00" class="inp wk-rate" :aria-label="'Hourly rate of ' + user.name" /></td>
+              <td><input v-model="rateForm[user.id].daily_rate" type="number" min="0" step="0.01" placeholder="0.00" class="inp wk-rate" :aria-label="'Daily rate of ' + user.name" /></td>
+              <td><input v-model="rateForm[user.id].currency" type="text" placeholder="USD" class="inp wk-rate" :aria-label="'Currency of ' + user.name" /></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <template #footer>
+        <button type="button" class="btn btn-line" @click="showCostRatesModal = false">Cancel</button>
+        <button type="button" class="btn" :disabled="saving" @click="saveCostRates">{{ saving ? 'Saving...' : 'Save Rates' }}</button>
+      </template>
+    </ZvModal>
+
+    <!-- the delete question -->
+    <ZvModal :open="!!deleteTarget" title="Delete Project?" @close="deleteTarget = null">
+      <p class="mb0">This will permanently delete <strong>{{ deleteTarget?.name }}</strong> and all its tasks, logs, and expenses.</p>
+      <template #footer>
+        <button type="button" class="btn btn-line" @click="deleteTarget = null">Cancel</button>
+        <button type="button" class="btn btn-red" @click="deleteProject">Delete</button>
+      </template>
+    </ZvModal>
   </ZaveroLayout>
 </template>
 
@@ -290,6 +149,7 @@
 import { ref, reactive } from 'vue'
 import { Head, Link } from '@inertiajs/vue3'
 import ZaveroLayout from '@/Layouts/ZaveroLayout.vue'
+import ZvModal from '@/Components/Zavero/ZvModal.vue'
 
 const props = defineProps({
   company:      { type: Object, required: true },
@@ -403,10 +263,182 @@ function fmtMoney(v, cur) {
 function statusLabel(s) {
   return { not_started: 'Not Started', in_progress: 'In Progress', on_hold: 'On Hold', completed: 'Completed', cancelled: 'Cancelled' }[s] || s
 }
+// the tone of a project status: its card edge and its badge (not started in grey)
+const STATUS_TONE = { in_progress: 'tone-blue', on_hold: 'tone-amber', completed: 'tone-green', cancelled: 'tone-red' }
 function statusBarClass(s) {
-  return { not_started: 'bg-gray-600', in_progress: 'bg-blue-500', on_hold: 'bg-yellow-500', completed: 'bg-green-500', cancelled: 'bg-red-500' }[s] || 'bg-gray-600'
+  return STATUS_TONE[s] || ''
 }
 function statusBadgeClass(s) {
-  return { not_started: 'bg-[#0C1829] text-gray-400', in_progress: 'bg-blue-900/50 text-blue-300 border border-blue-700/40', on_hold: 'bg-yellow-900/50 text-yellow-300', completed: 'bg-green-900/50 text-green-300', cancelled: 'bg-red-900/50 text-red-300' }[s] || 'bg-[#0C1829] text-gray-400'
+  return STATUS_TONE[s] ? 'wk-tag ' + STATUS_TONE[s] : 'wk-flat'
 }
 </script>
+
+<style scoped>
+.wk-back {
+  display: inline-block;
+  margin-bottom: 2px;
+  color: var(--mute);
+}
+
+.wk-back:hover {
+  color: var(--ink);
+}
+
+.wk-empty {
+  max-width: none;
+  align-items: center;
+  text-align: center;
+}
+
+.wk-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr));
+  gap: var(--s4);
+}
+
+/* a project card carries the tone of its status on its top edge */
+.wk-project {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--s3);
+  margin-bottom: 0;
+  border-top: 4px solid var(--tone, var(--line-2));
+}
+
+.wk-project-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--s2);
+}
+
+.wk-project-title {
+  min-width: 0;
+}
+
+.wk-project-title h3 {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.wk-status {
+  flex-shrink: 0;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+/* a status badge in its tone, not started in grey */
+.wk-tag {
+  background: color-mix(in srgb, var(--tone, var(--blue)) 14%, var(--card));
+  color: color-mix(in srgb, var(--tone, var(--blue)) 62%, var(--ink));
+}
+
+.wk-flat {
+  background: var(--surface-3);
+  color: var(--mute);
+}
+
+.wk-desc {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.wk-progress-head {
+  justify-content: space-between;
+  margin-bottom: 4px;
+}
+
+.wk-meter {
+  overflow: hidden;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--surface-3);
+}
+
+.wk-meter > span {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--blue);
+  transition: width 0.3s;
+}
+
+.wk-cost {
+  justify-content: space-between;
+  padding: 8px 12px;
+  border-radius: var(--r-sm);
+  background: var(--surface-2);
+}
+
+.wk-foot {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding-top: var(--s3);
+  border-top: 1px solid var(--line);
+}
+
+.wk-open {
+  flex: 1;
+  justify-content: center;
+}
+
+.wk-ic {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  background: var(--card);
+  color: var(--mute);
+  cursor: pointer;
+}
+
+.wk-ic:hover {
+  background: var(--surface-3);
+  color: var(--ink);
+}
+
+.wk-ic.dng:hover {
+  background: var(--red-soft);
+  color: var(--red-ink);
+}
+
+.wk-ic svg {
+  width: 15px;
+  height: 15px;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 2;
+}
+
+.wk-form {
+  display: grid;
+  gap: var(--s3);
+}
+
+.fld-label {
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.wk-pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--s3);
+}
+
+.wk-rate.inp {
+  width: 100%;
+  text-align: center;
+}
+</style>

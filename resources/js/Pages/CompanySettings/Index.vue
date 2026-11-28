@@ -1,699 +1,522 @@
 <template>
-  <ZaveroLayout legacy>
-    <div class="max-w-7xl mx-auto px-4 py-8">
+  <ZaveroLayout accent="blue">
+    <div class="pagehead">
+      <div>
+        <p class="eyebrow">Settings</p>
+        <h2>Company Settings</h2>
+        <p class="lead mb0">{{ company.trade_name || company.legal_name }}</p>
+      </div>
+      <div class="actions">
+        <button type="button" class="btn btn-line" @click="seedDefaults">↻ Seed FRA Defaults</button>
+      </div>
+    </div>
 
-      <!-- Header -->
-      <div class="flex items-center justify-between mb-8">
-        <div>
-          <h1 class="text-2xl font-bold text-white">Company Settings</h1>
-          <p class="text-cyan-400 text-base mt-1">{{ company.trade_name || company.legal_name }}</p>
+    <p v-if="$page.props.flash?.success" class="note ok">{{ $page.props.flash.success }}</p>
+
+    <nav class="subtabs" aria-label="Settings">
+      <button v-for="tab in tabs" :key="tab.key" type="button" :class="{ on: activeTab === tab.key }" :aria-pressed="String(activeTab === tab.key)" @click="activeTab = tab.key">{{ tab.label }}</button>
+    </nav>
+
+    <section v-if="activeTab === 'leasing'" class="cg-tab">
+      <div>
+        <h3 class="mb0">Leasing Products</h3>
+        <p class="small mute mb0">FRA-regulated asset categories for leasing financing</p>
+      </div>
+      <div class="card">
+        <p v-if="leasingProducts.length === 0" class="small mute tc cg-empty">No products yet. Click "Seed FRA Defaults" to load the standard FRA list.</p>
+        <ul v-else class="cg-list">
+          <li v-for="item in leasingProducts" :key="item.id" class="cg-item">
+            <template v-if="editingLeasing === item.id">
+              <input v-model="leasingEditName" class="inp cg-grow" aria-label="Product name" @keyup.enter="saveLeasingProduct(item)" />
+              <button type="button" class="btn sm" @click="saveLeasingProduct(item)">Save</button>
+              <button type="button" class="btn btn-line sm" @click="editingLeasing = null">Cancel</button>
+            </template>
+            <template v-else>
+              <span class="cg-grow">{{ item.name }} <span v-if="item.is_default" class="badge cg-tone tone-blue">FRA</span></span>
+              <button type="button" class="cg-ic" :aria-label="'Edit ' + item.name" @click="editingLeasing = item.id; leasingEditName = item.name">✎</button>
+              <button type="button" class="cg-ic dng" :aria-label="'Remove ' + item.name" @click="removeLeasingProduct(item)">✕</button>
+            </template>
+          </li>
+        </ul>
+        <div v-if="addingLeasing" class="row gap2 cg-add">
+          <input v-model="leasingNewName" class="inp cg-grow" placeholder="Product name" aria-label="New product name" @keyup.enter="submitLeasingProduct" />
+          <button type="button" class="btn sm" @click="submitLeasingProduct">Add</button>
+          <button type="button" class="btn btn-line sm" @click="addingLeasing = false">Cancel</button>
         </div>
-        <button @click="seedDefaults" class="btn-secondary text-sm flex items-center gap-2">
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
-          </svg>
-          Seed FRA Defaults
-        </button>
+        <button v-else type="button" class="btn btn-line sm cg-full" @click="addingLeasing = true">+ Add Product</button>
       </div>
+    </section>
 
-      <!-- Flash -->
-      <div v-if="$page.props.flash?.success" class="mb-6 px-4 py-3 rounded-lg bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 text-sm">
-        {{ $page.props.flash.success }}
+    <section v-if="activeTab === 'consumer'" class="cg-tab">
+      <div>
+        <h3 class="mb0">Consumer Finance Products</h3>
+        <p class="small mute mb0">Products offered under consumer finance licenses</p>
       </div>
-
-      <!-- Tab Navigation -->
-      <div class="flex gap-1 mb-6 bg-[#0C1829] p-1 rounded-xl overflow-x-auto">
-        <button v-for="tab in tabs" :key="tab.key"
-          @click="activeTab = tab.key"
-          :class="['px-4 py-2 rounded-lg text-sm font-medium whitespace-nowrap transition-all',
-            activeTab === tab.key ? 'bg-blue-600 text-white shadow' : 'text-slate-400 hover:text-white hover:bg-slate-700']">
-          {{ tab.label }}
-        </button>
-      </div>
-
-      <!-- ══ TAB: LEASING PRODUCTS ══ -->
-      <div v-if="activeTab === 'leasing'">
-        <div class="mb-6">
-          <h2 class="text-lg font-semibold text-white">Leasing Products</h2>
-          <p class="text-slate-400 text-sm mt-1">FRA-regulated asset categories for leasing financing</p>
+      <div class="card">
+        <p v-if="consumerProducts.length === 0" class="small mute tc cg-empty">No products yet.</p>
+        <ul v-else class="cg-list">
+          <li v-for="item in consumerProducts" :key="item.id" class="cg-item">
+            <template v-if="editingConsumer === item.id">
+              <input v-model="consumerEditName" class="inp cg-grow" aria-label="Product name" @keyup.enter="saveConsumerProduct(item)" />
+              <button type="button" class="btn sm" @click="saveConsumerProduct(item)">Save</button>
+              <button type="button" class="btn btn-line sm" @click="editingConsumer = null">Cancel</button>
+            </template>
+            <template v-else>
+              <span class="cg-grow">{{ item.name }} </span>
+              <button type="button" class="cg-ic" :aria-label="'Edit ' + item.name" @click="editingConsumer = item.id; consumerEditName = item.name">✎</button>
+              <button type="button" class="cg-ic dng" :aria-label="'Remove ' + item.name" @click="removeConsumerProduct(item)">✕</button>
+            </template>
+          </li>
+        </ul>
+        <div v-if="addingConsumer" class="row gap2 cg-add">
+          <input v-model="consumerNewName" class="inp cg-grow" placeholder="Product name" aria-label="New product name" @keyup.enter="submitConsumerProduct" />
+          <button type="button" class="btn sm" @click="submitConsumerProduct">Add</button>
+          <button type="button" class="btn btn-line sm" @click="addingConsumer = false">Cancel</button>
         </div>
+        <button v-else type="button" class="btn btn-line sm cg-full" @click="addingConsumer = true">+ Add Product</button>
+      </div>
+    </section>
+
+    <section v-if="activeTab === 'microfinance'" class="cg-tab">
+      <div>
+        <h3 class="mb0">Microfinance Products</h3>
+        <p class="small mute mb0">Products offered under microfinance licenses</p>
+      </div>
+      <div class="card">
+        <p v-if="microfinanceProducts.length === 0" class="small mute tc cg-empty">No products yet.</p>
+        <ul v-else class="cg-list">
+          <li v-for="item in microfinanceProducts" :key="item.id" class="cg-item">
+            <template v-if="editingMicro === item.id">
+              <input v-model="microEditName" class="inp cg-grow" aria-label="Product name" @keyup.enter="saveMicrofinanceProduct(item)" />
+              <button type="button" class="btn sm" @click="saveMicrofinanceProduct(item)">Save</button>
+              <button type="button" class="btn btn-line sm" @click="editingMicro = null">Cancel</button>
+            </template>
+            <template v-else>
+              <span class="cg-grow">{{ item.name }} </span>
+              <button type="button" class="cg-ic" :aria-label="'Edit ' + item.name" @click="editingMicro = item.id; microEditName = item.name">✎</button>
+              <button type="button" class="cg-ic dng" :aria-label="'Remove ' + item.name" @click="removeMicrofinanceProduct(item)">✕</button>
+            </template>
+          </li>
+        </ul>
+        <div v-if="addingMicro" class="row gap2 cg-add">
+          <input v-model="microNewName" class="inp cg-grow" placeholder="Product name" aria-label="New product name" @keyup.enter="submitMicrofinanceProduct" />
+          <button type="button" class="btn sm" @click="submitMicrofinanceProduct">Add</button>
+          <button type="button" class="btn btn-line sm" @click="addingMicro = false">Cancel</button>
+        </div>
+        <button v-else type="button" class="btn btn-line sm cg-full" @click="addingMicro = true">+ Add Product</button>
+      </div>
+    </section>
+
+    <section v-if="activeTab === 'manpower'" class="cg-tab">
+      <div>
+        <h3 class="mb0">Manpower Structure</h3>
+        <p class="small mute mb0">Define HQ departments and their titles, plus branch staff titles</p>
+      </div>
+      <div class="cg-two">
         <div class="card">
-          <!-- List -->
-          <div class="space-y-2 mb-4">
-            <div v-if="leasingProducts.length === 0" class="text-slate-500 text-sm py-4 text-center">
-              No products yet. Click "Seed FRA Defaults" to load the standard FRA list.
-            </div>
-            <div v-for="item in leasingProducts" :key="item.id"
-              class="flex items-center gap-2 bg-[#0C1829] border-b border-[#1490A8] rounded-lg px-3 py-2">
-              <div v-if="editingLeasing === item.id" class="flex gap-2 flex-1">
-                <input v-model="leasingEditName" class="input-sm flex-1" @keyup.enter="saveLeasingProduct(item)" />
-                <button @click="saveLeasingProduct(item)" class="btn-xs btn-primary">✓</button>
-                <button @click="editingLeasing = null" class="btn-xs btn-ghost">✕</button>
+          <h3>HQ Departments</h3>
+          <ul class="cg-list">
+            <li v-for="dept in departments" :key="dept.id" class="cg-item cg-dept">
+              <div v-if="editingDept === dept.id" class="row gap2 cg-line">
+                <input v-model="deptEdit.department_name" class="inp cg-grow" placeholder="Department name" aria-label="Department name" />
+                <select v-model="deptEdit.cost_center" class="sel" aria-label="Cost center"><option v-for="cc in costCenters" :key="cc.value" :value="cc.value">{{ cc.label }}</option></select>
+                <button type="button" class="btn sm" @click="saveDept(dept)">Save</button>
+                <button type="button" class="btn btn-line sm" @click="editingDept = null">Cancel</button>
               </div>
-              <template v-else>
-                <span class="flex-1 text-sm text-slate-300">
-                  {{ item.name }}
-                  <span v-if="item.is_default" class="ml-2 text-xs text-blue-400 bg-blue-900/30 px-1.5 py-0.5 rounded">FRA</span>
-                </span>
-                <button @click="editingLeasing = item.id; leasingEditName = item.name" class="icon-btn">✎</button>
-                <button @click="removeLeasingProduct(item)" class="icon-btn text-red-400">✕</button>
-              </template>
-            </div>
+              <div v-else class="row gap2 cg-line">
+                <strong class="cg-grow">{{ dept.department_name }}</strong>
+                <span class="badge cg-flat">{{ ccLabel(dept.cost_center) }}</span>
+                <button type="button" class="cg-ic" :aria-label="'Edit ' + dept.department_name" @click="startEditDept(dept)">✎</button>
+                <button type="button" class="cg-ic dng" :aria-label="'Remove ' + dept.department_name" @click="removeDept(dept)">✕</button>
+              </div>
+              <ul class="cg-titles">
+                <li v-for="title in dept.titles" :key="title.id" class="row gap2">
+                  <template v-if="editingTitle === title.id">
+                    <input v-model="titleEdit.title_name" class="inp cg-grow" aria-label="Title name" />
+                    <select v-model="titleEdit.cost_center" class="sel" aria-label="Cost center"><option v-for="cc in costCenters" :key="cc.value" :value="cc.value">{{ cc.label }}</option></select>
+                    <button type="button" class="btn sm" @click="saveTitle(title)">Save</button>
+                    <button type="button" class="btn btn-line sm" @click="editingTitle = null">Cancel</button>
+                  </template>
+                  <template v-else>
+                    <span class="small cg-grow">• {{ title.title_name }}</span>
+                    <span class="badge cg-flat">{{ ccLabel(title.cost_center) }}</span>
+                    <button type="button" class="cg-ic" :aria-label="'Edit ' + title.title_name" @click="startEditTitle(title)">✎</button>
+                    <button type="button" class="cg-ic dng" :aria-label="'Remove ' + title.title_name" @click="removeTitle(title)">✕</button>
+                  </template>
+                </li>
+                <li v-if="addingTitleToDept === dept.id" class="row gap2">
+                  <input v-model="newTitle.title_name" class="inp cg-grow" placeholder="Title name" aria-label="New title name" />
+                  <select v-model="newTitle.cost_center" class="sel" aria-label="Cost center"><option value="" disabled>Cost center</option><option v-for="cc in costCenters" :key="cc.value" :value="cc.value">{{ cc.label }}</option></select>
+                  <button type="button" class="btn sm" @click="submitTitle(dept.id, false)">Add</button>
+                  <button type="button" class="btn btn-line sm" @click="addingTitleToDept = null">Cancel</button>
+                </li>
+                <li v-else><button type="button" class="cg-link" @click="startAddTitle(dept.id)">+ Add Title</button></li>
+              </ul>
+            </li>
+          </ul>
+          <div v-if="addingDept" class="row gap2 cg-add">
+            <input v-model="newDept.department_name" class="inp cg-grow" placeholder="Department name" aria-label="New department name" />
+            <select v-model="newDept.cost_center" class="sel" aria-label="Cost center"><option value="" disabled>Cost center</option><option v-for="cc in costCenters" :key="cc.value" :value="cc.value">{{ cc.label }}</option></select>
+            <button type="button" class="btn sm" @click="submitDept">Add</button>
+            <button type="button" class="btn btn-line sm" @click="addingDept = false">Cancel</button>
           </div>
-          <!-- Add -->
-          <div v-if="addingLeasing" class="flex gap-2">
-            <input v-model="leasingNewName" class="input-sm flex-1" placeholder="Product name" @keyup.enter="submitLeasingProduct" />
-            <button @click="submitLeasingProduct" class="btn-sm btn-primary">Add</button>
-            <button @click="addingLeasing = false" class="btn-sm btn-ghost">✕</button>
-          </div>
-          <button v-else @click="addingLeasing = true" class="btn-sm btn-outline w-full">+ Add Product</button>
+          <button v-else type="button" class="btn btn-line sm cg-full" @click="addingDept = true">+ Add Department</button>
         </div>
-      </div>
 
-      <!-- ══ TAB: CONSUMER FINANCE ══ -->
-      <div v-if="activeTab === 'consumer'">
-        <div class="mb-6">
-          <h2 class="text-lg font-semibold text-white">Consumer Finance Products</h2>
-          <p class="text-slate-400 text-sm mt-1">Products offered under consumer finance licenses</p>
-        </div>
         <div class="card">
-          <div class="space-y-2 mb-4">
-            <div v-if="consumerProducts.length === 0" class="text-slate-500 text-sm py-4 text-center">No products yet.</div>
-            <div v-for="item in consumerProducts" :key="item.id"
-              class="flex items-center gap-2 bg-[#0C1829] border-b border-[#1490A8] rounded-lg px-3 py-2">
-              <div v-if="editingConsumer === item.id" class="flex gap-2 flex-1">
-                <input v-model="consumerEditName" class="input-sm flex-1" @keyup.enter="saveConsumerProduct(item)" />
-                <button @click="saveConsumerProduct(item)" class="btn-xs btn-primary">✓</button>
-                <button @click="editingConsumer = null" class="btn-xs btn-ghost">✕</button>
-              </div>
-              <template v-else>
-                <span class="flex-1 text-sm text-slate-300">{{ item.name }}</span>
-                <button @click="editingConsumer = item.id; consumerEditName = item.name" class="icon-btn">✎</button>
-                <button @click="removeConsumerProduct(item)" class="icon-btn text-red-400">✕</button>
+          <h3 class="mb0">Branch Staff Titles</h3>
+          <p class="small mute">Titles used for branch employees (shared across all branches)</p>
+          <ul class="cg-list">
+            <li v-for="title in branchTitles" :key="title.id" class="cg-item">
+              <template v-if="editingTitle === title.id">
+                <input v-model="titleEdit.title_name" class="inp cg-grow" aria-label="Title name" />
+                <select v-model="titleEdit.cost_center" class="sel" aria-label="Cost center"><option v-for="cc in costCenters" :key="cc.value" :value="cc.value">{{ cc.label }}</option></select>
+                <button type="button" class="btn sm" @click="saveTitle(title)">Save</button>
+                <button type="button" class="btn btn-line sm" @click="editingTitle = null">Cancel</button>
               </template>
-            </div>
-          </div>
-          <div v-if="addingConsumer" class="flex gap-2">
-            <input v-model="consumerNewName" class="input-sm flex-1" placeholder="Product name" @keyup.enter="submitConsumerProduct" />
-            <button @click="submitConsumerProduct" class="btn-sm btn-primary">Add</button>
-            <button @click="addingConsumer = false" class="btn-sm btn-ghost">✕</button>
-          </div>
-          <button v-else @click="addingConsumer = true" class="btn-sm btn-outline w-full">+ Add Product</button>
-        </div>
-      </div>
-
-      <!-- ══ TAB: MICROFINANCE ══ -->
-      <div v-if="activeTab === 'microfinance'">
-        <div class="mb-6">
-          <h2 class="text-lg font-semibold text-white">Microfinance Products</h2>
-          <p class="text-slate-400 text-sm mt-1">Products offered under microfinance licenses</p>
-        </div>
-        <div class="card">
-          <div class="space-y-2 mb-4">
-            <div v-if="microfinanceProducts.length === 0" class="text-slate-500 text-sm py-4 text-center">No products yet.</div>
-            <div v-for="item in microfinanceProducts" :key="item.id"
-              class="flex items-center gap-2 bg-[#0C1829] border-b border-[#1490A8] rounded-lg px-3 py-2">
-              <div v-if="editingMicro === item.id" class="flex gap-2 flex-1">
-                <input v-model="microEditName" class="input-sm flex-1" @keyup.enter="saveMicrofinanceProduct(item)" />
-                <button @click="saveMicrofinanceProduct(item)" class="btn-xs btn-primary">✓</button>
-                <button @click="editingMicro = null" class="btn-xs btn-ghost">✕</button>
-              </div>
               <template v-else>
-                <span class="flex-1 text-sm text-slate-300">{{ item.name }}</span>
-                <button @click="editingMicro = item.id; microEditName = item.name" class="icon-btn">✎</button>
-                <button @click="removeMicrofinanceProduct(item)" class="icon-btn text-red-400">✕</button>
+                <span class="cg-grow">{{ title.title_name }}</span>
+                <span class="badge cg-flat">{{ ccLabel(title.cost_center) }}</span>
+                <button type="button" class="cg-ic" :aria-label="'Edit ' + title.title_name" @click="startEditTitle(title)">✎</button>
+                <button type="button" class="cg-ic dng" :aria-label="'Remove ' + title.title_name" @click="removeTitle(title)">✕</button>
               </template>
-            </div>
+            </li>
+          </ul>
+          <div v-if="addingBranchTitle" class="row gap2 cg-add">
+            <input v-model="newBranchTitle.title_name" class="inp cg-grow" placeholder="Title name" aria-label="New branch title name" />
+            <select v-model="newBranchTitle.cost_center" class="sel" aria-label="Cost center"><option value="" disabled>Cost center</option><option v-for="cc in costCenters" :key="cc.value" :value="cc.value">{{ cc.label }}</option></select>
+            <button type="button" class="btn sm" @click="submitBranchTitle">Add</button>
+            <button type="button" class="btn btn-line sm" @click="addingBranchTitle = false">Cancel</button>
           </div>
-          <div v-if="addingMicro" class="flex gap-2">
-            <input v-model="microNewName" class="input-sm flex-1" placeholder="Product name" @keyup.enter="submitMicrofinanceProduct" />
-            <button @click="submitMicrofinanceProduct" class="btn-sm btn-primary">Add</button>
-            <button @click="addingMicro = false" class="btn-sm btn-ghost">✕</button>
-          </div>
-          <button v-else @click="addingMicro = true" class="btn-sm btn-outline w-full">+ Add Product</button>
+          <button v-else type="button" class="btn btn-line sm cg-full" @click="addingBranchTitle = true">+ Add Branch Title</button>
         </div>
       </div>
+    </section>
 
-      <!-- ══ TAB: MANPOWER STRUCTURE ══ -->
-      <div v-if="activeTab === 'manpower'">
-        <div class="mb-6">
-          <h2 class="text-lg font-semibold text-white">Manpower Structure</h2>
-          <p class="text-slate-400 text-sm mt-1">Define HQ departments and their titles, plus branch staff titles</p>
-        </div>
-        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-
-          <!-- HQ Departments -->
-          <div class="card">
-            <h3 class="text-white font-semibold mb-4">HQ Departments</h3>
-            <div class="space-y-3 mb-4">
-              <div v-for="dept in departments" :key="dept.id" class="bg-[#0C1829] border-b border-[#1490A8] rounded-lg p-3">
-                <!-- Department row -->
-                <div v-if="editingDept === dept.id" class="flex gap-2 mb-2">
-                  <input v-model="deptEdit.department_name" class="input-sm flex-1" placeholder="Department name" />
-                  <select v-model="deptEdit.cost_center" class="input-sm">
-                    <option v-for="cc in costCenters" :key="cc.value" :value="cc.value">{{ cc.label }}</option>
-                  </select>
-                  <button @click="saveDept(dept)" class="btn-xs btn-primary">✓</button>
-                  <button @click="editingDept = null" class="btn-xs btn-ghost">✕</button>
-                </div>
-                <div v-else class="flex items-center gap-2 mb-2">
-                  <span class="text-white text-sm font-medium flex-1">{{ dept.department_name }}</span>
-                  <span class="badge-cc">{{ ccLabel(dept.cost_center) }}</span>
-                  <button @click="startEditDept(dept)" class="icon-btn">✎</button>
-                  <button @click="removeDept(dept)" class="icon-btn text-red-400">✕</button>
-                </div>
-                <!-- Titles under dept -->
-                <div class="pl-3 border-l border-[#1490A8] space-y-1">
-                  <div v-for="title in dept.titles" :key="title.id" class="flex items-center gap-2">
-                    <div v-if="editingTitle === title.id" class="flex gap-2 flex-1">
-                      <input v-model="titleEdit.title_name" class="input-xs flex-1" />
-                      <select v-model="titleEdit.cost_center" class="input-xs">
-                        <option v-for="cc in costCenters" :key="cc.value" :value="cc.value">{{ cc.label }}</option>
-                      </select>
-                      <button @click="saveTitle(title)" class="btn-xs btn-primary">✓</button>
-                      <button @click="editingTitle = null" class="btn-xs btn-ghost">✕</button>
-                    </div>
-                    <template v-else>
-                      <span class="text-white text-xs flex-1">• {{ title.title_name }}</span>
-                      <span class="badge-cc-xs">{{ ccLabel(title.cost_center) }}</span>
-                      <button @click="startEditTitle(title)" class="icon-btn-xs">✎</button>
-                      <button @click="removeTitle(title)" class="icon-btn-xs text-red-400">✕</button>
-                    </template>
-                  </div>
-                  <div v-if="addingTitleToDept === dept.id" class="flex gap-2 mt-1">
-                    <input v-model="newTitle.title_name" class="input-xs flex-1" placeholder="Title name" />
-                    <select v-model="newTitle.cost_center" class="input-xs">
-                      <option value="" disabled>Cost center</option>
-                      <option v-for="cc in costCenters" :key="cc.value" :value="cc.value">{{ cc.label }}</option>
-                    </select>
-                    <button @click="submitTitle(dept.id, false)" class="btn-xs btn-primary">Add</button>
-                    <button @click="addingTitleToDept = null" class="btn-xs btn-ghost">✕</button>
-                  </div>
-                  <button v-else @click="startAddTitle(dept.id)" class="text-xs text-blue-400 hover:text-blue-300 mt-1">+ Add Title</button>
-                </div>
-              </div>
-            </div>
-            <div v-if="addingDept" class="flex gap-2">
-              <input v-model="newDept.department_name" class="input-sm flex-1" placeholder="Department name" />
-              <select v-model="newDept.cost_center" class="input-sm">
-                <option value="" disabled>Cost center</option>
-                <option v-for="cc in costCenters" :key="cc.value" :value="cc.value">{{ cc.label }}</option>
-              </select>
-              <button @click="submitDept" class="btn-sm btn-primary">Add</button>
-              <button @click="addingDept = false" class="btn-sm btn-ghost">✕</button>
-            </div>
-            <button v-else @click="addingDept = true" class="btn-sm btn-outline w-full mt-2">+ Add Department</button>
-          </div>
-
-          <!-- Branch Titles -->
-          <div class="card">
-            <h3 class="text-white font-semibold mb-1">Branch Staff Titles</h3>
-            <p class="text-slate-400 text-xs mb-4">Titles used for branch employees (shared across all branches)</p>
-            <div class="space-y-2 mb-4">
-              <div v-for="title in branchTitles" :key="title.id"
-                class="flex items-center gap-2 bg-[#0C1829] border-b border-[#1490A8]  rounded-lg px-3 py-2">
-                <div v-if="editingTitle === title.id" class="flex gap-2 flex-1">
-                  <input v-model="titleEdit.title_name" class="input-xs flex-1" />
-                  <select v-model="titleEdit.cost_center" class="input-xs">
-                    <option v-for="cc in costCenters" :key="cc.value" :value="cc.value">{{ cc.label }}</option>
-                  </select>
-                  <button @click="saveTitle(title)" class="btn-xs btn-primary">✓</button>
-                  <button @click="editingTitle = null" class="btn-xs btn-ghost">✕</button>
-                </div>
-                <template v-else>
-                  <span class="text-slate-300 text-sm flex-1">{{ title.title_name }}</span>
-                  <span class="badge-cc-xs">{{ ccLabel(title.cost_center) }}</span>
-                  <button @click="startEditTitle(title)" class="icon-btn-xs">✎</button>
-                  <button @click="removeTitle(title)" class="icon-btn-xs text-red-400">✕</button>
-                </template>
-              </div>
-            </div>
-            <div v-if="addingBranchTitle" class="flex gap-2">
-              <input v-model="newBranchTitle.title_name" class="input-sm flex-1" placeholder="Title name" />
-              <select v-model="newBranchTitle.cost_center" class="input-sm">
-                <option value="" disabled>Cost center</option>
-                <option v-for="cc in costCenters" :key="cc.value" :value="cc.value">{{ cc.label }}</option>
-              </select>
-              <button @click="submitBranchTitle" class="btn-sm btn-primary">Add</button>
-              <button @click="addingBranchTitle = false" class="btn-sm btn-ghost">✕</button>
-            </div>
-            <button v-else @click="addingBranchTitle = true" class="btn-sm btn-outline w-full mt-2">+ Add Branch Title</button>
-          </div>
-        </div>
+    <section v-if="activeTab === 'expenses'" class="cg-tab">
+      <div>
+        <h3 class="mb0">Costs &amp; Expenses</h3>
+        <p class="small mute mb0">Define expense categories and their line items. CoA code enables accounting system integration. Tick <strong class="cg-violet">Employee Expense</strong> if the item appears in the employee expense projection, and/or <strong class="t-amber">Branch Expense</strong> if it appears in the branch expense projection. An item can be both.</p>
       </div>
-
-      <!-- ══ TAB: COSTS & EXPENSES ══ -->
-      <div v-if="activeTab === 'expenses'">
-        <div class="mb-6">
-          <h2 class="text-lg font-semibold text-white">Costs & Expenses</h2>
-          <p class="text-slate-400 text-sm mt-1">
-            Define expense categories and their line items. CoA code enables accounting system integration.
-            Tick <span class="text-purple-300 font-medium">Employee Expense</span> if the item appears in the employee expense projection,
-            and/or <span class="text-amber-300 font-medium">Branch Expense</span> if it appears in the branch expense projection. An item can be both.
-          </p>
+      <div v-for="cat in expenseCategories" :key="cat.id" class="card">
+        <div class="row gap2 cg-cat-head">
+          <template v-if="editingCat === cat.id">
+            <input v-model="catEdit.category_name" class="inp cg-grow" aria-label="Category name" />
+            <select v-model="catEdit.cost_center" class="sel" aria-label="Cost center"><option v-for="cc in costCenters" :key="cc.value" :value="cc.value">{{ cc.label }}</option></select>
+            <button type="button" class="btn sm" @click="saveCat(cat)">Save</button>
+            <button type="button" class="btn btn-line sm" @click="editingCat = null">Cancel</button>
+          </template>
+          <template v-else>
+            <i class="cg-dot" aria-hidden="true"></i>
+            <strong class="cg-grow">{{ cat.category_name }}</strong>
+            <span class="badge cg-flat">{{ ccLabel(cat.cost_center) }}</span>
+            <button type="button" class="cg-ic" :aria-label="'Edit ' + cat.category_name" @click="startEditCat(cat)">✎</button>
+            <button type="button" class="cg-ic dng" :aria-label="'Remove ' + cat.category_name" @click="removeCat(cat)">✕</button>
+          </template>
         </div>
-        <div class="space-y-4">
-          <div v-for="cat in expenseCategories" :key="cat.id" class="card">
-            <!-- Category header -->
-            <div class="flex items-center gap-3 mb-3">
-              <div v-if="editingCat === cat.id" class="flex gap-2 flex-1">
-                <input v-model="catEdit.category_name" class="input-sm flex-1" />
-                <select v-model="catEdit.cost_center" class="input-sm">
-                  <option v-for="cc in costCenters" :key="cc.value" :value="cc.value">{{ cc.label }}</option>
-                </select>
-                <button @click="saveCat(cat)" class="btn-xs btn-primary">✓</button>
-                <button @click="editingCat = null" class="btn-xs btn-ghost">✕</button>
-              </div>
-              <template v-else>
-                <div class="w-2 h-2 rounded-full bg-blue-500 mt-0.5"></div>
-                <span class="text-white font-semibold flex-1">{{ cat.category_name }}</span>
-                <span class="badge-cc">{{ ccLabel(cat.cost_center) }}</span>
-                <button @click="startEditCat(cat)" class="icon-btn">✎</button>
-                <button @click="removeCat(cat)" class="icon-btn text-red-400">✕</button>
-              </template>
-            </div>
-            <!-- Items -->
-            <div class="pl-5 border-l border-[#1490A8] mt-2">
-              <table v-if="cat.items.length" class="w-full text-sm mb-2">
-                <thead>
-                  <tr class="text-cyan-400 text-sm border-b border-blue-400/50">
-                    <th class="text-left pb-1 pr-3 font-medium">Item Name</th>
-                    <th class="text-left pb-1 pr-3 font-medium w-28">CoA Code</th>
-                    <th class="text-center pb-1 pr-3 font-medium w-28">Employee<br>Expense</th>
-                    <th class="text-center pb-1 pr-3 font-medium w-28">Branch<br>Expense</th>
-                    <th class="pb-1 w-16"></th>
-                  </tr>
-                </thead>
-                <tbody class="divide-y divide-slate-700/30">
-                  <tr v-for="item in cat.items" :key="item.id">
-                    <!-- Name -->
-                    <td class="py-1.5 pr-3">
-                      <input v-if="editingItem === item.id" v-model="itemEdit.item_name" class="input-xs w-full" />
-                      <span v-else :class="['text-sm', item.is_active ? 'text-slate-300' : 'text-slate-500 line-through']">{{ item.item_name }}</span>
-                    </td>
-                    <!-- CoA Code -->
-                    <td class="py-1.5 pr-3">
-                      <input v-if="editingItem === item.id" v-model="itemEdit.coa_code" class="input-xs w-full" placeholder="CoA code" />
-                      <span v-else-if="item.coa_code" class="text-xs text-slate-500 font-mono bg-[#0C1829] border-b border-[#1490A8] px-2 py-0.5 rounded">{{ item.coa_code }}</span>
-                    </td>
-                    <!-- Employee Expense -->
-                    <td class="py-1.5 pr-3 text-center">
-                      <input v-if="editingItem === item.id"
-                        type="checkbox" v-model="itemEdit.is_employee_expense"
-                        class="w-4 h-4 cursor-pointer" style="accent-color:#a855f7;"
-                      />
-                      <span v-else>
-                        <span v-if="item.is_employee_expense" class="text-xs px-2 py-0.5 rounded-full bg-purple-900/40 text-purple-300 font-semibold">✓</span>
-                        <span v-else class="text-slate-600 text-xs">—</span>
-                      </span>
-                    </td>
-                    <!-- Branch Expense -->
-                    <td class="py-1.5 pr-3 text-center">
-                      <input v-if="editingItem === item.id"
-                        type="checkbox" v-model="itemEdit.is_branch_expense"
-                        class="w-4 h-4 cursor-pointer" style="accent-color:#f59e0b;"
-                      />
-                      <span v-else>
-                        <span v-if="item.is_branch_expense" class="text-xs px-2 py-0.5 rounded-full bg-amber-900/40 text-amber-300 font-semibold">✓</span>
-                        <span v-else class="text-slate-600 text-xs">—</span>
-                      </span>
-                    </td>
-                    <!-- Actions -->
-                    <td class="py-1.5">
-                      <div v-if="editingItem === item.id" class="flex gap-1 justify-end">
-                        <button @click="saveItem(item)" class="btn-xs btn-primary">✓</button>
-                        <button @click="editingItem = null" class="btn-xs btn-ghost">✕</button>
-                      </div>
-                      <div v-else class="flex gap-1 justify-end">
-                        <button @click="startEditItem(item)" class="icon-btn-xs">✎</button>
-                        <button @click="removeItem(item)" class="icon-btn-xs text-red-400">✕</button>
-                      </div>
-                    </td>
-                  </tr>
-                </tbody>
-              </table>
-              <!-- Add new item row -->
-              <div v-if="addingItemToCat === cat.id" class="flex flex-wrap gap-2 mt-2 items-center">
-                <input v-model="newItem.item_name" class="input-xs flex-1 min-w-40" placeholder="Expense item name" />
-                <input v-model="newItem.coa_code" class="input-xs w-28" placeholder="CoA code (optional)" />
-                <label class="flex items-center gap-1.5 text-xs text-purple-300 cursor-pointer select-none">
-                  <input type="checkbox" v-model="newItem.is_employee_expense" class="w-3.5 h-3.5" style="accent-color:#a855f7;" />
-                  Employee
-                </label>
-                <label class="flex items-center gap-1.5 text-xs text-amber-300 cursor-pointer select-none">
-                  <input type="checkbox" v-model="newItem.is_branch_expense" class="w-3.5 h-3.5" style="accent-color:#f59e0b;" />
-                  Branch
-                </label>
-                <button @click="submitItem(cat.id)" class="btn-xs btn-primary">Add</button>
-                <button @click="addingItemToCat = null" class="btn-xs btn-ghost">✕</button>
-              </div>
-              <button v-else @click="startAddItem(cat.id)" class="text-xs text-blue-400 hover:text-blue-300 mt-1">+ Add Item</button>
-            </div>
-          </div>
-          <div v-if="addingCat" class="card">
-            <div class="flex gap-2">
-              <input v-model="newCat.category_name" class="input-sm flex-1" placeholder="Category name" />
-              <select v-model="newCat.cost_center" class="input-sm">
-                <option value="" disabled>Cost center</option>
-                <option v-for="cc in costCenters" :key="cc.value" :value="cc.value">{{ cc.label }}</option>
-              </select>
-              <button @click="submitCat" class="btn-sm btn-primary">Add Category</button>
-              <button @click="addingCat = false" class="btn-sm btn-ghost">✕</button>
-            </div>
-          </div>
-          <button v-else @click="addingCat = true" class="btn-sm btn-outline w-full">+ Add Expense Category</button>
-        </div>
-      </div>
-
-      <!-- ══ TAB: FIXED ASSETS ══ -->
-      <div v-if="activeTab === 'fixed-assets'">
-        <div class="mb-6">
-          <h2 class="text-lg font-semibold text-white">Fixed Assets Settings</h2>
-          <p class="text-slate-400 text-sm mt-1">
-            All assets are General by default. Tick <span class="text-purple-300 font-medium">Employee Asset</span> if it appears in employee FA projection,
-            and/or <span class="text-amber-300 font-medium">Branch Asset</span> if it appears in branch FA projection. An asset can be both.
-          </p>
-        </div>
-        <div class="card">
-          <table class="w-full text-sm">
+        <div v-if="cat.items.length" class="tw nomax cg-table">
+          <table>
             <thead>
-              <tr class="text-cyan-400 text-sm border-b border-cyan-400">
-                <th class="text-left pb-2 pr-4">Asset Name</th>
-                <th class="text-center pb-2 pr-4">Employee Asset</th>
-                <th class="text-center pb-2 pr-4">Branch Asset</th>
-                <th class="text-left pb-2 pr-4">Active</th>
-                <th class="pb-2"></th>
+              <tr>
+                <th>Item Name</th>
+                <th>CoA Code</th>
+                <th class="tc">Employee Expense</th>
+                <th class="tc">Branch Expense</th>
+                <th><span class="vh">Actions</span></th>
               </tr>
             </thead>
-            <tbody class="divide-y divide-slate-700/50">
-              <tr v-for="asset in fixedAssets" :key="asset.id">
-                <!-- Name -->
-                <td class="py-2 pr-4">
-                  <input v-if="editingAsset === asset.id" v-model="assetEdit.asset_name" class="input-xs w-full" />
-                  <span v-else class="text-slate-300">{{ asset.asset_name }}</span>
+            <tbody>
+              <tr v-for="item in cat.items" :key="item.id">
+                <td>
+                  <input v-if="editingItem === item.id" v-model="itemEdit.item_name" class="inp" aria-label="Item name" />
+                  <span v-else :class="{ 'cg-off': !item.is_active }">{{ item.item_name }}</span>
                 </td>
-                <!-- Employee Asset checkbox -->
-                <td class="py-2 pr-4 text-center">
-                  <input
-                    v-if="editingAsset === asset.id"
-                    type="checkbox" v-model="assetEdit.is_employee_asset"
-                    class="w-4 h-4 accent-purple-500 cursor-pointer"
-                  />
-                  <span v-else>
-                    <span v-if="asset.is_employee_asset" class="text-xs px-2 py-0.5 rounded-full bg-purple-900/40 text-purple-300 font-semibold">✓</span>
-                    <span v-else class="text-slate-600 text-xs">—</span>
-                  </span>
+                <td>
+                  <input v-if="editingItem === item.id" v-model="itemEdit.coa_code" class="inp" placeholder="CoA code" aria-label="CoA code" />
+                  <code v-else-if="item.coa_code" class="cg-code">{{ item.coa_code }}</code>
                 </td>
-                <!-- Branch Asset checkbox -->
-                <td class="py-2 pr-4 text-center">
-                  <input
-                    v-if="editingAsset === asset.id"
-                    type="checkbox" v-model="assetEdit.is_branch_asset"
-                    class="w-4 h-4 accent-amber-500 cursor-pointer"
-                  />
-                  <span v-else>
-                    <span v-if="asset.is_branch_asset" class="text-xs px-2 py-0.5 rounded-full bg-amber-900/40 text-amber-300 font-semibold">✓</span>
-                    <span v-else class="text-slate-600 text-xs">—</span>
-                  </span>
+                <td class="tc">
+                  <input v-if="editingItem === item.id" v-model="itemEdit.is_employee_expense" type="checkbox" class="cg-check tone-violet" aria-label="Employee expense" />
+                  <span v-else-if="item.is_employee_expense" class="badge cg-tone tone-violet" aria-label="Employee expense">✓</span>
+                  <span v-else class="mute">—</span>
                 </td>
-                <!-- Active -->
-                <td class="py-2 pr-4">
-                  <span :class="asset.is_active ? 'text-emerald-400' : 'text-slate-500'">
-                    {{ asset.is_active ? 'Active' : 'Inactive' }}
-                  </span>
+                <td class="tc">
+                  <input v-if="editingItem === item.id" v-model="itemEdit.is_branch_expense" type="checkbox" class="cg-check tone-amber" aria-label="Branch expense" />
+                  <span v-else-if="item.is_branch_expense" class="badge cg-tone tone-amber" aria-label="Branch expense">✓</span>
+                  <span v-else class="mute">—</span>
                 </td>
-                <!-- Actions -->
-                <td class="py-2">
-                  <div v-if="editingAsset === asset.id" class="flex gap-1 justify-end">
-                    <button @click="saveAsset(asset)" class="btn-xs btn-primary">✓</button>
-                    <button @click="editingAsset = null" class="btn-xs btn-ghost">✕</button>
+                <td>
+                  <div v-if="editingItem === item.id" class="row gap2 cg-end">
+                    <button type="button" class="btn sm" @click="saveItem(item)">Save</button>
+                    <button type="button" class="btn btn-line sm" @click="editingItem = null">Cancel</button>
                   </div>
-                  <div v-else class="flex gap-1 justify-end">
-                    <button @click="startEditAsset(asset)" class="icon-btn">✎</button>
-                    <button @click="removeAsset(asset)" class="icon-btn text-red-400">✕</button>
-                  </div>
-                </td>
-              </tr>
-
-              <!-- Add new row -->
-              <tr v-if="addingAsset">
-                <td class="py-2 pr-4">
-                  <input v-model="newAsset.asset_name" class="input-xs w-full" placeholder="Asset name" />
-                </td>
-                <td class="py-2 pr-4 text-center">
-                  <input type="checkbox" v-model="newAsset.is_employee_asset" class="w-4 h-4 accent-purple-500 cursor-pointer" />
-                </td>
-                <td class="py-2 pr-4 text-center">
-                  <input type="checkbox" v-model="newAsset.is_branch_asset" class="w-4 h-4 accent-amber-500 cursor-pointer" />
-                </td>
-                <td></td>
-                <td class="py-2">
-                  <div class="flex gap-1 justify-end">
-                    <button @click="submitAsset" class="btn-xs btn-primary">Add</button>
-                    <button @click="addingAsset = false" class="btn-xs btn-ghost">✕</button>
+                  <div v-else class="row gap2 cg-end">
+                    <button type="button" class="cg-ic" :aria-label="'Edit ' + item.item_name" @click="startEditItem(item)">✎</button>
+                    <button type="button" class="cg-ic dng" :aria-label="'Remove ' + item.item_name" @click="removeItem(item)">✕</button>
                   </div>
                 </td>
               </tr>
             </tbody>
           </table>
-          <button v-if="!addingAsset" @click="addingAsset = true" class="btn-sm btn-outline mt-4 w-full">+ Add Fixed Asset</button>
+        </div>
+        <div v-if="addingItemToCat === cat.id" class="row gap2 cg-add">
+          <input v-model="newItem.item_name" class="inp cg-grow" placeholder="Expense item name" aria-label="New expense item name" />
+          <input v-model="newItem.coa_code" class="inp cg-code-inp" placeholder="CoA code (optional)" aria-label="CoA code" />
+          <label class="row gap2 small cg-violet"><input v-model="newItem.is_employee_expense" type="checkbox" class="cg-check tone-violet" /> Employee</label>
+          <label class="row gap2 small t-amber"><input v-model="newItem.is_branch_expense" type="checkbox" class="cg-check tone-amber" /> Branch</label>
+          <button type="button" class="btn sm" @click="submitItem(cat.id)">Add</button>
+          <button type="button" class="btn btn-line sm" @click="addingItemToCat = null">Cancel</button>
+        </div>
+        <button v-else type="button" class="cg-link" @click="startAddItem(cat.id)">+ Add Item</button>
+      </div>
+      <div v-if="addingCat" class="card">
+        <div class="row gap2">
+          <input v-model="newCat.category_name" class="inp cg-grow" placeholder="Category name" aria-label="New category name" />
+          <select v-model="newCat.cost_center" class="sel" aria-label="Cost center"><option value="" disabled>Cost center</option><option v-for="cc in costCenters" :key="cc.value" :value="cc.value">{{ cc.label }}</option></select>
+          <button type="button" class="btn sm" @click="submitCat">Add Category</button>
+          <button type="button" class="btn btn-line sm" @click="addingCat = false">Cancel</button>
         </div>
       </div>
+      <button v-else type="button" class="btn btn-line sm cg-full" @click="addingCat = true">+ Add Expense Category</button>
+    </section>
 
-      <!-- ══ TAB: BRANCHES ══ -->
-      <div v-if="activeTab === 'branches'">
-        <div class="mb-6">
-          <h2 class="text-lg font-semibold text-white">Microfinance Branches</h2>
-          <p class="text-slate-400 text-sm mt-1">Microfinance lending branches. Category changes are tracked with history. Start date is used in financial planning.</p>
-        </div>
-        <div class="card">
-          <table class="w-full text-sm">
+    <section v-if="activeTab === 'fixed-assets'" class="cg-tab">
+      <div>
+        <h3 class="mb0">Fixed Assets Settings</h3>
+        <p class="small mute mb0">All assets are General by default. Tick <strong class="cg-violet">Employee Asset</strong> if it appears in employee FA projection, and/or <strong class="t-amber">Branch Asset</strong> if it appears in branch FA projection. An asset can be both.</p>
+      </div>
+      <div class="card">
+        <div class="tw nomax cg-table">
+          <table>
             <thead>
-              <tr class="text-cyan-400 text-sm border-b border-cyan-400 text-left">
-                <th class="pb-2 pr-4">Branch Name</th>
-                <th class="pb-2 pr-4">Location</th>
-                <th class="pb-2 pr-4">Start Date</th>
-                <th class="pb-2 pr-4">Category</th>
-                <th class="pb-2 pr-4">Status</th>
-                <th class="pb-2"></th>
+              <tr>
+                <th>Asset Name</th>
+                <th class="tc">Employee Asset</th>
+                <th class="tc">Branch Asset</th>
+                <th>Active</th>
+                <th><span class="vh">Actions</span></th>
               </tr>
             </thead>
-            <tbody class="divide-y divide-slate-700/50">
+            <tbody>
+              <tr v-for="asset in fixedAssets" :key="asset.id">
+                <td>
+                  <input v-if="editingAsset === asset.id" v-model="assetEdit.asset_name" class="inp" aria-label="Asset name" />
+                  <span v-else>{{ asset.asset_name }}</span>
+                </td>
+                <td class="tc">
+                  <input v-if="editingAsset === asset.id" v-model="assetEdit.is_employee_asset" type="checkbox" class="cg-check tone-violet" aria-label="Employee asset" />
+                  <span v-else-if="asset.is_employee_asset" class="badge cg-tone tone-violet" aria-label="Employee asset">✓</span>
+                  <span v-else class="mute">—</span>
+                </td>
+                <td class="tc">
+                  <input v-if="editingAsset === asset.id" v-model="assetEdit.is_branch_asset" type="checkbox" class="cg-check tone-amber" aria-label="Branch asset" />
+                  <span v-else-if="asset.is_branch_asset" class="badge cg-tone tone-amber" aria-label="Branch asset">✓</span>
+                  <span v-else class="mute">—</span>
+                </td>
+                <td><span :class="asset.is_active ? 'pos' : 'mute'">{{ asset.is_active ? 'Active' : 'Inactive' }}</span></td>
+                <td>
+                  <div v-if="editingAsset === asset.id" class="row gap2 cg-end">
+                    <button type="button" class="btn sm" @click="saveAsset(asset)">Save</button>
+                    <button type="button" class="btn btn-line sm" @click="editingAsset = null">Cancel</button>
+                  </div>
+                  <div v-else class="row gap2 cg-end">
+                    <button type="button" class="cg-ic" :aria-label="'Edit ' + asset.asset_name" @click="startEditAsset(asset)">✎</button>
+                    <button type="button" class="cg-ic dng" :aria-label="'Remove ' + asset.asset_name" @click="removeAsset(asset)">✕</button>
+                  </div>
+                </td>
+              </tr>
+              <tr v-if="addingAsset">
+                <td><input v-model="newAsset.asset_name" class="inp" placeholder="Asset name" aria-label="New asset name" /></td>
+                <td class="tc"><input v-model="newAsset.is_employee_asset" type="checkbox" class="cg-check tone-violet" aria-label="Employee asset" /></td>
+                <td class="tc"><input v-model="newAsset.is_branch_asset" type="checkbox" class="cg-check tone-amber" aria-label="Branch asset" /></td>
+                <td></td>
+                <td>
+                  <div class="row gap2 cg-end">
+                    <button type="button" class="btn sm" @click="submitAsset">Add</button>
+                    <button type="button" class="btn btn-line sm" @click="addingAsset = false">Cancel</button>
+                  </div>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <button v-if="!addingAsset" type="button" class="btn btn-line sm cg-full cg-after" @click="addingAsset = true">+ Add Fixed Asset</button>
+      </div>
+    </section>
+
+    <section v-if="activeTab === 'branches'" class="cg-tab">
+      <div>
+        <h3 class="mb0">Microfinance Branches</h3>
+        <p class="small mute mb0">Microfinance lending branches. Category changes are tracked with history. Start date is used in financial planning.</p>
+      </div>
+      <div class="card">
+        <div class="tw nomax cg-table">
+          <table>
+            <thead>
+              <tr>
+                <th>Branch Name</th>
+                <th>Location</th>
+                <th>Start Date</th>
+                <th>Category</th>
+                <th>Status</th>
+                <th><span class="vh">Actions</span></th>
+              </tr>
+            </thead>
+            <tbody>
               <template v-for="branch in branches" :key="branch.id">
                 <tr>
-                  <td class="py-2 pr-4">
-                    <input v-if="editingBranch === branch.id" v-model="branchEdit.branch_name" class="input-xs w-full" />
-                    <span v-else class="text-slate-300 font-medium">{{ branch.branch_name }}</span>
+                  <td>
+                    <input v-if="editingBranch === branch.id" v-model="branchEdit.branch_name" class="inp" aria-label="Branch name" />
+                    <strong v-else>{{ branch.branch_name }}</strong>
                   </td>
-                  <td class="py-2 pr-4">
-                    <input v-if="editingBranch === branch.id" v-model="branchEdit.location" class="input-xs w-full" />
-                    <span v-else class="text-slate-400 text-xs">{{ branch.location || '—' }}</span>
+                  <td>
+                    <input v-if="editingBranch === branch.id" v-model="branchEdit.location" class="inp" aria-label="Location" />
+                    <span v-else class="small mute">{{ branch.location || '—' }}</span>
                   </td>
-                  <td class="py-2 pr-4">
-                    <input v-if="editingBranch === branch.id" v-model="branchEdit.start_date" type="date" class="input-xs w-full" />
-                    <span v-else class="text-slate-400 text-xs">{{ branch.start_date ? branch.start_date.substring(0,10) : '—' }}</span>
+                  <td>
+                    <input v-if="editingBranch === branch.id" v-model="branchEdit.start_date" type="date" class="inp" aria-label="Start date" />
+                    <span v-else class="small mute num">{{ branch.start_date ? branch.start_date.substring(0, 10) : '—' }}</span>
                   </td>
-                  <td class="py-2 pr-4">
-                    <div v-if="editingBranch === branch.id" class="space-y-1">
-                      <select v-model="branchEdit.category" class="input-xs">
-                        <option v-for="cat in ['A','B','C','D','E']" :key="cat" :value="cat">{{ cat }}</option>
+                  <td>
+                    <div v-if="editingBranch === branch.id" class="cg-stack">
+                      <select v-model="branchEdit.category" class="sel" aria-label="Category">
+                        <option v-for="cat in ['A', 'B', 'C', 'D', 'E']" :key="cat" :value="cat">{{ cat }}</option>
                       </select>
-                      <input v-model="branchEdit.effective_from" type="date" class="input-xs w-full" />
+                      <input v-model="branchEdit.effective_from" type="date" class="inp" aria-label="Category effective from" />
                     </div>
-                    <span v-else class="inline-flex items-center justify-center w-7 h-7 rounded-full bg-blue-600/20 text-blue-400 font-bold text-xs">{{ branch.category }}</span>
+                    <span v-else class="cg-cat">{{ branch.category }}</span>
                   </td>
-                  <td class="py-2 pr-4">
-                    <span :class="branch.is_active ? 'text-emerald-400' : 'text-slate-500'">{{ branch.is_active ? 'Active' : 'Inactive' }}</span>
-                  </td>
-                  <td class="py-2">
-                    <div v-if="editingBranch === branch.id" class="flex gap-1 justify-end">
-                      <button @click="saveBranch(branch)" class="btn-xs btn-primary">✓</button>
-                      <button @click="editingBranch = null" class="btn-xs btn-ghost">✕</button>
+                  <td><span :class="branch.is_active ? 'pos' : 'mute'">{{ branch.is_active ? 'Active' : 'Inactive' }}</span></td>
+                  <td>
+                    <div v-if="editingBranch === branch.id" class="row gap2 cg-end">
+                      <button type="button" class="btn sm" @click="saveBranch(branch)">Save</button>
+                      <button type="button" class="btn btn-line sm" @click="editingBranch = null">Cancel</button>
                     </div>
-                    <div v-else class="flex gap-1 justify-end">
-                      <button @click="toggleBranchHistory(branch.id)" class="icon-btn text-slate-400" title="History">⟳</button>
-                      <button @click="startEditBranch(branch)" class="icon-btn">✎</button>
-                      <button @click="removeBranch(branch)" class="icon-btn text-red-400">✕</button>
+                    <div v-else class="row gap2 cg-end">
+                      <button type="button" class="cg-ic" :aria-label="'History of ' + branch.branch_name" :aria-expanded="String(showingHistory === branch.id)" title="History" @click="toggleBranchHistory(branch.id)">⟳</button>
+                      <button type="button" class="cg-ic" :aria-label="'Edit ' + branch.branch_name" @click="startEditBranch(branch)">✎</button>
+                      <button type="button" class="cg-ic dng" :aria-label="'Remove ' + branch.branch_name" @click="removeBranch(branch)">✕</button>
                     </div>
                   </td>
                 </tr>
-                <tr v-if="showingHistory === branch.id">
-                  <td colspan="5" class="pb-3 pt-0">
-                    <div class="bg-[#0C1829] rounded-lg p-3 ml-4">
-                      <p class="text-slate-400 text-xs font-medium mb-2">Category History</p>
-                      <div v-for="h in branch.category_history" :key="h.id" class="flex gap-4 text-xs text-slate-300 mb-1">
-                        <span class="w-6 h-6 flex items-center justify-center rounded-full bg-blue-900/50 text-blue-400 font-bold">{{ h.category }}</span>
-                        <span>Effective: {{ h.effective_from }}</span>
-                        <span class="text-slate-500">by {{ h.changed_by || 'System' }}</span>
-                      </div>
-                      <p v-if="!branch.category_history?.length" class="text-slate-500 text-xs">No history recorded.</p>
-                    </div>
+                <tr v-if="showingHistory === branch.id" class="cg-history">
+                  <td colspan="6">
+                    <p class="small mute mb0"><strong>Category History</strong></p>
+                    <p v-for="h in branch.category_history" :key="h.id" class="row gap3 small mb0"><span class="cg-cat">{{ h.category }}</span><span>Effective: {{ h.effective_from }}</span><span class="mute">by {{ h.changed_by || 'System' }}</span></p>
+                    <p v-if="!branch.category_history?.length" class="small mute mb0">No history recorded.</p>
                   </td>
                 </tr>
               </template>
-             <tr v-if="addingBranch">
-                <td class="py-2 pr-4"><input v-model="newBranch.branch_name" class="input-xs w-full" placeholder="Branch name" /></td>
-                <td class="py-2 pr-4"><input v-model="newBranch.location" class="input-xs w-full" placeholder="Location" /></td>
-                <td class="py-2 pr-4"><input v-model="newBranch.start_date" type="date" class="input-xs w-full" /></td>
-                <td class="py-2 pr-4">
-                  <select v-model="newBranch.category" class="input-xs">
-                    <option v-for="cat in ['A','B','C','D','E']" :key="cat" :value="cat">{{ cat }}</option>
+              <tr v-if="addingBranch">
+                <td><input v-model="newBranch.branch_name" class="inp" placeholder="Branch name" aria-label="New branch name" /></td>
+                <td><input v-model="newBranch.location" class="inp" placeholder="Location" aria-label="Location" /></td>
+                <td><input v-model="newBranch.start_date" type="date" class="inp" aria-label="Start date" /></td>
+                <td>
+                  <select v-model="newBranch.category" class="sel" aria-label="Category">
+                    <option v-for="cat in ['A', 'B', 'C', 'D', 'E']" :key="cat" :value="cat">{{ cat }}</option>
                   </select>
                 </td>
                 <td></td>
-                <td class="py-2">
-                  <div class="flex gap-1 justify-end">
-                    <button @click="submitBranch" class="btn-xs btn-primary">Add</button>
-                    <button @click="addingBranch = false" class="btn-xs btn-ghost">✕</button>
+                <td>
+                  <div class="row gap2 cg-end">
+                    <button type="button" class="btn sm" @click="submitBranch">Add</button>
+                    <button type="button" class="btn btn-line sm" @click="addingBranch = false">Cancel</button>
                   </div>
                 </td>
               </tr>
             </tbody>
           </table>
-          <button v-if="!addingBranch" @click="addingBranch = true" class="btn-sm btn-outline mt-4 w-full">+ Add Branch</button>
         </div>
+        <button v-if="!addingBranch" type="button" class="btn btn-line sm cg-full cg-after" @click="addingBranch = true">+ Add Branch</button>
+      </div>
+    </section>
+
+    <section v-if="activeTab === 'credit-rating'" class="cg-tab">
+      <div>
+        <h3 class="mb0">Customer Credit Rating Settings</h3>
+        <p class="small mute mb0">Configure the default KPI thresholds used in customer credit assessments, and customise the scorecard criterion weights per product.</p>
       </div>
 
-      <!-- ══ TAB: CREDIT RATING ══ -->
-      <div v-if="activeTab === 'credit-rating'">
-        <div class="mb-6">
-          <h2 class="text-lg font-semibold text-white">Customer Credit Rating Settings</h2>
-          <p class="text-slate-400 text-sm mt-1">
-            Configure the default KPI thresholds used in customer credit assessments, and customise the scorecard criterion weights per product.
-          </p>
-        </div>
-
-        <!-- ── Section 1: KPI Thresholds ── -->
-        <div class="card mb-6">
-          <div class="flex items-center justify-between mb-4">
-            <div>
-              <h3 class="text-white font-semibold">KPI Policy Thresholds</h3>
-              <p class="text-slate-400 text-xs mt-0.5">Default values loaded into every new assessment. Analysts can override per session.</p>
-            </div>
-            <button @click="saveKpiSettings" :disabled="savingKpis"
-              class="btn-sm btn-primary flex items-center gap-2">
-              <span v-if="kpiSaved" class="text-emerald-300">✓ Saved</span>
-              <span v-else>{{ savingKpis ? 'Saving…' : 'Save KPI Defaults' }}</span>
-            </button>
+      <div class="card">
+        <div class="row cg-card-head">
+          <div>
+            <h3 class="mb0">KPI Policy Thresholds</h3>
+            <p class="small mute mb0">Default values loaded into every new assessment. Analysts can override per session.</p>
           </div>
-
-          <table class="w-full text-sm">
+          <button type="button" class="btn sm" :disabled="savingKpis" @click="saveKpiSettings">{{ kpiSaved ? '✓ Saved' : savingKpis ? 'Saving…' : 'Save KPI Defaults' }}</button>
+        </div>
+        <div class="tw nomax cg-table">
+          <table>
             <thead>
-              <tr class="text-cyan-400 text-sm border-b border-cyan-400 text-left">
-                <th class="pb-2 pr-4 font-medium">KPI Label</th>
-                <th class="pb-2 pr-4 font-medium w-24">Operator</th>
-                <th class="pb-2 pr-4 font-medium w-32">Threshold</th>
-                <th class="pb-2 pr-4 font-medium w-24">Unit</th>
-                <th class="pb-2 w-20 text-center font-medium">Active</th>
+              <tr>
+                <th>KPI Label</th>
+                <th>Operator</th>
+                <th>Threshold</th>
+                <th>Unit</th>
+                <th class="tc">Active</th>
               </tr>
             </thead>
-            <tbody class="divide-y divide-slate-700/30">
+            <tbody>
               <tr v-for="kpi in kpiSettings" :key="kpi.kpi_key">
-                <td class="py-2 pr-4">
-                  <input v-model="kpi.kpi_label" class="input-xs w-full" />
-                </td>
-                <td class="py-2 pr-4">
-                  <select v-model="kpi.threshold_operator" class="input-xs w-full">
+                <td><input v-model="kpi.kpi_label" class="inp" :aria-label="'Label of ' + kpi.kpi_key" /></td>
+                <td>
+                  <select v-model="kpi.threshold_operator" class="sel" :aria-label="'Operator of ' + kpi.kpi_label">
                     <option value="gte">≥ (min)</option>
                     <option value="lte">≤ (max)</option>
                   </select>
                 </td>
-                <td class="py-2 pr-4">
-                  <input v-model.number="kpi.threshold_value" type="number" step="0.01" class="input-xs w-full" />
-                </td>
-                <td class="py-2 pr-4">
-                  <input v-model="kpi.unit" class="input-xs w-full" placeholder="x / % / score" />
-                </td>
-                <td class="py-2 text-center">
-                  <input type="checkbox" v-model="kpi.is_active" class="w-4 h-4 cursor-pointer" style="accent-color:#3b82f6;" />
-                </td>
+                <td><input v-model.number="kpi.threshold_value" type="number" step="0.01" class="inp" :aria-label="'Threshold of ' + kpi.kpi_label" /></td>
+                <td><input v-model="kpi.unit" class="inp" placeholder="x / % / score" :aria-label="'Unit of ' + kpi.kpi_label" /></td>
+                <td class="tc"><input v-model="kpi.is_active" type="checkbox" class="cg-check tone-blue" :aria-label="kpi.kpi_label + ' is active'" /></td>
               </tr>
             </tbody>
           </table>
         </div>
+      </div>
 
-        <!-- ── Section 2: Scorecard Weights ── -->
-        <div class="card">
-          <div class="mb-4">
-            <h3 class="text-white font-semibold">Scorecard Criterion Weights</h3>
-            <p class="text-slate-400 text-xs mt-0.5">Customise how much each criterion contributes to the total score. All weights must sum to 100%.</p>
-          </div>
+      <div class="card">
+        <h3 class="mb0">Scorecard Criterion Weights</h3>
+        <p class="small mute">Customise how much each criterion contributes to the total score. All weights must sum to 100%.</p>
+        <div class="cg-products" role="group" aria-label="Product">
+          <button v-for="p in creditRatingProducts" :key="p.key" type="button" class="btn sm" :class="{ 'btn-line': selectedWeightProduct !== p.key }" :aria-pressed="String(selectedWeightProduct === p.key)" @click="onProductChange(p.key)">{{ p.label }}</button>
+        </div>
 
-          <!-- Product selector -->
-          <div class="flex flex-wrap gap-2 mb-5">
-            <button v-for="p in creditRatingProducts" :key="p.key"
-              @click="onProductChange(p.key)"
-              :class="['px-3 py-1.5 rounded-lg text-xs font-medium border transition-all',
-                selectedWeightProduct === p.key
-                  ? 'bg-blue-600 border-blue-500 text-white'
-                  : 'border-slate-700 text-slate-400 hover:border-blue-500 hover:text-blue-300']">
-              {{ p.label }}
-            </button>
-          </div>
-
-          <template v-if="selectedWeightProduct">
-            <!-- Weight total indicator -->
-            <div class="flex items-center justify-between mb-3">
-              <div :class="['text-sm font-medium', weightTotalOk ? 'text-emerald-400' : 'text-amber-400']">
-                Total: {{ weightTotal.toFixed(1) }}%
-                <span v-if="weightTotalOk"> ✓ Balanced</span>
-                <span v-else> — must equal 100%</span>
-              </div>
-              <div class="flex gap-2">
-                <button @click="distributeWeightsEvenly" class="btn-xs btn-ghost">Distribute Evenly</button>
-                <button @click="saveWeights" :disabled="savingWeights || !weightTotalOk"
-                  class="btn-xs btn-primary">
-                  <span v-if="weightsSaved" class="text-emerald-300">✓ Saved</span>
-                  <span v-else>{{ savingWeights ? 'Saving…' : 'Save Weights' }}</span>
-                </button>
-              </div>
+        <template v-if="selectedWeightProduct">
+          <div class="row cg-card-head">
+            <p class="mb0 cg-total" :class="weightTotalOk ? 'pos' : 't-amber'">Total: {{ weightTotal.toFixed(1) }}%<span v-if="weightTotalOk"> ✓ Balanced</span><span v-else> — must equal 100%</span></p>
+            <div class="row gap2">
+              <button type="button" class="btn btn-line sm" @click="distributeWeightsEvenly">Distribute Evenly</button>
+              <button type="button" class="btn sm" :disabled="savingWeights || !weightTotalOk" @click="saveWeights">{{ weightsSaved ? '✓ Saved' : savingWeights ? 'Saving…' : 'Save Weights' }}</button>
             </div>
-
-            <!-- Criteria table -->
-            <table class="w-full text-sm">
+          </div>
+          <div class="tw nomax cg-table">
+            <table>
               <thead>
-                <tr class="text-slate-400 border-b border-slate-700 text-xs text-left">
-                  <th class="pb-2 pr-4 font-medium">Criterion</th>
-                  <th class="pb-2 pr-4 font-medium w-20">Layer</th>
-                  <th class="pb-2 font-medium w-32">Weight %</th>
+                <tr>
+                  <th>Criterion</th>
+                  <th>Layer</th>
+                  <th>Weight %</th>
                 </tr>
               </thead>
-              <tbody class="divide-y divide-slate-700/30">
+              <tbody>
                 <tr v-for="c in currentCriteria" :key="c.key">
-                  <td class="py-2 pr-4 text-slate-300 text-sm">{{ c.label }}</td>
-                  <td class="py-2 pr-4">
-                    <span :class="['text-xs px-2 py-0.5 rounded-full',
-                      c.layer === 'universal'
-                        ? 'bg-blue-900/40 text-blue-300'
-                        : 'bg-purple-900/40 text-purple-300']">
-                      {{ c.layer }}
-                    </span>
-                  </td>
-                  <td class="py-2">
-                    <div class="flex items-center gap-2">
-                      <input v-model.number="productWeights[c.key]"
-                        type="number" step="0.5" min="0" max="100"
-                        class="input-xs w-20" />
-                      <span class="text-slate-500 text-xs">%</span>
-                      <!-- Visual bar -->
-                      <div class="flex-1 bg-slate-700 rounded-full h-1.5 max-w-24">
-                        <div class="h-1.5 rounded-full transition-all"
-                          :style="{ width: Math.min(productWeights[c.key] || 0, 100) + '%', background: '#3b82f6' }"/>
-                      </div>
+                  <td>{{ c.label }}</td>
+                  <td><span class="badge cg-tone" :class="c.layer === 'universal' ? 'tone-blue' : 'tone-violet'">{{ c.layer }}</span></td>
+                  <td>
+                    <div class="row gap2">
+                      <input v-model.number="productWeights[c.key]" type="number" step="0.5" min="0" max="100" class="inp cg-weight" :aria-label="'Weight of ' + c.label" />
+                      <span class="small mute">%</span>
+                      <span class="cg-meter"><span :style="{ width: Math.min(productWeights[c.key] || 0, 100) + '%' }"></span></span>
                     </div>
                   </td>
                 </tr>
               </tbody>
             </table>
-          </template>
-
-          <div v-else class="text-center text-slate-500 py-10 text-sm">
-            Select a product above to configure its scorecard weights.
           </div>
-        </div>
+        </template>
+        <p v-else class="small mute tc cg-empty">Select a product above to configure its scorecard weights.</p>
       </div>
-
-    </div>
+    </section>
   </ZaveroLayout>
 </template>
 
@@ -732,7 +555,8 @@ const activeTab = ref('leasing')
 
 const ccLabel = (val) => ({ cost_of_service: 'Cost of Service', opex: 'OPEX', sales_marketing: 'Sales & Mktg', admin_general: 'Admin & Gen' }[val] || val)
 const assetTypeLabel = (t) => ({ general: 'General', employee: 'Employee Asset', branch: 'Branch Asset' }[t] || t)
-const assetTypeBadge = (t) => ({ general: 'text-xs px-2 py-0.5 rounded-full bg-slate-700 text-slate-300', employee: 'text-xs px-2 py-0.5 rounded-full bg-purple-900/40 text-purple-300', branch: 'text-xs px-2 py-0.5 rounded-full bg-amber-900/40 text-amber-300' }[t])
+// the badge of an asset type: general in grey, employee in violet, branch in amber
+const assetTypeBadge = (t) => ({ general: 'badge cg-flat', employee: 'badge cg-tone tone-violet', branch: 'badge cg-tone tone-amber' }[t])
 
 const cid = props.company.id
 const go = (method, url, data = {}) => router[method](url, data, { preserveScroll: true })
@@ -1019,25 +843,239 @@ const saveWeights = () => {
 </script>
 
 <style scoped>
-.card        { background: var(--card); border:1px solid var(--line); border-radius: 0.75rem; padding: 1.25rem; margin-bottom: 1rem; }
-.input-sm    { background:var(--card); border:1px solid var(--line); color:var(--ink); font-size:0.875rem; border-radius:0.5rem; padding:0.375rem 0.75rem; outline:none; }
-.input-sm:focus { border-color:#3b82f6; }
-.input-xs    { background:var(--card); border:1px solid var(--line); color:var(--ink); font-size:0.75rem; border-radius:0.375rem; padding:0.25rem 0.5rem; outline:none; }
-.input-xs:focus { border-color:#3b82f6; }
-.btn-primary  { background:#2563eb; color:#ffffff; border-radius:0.5rem; font-weight:500; transition:background 0.15s; }
-.btn-primary:hover { background:#1d4ed8; }
-.btn-secondary { background:var(--card); color:var(--ink);border:1px solid var(--line); border-radius:0.5rem; font-weight:500; padding:0.5rem 1rem; transition:background 0.15s; }
-.btn-secondary:hover { background:var(--surface-3); }
-.btn-outline  { border:1px solid var(--line); color:var(--mute); border-radius:0.5rem; font-weight:500; transition:all 0.15s; }
-.btn-outline:hover { border-color:#3b82f6; color:var(--blue-ink); }
-.btn-ghost    { background:color-mix(in srgb, var(--surface-3) 50%, transparent); color:var(--mute); border-radius:0.5rem; font-weight:500; transition:background 0.15s; }
-.btn-ghost:hover { background:var(--surface-3); }
-.btn-sm  { padding:0.375rem 0.75rem; font-size:0.875rem; }
-.btn-xs  { padding:0.25rem 0.5rem; font-size:0.75rem; }
-.icon-btn    { color:var(--mute); font-size:0.875rem; padding:0 0.25rem; transition:color 0.15s; }
-.icon-btn:hover { color:var(--ink); }
-.icon-btn-xs { color:var(--mute); font-size:0.75rem; padding:0 0.25rem; transition:color 0.15s; }
-.icon-btn-xs:hover { color:var(--ink); }
-.badge-cc    { font-size:0.7rem; padding:0.15rem 0.5rem; border-radius:9999px; background:var(--card); color:var(--blue-ink); }
-.badge-cc-xs { font-size:0.65rem; padding:0.1rem 0.4rem; border-radius:9999px; background:var(--card); color:var(--mute); }
+.cg-tab {
+  display: grid;
+  gap: var(--s4);
+}
+
+.cg-tab .card {
+  margin-bottom: 0;
+}
+
+.cg-empty {
+  padding: var(--s5) 0;
+}
+
+.cg-list {
+  display: grid;
+  gap: var(--s2);
+  margin: 0 0 var(--s3);
+  padding: 0;
+  list-style: none;
+}
+
+.cg-item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s2);
+  padding: 8px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  background: var(--surface-2);
+}
+
+.cg-dept {
+  display: block;
+}
+
+.cg-line {
+  margin-bottom: 6px;
+}
+
+.cg-grow {
+  flex: 1 1 160px;
+  min-width: 0;
+}
+
+.cg-titles {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0 0 0 14px;
+  border-inline-start: 2px solid var(--line-2);
+  list-style: none;
+}
+
+.cg-add {
+  flex-wrap: wrap;
+  margin-top: var(--s2);
+}
+
+.cg-full {
+  width: 100%;
+  justify-content: center;
+}
+
+.cg-after {
+  margin-top: var(--s3);
+}
+
+.cg-two {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr));
+  gap: var(--s4);
+}
+
+.cg-flat {
+  background: var(--surface-3);
+  color: var(--mute);
+}
+
+/* a badge or a box in its tone */
+.cg-tone {
+  background: color-mix(in srgb, var(--tone, var(--blue)) 14%, var(--card));
+  color: color-mix(in srgb, var(--tone, var(--blue)) 62%, var(--ink));
+}
+
+.cg-check {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--tone, var(--blue));
+  cursor: pointer;
+}
+
+.cg-violet {
+  color: color-mix(in srgb, var(--k4) 70%, var(--ink));
+}
+
+.cg-ic {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  background: var(--card);
+  color: var(--mute);
+  cursor: pointer;
+}
+
+.cg-ic:hover {
+  background: var(--surface-3);
+  color: var(--ink);
+}
+
+.cg-ic.dng:hover {
+  background: var(--red-soft);
+  color: var(--red-ink);
+}
+
+.cg-link {
+  margin-top: var(--s2);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--blue-ink);
+  font: inherit;
+  font-size: 12.5px;
+  cursor: pointer;
+}
+
+.cg-link:hover {
+  text-decoration: underline;
+}
+
+.cg-cat-head {
+  margin-bottom: var(--s3);
+}
+
+.cg-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--blue);
+}
+
+.cg-table td .inp,
+.cg-table td .sel {
+  width: 100%;
+  min-width: 90px;
+}
+
+.cg-end {
+  justify-content: flex-end;
+  flex-wrap: nowrap;
+}
+
+.cg-off {
+  color: var(--mute);
+  text-decoration: line-through;
+}
+
+.cg-code {
+  padding: 1px 6px;
+  border-radius: 4px;
+  background: var(--surface-3);
+  color: var(--mute);
+  font-size: 12px;
+}
+
+.cg-code-inp {
+  width: 160px;
+}
+
+.cg-stack {
+  display: grid;
+  gap: 4px;
+}
+
+.cg-cat {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: var(--blue-soft);
+  color: var(--blue-ink);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.cg-history td {
+  --row-bg: var(--surface-2);
+}
+
+.cg-card-head {
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--s3);
+  margin-bottom: var(--s3);
+}
+
+.cg-products {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s2);
+  margin-bottom: var(--s4);
+}
+
+.cg-total {
+  font-weight: 600;
+}
+
+.cg-weight.inp {
+  width: 84px;
+  min-width: 84px;
+}
+
+.cg-meter {
+  overflow: hidden;
+  flex: 1;
+  max-width: 96px;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--surface-3);
+}
+
+.cg-meter > span {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--blue);
+}
 </style>

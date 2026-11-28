@@ -128,7 +128,7 @@ describe('Company Settings', () => {
       w.vm.removeAsset({ id: 1 }); expect(last('delete')[0]).toBe(R('company.settings.fixed-assets.destroy', 4, 1))
     })
     it('asset badges', async () => {
-      const w = await open(); expect(w.vm.assetTypeBadge('employee')).toContain('purple'); expect(w.vm.assetTypeBadge('branch')).toContain('amber')
+      const w = await open(); expect(w.vm.assetTypeBadge('employee')).toContain('tone-violet'); expect(w.vm.assetTypeBadge('branch')).toContain('tone-amber')
     })
     it('branch: add posts the typed branch', async () => {
       const w = await open(); Object.assign(w.vm.newBranch, { branch_name: 'Tanta', location: 'Gharbia', start_date: '2026-05-01', category: 'B' }); w.vm.submitBranch()

@@ -93,11 +93,11 @@ describe('the users list', () => {
 
   it('gives each role its own badge colour and an unknown role the viewer colour', async () => {
     const w = await list()
-    expect(w.vm.roleBadgeClass('company_admin')).toContain('text-blue-300')
-    expect(w.vm.roleBadgeClass('manager')).toContain('text-violet-300')
-    expect(w.vm.roleBadgeClass('analyst')).toContain('text-amber-300')
-    expect(w.vm.roleBadgeClass('viewer')).toContain('text-slate-400')
-    expect(w.vm.roleBadgeClass('auditor')).toContain('text-slate-400')
+    expect(w.vm.roleBadgeClass('company_admin')).toContain('tone-blue')
+    expect(w.vm.roleBadgeClass('manager')).toContain('tone-violet')
+    expect(w.vm.roleBadgeClass('analyst')).toContain('tone-amber')
+    expect(w.vm.roleBadgeClass('viewer')).toContain('us-flat')
+    expect(w.vm.roleBadgeClass('auditor')).toContain('us-flat')
   })
 
   it('writes two capital letters as the initials', async () => {
@@ -170,7 +170,7 @@ describe('the user form', () => {
     expect(text(form(blank({ role: 'manager' }), { adminCount: 3 }))).not.toContain('allowed Company Admins')
   })
 
-  it.each([[0, 10, 0, 'bg-blue-500'], [5, 10, 50, 'bg-blue-500'], [8, 10, 80, 'bg-amber-500'], [10, 10, 100, 'bg-red-500'], [15, 10, 100, 'bg-red-500']])(
+  it.each([[0, 10, 0, 'tone-blue'], [5, 10, 50, 'tone-blue'], [8, 10, 80, 'tone-amber'], [10, 10, 100, 'tone-red'], [15, 10, 100, 'tone-red']])(
     'with %s of %s users the quota bar is %s%% and %s', (count, limit, percent, colour) => {
       const w = form(blank(), { authRole: 'company_admin', userCount: count, userLimit: limit })
       expect(w.vm.barPercent).toBe(percent)

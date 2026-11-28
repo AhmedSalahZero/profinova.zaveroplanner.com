@@ -124,6 +124,10 @@ describe('every page is on the ZAVERO shell', () => {
       'resources/js/Pages/Tools/ProductMix.vue',
       'resources/js/Pages/Statistica/Index.vue', 'resources/js/Pages/Statistica/Show.vue', 'resources/js/Pages/Statistica/Compare.vue',
       'resources/js/Pages/Statistica/MultivariateForcast.vue', 'resources/js/Pages/CashForecast/Index.vue', 'resources/js/Pages/Documents/DataRoom.vue',
+      'resources/js/Pages/Dashboard/Index.vue', 'resources/js/Pages/Companies/Index.vue', 'resources/js/Pages/Companies/Show.vue',
+      'resources/js/Pages/Companies/Create.vue', 'resources/js/Pages/Companies/Edit.vue',
+      'resources/js/Pages/Users/Index.vue', 'resources/js/Pages/Users/Create.vue', 'resources/js/Pages/Users/Edit.vue',
+      'resources/js/Pages/CompanySettings/Index.vue', 'resources/js/Pages/Projects/Index.vue',
     ]))
   })
 })
@@ -145,8 +149,6 @@ describe('a fully ported page carries no old colours', () => {
 const OLD_FILES = [
   ...legacy.map((p) => p.file),
   // shared parts rendered inside the old pages
-  'resources/js/Pages/Companies/CompanyForm.vue',
-  'resources/js/Pages/Users/UserForm.vue',
   'resources/js/Pages/Profile/Partials/DeleteUserForm.vue',
   'resources/js/Pages/Profile/Partials/UpdatePasswordForm.vue',
   'resources/js/Pages/Profile/Partials/UpdateProfileInformationForm.vue',

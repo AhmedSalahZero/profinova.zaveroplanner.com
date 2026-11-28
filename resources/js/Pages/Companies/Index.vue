@@ -1,272 +1,113 @@
 <template>
   <Head title="Companies — FinVero NBFS" />
-  <ZaveroLayout legacy>
-    <div class="min-h-screen fv-bg text-white">
-
-      <!-- ══ PAGE HEADER ══════════════════════════════════════════════════════ -->
-      <div class="fv-header-bg border-b fv-border">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
-          <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-            <div>
-              <p class="text-xs font-semibold text-blue-400 uppercase tracking-widest mb-1">
-                Super Admin · Company Management
-              </p>
-              <h1 class="text-2xl font-bold fv-text-primary">Companies</h1>
-              <p class="fv-text-muted text-sm mt-1">
-                {{ companies.length }} {{ companies.length === 1 ? 'company' : 'companies' }} registered
-              </p>
-            </div>
-            <Link
-              :href="route('companies.create')"
-              class="inline-flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold px-5 py-2.5 rounded-lg transition-colors"
-            >
-              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/>
-              </svg>
-              New Company
-            </Link>
-          </div>
-        </div>
+  <ZaveroLayout accent="blue">
+    <div class="pagehead">
+      <div>
+        <p class="eyebrow">Super Admin · Company Management</p>
+        <h2>Companies</h2>
+        <p class="lead mb0">{{ companies.length }} {{ companies.length === 1 ? 'company' : 'companies' }} registered</p>
       </div>
-
-      <!-- ══ FLASH MESSAGES ═══════════════════════════════════════════════════ -->
-      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6">
-        <div v-if="$page.props.flash?.success"
-          class="flex items-center gap-3 bg-emerald-900/30 border border-emerald-700/40 text-emerald-400 text-sm rounded-lg px-4 py-3 mb-4">
-          <svg class="w-4 h-4 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
-          </svg>
-          {{ $page.props.flash.success }}
-        </div>
-        <div v-if="$page.props.flash?.error"
-          class="flex items-center gap-3 bg-red-900/30 border border-red-700/40 text-red-400 text-sm rounded-lg px-4 py-3 mb-4">
-          <svg class="w-4 h-4 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
-          </svg>
-          {{ $page.props.flash.error }}
-        </div>
-      </div>
-
-      <!-- ══ MAIN CONTENT ══════════════════════════════════════════════════════ -->
-      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-10">
-
-        <!-- Search & Filter Bar -->
-        <div class="flex flex-col sm:flex-row gap-3 mb-6">
-          <div class="relative flex-1">
-            <svg class="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 fv-text-muted" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0"/>
-            </svg>
-            <input
-              v-model="search"
-              type="text"
-              placeholder="Search companies..."
-              class="fv-input w-full pl-10 pr-4 py-2.5 text-sm rounded-lg"
-            />
-          </div>
-          <select v-model="filterStatus" class="fv-select text-sm rounded-lg px-3 py-2.5 w-full sm:w-44">
-            <option value="">All Statuses</option>
-            <option value="active">Active</option>
-            <option value="inactive">Inactive</option>
-          </select>
-          <select v-model="filterType" class="fv-select text-sm rounded-lg px-3 py-2.5 w-full sm:w-52">
-            <option value="">All Product Types</option>
-            <option v-for="pt in allProductTypes" :key="pt.value" :value="pt.value">{{ pt.label }}</option>
-          </select>
-          <select v-model="filterSubscription" class="fv-select text-sm rounded-lg px-3 py-2.5 w-full sm:w-56">
-            <option value="">All Subscriptions</option>
-            <option value="expired">Expired</option>
-            <option value="expiring">Expiring Soon</option>
-            <option value="active">Active</option>
-          </select>
-        </div>
-
-        <!-- Empty State -->
-        <div v-if="filtered.length === 0"
-          class="flex flex-col items-center justify-center py-24 text-center fv-card-bg border fv-border rounded-xl">
-          <div class="w-14 h-14 bg-blue-600/10 border border-blue-600/20 rounded-2xl flex items-center justify-center mb-4">
-            <svg class="w-7 h-7 text-blue-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-2 10v-5a1 1 0 00-1-1h-2a1 1 0 00-1 1v5m4 0H9"/>
-            </svg>
-          </div>
-          <h3 class="text-lg font-semibold fv-text-primary mb-1">No Companies Found</h3>
-          <p class="fv-text-muted text-sm mb-6">
-            {{ companies.length === 0 ? 'Get started by creating your first company.' : 'Try adjusting your search or filters.' }}
-          </p>
-          <Link v-if="companies.length === 0" :href="route('companies.create')"
-            class="bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold px-5 py-2.5 rounded-lg transition-colors">
-            Create First Company
-          </Link>
-        </div>
-
-        <!-- Companies Grid -->
-        <div v-else class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
-          <div
-            v-for="company in filtered"
-            :key="company.id"
-            class="fv-company-card group"
-          >
-            <!-- Card Header -->
-            <div class="flex items-start justify-between mb-3">
-              <div class="flex items-center gap-3 min-w-0">
-                <!-- Avatar -->
-                <div class="fv-avatar flex-shrink-0">
-                  {{ initials(company.name) }}
-                </div>
-                <div class="min-w-0">
-                  <h3 class="fv-text-primary font-semibold text-sm truncate">{{ company.name }}</h3>
-                  <p v-if="company.trade_name" class="fv-text-muted text-xs truncate">{{ company.trade_name }}</p>
-                </div>
-              </div>
-              <!-- Status Badge -->
-              <span :class="company.is_active ? 'fv-badge-active' : 'fv-badge-inactive'" class="fv-badge flex-shrink-0 ml-2">
-                {{ company.is_active ? 'Active' : 'Inactive' }}
-              </span>
-            </div>
-
-            <!-- Meta Row -->
-            <div class="flex flex-wrap gap-x-4 gap-y-1 mb-3">
-              <span v-if="company.legal_structure" class="fv-meta-item">
-                <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4M7.835 4.697a3.42 3.42 0 001.946-.806 3.42 3.42 0 014.438 0 3.42 3.42 0 001.946.806 3.42 3.42 0 013.138 3.138 3.42 3.42 0 00.806 1.946 3.42 3.42 0 010 4.438 3.42 3.42 0 00-.806 1.946 3.42 3.42 0 01-3.138 3.138 3.42 3.42 0 00-1.946.806 3.42 3.42 0 01-4.438 0 3.42 3.42 0 00-1.946-.806 3.42 3.42 0 01-3.138-3.138 3.42 3.42 0 00-.806-1.946 3.42 3.42 0 010-4.438 3.42 3.42 0 00.806-1.946 3.42 3.42 0 013.138-3.138z"/>
-                </svg>
-                {{ company.legal_structure }}
-              </span>
-              <span v-if="company.country" class="fv-meta-item">
-                <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"/>
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"/>
-                </svg>
-                {{ company.city ? company.city + ', ' : '' }}{{ company.country }}
-              </span>
-              <span v-if="company.currency" class="fv-meta-item">
-                <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1"/>
-                </svg>
-                {{ company.currency }}
-              </span>
-            </div>
-
-            <div class="grid grid-cols-1 gap-1.5 mb-3 text-xs">
-              <div class="flex items-center justify-between">
-                <span class="fv-text-muted">Subscription End Date</span>
-                <span class="fv-text-primary font-semibold">
-                  {{ company.subscription_end_date ?? 'Not set' }}
-                </span>
-              </div>
-              <div class="flex items-center justify-between">
-                <span class="fv-text-muted">Remaining Time</span>
-                <span :class="remainingTimeClass(company)">
-                  {{ remainingTimeLabel(company) }}
-                </span>
-              </div>
-            </div>
-
-            <!-- Product Type Tags -->
-            <div v-if="company.product_types?.length" class="flex flex-wrap gap-1.5 mb-4">
-              <span
-                v-for="pt in company.product_types.slice(0, 3)"
-                :key="pt"
-                class="fv-tag"
-              >{{ formatProductType(pt) }}</span>
-              <span v-if="company.product_types.length > 3" class="fv-tag fv-tag-more">
-                +{{ company.product_types.length - 3 }}
-              </span>
-            </div>
-
-            <!-- Footer -->
-            <div class="flex items-center justify-between pt-3 border-t fv-border">
-              <div class="flex items-center gap-3 fv-text-muted text-xs">
-                <span class="flex items-center gap-1">
-                  <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z"/>
-                  </svg>
-                  {{ company.users_count ?? 0 }} users
-                </span>
-                <span v-if="company.parent" class="flex items-center gap-1">
-                  <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1"/>
-                  </svg>
-                  Sub of {{ company.parent.name }}
-                </span>
-              </div>
-              <!-- Actions -->
-              <div class="flex items-center gap-1">
-                <Link
-                  :href="route('companies.show', company.id)"
-                  class="fv-action-btn" title="View">
-                  <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/>
-                  </svg>
-                </Link>
-
-                <!-- Settings — gear icon -->
-                <Link
-                  :href="route('company.settings.index', company.id)"
-                  class="fv-action-btn fv-action-btn-settings" title="Company Settings">
-                  <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                      d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/>
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
-                  </svg>
-                </Link>
-
-                <Link
-                  :href="route('companies.edit', company.id)"
-                  class="fv-action-btn" title="Edit">
-                  <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/>
-                  </svg>
-                </Link>
-                <button
-                  @click="confirmDelete(company)"
-                  class="fv-action-btn fv-action-btn-danger" title="Delete">
-                  <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
-                  </svg>
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
-
+      <div class="actions">
+        <Link :href="route('companies.create')" class="btn">+ New Company</Link>
       </div>
     </div>
 
-    <!-- ══ DELETE CONFIRM MODAL ═════════════════════════════════════════════════ -->
-    <Transition name="modal">
-      <div v-if="deleteTarget" class="fixed inset-0 z-50 flex items-center justify-center p-4">
-        <div class="absolute inset-0 bg-black/60 backdrop-blur-sm" @click="deleteTarget = null"></div>
-        <div class="relative fv-modal z-10 w-full max-w-md rounded-xl p-6">
-          <div class="flex items-center gap-4 mb-4">
-            <div class="w-10 h-10 rounded-full bg-red-600/10 border border-red-600/30 flex items-center justify-center flex-shrink-0">
-              <svg class="w-5 h-5 text-red-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/>
-              </svg>
-            </div>
-            <div>
-              <h3 class="text-base font-bold fv-text-primary">Delete Company</h3>
-              <p class="fv-text-muted text-sm">This action cannot be undone.</p>
+    <p v-if="$page.props.flash?.success" class="note ok">{{ $page.props.flash.success }}</p>
+    <p v-if="$page.props.flash?.error" class="note bad">{{ $page.props.flash.error }}</p>
+
+    <div class="co-filters">
+      <div class="fld co-search">
+        <label for="co-search" class="vh">Search companies</label>
+        <input id="co-search" v-model="search" type="search" placeholder="Search companies..." class="inp" />
+      </div>
+      <div class="fld">
+        <label for="co-status" class="vh">Status</label>
+        <select id="co-status" v-model="filterStatus" class="sel">
+          <option value="">All Statuses</option>
+          <option value="active">Active</option>
+          <option value="inactive">Inactive</option>
+        </select>
+      </div>
+      <div class="fld">
+        <label for="co-type" class="vh">Product type</label>
+        <select id="co-type" v-model="filterType" class="sel">
+          <option value="">All Product Types</option>
+          <option v-for="pt in allProductTypes" :key="pt.value" :value="pt.value">{{ pt.label }}</option>
+        </select>
+      </div>
+      <div class="fld">
+        <label for="co-subscription" class="vh">Subscription</label>
+        <select id="co-subscription" v-model="filterSubscription" class="sel">
+          <option value="">All Subscriptions</option>
+          <option value="expired">Expired</option>
+          <option value="expiring">Expiring Soon</option>
+          <option value="active">Active</option>
+        </select>
+      </div>
+    </div>
+
+    <div v-if="filtered.length === 0" class="empty co-empty">
+      <strong>No Companies Found</strong>
+      <p class="mute small mb0">{{ companies.length === 0 ? 'Get started by creating your first company.' : 'Try adjusting your search or filters.' }}</p>
+      <Link v-if="companies.length === 0" :href="route('companies.create')" class="btn">Create First Company</Link>
+    </div>
+
+    <div v-else class="co-grid">
+      <article v-for="company in filtered" :key="company.id" class="card co-card">
+        <div class="co-card-head">
+          <div class="row gap3 co-name">
+            <span class="co-avatar" aria-hidden="true">{{ initials(company.name) }}</span>
+            <div class="co-name-text">
+              <h3 class="mb0">{{ company.name }}</h3>
+              <p v-if="company.trade_name" class="small mute mb0">{{ company.trade_name }}</p>
             </div>
           </div>
-          <p class="fv-text-muted text-sm mb-6">
-            Are you sure you want to delete <span class="fv-text-primary font-semibold">{{ deleteTarget?.name }}</span>?
-            All associated data will be permanently removed.
-          </p>
-          <div class="flex justify-end gap-3">
-            <button @click="deleteTarget = null"
-              class="fv-btn-secondary text-sm px-4 py-2 rounded-lg">
-              Cancel
-            </button>
-            <button @click="doDelete"
-              class="bg-red-600 hover:bg-red-700 text-white text-sm font-semibold px-4 py-2 rounded-lg transition-colors">
-              Delete Company
+          <span class="badge" :class="company.is_active ? 'b-green' : 'co-off'">{{ company.is_active ? 'Active' : 'Inactive' }}</span>
+        </div>
+
+        <p class="small mute mb0 co-meta">
+          <span v-if="company.legal_structure">{{ company.legal_structure }}</span>
+          <span v-if="company.country">{{ company.city ? company.city + ', ' : '' }}{{ company.country }}</span>
+          <span v-if="company.currency">{{ company.currency }}</span>
+        </p>
+
+        <dl class="co-dates">
+          <div><dt>Subscription End Date</dt><dd class="num">{{ company.subscription_end_date ?? 'Not set' }}</dd></div>
+          <div><dt>Remaining Time</dt><dd :class="remainingTimeClass(company)">{{ remainingTimeLabel(company) }}</dd></div>
+        </dl>
+
+        <div v-if="company.product_types?.length" class="co-tags">
+          <span v-for="pt in company.product_types.slice(0, 3)" :key="pt" class="badge co-tag">{{ formatProductType(pt) }}</span>
+          <span v-if="company.product_types.length > 3" class="badge co-off">+{{ company.product_types.length - 3 }}</span>
+        </div>
+
+        <div class="co-foot">
+          <p class="small mute mb0">{{ company.users_count ?? 0 }} users<span v-if="company.parent"> · Sub of {{ company.parent.name }}</span></p>
+          <div class="co-tools">
+            <Link :href="route('companies.show', company.id)" class="co-ic" :aria-label="'View ' + company.name" title="View">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" /><path d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" /></svg>
+            </Link>
+            <Link :href="route('company.settings.index', company.id)" class="co-ic" :aria-label="'Settings of ' + company.name" title="Company Settings">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" /><path d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" /></svg>
+            </Link>
+            <Link :href="route('companies.edit', company.id)" class="co-ic" :aria-label="'Edit ' + company.name" title="Edit">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" /></svg>
+            </Link>
+            <button type="button" class="co-ic dng" :aria-label="'Delete ' + company.name" title="Delete" @click="confirmDelete(company)">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg>
             </button>
           </div>
         </div>
-      </div>
-    </Transition>
+      </article>
+    </div>
 
+    <ZvModal :open="!!deleteTarget" title="Delete Company" subtitle="This action cannot be undone." @close="deleteTarget = null">
+      <p class="mb0">Are you sure you want to delete <strong>{{ deleteTarget?.name }}</strong>? All associated data will be permanently removed.</p>
+      <template #footer>
+        <button type="button" class="btn btn-line" @click="deleteTarget = null">Cancel</button>
+        <button type="button" class="btn btn-red" @click="doDelete">Delete Company</button>
+      </template>
+    </ZvModal>
   </ZaveroLayout>
 </template>
 
@@ -274,6 +115,7 @@
 import { ref, computed } from 'vue'
 import { Head, Link, router } from '@inertiajs/vue3'
 import ZaveroLayout from '@/Layouts/ZaveroLayout.vue'
+import ZvModal from '@/Components/Zavero/ZvModal.vue'
 
 const props = defineProps({
   companies: Array,
@@ -336,10 +178,10 @@ function remainingTimeLabel(company) {
 function remainingTimeClass(company) {
   const remaining = company.remaining_days
 
-  if (remaining === null || remaining === undefined) return 'fv-text-muted'
-  if (remaining <= props.warningDays) return 'text-red-400 font-semibold'
+  if (remaining === null || remaining === undefined) return 'mute'
+  if (remaining <= props.warningDays) return 'neg co-strong'
 
-  return 'text-emerald-400 font-semibold'
+  return 'pos co-strong'
 }
 
 // ── Delete ────────────────────────────────────────────────────────────────────
@@ -357,3 +199,166 @@ function doDelete() {
 }
 </script>
 
+<style scoped>
+.co-filters {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--s3);
+  margin-bottom: var(--s4);
+}
+
+@media (min-width: 900px) {
+  .co-filters {
+    grid-template-columns: minmax(0, 1fr) 176px 208px 224px;
+  }
+}
+
+.co-empty {
+  max-width: none;
+  align-items: center;
+  text-align: center;
+}
+
+.co-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr));
+  gap: var(--s4);
+}
+
+.co-card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--s3);
+  margin-bottom: 0;
+}
+
+.co-card-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--s2);
+}
+
+.co-name {
+  min-width: 0;
+  flex-wrap: nowrap;
+}
+
+.co-name-text {
+  min-width: 0;
+}
+
+.co-name-text h3,
+.co-name-text p {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.co-avatar {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--r-md);
+  background: var(--blue-soft);
+  color: var(--blue-ink);
+  font-weight: 800;
+}
+
+.co-off {
+  background: var(--surface-3);
+  color: var(--mute);
+}
+
+.co-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px var(--s3);
+}
+
+.co-dates {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  font-size: 12.5px;
+}
+
+.co-dates div {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--s2);
+}
+
+.co-dates dt {
+  color: var(--mute);
+}
+
+.co-dates dd {
+  margin: 0;
+}
+
+.co-strong {
+  font-weight: 700;
+}
+
+.co-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.co-tag {
+  background: var(--blue-soft);
+  color: var(--blue-ink);
+}
+
+.co-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s2);
+  padding-top: var(--s3);
+  border-top: 1px solid var(--line);
+}
+
+.co-tools {
+  display: flex;
+  gap: 4px;
+}
+
+.co-ic {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  background: var(--card);
+  color: var(--mute);
+  cursor: pointer;
+}
+
+.co-ic:hover {
+  background: var(--surface-3);
+  color: var(--ink);
+}
+
+.co-ic.dng:hover {
+  background: var(--red-soft);
+  color: var(--red-ink);
+}
+
+.co-ic svg {
+  width: 15px;
+  height: 15px;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 2;
+}
+</style>

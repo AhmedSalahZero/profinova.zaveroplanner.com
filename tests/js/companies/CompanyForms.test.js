@@ -153,9 +153,9 @@ describe('the other fields', () => {
   it('the Active switch turns the company on and off', async () => {
     const form = blankForm()
     const w = mountForm(form)
-    await w.find('.fv-toggle').trigger('click')
+    await w.find('#cmp-active').setValue(false)
     expect(form.is_active).toBe(false)
-    await w.find('.fv-toggle').trigger('click')
+    await w.find('#cmp-active').setValue(true)
     expect(form.is_active).toBe(true)
   })
 

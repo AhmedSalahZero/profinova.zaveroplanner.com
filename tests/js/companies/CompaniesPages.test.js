@@ -127,9 +127,9 @@ describe('the wording and colours', () => {
 
   it('colours the time left red when it is within the warning period and green otherwise', async () => {
     const w = await list()
-    expect(w.vm.remainingTimeClass({ remaining_days: 10 })).toContain('text-red-400')
-    expect(w.vm.remainingTimeClass({ remaining_days: 200 })).toContain('text-emerald-400')
-    expect(w.vm.remainingTimeClass({ remaining_days: null })).toBe('fv-text-muted')
+    expect(w.vm.remainingTimeClass({ remaining_days: 10 })).toContain('neg')
+    expect(w.vm.remainingTimeClass({ remaining_days: 200 })).toContain('pos')
+    expect(w.vm.remainingTimeClass({ remaining_days: null })).toBe('mute')
   })
 })
 
