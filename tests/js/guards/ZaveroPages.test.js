@@ -121,6 +121,9 @@ describe('every page is on the ZAVERO shell', () => {
       'resources/js/Pages/ExpenseAnalysis/Breakeven.vue', 'resources/js/Pages/LoanEngine/Index.vue',
       'resources/js/Pages/Tools/CreditRating.vue',
       'resources/js/Pages/Tools/CustomerCreditRating.vue', 'resources/js/Pages/Tools/DiscountCalculator.vue',
+      'resources/js/Pages/Tools/ProductMix.vue',
+      'resources/js/Pages/Statistica/Index.vue', 'resources/js/Pages/Statistica/Show.vue', 'resources/js/Pages/Statistica/Compare.vue',
+      'resources/js/Pages/Statistica/MultivariateForcast.vue', 'resources/js/Pages/CashForecast/Index.vue', 'resources/js/Pages/Documents/DataRoom.vue',
     ]))
   })
 })

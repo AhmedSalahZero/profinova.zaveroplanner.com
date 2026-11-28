@@ -1,556 +1,291 @@
 <template>
   <Head :title="`${series.name} — Statistica`" />
-  <ZaveroLayout legacy>
-    <div class="min-h-screen bg-[#0C1829] text-white">
-
-      <!-- PAGE HEADER -->
-      <div class="bg-[#0E1E34] border-b border-blue-800/50">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
-          <div class="flex items-center justify-between gap-4">
-            <div class="flex-1 min-w-0">
-              <Link :href="`/companies/${props.company.id}/statistica`" class="text-gray-500 hover:text-gray-300 text-sm transition-colors">
-                ← Statistica
-              </Link>
-              <div class="flex items-center gap-3 mt-1">
-                <div class="w-3 h-3 rounded-full flex-shrink-0" :style="{ background: series.color }"></div>
-                <h1 class="text-2xl font-bold text-white truncate">{{ series.name }}</h1>
-                <span class="text-xs font-semibold uppercase tracking-widest px-2 py-0.5 rounded-full flex-shrink-0"
-                  :style="{ background: series.color + '22', color: series.color }">
-                  {{ series.category.replace('_', ' ') }}
-                </span>
-              </div>
-              <p class="text-gray-400 text-sm mt-0.5 flex items-center gap-3">
-                <span>{{ series.frequency }}</span>
-                <span v-if="series.unit">· Unit: {{ series.unit }}</span>
-                <span v-if="series.source">· Source: {{ series.source }}</span>
-              </p>
-            </div>
-            <div class="flex items-center gap-2 flex-shrink-0">
-              <template v-if="canEdit">
-                <button @click="importModal.show = true"
-                  class="flex items-center gap-1.5 bg-[#0C1829] hover:bg-gray-700 border border-blue-700/50 text-gray-300 text-sm px-3 py-2 rounded-lg transition-colors">
-                  <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M9 19l3 3m0 0l3-3m-3 3V10" />
-                  </svg>
-                  Import CSV / Excel
-                </button>
-                <a :href="`/companies/${props.company.id}/statistica/template`"
-                  class="flex items-center gap-1.5 bg-[#0C1829] hover:bg-gray-700 border border-blue-700/50 text-gray-300 text-sm px-3 py-2 rounded-lg transition-colors">
-                  <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
-                  </svg>
-                  Template
-                </a>
-                <button @click="openEntryModal(null)"
-                  class="flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium px-4 py-2 rounded-lg transition-colors">
-                  <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
-                  </svg>
-                  Add Entry
-                </button>
-              </template>
-              <!-- Read-only badge -->
-              <span v-if="!canEdit" class="flex items-center gap-1.5 bg-[#0C1829] border border-blue-700/50 text-gray-400 text-xs font-medium px-3 py-2 rounded-lg">
-                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/>
-                </svg>
-                View Only
-              </span>
-            </div>
+  <ZaveroLayout accent="blue">
+    <!-- the series keeps the colour it was saved with: the page reads it as --series -->
+    <div class="sx-page" :style="{ '--series': series.color }">
+      <div class="pagehead">
+        <div class="sx-title">
+          <Link :href="`/companies/${props.company.id}/statistica`" class="small sx-back">← Statistica</Link>
+          <div class="row gap2 sx-name">
+            <h2 class="mb0">{{ series.name }}</h2>
+            <span class="badge sx-cat">{{ series.category.replace('_', ' ') }}</span>
           </div>
+          <p class="lead mb0">{{ series.frequency }}<span v-if="series.unit"> · Unit: {{ series.unit }}</span><span v-if="series.source"> · Source: {{ series.source }}</span></p>
+        </div>
+        <div class="actions">
+          <template v-if="canEdit">
+            <button type="button" class="btn btn-line" @click="importModal.show = true">Import CSV / Excel</button>
+            <a :href="`/companies/${props.company.id}/statistica/template`" class="btn btn-line">Template</a>
+            <button type="button" class="btn" @click="openEntryModal(null)">+ Add Entry</button>
+          </template>
+          <span v-else class="badge sx-viewonly">View Only</span>
         </div>
       </div>
 
-      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+      <p v-if="$page.props.flash?.success" class="note ok">{{ $page.props.flash.success }}</p>
 
-        <!-- Flash -->
-        <div v-if="$page.props.flash?.success" class="mb-6 bg-green-900/50 border border-green-700 text-green-300 px-4 py-3 rounded-lg text-sm">
-          {{ $page.props.flash.success }}
+      <div class="tiles sx-tiles">
+        <div class="tile">
+          <span>Latest Value</span>
+          <b class="num">{{ latestEntry ? formatValue(latestEntry.value) : '—' }}</b>
+          <span>{{ latestEntry ? series.unit + ' · ' + formatDate(latestEntry.entry_date) : 'No data' }}</span>
         </div>
-
-        <!-- KPI CARDS ROW -->
-        <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
-          <div class="bg-[#0E1E34] border border-blue-800/50 rounded-xl p-4">
-            <p class="text-xs font-semibold text-blue-400 uppercase tracking-wider mb-1">Latest Value</p>
-            <p class="text-2xl font-bold text-white tabular-nums">
-              {{ latestEntry ? formatValue(latestEntry.value) : '—' }}
-              <span class="text-sm font-normal text-gray-400 ml-1">{{ series.unit }}</span>
-            </p>
-            <p class="text-gray-500 text-xs mt-0.5">{{ latestEntry ? formatDate(latestEntry.entry_date) : 'No data' }}</p>
-          </div>
-          <div class="bg-[#0E1E34] border border-blue-800/50 rounded-xl p-4">
-            <p class="text-xs font-semibold text-blue-400 uppercase tracking-wider mb-1">Period Change</p>
-            <p class="text-2xl font-bold tabular-nums" :class="popChange >= 0 ? 'text-green-400' : 'text-red-400'">
-              {{ popChange !== null ? (popChange >= 0 ? '+' : '') + popChange.toFixed(4) : '—' }}
-            </p>
-            <p class="text-gray-500 text-xs mt-0.5">{{ popChangePct !== null ? (popChangePct >= 0 ? '+' : '') + popChangePct.toFixed(2) + '%' : '' }}</p>
-          </div>
-          <div class="bg-[#0E1E34] border border-blue-800/50 rounded-xl p-4">
-            <p class="text-xs font-semibold text-blue-400 uppercase tracking-wider mb-1">Data Points</p>
-            <p class="text-2xl font-bold text-white">{{ entries.length }}</p>
-            <p class="text-gray-500 text-xs mt-0.5">
-              {{ entries.length > 0 ? formatDate(entries[0].entry_date) + ' → ' + formatDate(entries[entries.length-1].entry_date) : 'No range' }}
-            </p>
-          </div>
-          <div class="bg-[#0E1E34] border border-blue-800/50 rounded-xl p-4">
-            <p class="text-xs font-semibold text-blue-400 uppercase tracking-wider mb-1">YoY Change</p>
-            <p v-if="lastYoy" class="text-2xl font-bold tabular-nums" :class="lastYoy >= 0 ? 'text-green-400' : 'text-red-400'">
-              {{ (lastYoy >= 0 ? '+' : '') + lastYoy.toFixed(1) }}%
-            </p>
-            <p v-else class="text-2xl font-bold text-gray-600">—</p>
-            <p class="text-gray-500 text-xs mt-0.5">vs same period last year</p>
-          </div>
+        <div class="tile" :class="popChange === null ? 'sx-none' : popChange >= 0 ? 'ok' : 'bad'">
+          <span>Period Change</span>
+          <b class="num">{{ popChange !== null ? (popChange >= 0 ? '+' : '') + popChange.toFixed(4) : '—' }}</b>
+          <span class="num">{{ popChangePct !== null ? (popChangePct >= 0 ? '+' : '') + popChangePct.toFixed(2) + '%' : '' }}</span>
         </div>
+        <div class="tile">
+          <span>Data Points</span>
+          <b class="num">{{ entries.length }}</b>
+          <span>{{ entries.length > 0 ? formatDate(entries[0].entry_date) + ' → ' + formatDate(entries[entries.length - 1].entry_date) : 'No range' }}</span>
+        </div>
+        <div class="tile" :class="!lastYoy ? 'sx-none' : lastYoy >= 0 ? 'ok' : 'bad'">
+          <span>YoY Change</span>
+          <b class="num">{{ lastYoy ? (lastYoy >= 0 ? '+' : '') + lastYoy.toFixed(1) + '%' : '—' }}</b>
+          <span>vs same period last year</span>
+        </div>
+      </div>
 
-        <!-- CHART + FORECAST PANEL -->
-        <div class="bg-[#0E1E34] border border-blue-800/50 rounded-xl p-5 mb-6">
-          <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
-            <h2 class="text-white font-semibold">Historical Chart</h2>
-            <div class="flex flex-wrap items-center gap-3">
-
-              <!-- Quick-range presets -->
-              <div class="flex gap-1">
-                <button v-for="r in quickRanges" :key="r.key"
-                  @click="applyQuickRange(r.key)"
-                  :class="[
-                    'px-2.5 py-1 text-xs font-medium rounded-lg transition-colors',
-                    activeQuickRange === r.key ? 'bg-blue-600 text-white' : 'bg-[#0C1829] text-gray-400 hover:text-white hover:bg-gray-700'
-                  ]">
-                  {{ r.label }}
-                </button>
-              </div>
-
-              <!-- Custom date range -->
-              <div class="flex items-center gap-1.5">
-                <input v-model="customStart" type="date"
-                  class="bg-[#0C1829] border border-blue-700/50 rounded-lg px-2 py-1 text-gray-200 text-xs focus:outline-none focus:border-blue-500" />
-                <span class="text-gray-500 text-xs">→</span>
-                <input v-model="customEnd" type="date"
-                  class="bg-[#0C1829] border border-blue-700/50 rounded-lg px-2 py-1 text-gray-200 text-xs focus:outline-none focus:border-blue-500" />
-                <button @click="applyCustomRange"
-                  class="px-2.5 py-1 text-xs font-medium rounded-lg bg-indigo-700 hover:bg-indigo-600 text-white transition-colors">
-                  Apply
-                </button>
-              </div>
-
-              <!-- Forecast toggle -->
-              <label class="flex items-center gap-2 text-sm text-gray-400 cursor-pointer">
-                <div @click="showForecast = !showForecast"
-                  :class="['w-9 h-5 rounded-full transition-colors', showForecast ? 'bg-blue-600' : 'bg-gray-700']">
-                  <div :class="['w-4 h-4 bg-white rounded-full m-0.5 transition-transform', showForecast ? 'translate-x-4' : '']"></div>
-                </div>
-                Show Forecast
-              </label>
+      <!-- the chart and the forecast -->
+      <section class="card">
+        <div class="row sx-head">
+          <h3 class="mb0">Historical Chart</h3>
+          <div class="row sx-controls">
+            <div class="seg" role="group" aria-label="Date range">
+              <button v-for="r in quickRanges" :key="r.key" type="button" class="btn sm" :class="{ 'btn-line': activeQuickRange !== r.key }" :aria-pressed="String(activeQuickRange === r.key)" @click="applyQuickRange(r.key)">{{ r.label }}</button>
             </div>
-          </div>
-
-          <!-- SVG Chart -->
-          <div class="relative" style="height: 280px;">
-            <svg v-if="chartData.points.length > 0" ref="chartSvgRef" width="100%" height="100%"
-              :viewBox="`0 0 ${chartW} ${chartH}`" preserveAspectRatio="none"
-              class="overflow-visible"
-              @mousemove="onChartMouseMove"
-              @mouseleave="onChartMouseLeave">
-              <defs>
-                <linearGradient id="chartGrad" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" :stop-color="series.color" stop-opacity="0.25"/>
-                  <stop offset="100%" :stop-color="series.color" stop-opacity="0"/>
-                </linearGradient>
-                <linearGradient id="forecastGrad" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stop-color="#6366f1" stop-opacity="0.15"/>
-                  <stop offset="100%" stop-color="#6366f1" stop-opacity="0"/>
-                </linearGradient>
-              </defs>
-
-              <!-- Y gridlines -->
-              <template v-for="(tick, i) in chartData.yTicks" :key="i">
-                <line :x1="chartPad.l" :x2="chartW - chartPad.r" :y1="tick.y" :y2="tick.y"
-                  stroke="#374151" stroke-width="0.5" stroke-dasharray="4,4"/>
-                <text :x="chartPad.l - 6" :y="tick.y + 4" fill="#6b7280" font-size="9"
-                  text-anchor="end" font-family="monospace">{{ formatValue(tick.value) }}</text>
-              </template>
-
-              <!-- Forecast confidence band -->
-              <path v-if="showForecast && forecastBandPath" :d="forecastBandPath" fill="url(#forecastGrad)"/>
-
-              <!-- Historical area fill -->
-              <path :d="chartData.areaPath" fill="url(#chartGrad)"/>
-
-              <!-- Historical line -->
-              <path :d="chartData.linePath" :stroke="series.color" stroke-width="1.5"
-                fill="none" stroke-linecap="round" stroke-linejoin="round"/>
-
-              <!-- Forecast line -->
-              <path v-if="showForecast && forecastLinePath" :d="forecastLinePath" stroke="#818cf8"
-                stroke-width="1.5" fill="none" stroke-dasharray="5,4" stroke-linecap="round"/>
-
-              <!-- Forecast upper/lower bands -->
-              <path v-if="showForecast && forecastUpperPath" :d="forecastUpperPath" stroke="#818cf8"
-                stroke-width="0.7" fill="none" stroke-dasharray="2,3" opacity="0.5"/>
-              <path v-if="showForecast && forecastLowerPath" :d="forecastLowerPath" stroke="#818cf8"
-                stroke-width="0.7" fill="none" stroke-dasharray="2,3" opacity="0.5"/>
-
-              <!-- X axis labels -->
-              <template v-for="(tick, i) in chartData.xTicks" :key="i">
-                <text :x="tick.x" :y="chartH - 4" fill="#6b7280" font-size="9"
-                  text-anchor="middle" font-family="sans-serif">{{ tick.label }}</text>
-              </template>
-
-              <!-- ── TOOLTIP CROSSHAIR ── -->
-              <template v-if="tooltip.visible">
-                <!-- Vertical line -->
-                <line
-                  :x1="tooltip.x" :x2="tooltip.x"
-                  :y1="chartPad.t" :y2="chartH - chartPad.b"
-                  stroke="#ffffff" stroke-width="0.5" stroke-dasharray="3,3" opacity="0.4"/>
-                <!-- Dot on the line -->
-                <circle
-                  :cx="tooltip.x" :cy="tooltip.y" r="4"
-                  :fill="tooltip.isForecast ? '#818cf8' : series.color"
-                  stroke="#1f2937" stroke-width="1.5"/>
-                <circle
-                  :cx="tooltip.x" :cy="tooltip.y" r="7"
-                  :fill="tooltip.isForecast ? '#818cf8' : series.color"
-                  opacity="0.2"/>
-              </template>
-
-              <!-- Transparent overlay to capture mouse events uniformly -->
-              <rect
-                :x="chartPad.l" :y="chartPad.t"
-                :width="chartW - chartPad.l - chartPad.r"
-                :height="chartH - chartPad.t - chartPad.b"
-                fill="transparent" style="cursor: crosshair;"/>
-            </svg>
-
-            <!-- ── FLOATING TOOLTIP BOX ── -->
-            <Teleport to="body">
-              <div v-if="tooltip.visible && chartSvgRef"
-                class="fixed z-50 pointer-events-none"
-                :style="tooltipStyle">
-                <div class="bg-[#0E1E34] border border-gray-600 rounded-xl shadow-2xl px-3.5 py-2.5 min-w-[140px]">
-                  <p class="text-gray-400 text-xs mb-1 font-mono">{{ formatDate(tooltip.date) }}</p>
-                  <div class="flex items-baseline gap-1.5">
-                    <span class="text-white font-bold text-base tabular-nums">{{ formatValue(tooltip.value) }}</span>
-                    <span class="text-gray-400 text-xs">{{ series.unit }}</span>
-                  </div>
-                  <p v-if="tooltip.isForecast" class="text-indigo-400 text-xs mt-1 font-medium">✨ Forecast</p>
-                  <div v-if="tooltip.isForecast && tooltip.upper !== null" class="text-gray-500 text-xs mt-0.5">
-                    Range: {{ formatValue(tooltip.lower) }} – {{ formatValue(tooltip.upper) }}
-                  </div>
-                  <!-- small color indicator -->
-                  <div class="absolute -left-1 top-1/2 -translate-y-1/2 w-1.5 h-6 rounded-full"
-                    :style="{ background: tooltip.isForecast ? '#818cf8' : series.color }"></div>
-                </div>
-              </div>
-            </Teleport>
-
-            <div v-if="chartData.points.length === 0" class="absolute inset-0 flex items-center justify-center text-gray-500 text-sm">
-              Not enough data to display chart. Add at least 2 entries.
+            <div class="row gap2 sx-dates">
+              <label for="sx-from" class="small mute">From</label>
+              <input id="sx-from" v-model="customStart" type="date" class="inp" />
+              <label for="sx-to" class="small mute">To</label>
+              <input id="sx-to" v-model="customEnd" type="date" class="inp" />
+              <button type="button" class="btn btn-line sm" @click="applyCustomRange">Apply</button>
             </div>
-          </div>
-
-          <!-- Legend -->
-          <div v-if="showForecast && forecast.length > 0" class="flex items-center gap-6 mt-3 pt-3 border-t border-blue-800/50">
-            <div class="flex items-center gap-2">
-              <div class="w-6 h-0.5 rounded" :style="{ background: series.color }"></div>
-              <span class="text-xs text-gray-400">Historical</span>
-            </div>
-            <div class="flex items-center gap-2">
-              <div class="w-6 h-0.5 rounded border-t-2 border-dashed border-indigo-400"></div>
-              <span class="text-xs text-gray-400">Forecast (Holt-Winters)</span>
-            </div>
-            <div class="flex items-center gap-2">
-              <div class="w-6 h-3 rounded opacity-30 bg-indigo-400"></div>
-              <span class="text-xs text-gray-400">95% Confidence Band</span>
-            </div>
-            <span class="text-xs text-gray-600 ml-auto">
-              Projecting {{ forecast.length }} {{ series.frequency === 'daily' ? 'days' : series.frequency === 'weekly' ? 'weeks' : series.frequency === 'monthly' ? 'months' : 'quarters' }} ahead
+            <span class="row gap2">
+              <input id="sx-forecast" v-model="showForecast" type="checkbox" role="switch" class="sx-switch" />
+              <label for="sx-forecast" class="small">Show Forecast</label>
             </span>
           </div>
         </div>
 
-        <!-- GROWTH RATES PANEL -->
-        <div v-if="growth.pop && growth.pop.length > 1" class="bg-[#0E1E34] border border-blue-800/50 rounded-xl p-5 mb-6">
-          <h2 class="text-white font-semibold mb-4">Period-on-Period Growth Rate</h2>
-          <div style="height: 120px;" class="relative">
-            <svg width="100%" height="100%" :viewBox="`0 0 ${chartW} 120`" preserveAspectRatio="none">
-              <!-- Zero line -->
-              <line :x1="chartPad.l" :x2="chartW - chartPad.r" :y1="60" :y2="60"
-                stroke="#374151" stroke-width="1"/>
+        <div class="sx-chart">
+          <svg v-if="chartData.points.length > 0" ref="chartSvgRef" width="100%" height="100%" :viewBox="`0 0 ${chartW} ${chartH}`" preserveAspectRatio="none" class="sx-chart-svg" role="img" :aria-label="series.name + ' history' + (showForecast && forecast.length ? ' and forecast' : '')" @mousemove="onChartMouseMove" @mouseleave="onChartMouseLeave">
+            <defs>
+              <linearGradient id="chartGrad" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" class="sx-stop" stop-opacity="0.25" />
+                <stop offset="100%" class="sx-stop" stop-opacity="0" />
+              </linearGradient>
+              <linearGradient id="forecastGrad" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" class="sx-fc-stop" stop-opacity="0.15" />
+                <stop offset="100%" class="sx-fc-stop" stop-opacity="0" />
+              </linearGradient>
+            </defs>
 
-              <!-- Growth bars -->
-              <template v-for="(p, i) in growthBars" :key="i">
-                <rect :x="p.x - p.w/2" :y="p.y" :width="p.w" :height="p.h"
-                  :fill="p.positive ? '#10b981' : '#ef4444'" opacity="0.7" rx="1"/>
-              </template>
+            <template v-for="(tick, i) in chartData.yTicks" :key="i">
+              <line :x1="chartPad.l" :x2="chartW - chartPad.r" :y1="tick.y" :y2="tick.y" class="sx-grid-line" />
+              <text :x="chartPad.l - 6" :y="tick.y + 4" font-size="9" text-anchor="end" class="sx-axis sx-mono">{{ formatValue(tick.value) }}</text>
+            </template>
 
-              <!-- X labels -->
-              <template v-for="(tick, i) in growthXTicks" :key="i">
-                <text :x="tick.x" y="118" fill="#6b7280" font-size="8" text-anchor="middle">{{ tick.label }}</text>
-              </template>
-            </svg>
-          </div>
+            <path v-if="showForecast && forecastBandPath" :d="forecastBandPath" fill="url(#forecastGrad)" />
+            <path :d="chartData.areaPath" fill="url(#chartGrad)" />
+            <path :d="chartData.linePath" class="sx-line" />
+            <path v-if="showForecast && forecastLinePath" :d="forecastLinePath" class="sx-fc-line" />
+            <path v-if="showForecast && forecastUpperPath" :d="forecastUpperPath" class="sx-fc-limit" />
+            <path v-if="showForecast && forecastLowerPath" :d="forecastLowerPath" class="sx-fc-limit" />
+
+            <template v-for="(tick, i) in chartData.xTicks" :key="i">
+              <text :x="tick.x" :y="chartH - 4" font-size="9" text-anchor="middle" class="sx-axis">{{ tick.label }}</text>
+            </template>
+
+            <template v-if="tooltip.visible">
+              <line :x1="tooltip.x" :x2="tooltip.x" :y1="chartPad.t" :y2="chartH - chartPad.b" class="sx-cross" />
+              <circle :cx="tooltip.x" :cy="tooltip.y" r="4" class="sx-hover-dot" :class="{ 'sx-is-fc': tooltip.isForecast }" />
+              <circle :cx="tooltip.x" :cy="tooltip.y" r="7" class="sx-hover-halo" :class="{ 'sx-is-fc': tooltip.isForecast }" />
+            </template>
+
+            <rect :x="chartPad.l" :y="chartPad.t" :width="chartW - chartPad.l - chartPad.r" :height="chartH - chartPad.t - chartPad.b" class="sx-hit" />
+          </svg>
+
+          <Teleport to="body">
+            <div v-if="tooltip.visible && chartSvgRef" class="sx-tip" :class="{ 'sx-is-fc': tooltip.isForecast }" :style="{ ...tooltipStyle, '--series': series.color }">
+              <p class="small mute mb0 sx-mono">{{ formatDate(tooltip.date) }}</p>
+              <p class="mb0"><b class="num">{{ formatValue(tooltip.value) }}</b> <span class="small mute">{{ series.unit }}</span></p>
+              <p v-if="tooltip.isForecast" class="small mb0 sx-fc-text">✨ Forecast</p>
+              <p v-if="tooltip.isForecast && tooltip.upper !== null" class="small mute mb0">Range: {{ formatValue(tooltip.lower) }} – {{ formatValue(tooltip.upper) }}</p>
+            </div>
+          </Teleport>
+
+          <p v-if="chartData.points.length === 0" class="mute small mb0 sx-chart-empty">Not enough data to display chart. Add at least 2 entries.</p>
         </div>
 
-        <!-- DATA TABLE + FORECAST TABLE GRID -->
-        <div class="grid grid-cols-1 xl:grid-cols-3 gap-6">
-          <!-- ENTRIES TABLE -->
-          <div class="xl:col-span-2 bg-[#0E1E34] border border-blue-800/50 rounded-xl overflow-hidden">
-            <div class="px-5 py-4 border-b border-blue-800/50 flex items-center justify-between gap-3">
-              <h2 class="text-white font-semibold">Historical Data</h2>
-              <div class="flex items-center gap-3">
-                <!-- Bulk delete toolbar — visible when rows are selected -->
-                <transition enter-active-class="transition-all duration-150" enter-from-class="opacity-0 scale-95" enter-to-class="opacity-100 scale-100"
-                  leave-active-class="transition-all duration-100" leave-from-class="opacity-100 scale-100" leave-to-class="opacity-0 scale-95">
-                  <div v-if="selectedIds.size > 0 && canEdit" class="flex items-center gap-2">
-                    <span class="text-xs text-blue-400 font-medium">{{ selectedIds.size }} selected</span>
-                    <button @click="confirmBulkDelete"
-                      class="flex items-center gap-1.5 bg-red-900/60 hover:bg-red-800 border border-red-700 text-red-300 text-xs font-medium px-3 py-1.5 rounded-lg transition-colors">
-                      <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-                      </svg>
-                      Delete Selected
-                    </button>
-                    <button @click="selectedIds.clear()"
-                      class="text-xs text-gray-500 hover:text-gray-300 transition-colors px-1">
-                      Clear
-                    </button>
-                  </div>
-                </transition>
-                <span class="text-xs text-gray-500">{{ entries.length }} entries · newest first</span>
-              </div>
-            </div>
-            <div class="overflow-y-auto" style="max-height: 520px;">
-              <table class="w-full text-sm">
-                <thead class="sticky top-0 bg-[#0E1E34]">
-                  <tr class="border-b border-blue-800/50">
-                    <th v-if="canEdit" class="px-4 py-3 w-8">
-                      <input type="checkbox" :checked="allSelected" :indeterminate="someSelected"
-                        @change="toggleSelectAll"
-                        class="w-3.5 h-3.5 rounded border-gray-600 bg-[#0C1829] accent-blue-500 cursor-pointer" />
-                    </th>
-                    <th class="text-left text-xs font-semibold text-blue-400 uppercase tracking-wider px-5 py-3">Date</th>
-                    <th class="text-right text-xs font-semibold text-blue-400 uppercase tracking-wider px-5 py-3">Value</th>
-                    <th class="text-right text-xs font-semibold text-blue-400 uppercase tracking-wider px-5 py-3">Change</th>
-                    <th class="text-left text-xs font-semibold text-blue-400 uppercase tracking-wider px-5 py-3">Notes</th>
-                    <th class="text-center text-xs font-semibold text-blue-400 uppercase tracking-wider px-5 py-3">Actions</th>
-                  </tr>
-                </thead>
-                <tbody class="divide-y divide-gray-800">
-                  <tr v-if="entries.length === 0">
-                    <td :colspan="canEdit ? 6 : 5" class="px-5 py-10 text-center text-gray-500 text-sm">
-                      No entries yet. Click "Add Entry" to start recording data.
-                    </td>
-                  </tr>
-                  <template v-for="(entry, i) in reversedEntries" :key="entry.id">
-                    <tr class="hover:bg-[#0C1829]/50 transition-colors" :class="{ 'bg-blue-950/30': selectedIds.has(entry.id) }">
-                      <td v-if="canEdit" class="px-4 py-3">
-                        <input type="checkbox" :checked="selectedIds.has(entry.id)"
-                          @change="toggleSelect(entry.id)"
-                          class="w-3.5 h-3.5 rounded border-gray-600 bg-[#0C1829] accent-blue-500 cursor-pointer" />
-                      </td>
-                      <td class="px-5 py-3 text-gray-300 font-mono text-xs">{{ formatDate(entry.entry_date) }}</td>
-                      <td class="px-5 py-3 text-right font-semibold text-white tabular-nums">
-                        {{ formatValue(entry.value) }}
-                        <span class="text-gray-500 text-xs ml-0.5">{{ series.unit }}</span>
-                      </td>
-                      <td class="px-5 py-3 text-right tabular-nums">
-                        <span v-if="entryChange(i)" :class="entryChange(i) > 0 ? 'text-green-400' : 'text-red-400'" class="text-xs font-medium">
-                          {{ entryChange(i) > 0 ? '+' : '' }}{{ entryChange(i).toFixed(4) }}
-                        </span>
-                        <span v-else class="text-gray-600 text-xs">—</span>
-                      </td>
-                      <td class="px-5 py-3 text-gray-400 text-xs max-w-[160px] truncate">{{ entry.notes || '' }}</td>
-                      <td class="px-5 py-3">
-                        <div v-if="canEdit" class="flex items-center justify-center gap-1">
-                          <button @click="openEntryModal(entry)"
-                            class="w-6 h-6 flex items-center justify-center rounded bg-[#0C1829] hover:bg-gray-700 text-gray-400 hover:text-white transition-colors">
-                            <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" />
-                            </svg>
-                          </button>
-                          <button @click="confirmDeleteEntry(entry)"
-                            class="w-6 h-6 flex items-center justify-center rounded bg-[#0C1829] hover:bg-red-900 text-gray-400 hover:text-red-400 transition-colors">
-                            <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-                            </svg>
-                          </button>
-                        </div>
-                      </td>
-                    </tr>
-                  </template>
-                </tbody>
-              </table>
-            </div>
-          </div>
-
-          <!-- FORECAST TABLE -->
-          <div class="bg-[#0E1E34] border border-blue-800/50 rounded-xl overflow-hidden">
-            <div class="px-5 py-4 border-b border-blue-800/50">
-              <h2 class="text-white font-semibold flex items-center gap-2">
-                <span class="text-indigo-400">✨</span>
-                AI Forecast
-              </h2>
-              <p class="text-gray-500 text-xs mt-0.5">Holt-Winters exponential smoothing</p>
-            </div>
-            <div v-if="forecast.length === 0" class="px-5 py-8 text-center text-gray-500 text-sm">
-              Add at least 4 data points to generate a forecast.
-            </div>
-            <div v-else class="overflow-y-auto" style="max-height: 520px;">
-              <table class="w-full text-sm">
-                <thead class="sticky top-0 bg-[#0E1E34]">
-                  <tr class="border-b border-blue-800/50">
-                    <th class="text-left text-xs font-semibold text-indigo-400 uppercase tracking-wider px-4 py-3">Date</th>
-                    <th class="text-right text-xs font-semibold text-indigo-400 uppercase tracking-wider px-4 py-3">Forecast</th>
-                    <th class="text-right text-xs font-semibold text-indigo-400 uppercase tracking-wider px-4 py-3">Range</th>
-                  </tr>
-                </thead>
-                <tbody class="divide-y divide-gray-800">
-                  <tr v-for="(f, i) in forecast" :key="i" class="hover:bg-[#0C1829]/30 transition-colors">
-                    <td class="px-4 py-2.5 text-gray-400 font-mono text-xs">{{ formatDate(f.date) }}</td>
-                    <td class="px-4 py-2.5 text-right font-semibold text-indigo-300 tabular-nums">
-                      {{ formatValue(f.value) }}
-                    </td>
-                    <td class="px-4 py-2.5 text-right text-xs text-gray-500 tabular-nums">
-                      {{ formatValue(f.lower) }}–{{ formatValue(f.upper) }}
-                    </td>
-                  </tr>
-                </tbody>
-              </table>
-            </div>
-          </div>
+        <div v-if="showForecast && forecast.length > 0" class="chart-leg sx-legend">
+          <span class="sx-leg-hist"><i aria-hidden="true"></i>Historical</span>
+          <span class="sx-leg-fc"><i aria-hidden="true"></i>Forecast (Holt-Winters)</span>
+          <span class="sx-leg-band"><i aria-hidden="true"></i>95% Confidence Band</span>
+          <span class="sx-leg-note">Projecting {{ forecast.length }} {{ series.frequency === 'daily' ? 'days' : series.frequency === 'weekly' ? 'weeks' : series.frequency === 'monthly' ? 'months' : 'quarters' }} ahead</span>
         </div>
+      </section>
 
+      <!-- the growth from period to period -->
+      <section v-if="growth.pop && growth.pop.length > 1" class="card">
+        <h3>Period-on-Period Growth Rate</h3>
+        <div class="sx-growth">
+          <svg width="100%" height="100%" :viewBox="`0 0 ${chartW} 120`" preserveAspectRatio="none" role="img" aria-label="Growth from one period to the next">
+            <line :x1="chartPad.l" :x2="chartW - chartPad.r" :y1="60" :y2="60" class="sx-zero" />
+            <template v-for="(p, i) in growthBars" :key="i">
+              <rect :x="p.x - p.w / 2" :y="p.y" :width="p.w" :height="p.h" rx="1" :class="p.positive ? 'sx-up' : 'sx-down'" />
+            </template>
+            <template v-for="(tick, i) in growthXTicks" :key="i">
+              <text :x="tick.x" y="118" font-size="8" text-anchor="middle" class="sx-axis">{{ tick.label }}</text>
+            </template>
+          </svg>
+        </div>
+      </section>
+
+      <div class="sx-data">
+        <!-- the entries -->
+        <section class="card sx-entries">
+          <div class="row sx-head">
+            <h3 class="mb0">Historical Data</h3>
+            <div class="row gap2">
+              <template v-if="selectedIds.size > 0 && canEdit">
+                <span class="small sx-selected">{{ selectedIds.size }} selected</span>
+                <button type="button" class="btn btn-line sm dng" @click="confirmBulkDelete">Delete Selected</button>
+                <button type="button" class="btn btn-line sm" @click="selectedIds.clear()">Clear</button>
+              </template>
+              <span class="small mute">{{ entries.length }} entries · newest first</span>
+            </div>
+          </div>
+          <div class="tw sx-table">
+            <table>
+              <thead>
+                <tr>
+                  <th v-if="canEdit" class="sx-check"><input type="checkbox" aria-label="Select all entries" :checked="allSelected" :indeterminate="someSelected" @change="toggleSelectAll" /></th>
+                  <th>Date</th>
+                  <th class="num">Value</th>
+                  <th class="num">Change</th>
+                  <th>Notes</th>
+                  <th class="tc">Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr v-if="entries.length === 0">
+                  <td :colspan="canEdit ? 6 : 5" class="tc mute">No entries yet. Click "Add Entry" to start recording data.</td>
+                </tr>
+                <tr v-for="(entry, i) in reversedEntries" :key="entry.id" :class="{ 'sx-row-on': selectedIds.has(entry.id) }">
+                  <td v-if="canEdit" class="sx-check"><input type="checkbox" :aria-label="'Select ' + formatDate(entry.entry_date)" :checked="selectedIds.has(entry.id)" @change="toggleSelect(entry.id)" /></td>
+                  <td class="small sx-mono">{{ formatDate(entry.entry_date) }}</td>
+                  <td class="num"><strong>{{ formatValue(entry.value) }}</strong> <span class="small mute">{{ series.unit }}</span></td>
+                  <td class="num">
+                    <span v-if="entryChange(i)" class="small" :class="entryChange(i) > 0 ? 'pos' : 'neg'">{{ entryChange(i) > 0 ? '+' : '' }}{{ entryChange(i).toFixed(4) }}</span>
+                    <span v-else class="small mute">—</span>
+                  </td>
+                  <td class="small mute sx-notes">{{ entry.notes || '' }}</td>
+                  <td class="tc">
+                    <div v-if="canEdit" class="sx-row-tools">
+                      <button type="button" class="sx-ic" :aria-label="'Edit ' + formatDate(entry.entry_date)" :title="'Edit ' + formatDate(entry.entry_date)" @click="openEntryModal(entry)">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" /></svg>
+                      </button>
+                      <button type="button" class="sx-ic dng" :aria-label="'Delete ' + formatDate(entry.entry_date)" :title="'Delete ' + formatDate(entry.entry_date)" @click="confirmDeleteEntry(entry)">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg>
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- the forecast -->
+        <section class="card">
+          <h3 class="mb0"><span aria-hidden="true">✨</span> AI Forecast</h3>
+          <p class="mute small">Holt-Winters exponential smoothing</p>
+          <p v-if="forecast.length === 0" class="mute small tc mb0">Add at least 4 data points to generate a forecast.</p>
+          <div v-else class="tw sx-table">
+            <table>
+              <thead>
+                <tr>
+                  <th>Date</th>
+                  <th class="num">Forecast</th>
+                  <th class="num">Range</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr v-for="(f, i) in forecast" :key="i">
+                  <td class="small mute sx-mono">{{ formatDate(f.date) }}</td>
+                  <td class="num sx-fc-text"><strong>{{ formatValue(f.value) }}</strong></td>
+                  <td class="num small mute">{{ formatValue(f.lower) }}–{{ formatValue(f.upper) }}</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
       </div>
     </div>
 
-    <!-- ── ADD/EDIT ENTRY MODAL ── -->
-    <Teleport to="body">
-      <div v-if="entryModal.show" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm">
-        <div class="bg-[#0E1E34] border border-blue-700/50 rounded-2xl w-full max-w-md shadow-2xl">
-          <div class="px-6 py-5 border-b border-blue-800/50 flex items-center justify-between">
-            <h2 class="text-white font-bold text-lg">{{ entryModal.editing ? 'Edit Entry' : 'Add Entry' }}</h2>
-            <button @click="entryModal.show = false" class="text-gray-400 hover:text-white transition-colors">
-              <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
-              </svg>
-            </button>
-          </div>
-          <div class="p-6 space-y-4">
-            <div>
-              <label class="block text-xs font-semibold text-blue-400 uppercase tracking-wider mb-1.5">Date *</label>
-              <input v-model="entryForm.entry_date" type="date"
-                class="w-full bg-[#0C1829] border border-blue-700/50 rounded-lg px-3 py-2.5 text-white text-sm focus:outline-none focus:border-blue-500" />
-            </div>
-            <div>
-              <label class="block text-xs font-semibold text-blue-400 uppercase tracking-wider mb-1.5">
-                Value <span class="text-gray-500 normal-case">({{ series.unit || 'number' }})</span>
-              </label>
-              <input v-model="entryForm.value" type="number" step="any" placeholder="e.g. 30.55"
-                class="w-full bg-[#0C1829] border border-blue-700/50 rounded-lg px-3 py-2.5 text-white text-sm focus:outline-none focus:border-blue-500" />
-            </div>
-            <div>
-              <label class="block text-xs font-semibold text-blue-400 uppercase tracking-wider mb-1.5">Notes (optional)</label>
-              <input v-model="entryForm.notes" type="text" placeholder="Optional note..."
-                class="w-full bg-[#0C1829] border border-blue-700/50 rounded-lg px-3 py-2.5 text-white text-sm focus:outline-none focus:border-blue-500" />
-            </div>
-          </div>
-          <div class="px-6 pb-6 flex gap-3 justify-end">
-            <button @click="entryModal.show = false"
-              class="px-4 py-2 bg-[#0C1829] hover:bg-gray-700 text-gray-300 text-sm rounded-lg transition-colors">Cancel</button>
-            <button @click="saveEntry"
-              :disabled="!entryForm.entry_date || entryForm.value === ''"
-              class="px-6 py-2 bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-white text-sm font-medium rounded-lg transition-colors">
-              {{ entryModal.editing ? 'Save Changes' : 'Add Entry' }}
-            </button>
-          </div>
+    <!-- add or edit an entry -->
+    <ZvModal :open="entryModal.show" :title="entryModal.editing ? 'Edit Entry' : 'Add Entry'" @close="entryModal.show = false">
+      <div class="sx-form">
+        <div class="fld">
+          <label class="fld-label" for="sx-entry-date">Date *</label>
+          <input id="sx-entry-date" v-model="entryForm.entry_date" type="date" class="inp" />
+        </div>
+        <div class="fld">
+          <label class="fld-label" for="sx-entry-value">Value <span class="mute">({{ series.unit || 'number' }})</span></label>
+          <input id="sx-entry-value" v-model="entryForm.value" type="number" step="any" placeholder="e.g. 30.55" class="inp" />
+        </div>
+        <div class="fld">
+          <label class="fld-label" for="sx-entry-notes">Notes (optional)</label>
+          <input id="sx-entry-notes" v-model="entryForm.notes" type="text" placeholder="Optional note..." class="inp" />
         </div>
       </div>
-    </Teleport>
+      <template #footer>
+        <button type="button" class="btn btn-line" @click="entryModal.show = false">Cancel</button>
+        <button type="button" class="btn" :disabled="!entryForm.entry_date || entryForm.value === ''" @click="saveEntry">{{ entryModal.editing ? 'Save Changes' : 'Add Entry' }}</button>
+      </template>
+    </ZvModal>
 
-    <!-- ── DELETE ENTRY CONFIRM ── -->
-    <Teleport to="body">
-      <div v-if="deleteEntryModal.show" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm">
-        <div class="bg-[#0E1E34] border border-red-800/60 rounded-2xl w-full max-w-sm shadow-2xl p-6">
-          <h2 class="text-white font-bold text-lg mb-2">Delete Entry</h2>
-          <p class="text-gray-400 text-sm mb-5">Remove the entry for <span class="text-white font-medium">{{ deleteEntryModal.entry ? formatDate(deleteEntryModal.entry.entry_date) : '' }}</span>?</p>
-          <div class="flex gap-3 justify-end">
-            <button @click="deleteEntryModal.show = false"
-              class="px-4 py-2 bg-[#0C1829] hover:bg-gray-700 text-gray-300 text-sm rounded-lg transition-colors">Cancel</button>
-            <button @click="executeDeleteEntry"
-              class="px-5 py-2 bg-red-700 hover:bg-red-600 text-white text-sm font-medium rounded-lg transition-colors">Delete</button>
-          </div>
+    <!-- delete one entry -->
+    <ZvModal :open="deleteEntryModal.show" title="Delete Entry" @close="deleteEntryModal.show = false">
+      <p class="mb0">Remove the entry for <strong>{{ deleteEntryModal.entry ? formatDate(deleteEntryModal.entry.entry_date) : '' }}</strong>?</p>
+      <template #footer>
+        <button type="button" class="btn btn-line" @click="deleteEntryModal.show = false">Cancel</button>
+        <button type="button" class="btn btn-red" @click="executeDeleteEntry">Delete</button>
+      </template>
+    </ZvModal>
+
+    <!-- import a file -->
+    <ZvModal :open="importModal.show" title="Import CSV / Excel" @close="importModal.show = false; importError = ''">
+      <div class="sx-form">
+        <div class="note info small mb0 sx-format">
+          <strong>File format (CSV or Excel):</strong>
+          <span>Column A: Date (any recognizable format, e.g. 2026-01-15)</span>
+          <span>Column B: Value (numeric)</span>
+          <span>Column C: Notes (optional)</span>
+          <span>First row is treated as a header and skipped. Duplicate dates will be updated.</span>
+        </div>
+        <p v-if="importError" class="note bad mb0">{{ importError }}</p>
+        <div class="fld">
+          <label class="fld-label" for="sx-import-file">Select File</label>
+          <input id="sx-import-file" ref="fileInput" type="file" accept=".csv,.xlsx,.xls" class="inp sx-file" @change="importForm.file = $event.target.files[0]; importError = ''" />
         </div>
       </div>
-    </Teleport>
+      <template #footer>
+        <a :href="`/companies/${props.company.id}/statistica/template`" class="btn btn-line">📥 Download Template</a>
+        <button type="button" class="btn" :disabled="!importForm.file || importLoading" @click="submitImport">{{ importLoading ? 'Importing…' : 'Import' }}</button>
+      </template>
+    </ZvModal>
 
-    <!-- ── IMPORT MODAL ── -->
-    <Teleport to="body">
-      <div v-if="importModal.show" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm">
-        <div class="bg-[#0E1E34] border border-blue-700/50 rounded-2xl w-full max-w-md shadow-2xl">
-          <div class="px-6 py-5 border-b border-blue-800/50 flex items-center justify-between">
-            <h2 class="text-white font-bold text-lg">Import CSV / Excel</h2>
-            <button @click="importModal.show = false; importError = ''" class="text-gray-400 hover:text-white">
-              <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
-              </svg>
-            </button>
-          </div>
-          <div class="p-6">
-            <div class="bg-blue-950/40 border border-blue-800/50 rounded-lg p-4 mb-4 text-sm text-blue-300">
-              <p class="font-semibold mb-1">File format (CSV or Excel):</p>
-              <p>Column A: Date (any recognizable format, e.g. 2026-01-15)</p>
-              <p>Column B: Value (numeric)</p>
-              <p>Column C: Notes (optional)</p>
-              <p class="mt-2">First row is treated as a header and skipped. Duplicate dates will be updated.</p>
-            </div>
-
-            <!-- Error message -->
-            <div v-if="importError" class="mb-4 bg-red-900/50 border border-red-700 text-red-300 px-4 py-3 rounded-lg text-sm">
-              {{ importError }}
-            </div>
-
-            <div class="mb-4">
-              <label class="block text-xs font-semibold text-blue-400 uppercase tracking-wider mb-2">Select File</label>
-              <input ref="fileInput" type="file" accept=".csv,.xlsx,.xls"
-                @change="importForm.file = $event.target.files[0]; importError = ''"
-                class="w-full bg-[#0C1829] border border-blue-700/50 rounded-lg px-3 py-2.5 text-white text-sm file:mr-3 file:py-1 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-medium file:bg-blue-600 file:text-white hover:file:bg-blue-700 cursor-pointer" />
-            </div>
-            <div class="flex gap-3 justify-end">
-              <a :href="`/companies/${props.company.id}/statistica/template`"
-                class="px-4 py-2 bg-[#0C1829] hover:bg-gray-700 text-gray-300 text-sm rounded-lg transition-colors">
-                📥 Download Template
-              </a>
-              <button @click="submitImport"
-                :disabled="!importForm.file || importLoading"
-                class="px-6 py-2 bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-white text-sm font-medium rounded-lg transition-colors">
-                {{ importLoading ? 'Importing…' : 'Import' }}
-              </button>
-            </div>
-          </div>
-        </div>
-      </div>
-    </Teleport>
-
-    <!-- ── BULK DELETE CONFIRM ── -->
-    <Teleport to="body">
-      <div v-if="bulkDeleteModal.show" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm">
-        <div class="bg-[#0E1E34] border border-red-800/60 rounded-2xl w-full max-w-sm shadow-2xl p-6">
-          <h2 class="text-white font-bold text-lg mb-2">Delete {{ selectedIds.size }} {{ selectedIds.size === 1 ? 'Entry' : 'Entries' }}</h2>
-          <p class="text-gray-400 text-sm mb-5">This will permanently delete <span class="text-white font-medium">{{ selectedIds.size }} {{ selectedIds.size === 1 ? 'entry' : 'entries' }}</span>. This cannot be undone.</p>
-          <div class="flex gap-3 justify-end">
-            <button @click="bulkDeleteModal.show = false"
-              class="px-4 py-2 bg-[#0C1829] hover:bg-gray-700 text-gray-300 text-sm rounded-lg transition-colors">Cancel</button>
-            <button @click="executeBulkDelete"
-              class="px-5 py-2 bg-red-700 hover:bg-red-600 text-white text-sm font-medium rounded-lg transition-colors">
-              Delete {{ selectedIds.size }} {{ selectedIds.size === 1 ? 'Entry' : 'Entries' }}
-            </button>
-          </div>
-        </div>
-      </div>
-    </Teleport>
-
+    <!-- delete the chosen entries -->
+    <ZvModal :open="bulkDeleteModal.show" :title="`Delete ${selectedIds.size} ${selectedIds.size === 1 ? 'Entry' : 'Entries'}`" @close="bulkDeleteModal.show = false">
+      <p class="mb0">This will permanently delete <strong>{{ selectedIds.size }} {{ selectedIds.size === 1 ? 'entry' : 'entries' }}</strong>. This cannot be undone.</p>
+      <template #footer>
+        <button type="button" class="btn btn-line" @click="bulkDeleteModal.show = false">Cancel</button>
+        <button type="button" class="btn btn-red" @click="executeBulkDelete">Delete {{ selectedIds.size }} {{ selectedIds.size === 1 ? 'Entry' : 'Entries' }}</button>
+      </template>
+    </ZvModal>
   </ZaveroLayout>
 </template>
 
@@ -558,6 +293,7 @@
 import { ref, computed, reactive } from 'vue'
 import { Head, Link, router, usePage } from '@inertiajs/vue3'
 import ZaveroLayout from '@/Layouts/ZaveroLayout.vue'
+import ZvModal from '@/Components/Zavero/ZvModal.vue'
 
 const props = defineProps({
   company:  Object,
@@ -975,3 +711,391 @@ const formatDateShort = (d) => {
 const round2 = (v) => Math.round(v * 100) / 100
 const round4 = (v) => Math.round(v * 10000) / 10000
 </script>
+
+<style scoped>
+.sx-page {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--s4);
+}
+
+.sx-page .card,
+.sx-page .tiles,
+.sx-page .note {
+  margin-bottom: 0;
+}
+
+.sx-back {
+  display: inline-block;
+  margin-bottom: 4px;
+  color: var(--mute);
+}
+
+.sx-back:hover {
+  color: var(--ink);
+}
+
+.sx-title {
+  min-width: 0;
+}
+
+.sx-name {
+  flex-wrap: wrap;
+}
+
+.sx-name h2 {
+  overflow-wrap: anywhere;
+}
+
+/* the heading bar takes the series colour */
+.sx-name h2::before {
+  background: var(--series, var(--blue));
+}
+
+.sx-dot {
+  display: inline-block;
+  flex-shrink: 0;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--series, var(--blue));
+}
+
+.sx-cat {
+  background: color-mix(in srgb, var(--series, var(--blue)) 14%, var(--card));
+  color: color-mix(in srgb, var(--series, var(--blue)) 60%, var(--ink));
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.sx-viewonly {
+  background: var(--surface-3);
+  color: var(--mute);
+}
+
+.sx-tiles {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr));
+}
+
+.sx-tiles > .tile > b {
+  font-size: 24px;
+}
+
+.tiles > .tile.ok { --tc: var(--k3); }
+.tiles > .tile.bad { --tc: var(--red); }
+.tiles > .tile.bad > b { color: var(--red-ink); }
+.tiles > .tile.sx-none > b { color: var(--mute); }
+
+.sx-head {
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--s3);
+  margin-bottom: var(--s3);
+}
+
+.sx-controls {
+  flex-wrap: wrap;
+  gap: var(--s3);
+}
+
+.sx-dates input.inp {
+  width: 150px;
+  height: 30px;
+  font-size: 12.5px;
+}
+
+/* the forecast switch */
+.sx-switch {
+  position: relative;
+  width: 34px;
+  height: 18px;
+  margin: 0;
+  border-radius: 999px;
+  background: var(--line-2);
+  cursor: pointer;
+  appearance: none;
+}
+
+.sx-switch::after {
+  position: absolute;
+  top: 2px;
+  inset-inline-start: 2px;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--card);
+  content: "";
+  transition: inset-inline-start 0.15s;
+}
+
+.sx-switch:checked {
+  background: var(--blue);
+}
+
+.sx-switch:checked::after {
+  inset-inline-start: 18px;
+}
+
+.sx-switch:focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: 2px;
+}
+
+/* the chart, drawn in the tokens and the series colour */
+.sx-chart {
+  position: relative;
+  height: 280px;
+}
+
+.sx-chart-svg {
+  overflow: visible;
+}
+
+.sx-chart-empty {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.sx-grid-line {
+  stroke: var(--line);
+  stroke-dasharray: 4 4;
+  stroke-width: 0.5;
+}
+
+.sx-axis {
+  fill: var(--mute);
+  font-family: inherit;
+}
+
+.sx-mono {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+.sx-stop {
+  stop-color: var(--series, var(--blue));
+}
+
+.sx-fc-stop {
+  stop-color: var(--k4);
+}
+
+.sx-line {
+  fill: none;
+  stroke: var(--series, var(--blue));
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.5;
+}
+
+.sx-fc-line,
+.sx-fc-limit {
+  fill: none;
+  stroke: var(--k4);
+  stroke-linecap: round;
+}
+
+.sx-fc-line {
+  stroke-dasharray: 5 4;
+  stroke-width: 1.5;
+}
+
+.sx-fc-limit {
+  opacity: 0.5;
+  stroke-dasharray: 2 3;
+  stroke-width: 0.7;
+}
+
+.sx-cross {
+  opacity: 0.4;
+  stroke: var(--ink);
+  stroke-dasharray: 3 3;
+  stroke-width: 0.5;
+}
+
+.sx-hover-dot {
+  fill: var(--series, var(--blue));
+  stroke: var(--card);
+  stroke-width: 1.5;
+}
+
+.sx-hover-halo {
+  fill: var(--series, var(--blue));
+  opacity: 0.2;
+}
+
+.sx-hover-dot.sx-is-fc,
+.sx-hover-halo.sx-is-fc {
+  fill: var(--k4);
+}
+
+.sx-hit {
+  cursor: crosshair;
+  fill: transparent;
+}
+
+/* the floating tooltip, teleported to the page body */
+.sx-tip {
+  position: fixed;
+  z-index: 50;
+  min-width: 140px;
+  padding: 9px 13px;
+  border: 1px solid var(--line-2);
+  border-inline-start: 4px solid var(--series, var(--blue));
+  border-radius: var(--r-md);
+  background: var(--card);
+  box-shadow: var(--shadow-pop);
+  color: var(--ink);
+  pointer-events: none;
+}
+
+.sx-tip.sx-is-fc {
+  border-inline-start-color: var(--k4);
+}
+
+.sx-fc-text {
+  color: color-mix(in srgb, var(--k4) 70%, var(--ink));
+}
+
+.sx-legend {
+  margin-top: var(--s3);
+  padding-top: var(--s3);
+  border-top: 1px solid var(--line);
+}
+
+.sx-leg-hist i { color: var(--series, var(--blue)); }
+.sx-leg-fc i { border-top-style: dashed; color: var(--k4); }
+.sx-leg-band i {
+  height: 10px;
+  border: 0;
+  background: color-mix(in srgb, var(--k4) 30%, var(--card));
+}
+
+.sx-leg-note {
+  margin-inline-start: auto;
+}
+
+.sx-growth {
+  height: 120px;
+}
+
+.sx-zero {
+  stroke: var(--line-2);
+  stroke-width: 1;
+}
+
+.sx-up,
+.sx-down {
+  opacity: 0.75;
+}
+
+.sx-up { fill: var(--pos); }
+.sx-down { fill: var(--neg); }
+
+/* the entries and the forecast */
+.sx-data {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--s4);
+}
+
+@media (min-width: 1280px) {
+  .sx-data {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  }
+}
+
+.sx-table {
+  --twh: 520px;
+}
+
+.sx-selected {
+  color: var(--blue-ink);
+  font-weight: 600;
+}
+
+.sx-check {
+  width: 32px;
+}
+
+.sx-check input {
+  accent-color: var(--blue);
+  cursor: pointer;
+}
+
+.sx-table tr.sx-row-on {
+  --row-bg: color-mix(in srgb, var(--blue) 8%, var(--card));
+}
+
+.sx-notes {
+  max-width: 160px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sx-row-tools {
+  display: flex;
+  justify-content: center;
+  gap: 4px;
+}
+
+.sx-ic {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  background: var(--card);
+  color: var(--mute);
+  cursor: pointer;
+}
+
+.sx-ic:hover {
+  background: var(--surface-3);
+  color: var(--ink);
+}
+
+.sx-ic.dng:hover {
+  background: var(--red-soft);
+  color: var(--red-ink);
+}
+
+.sx-ic svg {
+  width: 14px;
+  height: 14px;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 2;
+}
+
+/* the dialogs */
+.sx-form {
+  display: grid;
+  gap: var(--s4);
+}
+
+.fld-label {
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.sx-format {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+input.inp.sx-file {
+  height: auto;
+  padding: 8px 10px;
+  cursor: pointer;
+}
+</style>

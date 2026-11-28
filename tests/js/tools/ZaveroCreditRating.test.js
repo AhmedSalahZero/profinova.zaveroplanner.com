@@ -166,7 +166,7 @@ describe('the portfolio credit rating in the ZAVERO design', () => {
     }
   })
 
-  it('closes the saved sessions card when the last session is deleted, and leaves the compare mode', async () => {
+  it('leaves the compare mode when fewer than two sessions are left, and closes the card when the last one is deleted', async () => {
     const confirm = window.confirm
     window.confirm = vi.fn(() => true)
     try {
@@ -174,15 +174,18 @@ describe('the portfolio credit rating in the ZAVERO design', () => {
       const historyButton = () => w.findAll('.pagehead .actions button').find((b) => b.text().startsWith('History'))
       const sessionsCard = () => w.findAll('section.card').find((c) => c.text().includes('Saved Sessions'))
       await historyButton().trigger('click')
+      expect(w.findAll('button').find((b) => b.text() === 'Compare two sessions').attributes('disabled')).toBeUndefined()
       await w.findAll('button').find((b) => b.text() === 'Compare two sessions').trigger('click')
       const cards = () => w.findAll('.cr-session')
       await cards()[0].trigger('click')
-      // one of two deleted: the card stays open, still in the compare mode
+      // one of two deleted: the card stays open, but one session cannot be compared, so the compare mode ends
       await cards()[1].find('.dng').trigger('click')
       await tick()
       expect(cards().map((c) => c.find('strong').text())).toEqual(['Q1'])
       expect(sessionsCard()).toBeTruthy()
-      expect(w.vm.compareMode).toBe(true)
+      expect(w.vm.compareMode).toBe(false)
+      const compareButton = w.findAll('button').find((b) => b.text() === 'Compare two sessions')
+      expect([compareButton.attributes('disabled'), compareButton.attributes('title')]).toEqual(['', 'Save at least two sessions to compare'])
       // the last one deleted: no empty card is left open, and no compare mode waits for it
       await cards()[0].find('.dng').trigger('click')
       await tick()

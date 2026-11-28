@@ -1,210 +1,120 @@
 <template>
   <Head title="Compare Series — Statistica" />
-  <ZaveroLayout legacy>
-    <div class="min-h-screen bg-[#0C1829] text-white">
-
-      <!-- HEADER -->
-      <div class="bg-[#0E1E34] border-b border-blue-800/50">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
-          <div class="flex items-center justify-between">
-            <div>
-              <Link :href="`/companies/${props.company.id}/statistica`" class="text-gray-500 hover:text-gray-300 text-sm transition-colors">
-                ← Statistica
-              </Link>
-              <h1 class="text-2xl font-bold text-white mt-1">📊 Compare Series</h1>
-              <p class="text-gray-400 text-sm mt-0.5">Overlay multiple data series on the same chart</p>
-            </div>
-          </div>
-        </div>
+  <ZaveroLayout accent="blue">
+    <div class="pagehead">
+      <div>
+        <Link :href="`/companies/${props.company.id}/statistica`" class="small sx-back">← Statistica</Link>
+        <h2><span aria-hidden="true">📊</span> Compare Series</h2>
+        <p class="lead mb0">Overlay multiple data series on the same chart</p>
       </div>
+    </div>
 
-      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+    <div class="sx-page">
+      <!-- the series to compare, each in the colour it was saved with -->
+      <section class="card">
+        <h3 id="sx-pick-label">Select Series to Compare</h3>
+        <div class="sx-picks" role="group" aria-labelledby="sx-pick-label">
+          <button v-for="s in allSeries" :key="s.id" type="button" class="btn btn-line sx-pick" :class="{ on: isSelected(s.id) }" :style="{ '--series': s.color }" :aria-pressed="String(isSelected(s.id))" @click="toggleSeries(s.id)">
+            <i v-if="isSelected(s.id)" class="sx-dot" aria-hidden="true"></i>{{ s.name }} <span class="small mute">{{ s.unit }}</span>
+          </button>
+        </div>
+        <p v-if="selectedSeriesIds.length === 0" class="mute small mb0 sx-hint"><em>Select 2 or more series to compare them on the chart.</em></p>
+        <p v-if="selectedSeriesIds.length >= 2 && hasDualAxis" class="note warn small mb0 sx-hint">⚠️ Series have different units — dual Y-axis is shown. The left axis corresponds to the first selected series.</p>
+      </section>
 
-        <!-- SERIES SELECTOR -->
-        <div class="bg-[#0E1E34] border border-blue-800/50 rounded-xl p-5 mb-6">
-          <h2 class="text-white font-semibold mb-4 text-sm uppercase tracking-wider text-blue-400">Select Series to Compare</h2>
-          <div class="flex flex-wrap gap-2">
-            <button v-for="s in allSeries" :key="s.id"
-              @click="toggleSeries(s.id)"
-              :class="[
-                'flex items-center gap-2 px-3 py-2 rounded-lg border text-sm font-medium transition-all',
-                isSelected(s.id)
-                  ? 'border-opacity-100 text-white scale-105'
-                  : 'bg-[#0C1829] border-blue-700/50 text-gray-400 hover:text-white hover:bg-gray-700'
-              ]"
-              :style="isSelected(s.id) ? { borderColor: s.color, background: s.color + '22', color: s.color } : {}">
-              <div v-if="isSelected(s.id)" class="w-2.5 h-2.5 rounded-full" :style="{ background: s.color }"></div>
-              {{ s.name }}
-              <span class="text-xs opacity-60">{{ s.unit }}</span>
-            </button>
+      <!-- the overlay chart -->
+      <section v-if="selectedSeriesIds.length >= 1" class="card">
+        <div class="row sx-head">
+          <h3 class="mb0">Overlay Chart</h3>
+          <div class="seg" role="group" aria-label="Date range">
+            <button v-for="r in ranges" :key="r.key" type="button" class="btn sm" :class="{ 'btn-line': selectedRange !== r.key }" :aria-pressed="String(selectedRange === r.key)" @click="selectedRange = r.key">{{ r.label }}</button>
           </div>
-          <p v-if="selectedSeriesIds.length === 0" class="text-gray-500 text-sm mt-3 italic">Select 2 or more series to compare them on the chart.</p>
-          <p v-if="selectedSeriesIds.length >= 2 && hasDualAxis" class="text-amber-400 text-xs mt-3">
-            ⚠️ Series have different units — dual Y-axis is shown. The left axis corresponds to the first selected series.
-          </p>
         </div>
 
-        <!-- CHART -->
-        <div class="bg-[#0E1E34] border border-blue-800/50 rounded-xl p-5 mb-6" v-if="selectedSeriesIds.length >= 1">
-          <div class="flex items-center justify-between mb-4">
-            <h2 class="text-white font-semibold">Overlay Chart</h2>
-            <div class="flex gap-1">
-              <button v-for="r in ranges" :key="r.key"
-                @click="selectedRange = r.key"
-                :class="['px-2.5 py-1 text-xs font-medium rounded-lg transition-colors',
-                  selectedRange === r.key ? 'bg-blue-600 text-white' : 'bg-[#0C1829] text-gray-400 hover:text-white hover:bg-gray-700']">
-                {{ r.label }}
-              </button>
-            </div>
-          </div>
+        <div class="sx-chart">
+          <svg ref="compareSvgRef" width="100%" height="100%" :viewBox="`0 0 ${chartW} ${chartH}`" preserveAspectRatio="none" class="sx-chart-svg" role="img" aria-label="The chosen series over time" @mousemove="onCompareMouseMove" @mouseleave="onCompareMouseLeave">
+            <template v-for="(tick, i) in primaryYTicks" :key="i">
+              <line :x1="chartPad.l" :x2="chartW - chartPad.r" :y1="tick.y" :y2="tick.y" class="sx-grid-line" />
+              <text :x="chartPad.l - 6" :y="tick.y + 4" font-size="9" text-anchor="end" class="sx-axis sx-mono">{{ formatValue(tick.value) }}</text>
+            </template>
 
-          <div style="height: 320px;" class="relative">
-            <svg ref="compareSvgRef" width="100%" height="100%"
-              :viewBox="`0 0 ${chartW} ${chartH}`" preserveAspectRatio="none"
-              class="overflow-visible"
-              @mousemove="onCompareMouseMove"
-              @mouseleave="onCompareMouseLeave">
+            <g v-for="sd in chartSeriesData" :key="sd.id" class="sx-series" :style="{ '--series': sd.color }">
+              <defs>
+                <linearGradient :id="`cg-${sd.id}`" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" class="sx-stop" stop-opacity="0.15" />
+                  <stop offset="100%" class="sx-stop" stop-opacity="0" />
+                </linearGradient>
+              </defs>
+              <path :d="sd.areaPath" :fill="`url(#cg-${sd.id})`" />
+              <path :d="sd.linePath" class="sx-line" />
+            </g>
 
-              <!-- Y gridlines -->
-              <template v-for="(tick, i) in primaryYTicks" :key="i">
-                <line :x1="chartPad.l" :x2="chartW - chartPad.r" :y1="tick.y" :y2="tick.y"
-                  stroke="#374151" stroke-width="0.5" stroke-dasharray="4,4"/>
-                <text :x="chartPad.l - 6" :y="tick.y + 4" fill="#6b7280" font-size="9"
-                  text-anchor="end" font-family="monospace">{{ formatValue(tick.value) }}</text>
-              </template>
+            <template v-for="(tick, i) in xTicks" :key="i">
+              <text :x="tick.x" :y="chartH - 4" font-size="9" text-anchor="middle" class="sx-axis">{{ tick.label }}</text>
+            </template>
 
-              <!-- Each series line -->
-              <template v-for="sd in chartSeriesData" :key="sd.id">
-                <defs>
-                  <linearGradient :id="`cg-${sd.id}`" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" :stop-color="sd.color" stop-opacity="0.15"/>
-                    <stop offset="100%" :stop-color="sd.color" stop-opacity="0"/>
-                  </linearGradient>
-                </defs>
-                <path :d="sd.areaPath" :fill="`url(#cg-${sd.id})`"/>
-                <path :d="sd.linePath" :stroke="sd.color" stroke-width="1.5"
-                  fill="none" stroke-linecap="round" stroke-linejoin="round"/>
-              </template>
+            <template v-if="compareTooltip.visible">
+              <line :x1="compareTooltip.x" :x2="compareTooltip.x" :y1="chartPad.t" :y2="chartH - chartPad.b" class="sx-cross" />
+              <g v-for="pt in compareTooltip.points" :key="pt.id" :style="{ '--series': pt.color }">
+                <circle v-if="pt.y !== null" :cx="compareTooltip.x" :cy="pt.y" r="4" class="sx-hover-dot" />
+                <circle v-if="pt.y !== null" :cx="compareTooltip.x" :cy="pt.y" r="7" class="sx-hover-halo" />
+              </g>
+            </template>
 
-              <!-- X labels -->
-              <template v-for="(tick, i) in xTicks" :key="i">
-                <text :x="tick.x" :y="chartH - 4" fill="#6b7280" font-size="9"
-                  text-anchor="middle">{{ tick.label }}</text>
-              </template>
+            <rect :x="chartPad.l" :y="chartPad.t" :width="chartW - chartPad.l - chartPad.r" :height="chartH - chartPad.t - chartPad.b" class="sx-hit" />
+          </svg>
 
-              <!-- ── TOOLTIP CROSSHAIR ── -->
-              <template v-if="compareTooltip.visible">
-                <!-- Vertical line -->
-                <line
-                  :x1="compareTooltip.x" :x2="compareTooltip.x"
-                  :y1="chartPad.t" :y2="chartH - chartPad.b"
-                  stroke="#ffffff" stroke-width="0.5" stroke-dasharray="3,3" opacity="0.4"/>
-                <!-- One dot per series at this date -->
-                <template v-for="pt in compareTooltip.points" :key="pt.id">
-                  <circle v-if="pt.y !== null"
-                    :cx="compareTooltip.x" :cy="pt.y" r="4"
-                    :fill="pt.color" stroke="#1f2937" stroke-width="1.5"/>
-                  <circle v-if="pt.y !== null"
-                    :cx="compareTooltip.x" :cy="pt.y" r="7"
-                    :fill="pt.color" opacity="0.15"/>
-                </template>
-              </template>
-
-              <!-- Transparent overlay -->
-              <rect
-                :x="chartPad.l" :y="chartPad.t"
-                :width="chartW - chartPad.l - chartPad.r"
-                :height="chartH - chartPad.t - chartPad.b"
-                fill="transparent" style="cursor: crosshair;"/>
-            </svg>
-
-            <!-- ── FLOATING TOOLTIP ── -->
-            <Teleport to="body">
-              <div v-if="compareTooltip.visible && compareSvgRef"
-                class="fixed z-50 pointer-events-none"
-                :style="compareTooltipStyle">
-                <div class="bg-[#0E1E34] border border-gray-600 rounded-xl shadow-2xl px-3.5 py-3 min-w-[160px]">
-                  <p class="text-gray-400 text-xs font-mono mb-2 pb-2 border-b border-blue-800/50">
-                    {{ new Date(compareTooltip.date + 'T00:00:00').toLocaleDateString('en-GB', { day:'2-digit', month:'short', year:'numeric' }) }}
-                  </p>
-                  <div v-for="pt in compareTooltip.points" :key="pt.id" class="flex items-center justify-between gap-4 mb-1 last:mb-0">
-                    <div class="flex items-center gap-1.5">
-                      <div class="w-2 h-2 rounded-full flex-shrink-0" :style="{ background: pt.color }"></div>
-                      <span class="text-gray-400 text-xs truncate max-w-[90px]">{{ pt.name }}</span>
-                    </div>
-                    <span class="text-white font-semibold text-xs tabular-nums">
-                      {{ formatValue(pt.value) }}
-                      <span class="text-gray-500 font-normal">{{ pt.unit }}</span>
-                    </span>
-                  </div>
-                </div>
+          <Teleport to="body">
+            <div v-if="compareTooltip.visible && compareSvgRef" class="sx-tip" :style="compareTooltipStyle">
+              <p class="small mute sx-mono sx-tip-date">{{ new Date(compareTooltip.date + 'T00:00:00').toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }) }}</p>
+              <div v-for="pt in compareTooltip.points" :key="pt.id" class="sx-tip-row" :style="{ '--series': pt.color }">
+                <span class="row gap2"><i class="sx-dot" aria-hidden="true"></i><span class="small mute sx-tip-name">{{ pt.name }}</span></span>
+                <span class="small"><b class="num">{{ formatValue(pt.value) }}</b> <span class="mute">{{ pt.unit }}</span></span>
               </div>
-            </Teleport>
-          </div>
-
-          <!-- Legend -->
-          <div class="flex flex-wrap gap-x-6 gap-y-2 mt-4 pt-4 border-t border-blue-800/50">
-            <div v-for="sd in chartSeriesData" :key="sd.id" class="flex items-center gap-2">
-              <div class="w-6 h-0.5 rounded" :style="{ background: sd.color }"></div>
-              <span class="text-xs text-gray-400">{{ sd.name }}</span>
-              <span class="text-xs text-gray-600">({{ sd.unit }})</span>
             </div>
-          </div>
+          </Teleport>
         </div>
 
-        <!-- STATS TABLE -->
-        <div v-if="selectedSeriesIds.length >= 2" class="bg-[#0E1E34] border border-blue-800/50 rounded-xl overflow-hidden">
-          <div class="px-5 py-4 border-b border-blue-800/50">
-            <h2 class="text-white font-semibold">Summary Statistics</h2>
-          </div>
-          <div class="overflow-x-auto">
-            <table class="w-full text-sm">
-              <thead>
-                <tr class="border-b border-blue-800/50">
-                  <th class="text-left text-xs font-semibold text-blue-400 uppercase tracking-wider px-5 py-3">Series</th>
-                  <th class="text-right text-xs font-semibold text-blue-400 uppercase tracking-wider px-4 py-3">Latest</th>
-                  <th class="text-right text-xs font-semibold text-blue-400 uppercase tracking-wider px-4 py-3">Min</th>
-                  <th class="text-right text-xs font-semibold text-blue-400 uppercase tracking-wider px-4 py-3">Max</th>
-                  <th class="text-right text-xs font-semibold text-blue-400 uppercase tracking-wider px-4 py-3">Avg</th>
-                  <th class="text-right text-xs font-semibold text-blue-400 uppercase tracking-wider px-4 py-3">Total Change</th>
-                  <th class="text-right text-xs font-semibold text-blue-400 uppercase tracking-wider px-4 py-3">Points</th>
-                  <th class="text-center text-xs font-semibold text-blue-400 uppercase tracking-wider px-4 py-3">Detail</th>
-                </tr>
-              </thead>
-              <tbody class="divide-y divide-gray-800">
-                <tr v-for="stat in seriesStats" :key="stat.id" class="hover:bg-[#0C1829]/30 transition-colors">
-                  <td class="px-5 py-3">
-                    <div class="flex items-center gap-2">
-                      <div class="w-2.5 h-2.5 rounded-full flex-shrink-0" :style="{ background: stat.color }"></div>
-                      <span class="text-white font-medium text-sm">{{ stat.name }}</span>
-                      <span class="text-gray-500 text-xs">{{ stat.unit }}</span>
-                    </div>
-                  </td>
-                  <td class="px-4 py-3 text-right font-semibold text-white tabular-nums">{{ formatValue(stat.latest) }}</td>
-                  <td class="px-4 py-3 text-right text-gray-400 tabular-nums text-xs">{{ formatValue(stat.min) }}</td>
-                  <td class="px-4 py-3 text-right text-gray-400 tabular-nums text-xs">{{ formatValue(stat.max) }}</td>
-                  <td class="px-4 py-3 text-right text-gray-400 tabular-nums text-xs">{{ formatValue(stat.avg) }}</td>
-                  <td class="px-4 py-3 text-right tabular-nums text-xs"
-                    :class="stat.totalChangePct >= 0 ? 'text-green-400' : 'text-red-400'">
-                    {{ stat.totalChangePct !== null ? (stat.totalChangePct >= 0 ? '+' : '') + stat.totalChangePct.toFixed(2) + '%' : '—' }}
-                  </td>
-                  <td class="px-4 py-3 text-right text-gray-400 text-xs">{{ stat.count }}</td>
-                  <td class="px-4 py-3 text-center">
-                    <Link :href="`/companies/${props.company.id}/statistica/${stat.id}`"
-                      class="text-xs text-blue-400 hover:text-blue-300 transition-colors">
-                      View →
-                    </Link>
-                  </td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
+        <div class="chart-leg sx-legend">
+          <span v-for="sd in chartSeriesData" :key="sd.id" class="sx-leg" :style="{ '--series': sd.color }"><i aria-hidden="true"></i>{{ sd.name }} <span class="sx-leg-unit">({{ sd.unit }})</span></span>
         </div>
+      </section>
 
-        <div v-if="allSeries.length === 0" class="bg-[#0E1E34] rounded-xl border border-dashed border-blue-700/50 p-16 text-center">
-          <p class="text-gray-500 text-sm">No series available. <Link :href="`/companies/${props.company.id}/statistica`" class="text-blue-400 hover:text-blue-300">Create some series first.</Link></p>
+      <!-- the summary of each chosen series -->
+      <section v-if="selectedSeriesIds.length >= 2" class="card">
+        <h3>Summary Statistics</h3>
+        <div class="tw nomax sx-stats">
+          <table>
+            <thead>
+              <tr>
+                <th>Series</th>
+                <th class="num">Latest</th>
+                <th class="num">Min</th>
+                <th class="num">Max</th>
+                <th class="num">Avg</th>
+                <th class="num">Total Change</th>
+                <th class="num">Points</th>
+                <th class="tc">Detail</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-for="stat in seriesStats" :key="stat.id" :style="{ '--series': stat.color }">
+                <td><span class="row gap2 sx-stat-name"><i class="sx-dot" aria-hidden="true"></i><strong>{{ stat.name }}</strong><span class="small mute">{{ stat.unit }}</span></span></td>
+                <td class="num"><strong>{{ formatValue(stat.latest) }}</strong></td>
+                <td class="num small mute">{{ formatValue(stat.min) }}</td>
+                <td class="num small mute">{{ formatValue(stat.max) }}</td>
+                <td class="num small mute">{{ formatValue(stat.avg) }}</td>
+                <td class="num small" :class="stat.totalChangePct === null ? 'mute' : stat.totalChangePct >= 0 ? 'pos' : 'neg'">{{ stat.totalChangePct !== null ? (stat.totalChangePct >= 0 ? '+' : '') + stat.totalChangePct.toFixed(2) + '%' : '—' }}</td>
+                <td class="num small mute">{{ stat.count }}</td>
+                <td class="tc"><Link :href="`/companies/${props.company.id}/statistica/${stat.id}`" class="small">View →</Link></td>
+              </tr>
+            </tbody>
+          </table>
         </div>
+      </section>
 
+      <div v-if="allSeries.length === 0" class="empty sx-empty">
+        <p class="mute small mb0">No series available. <Link :href="`/companies/${props.company.id}/statistica`">Create some series first.</Link></p>
       </div>
     </div>
   </ZaveroLayout>
@@ -214,6 +124,7 @@
 import { ref, computed, reactive } from 'vue'
 import { Head, Link, router } from '@inertiajs/vue3'
 import ZaveroLayout from '@/Layouts/ZaveroLayout.vue'
+import { DEFAULT_SERIES_COLOUR } from '@/Utils/seriesColours.js'
 
 const props = defineProps({
   company:    Object,
@@ -275,7 +186,7 @@ const onCompareMouseMove = (e) => {
       id:    sd.id,
       name:  meta?.name ?? 'Series',
       unit:  meta?.unit ?? '',
-      color: meta?.color ?? '#3b82f6',
+      color: meta?.color ?? DEFAULT_SERIES_COLOUR,
       value: val,
       y:     val !== null ? toY(val) : null,
     }
@@ -387,7 +298,7 @@ const chartSeriesData = computed(() => {
       id: sd.id,
       name: meta?.name ?? 'Series',
       unit: meta?.unit ?? '',
-      color: meta?.color ?? '#3b82f6',
+      color: meta?.color ?? DEFAULT_SERIES_COLOUR,
       linePath,
       areaPath,
     }
@@ -434,7 +345,7 @@ const seriesStats = computed(() =>
       id: sd.id,
       name: meta?.name ?? 'Series',
       unit: meta?.unit ?? '',
-      color: meta?.color ?? '#3b82f6',
+      color: meta?.color ?? DEFAULT_SERIES_COLOUR,
       latest,
       min: Math.min(...vals),
       max: Math.max(...vals),
@@ -451,3 +362,183 @@ const formatValue = (v) => {
   return Number(v).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 4 })
 }
 </script>
+
+<style scoped>
+.sx-page {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--s4);
+}
+
+.sx-page .card {
+  margin-bottom: 0;
+}
+
+.sx-back {
+  display: inline-block;
+  margin-bottom: 4px;
+  color: var(--mute);
+}
+
+.sx-back:hover {
+  color: var(--ink);
+}
+
+.sx-dot {
+  display: inline-block;
+  flex-shrink: 0;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--series, var(--blue));
+}
+
+/* a chosen series is framed and tinted in its own saved colour */
+.sx-picks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s2);
+}
+
+.sx-pick {
+  gap: 6px;
+}
+
+.sx-pick.on {
+  border-color: var(--series, var(--blue));
+  background: color-mix(in srgb, var(--series, var(--blue)) 12%, var(--card));
+  color: color-mix(in srgb, var(--series, var(--blue)) 60%, var(--ink));
+}
+
+.sx-hint {
+  margin-top: var(--s3);
+}
+
+.sx-head {
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--s3);
+  margin-bottom: var(--s3);
+}
+
+.sx-chart {
+  position: relative;
+  height: 320px;
+}
+
+.sx-chart-svg {
+  overflow: visible;
+}
+
+.sx-grid-line {
+  stroke: var(--line);
+  stroke-dasharray: 4 4;
+  stroke-width: 0.5;
+}
+
+.sx-axis {
+  fill: var(--mute);
+  font-family: inherit;
+}
+
+.sx-mono {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+.sx-stop {
+  stop-color: var(--series, var(--blue));
+}
+
+.sx-line {
+  fill: none;
+  stroke: var(--series, var(--blue));
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.5;
+}
+
+.sx-cross {
+  opacity: 0.4;
+  stroke: var(--ink);
+  stroke-dasharray: 3 3;
+  stroke-width: 0.5;
+}
+
+.sx-hover-dot {
+  fill: var(--series, var(--blue));
+  stroke: var(--card);
+  stroke-width: 1.5;
+}
+
+.sx-hover-halo {
+  fill: var(--series, var(--blue));
+  opacity: 0.15;
+}
+
+.sx-hit {
+  cursor: crosshair;
+  fill: transparent;
+}
+
+.sx-tip {
+  position: fixed;
+  z-index: 50;
+  min-width: 160px;
+  padding: 10px 13px;
+  border: 1px solid var(--line-2);
+  border-radius: var(--r-md);
+  background: var(--card);
+  box-shadow: var(--shadow-pop);
+  color: var(--ink);
+  pointer-events: none;
+}
+
+.sx-tip-date {
+  margin: 0 0 6px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--line);
+}
+
+.sx-tip-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s4);
+}
+
+.sx-tip-row + .sx-tip-row {
+  margin-top: 4px;
+}
+
+.sx-tip-name {
+  max-width: 110px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sx-legend {
+  margin-top: var(--s3);
+  padding-top: var(--s3);
+  border-top: 1px solid var(--line);
+}
+
+.sx-leg i {
+  color: var(--series, var(--blue));
+}
+
+.sx-leg-unit {
+  color: var(--mute);
+}
+
+.sx-stat-name {
+  flex-wrap: nowrap;
+  white-space: nowrap;
+}
+
+.sx-empty {
+  max-width: none;
+  align-items: center;
+  text-align: center;
+}
+</style>

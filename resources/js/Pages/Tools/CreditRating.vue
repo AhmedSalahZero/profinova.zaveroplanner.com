@@ -20,7 +20,7 @@
           <span class="mute small">Select 2 sessions to compare</span>
           <button type="button" class="btn btn-line sm dng" @click="exitCompare">Cancel</button>
         </div>
-        <button v-else type="button" class="btn btn-line sm" @click="compareMode = true">Compare two sessions</button>
+        <button v-else type="button" class="btn btn-line sm" :disabled="savedSessions.length < 2" :title="savedSessions.length < 2 ? 'Save at least two sessions to compare' : null" @click="compareMode = true">Compare two sessions</button>
       </div>
       <div class="cr-sessions">
         <div v-for="session in savedSessions" :key="session.id" class="cr-session" :class="{ on: compareSelected.includes(session.id) }" @click="compareMode ? toggleCompare(session.id) : loadSession(session)">
@@ -387,11 +387,9 @@ const deleteSession = async id => {
     savedSessions.value = savedSessions.value.filter(s => s.id !== id)
     // a deleted session leaves the comparison too, so another one can be chosen
     compareSelected.value = compareSelected.value.filter(i => i !== id)
-    // with no session left there is nothing to show or compare, and no History button to close the card
-    if (!savedSessions.value.length) {
-      showHistory.value = false
-      exitCompare()
-    }
+    // fewer than two sessions cannot be compared; with none left there is no card to show, and no History button to close it
+    if (savedSessions.value.length < 2) exitCompare()
+    if (!savedSessions.value.length) showHistory.value = false
   } catch (e) {
     console.error('Delete error:', e.response?.data ?? e)
   }

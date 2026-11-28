@@ -119,13 +119,14 @@ describe('Statistica Multivariate forecast', () => {
     const [url, data] = inertia.router.get.mock.calls[0]
     expect(url).toContain('statistica'); expect(data).toEqual({ target: 1, predictors: '2,3' })
   })
-  it.each([[0.8, 'Strong fit', 'emerald'], [0.6, 'Moderate fit', 'yellow'], [0.3, 'Weak fit', 'red'], [0.1, 'Poor fit', 'red']])('R2 %s is called "%s"', async (r, label, colour) => {
+  it.each([[0.8, 'Strong fit', 'pos'], [0.6, 'Moderate fit', 't-amber'], [0.3, 'Weak fit', 'neg'], [0.1, 'Poor fit', 'neg']])('R2 %s is called "%s"', async (r, label, colour) => {
     const w = await openMv({ targetId: 1, predictorIds: [2], result: RESULT({ r_squared: r }) })
-    expect(w.vm.rSquaredLabel).toBe(label); expect(w.vm.rSquaredColor).toContain(colour)
+    expect(w.vm.rSquaredLabel).toBe(label); expect(w.vm.rSquaredColor).toBe(colour)
   })
-  it('predictor colour falls back to indigo', async () => {
+  it('predictor colour falls back to the violet token when the predictor is not known', async () => {
     const w = await openMv({ targetId: 1, predictorIds: [2], result: RESULT() })
-    expect(w.vm.predictorColor(2)).toBe('#f59e0b'); expect(w.vm.predictorColor(99)).toBe('#6366f1')
+    // null leaves --series unset, so the dot takes var(--k4), the violet the page used to hard-code
+    expect(w.vm.predictorColor(2)).toBe('#f59e0b'); expect(w.vm.predictorColor(99)).toBeNull()
   })
   it('the forecast line starts where the history ends and the divider is there too', async () => {
     const w = await openMv({ targetId: 1, predictorIds: [2], result: RESULT() })

@@ -21,7 +21,8 @@ const walk = (dir) => fs.readdirSync(dir, { withFileTypes: true }).flatMap((entr
 
 const SCRIPT_BLOCK = /<script\b[^>]*>([\s\S]*?)<\/script>/g
 // a template key (bare or quoted, not part of a longer name such as grid-template) set to a string that holds
-// markup or a {{ }} anywhere before its own closing quote (an escaped quote does not close it)
+// markup or a {{ }} anywhere before the next quote of the same kind (an escaped quote does not end it). A backtick
+// inside ${} does end it, so markup in a template literal nested inside another one is not seen.
 const TEMPLATE_STRING = /(?<![\w$.-])(['"]?)template\1\s*:\s*(?:String\.raw\s*)?([`'"])(?:\\[\s\S]|(?!\2)[^\\])*?(?:<|\{\{)/
 const scriptOf = (file, text) => (file.endsWith('.vue') ? [...text.matchAll(SCRIPT_BLOCK)].map((match) => match[1]).join('\n') : text)
 // comments that start a line; a "/*" inside a string such as 'image/*' is left alone

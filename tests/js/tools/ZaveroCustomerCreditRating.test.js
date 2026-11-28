@@ -11,6 +11,8 @@
 import '../helpers/mocks.js'
 import { describe, it, expect, beforeEach, vi } from 'vitest'
 import { nextTick } from 'vue'
+import fs from 'node:fs'
+import path from 'node:path'
 import { http, resetHttp, openPage, tick, serverRefuses } from '../helpers/behaviour.js'
 
 vi.mock('axios', async () => (await import('../helpers/behaviour.js')).axiosModule())
@@ -236,6 +238,9 @@ describe('the customer credit rating in the ZAVERO design', () => {
     expect(at.filter(([, from]) => from <= 72.4).pop()[0]).toBe('65')
     // and 100 closes the axis at the end side
     expect(w.find('.cc-axis-end').text()).toBe('100')
+    // out of the row of numbers, or the seven numbers would shrink and move off their bands (jsdom does no layout, so the rule is read)
+    const style = fs.readFileSync(path.resolve('resources/js/Pages/Tools/CustomerCreditRating.vue'), 'utf8').split('<style')[1]
+    expect(style).toMatch(/\.cc-axis > \.cc-axis-end \{\s*position: absolute;\s*inset-inline-end: 0;\s*\}/)
   })
 
   it('lists the KPIs that missed their threshold as amber policy flags', async () => {

@@ -1,502 +1,155 @@
 <template>
   <Head :title="`Data Room — ${company.name}`" />
-  <ZaveroLayout legacy>
-    <div class="min-h-screen bg-[#0C1829] text-white">
-
-      <!-- ══ PAGE HEADER ══════════════════════════════════════════════════════ -->
-      <div class="bg-[#0E1E34] border-b border-blue-800/50">
-        <div class="max-w-screen-2xl mx-auto px-6 py-5">
-          <div class="flex items-center justify-between">
-
-            <!-- Left: breadcrumb + title -->
-            <div class="flex items-center gap-4">
-              <Link :href="`/companies/${company.id}`"
-                class="w-9 h-9 flex items-center justify-center rounded-lg bg-[#0C1829] hover:bg-gray-700 text-gray-400 hover:text-white transition-colors flex-shrink-0">
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/>
-                </svg>
-              </Link>
-              <div>
-                <p class="text-xs font-semibold text-blue-400 uppercase tracking-widest mb-0.5">{{ company.name }}</p>
-                <h1 class="text-xl font-bold text-white flex items-center gap-2">
-                  <svg class="w-5 h-5 text-blue-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                      d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V7z"/>
-                  </svg>
-                  Data Room
-                </h1>
-              </div>
-            </div>
-
-            <!-- Right: stats + upload button -->
-            <div class="flex items-center gap-6">
-              <div class="hidden md:flex items-center gap-6 text-sm">
-                <div class="text-center">
-                  <p class="text-2xl font-bold text-white">{{ documents.length }}</p>
-                  <p class="text-xs text-gray-500 uppercase tracking-wider mt-0.5">Total Files</p>
-                </div>
-                <div class="w-px h-8 bg-[#0C1829]"></div>
-                <div class="text-center">
-                  <p class="text-2xl font-bold text-white">{{ sectionsWithFiles }}</p>
-                  <p class="text-xs text-gray-500 uppercase tracking-wider mt-0.5">Sections Used</p>
-                </div>
-                <div class="w-px h-8 bg-[#0C1829]"></div>
-                <div class="text-center">
-                  <p class="text-sm font-semibold text-white">{{ lastUpload ? formatDate(lastUpload) : '—' }}</p>
-                  <p class="text-xs text-gray-500 uppercase tracking-wider mt-0.5">Last Upload</p>
-                </div>
-              </div>
-              <button @click="openUploadModal()"
-                class="flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold px-4 py-2.5 rounded-lg transition-colors">
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                    d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/>
-                </svg>
-                Upload Document
-              </button>
-            </div>
-          </div>
-        </div>
+  <ZaveroLayout accent="blue">
+    <div class="pagehead">
+      <div>
+        <Link :href="`/companies/${company.id}`" class="small dr-back">← {{ company.name }}</Link>
+        <h2><span aria-hidden="true">📁</span> Data Room</h2>
       </div>
-
-      <!-- ══ FLASH MESSAGES ═══════════════════════════════════════════════════ -->
-      <div class="max-w-screen-2xl mx-auto px-6 pt-4">
-        <div v-if="$page.props.flash?.success"
-          class="bg-green-900/60 border border-green-700 text-green-300 px-4 py-3 rounded-lg text-sm flex items-center gap-2">
-          <svg class="w-4 h-4 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
-          </svg>
-          {{ $page.props.flash.success }}
-        </div>
-        <div v-if="$page.props.flash?.error"
-          class="bg-red-900/60 border border-red-700 text-red-300 px-4 py-3 rounded-lg text-sm">
-          {{ $page.props.flash.error }}
-        </div>
+      <div class="actions">
+        <dl class="dr-stats">
+          <div><dt>Total Files</dt><dd class="num">{{ documents.length }}</dd></div>
+          <div><dt>Sections Used</dt><dd class="num">{{ sectionsWithFiles }}</dd></div>
+          <div><dt>Last Upload</dt><dd>{{ lastUpload ? formatDate(lastUpload) : '—' }}</dd></div>
+        </dl>
+        <button type="button" class="btn" @click="openUploadModal()">Upload Document</button>
       </div>
+    </div>
 
-      <!-- ══ TWO-PANEL LAYOUT ═════════════════════════════════════════════════ -->
-      <div class="max-w-screen-2xl mx-auto px-6 py-6 flex gap-6" style="min-height: calc(100vh - 200px);">
+    <p v-if="$page.props.flash?.success" class="note ok">{{ $page.props.flash.success }}</p>
+    <p v-if="$page.props.flash?.error" class="note bad">{{ $page.props.flash.error }}</p>
 
-        <!-- ── LEFT SIDEBAR: Sections ────────────────────────────────────────── -->
-        <div class="w-64 flex-shrink-0">
-          <div class="bg-[#0E1E34] border border-blue-800/50 rounded-xl overflow-hidden sticky top-6">
+    <div class="dr-layout">
+      <!-- the sections -->
+      <aside class="card dr-side">
+        <p class="eyebrow">Sections</p>
+        <nav class="dr-sections" aria-label="Sections">
+          <button type="button" class="dr-sec" :class="{ on: activeSection === 'all' }" :aria-pressed="String(activeSection === 'all')" @click="activeSection = 'all'">
+            <span class="dr-ic tone-blue" aria-hidden="true">📂</span>
+            <span class="dr-sec-name">All Documents</span>
+            <span class="dr-count">{{ documents.length }}</span>
+          </button>
+          <button v-for="(label, key) in sections" :key="key" type="button" class="dr-sec" :class="{ on: activeSection === key }" :aria-pressed="String(activeSection === key)" @click="activeSection = key">
+            <span class="dr-ic" :class="sectionTone(key)" aria-hidden="true">{{ sectionIcon(key) }}</span>
+            <span class="dr-sec-name">{{ label }}</span>
+            <span class="dr-count">{{ sectionCounts[key] ?? 0 }}</span>
+          </button>
+        </nav>
+        <button type="button" class="btn btn-line sm dr-add" @click="openUploadModal(activeSection !== 'all' ? activeSection : '')">+ Add to {{ activeSection === 'all' ? 'Data Room' : sections[activeSection] }}</button>
+      </aside>
 
-            <!-- Sidebar header -->
-            <div class="px-4 py-3 border-b border-blue-800/50">
-              <p class="text-xs font-semibold text-blue-400 uppercase tracking-widest">Sections</p>
+      <!-- the documents -->
+      <div class="dr-main">
+        <div class="row dr-main-head">
+          <div class="row gap2">
+            <span class="dr-head-ic" aria-hidden="true">{{ activeSection === 'all' ? '📂' : sectionIcon(activeSection) }}</span>
+            <div>
+              <h3 class="mb0">{{ activeSection === 'all' ? 'All Documents' : sections[activeSection] }}</h3>
+              <p class="mute small mb0">{{ filteredDocs.length }} document{{ filteredDocs.length !== 1 ? 's' : '' }}</p>
             </div>
-
-            <!-- All Documents shortcut -->
-            <button @click="activeSection = 'all'"
-              :class="[
-                'w-full flex items-center justify-between px-4 py-3 text-sm transition-colors border-b border-blue-800/50/50',
-                activeSection === 'all'
-                  ? 'bg-blue-600/15 text-blue-400 font-semibold'
-                  : 'text-gray-400 hover:bg-[#0C1829] hover:text-white'
-              ]">
-              <div class="flex items-center gap-3">
-                <span class="w-7 h-7 rounded-lg flex items-center justify-center text-base"
-                  :class="activeSection === 'all' ? 'bg-blue-600/30' : 'bg-[#0C1829]'">
-                  📂
-                </span>
-                <span>All Documents</span>
-              </div>
-              <span :class="[
-                'text-xs font-bold px-2 py-0.5 rounded-full',
-                activeSection === 'all' ? 'bg-blue-600 text-white' : 'bg-[#0C1829] text-gray-500'
-              ]">{{ documents.length }}</span>
-            </button>
-
-            <!-- Section list -->
-            <template v-for="(label, key) in sections" :key="key">
-              <button @click="activeSection = key"
-                :class="[
-                  'w-full flex items-center justify-between px-4 py-3 text-sm transition-colors',
-                  activeSection === key
-                    ? 'bg-blue-600/15 text-blue-400 font-semibold'
-                    : 'text-gray-400 hover:bg-[#0C1829] hover:text-white'
-                ]">
-                <div class="flex items-center gap-3">
-                  <span class="w-7 h-7 rounded-lg flex items-center justify-center text-base"
-                    :class="activeSection === key ? sectionIconActiveBg(key) : 'bg-[#0C1829]'">
-                    {{ sectionIcon(key) }}
-                  </span>
-                  <span>{{ label }}</span>
-                </div>
-                <span :class="[
-                  'text-xs font-bold px-2 py-0.5 rounded-full',
-                  activeSection === key ? 'bg-blue-600 text-white' : 'bg-[#0C1829] text-gray-500'
-                ]">{{ sectionCounts[key] ?? 0 }}</span>
-              </button>
-            </template>
-
-            <!-- Upload shortcut -->
-            <div class="p-3 border-t border-blue-800/50 mt-1">
-              <button @click="openUploadModal(activeSection !== 'all' ? activeSection : '')"
-                class="w-full flex items-center justify-center gap-2 py-2.5 rounded-lg border border-dashed border-blue-700/50 hover:border-blue-600 text-gray-500 hover:text-blue-400 text-xs font-semibold transition-colors">
-                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/>
-                </svg>
-                Add to {{ activeSection === 'all' ? 'Data Room' : sections[activeSection] }}
-              </button>
-            </div>
+          </div>
+          <div class="dr-search">
+            <label for="dr-search" class="vh">Search documents</label>
+            <input id="dr-search" v-model="searchQuery" type="search" placeholder="Search documents…" class="inp" />
           </div>
         </div>
 
-        <!-- ── RIGHT PANEL: Documents ─────────────────────────────────────────── -->
-        <div class="flex-1 min-w-0">
+        <div v-if="filteredDocs.length === 0" class="empty dr-empty">
+          <span class="dr-head-ic" aria-hidden="true">{{ activeSection === 'all' ? '📂' : sectionIcon(activeSection) }}</span>
+          <strong>{{ searchQuery ? 'No documents match your search' : 'No documents here yet' }}</strong>
+          <p class="mute small mb0">{{ searchQuery ? 'Try a different keyword' : `Upload your first document to ${activeSection === 'all' ? 'the data room' : sections[activeSection]}` }}</p>
+          <button v-if="!searchQuery" type="button" class="btn" @click="openUploadModal(activeSection !== 'all' ? activeSection : '')">Upload Document</button>
+        </div>
 
-          <!-- Section heading -->
-          <div class="flex items-center justify-between mb-5">
-            <div class="flex items-center gap-3">
-              <span class="text-2xl">{{ activeSection === 'all' ? '📂' : sectionIcon(activeSection) }}</span>
-              <div>
-                <h2 class="text-base font-bold text-white">
-                  {{ activeSection === 'all' ? 'All Documents' : sections[activeSection] }}
-                </h2>
-                <p class="text-xs text-gray-500 mt-0.5">
-                  {{ filteredDocs.length }} document{{ filteredDocs.length !== 1 ? 's' : '' }}
-                </p>
+        <div v-else class="dr-grid">
+          <article v-for="doc in filteredDocs" :key="doc.id" class="card dr-doc" :class="fileTone(doc.mime_type)">
+            <div class="dr-doc-head">
+              <span class="dr-file-ic" aria-hidden="true">{{ fileIconEmoji(doc.mime_type) }}</span>
+              <div class="dr-doc-title">
+                <p class="mb0 dr-doc-name" :title="doc.name"><strong>{{ doc.name }}</strong></p>
+                <p class="small mute mb0">{{ fileTypeLabel(doc.mime_type) }}</p>
               </div>
             </div>
-
-            <!-- Search -->
-            <div class="relative w-56">
-              <svg class="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0"/>
-              </svg>
-              <input v-model="searchQuery" type="text" placeholder="Search documents…"
-                class="w-full pl-9 pr-3 py-2 bg-[#0E1E34] border border-blue-700/50 rounded-lg text-sm text-white placeholder-gray-600 focus:outline-none focus:border-blue-500"/>
+            <span v-if="activeSection === 'all'" class="badge dr-tag" :class="sectionTone(doc.category)">{{ sectionIcon(doc.category) }} {{ sections[doc.category] ?? doc.category }}</span>
+            <dl class="dr-meta">
+              <div><dt class="vh">Uploaded by</dt><dd>{{ doc.uploader }}</dd></div>
+              <div><dt class="vh">Uploaded on</dt><dd>{{ formatDate(doc.created_at) }}</dd></div>
+            </dl>
+            <div class="dr-actions">
+              <a :href="`/companies/${company.id}/data-room/${doc.id}/download`" class="btn btn-line sm dr-download">Download</a>
+              <button type="button" class="dr-ic-btn" :aria-label="'Rename ' + doc.name" title="Rename" @click="openRenameModal(doc)">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" /></svg>
+              </button>
+              <button type="button" class="dr-ic-btn dng" :aria-label="'Delete ' + doc.name" title="Delete" @click="confirmDelete(doc)">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg>
+              </button>
             </div>
-          </div>
-
-          <!-- Empty state -->
-          <div v-if="filteredDocs.length === 0"
-            class="bg-[#0E1E34] border border-blue-800/50 border-dashed rounded-xl p-16 text-center">
-            <div class="w-16 h-16 bg-[#0C1829] rounded-xl flex items-center justify-center mx-auto mb-4 text-3xl">
-              {{ activeSection === 'all' ? '📂' : sectionIcon(activeSection) }}
-            </div>
-            <p class="text-gray-400 font-semibold mb-1">
-              {{ searchQuery ? 'No documents match your search' : 'No documents here yet' }}
-            </p>
-            <p class="text-gray-600 text-sm mb-5">
-              {{ searchQuery ? 'Try a different keyword' : `Upload your first document to ${activeSection === 'all' ? 'the data room' : sections[activeSection]}` }}
-            </p>
-            <button v-if="!searchQuery" @click="openUploadModal(activeSection !== 'all' ? activeSection : '')"
-              class="bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold px-5 py-2.5 rounded-lg transition-colors inline-flex items-center gap-2">
-              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                  d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/>
-              </svg>
-              Upload Document
-            </button>
-          </div>
-
-          <!-- Document Grid -->
-          <div v-else class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
-            <template v-for="doc in filteredDocs" :key="doc.id">
-              <div class="bg-[#0E1E34] border border-blue-800/50 rounded-xl overflow-hidden hover:border-gray-600 transition-all group flex flex-col">
-
-                <!-- File type banner -->
-                <div :class="['h-1.5 w-full', fileTypeBanner(doc.mime_type)]"></div>
-
-                <div class="p-4 flex flex-col gap-3 flex-1">
-
-                  <!-- Icon + Name -->
-                  <div class="flex items-start gap-3">
-                    <div :class="['w-11 h-11 rounded-xl flex items-center justify-center flex-shrink-0 text-xl', fileIconBg(doc.mime_type)]">
-                      {{ fileIconEmoji(doc.mime_type) }}
-                    </div>
-                    <div class="flex-1 min-w-0">
-                      <p class="text-white text-sm font-semibold leading-tight line-clamp-2" :title="doc.name">
-                        {{ doc.name }}
-                      </p>
-                      <p class="text-gray-600 text-xs mt-0.5">{{ fileTypeLabel(doc.mime_type) }}</p>
-                    </div>
-                  </div>
-
-                  <!-- Section badge (only show in "All" view) -->
-                  <div v-if="activeSection === 'all'">
-                    <span :class="['text-xs font-semibold px-2.5 py-1 rounded-full', sectionBadgeClass(doc.category)]">
-                      {{ sectionIcon(doc.category) }} {{ sections[doc.category] ?? doc.category }}
-                    </span>
-                  </div>
-
-                  <!-- Meta -->
-                  <div class="text-xs text-gray-500 space-y-1 flex-1">
-                    <div class="flex items-center gap-1.5">
-                      <svg class="w-3 h-3 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                          d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/>
-                      </svg>
-                      <span class="truncate">{{ doc.uploader }}</span>
-                    </div>
-                    <div class="flex items-center gap-1.5">
-                      <svg class="w-3 h-3 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                          d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/>
-                      </svg>
-                      <span>{{ formatDate(doc.created_at) }}</span>
-                    </div>
-                  </div>
-
-                  <!-- Action buttons -->
-                  <div class="flex items-center gap-1.5 pt-2 border-t border-blue-800/50">
-                    <!-- Download -->
-                    <a :href="`/companies/${company.id}/data-room/${doc.id}/download`"
-                      class="flex-1 flex items-center justify-center gap-1.5 py-2 rounded-lg bg-blue-600/10 hover:bg-blue-600 text-blue-400 hover:text-white text-xs font-semibold transition-colors">
-                      <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                          d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/>
-                      </svg>
-                      Download
-                    </a>
-                    <!-- Rename -->
-                    <button @click="openRenameModal(doc)"
-                      class="w-8 h-8 flex items-center justify-center rounded-lg bg-[#0C1829] hover:bg-yellow-600/20 text-gray-500 hover:text-yellow-400 transition-colors flex-shrink-0"
-                      title="Rename">
-                      <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                          d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/>
-                      </svg>
-                    </button>
-                    <!-- Delete -->
-                    <button @click="confirmDelete(doc)"
-                      class="w-8 h-8 flex items-center justify-center rounded-lg bg-[#0C1829] hover:bg-red-600/20 text-gray-500 hover:text-red-400 transition-colors flex-shrink-0"
-                      title="Delete">
-                      <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                          d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
-                      </svg>
-                    </button>
-                  </div>
-                </div>
-              </div>
-            </template>
-          </div>
-
+          </article>
         </div>
       </div>
     </div>
 
-    <!-- ══════════════════════════════════════════ UPLOAD MODAL ══════════════ -->
-    <Teleport to="body">
-      <div v-if="uploadModal.show"
-        class="fixed inset-0 bg-black/75 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-        <div class="bg-[#0E1E34] rounded-2xl border border-blue-700/50 shadow-2xl w-full max-w-lg">
-
-          <div class="flex items-center justify-between px-6 py-4 border-b border-blue-800/50">
-            <h2 class="text-white font-bold text-base flex items-center gap-2">
-              <svg class="w-5 h-5 text-blue-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                  d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/>
-              </svg>
-              Upload Document
-            </h2>
-            <button @click="closeUploadModal" class="text-gray-500 hover:text-white transition-colors">
-              <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
-              </svg>
-            </button>
-          </div>
-
-          <div class="p-6 space-y-4">
-
-            <!-- Drop Zone -->
-            <div
-              @dragover.prevent="uploadModal.dragging = true"
-              @dragleave.prevent="uploadModal.dragging = false"
-              @drop.prevent="handleDrop"
-              :class="[
-                'border-2 border-dashed rounded-xl p-8 text-center transition-all cursor-pointer',
-                uploadModal.dragging   ? 'border-blue-500 bg-blue-950/20 scale-[1.01]' :
-                uploadModal.file       ? 'border-green-600 bg-green-950/10' :
-                                         'border-blue-700/50 hover:border-gray-500'
-              ]"
-              @click="$refs.fileInput.click()">
-              <input ref="fileInput" type="file" class="hidden"
-                accept=".xlsx,.xls,.csv,.pdf,.doc,.docx,.ppt,.pptx,.jpg,.jpeg,.png,.gif,.webp"
-                @change="handleFileSelect"/>
-
-              <div v-if="!uploadModal.file" class="space-y-2">
-                <div class="w-12 h-12 bg-[#0C1829] rounded-xl flex items-center justify-center mx-auto">
-                  <svg class="w-6 h-6 text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                      d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/>
-                  </svg>
-                </div>
-                <p class="text-gray-300 text-sm font-semibold">Drop file here or <span class="text-blue-400">click to browse</span></p>
-                <p class="text-gray-600 text-xs">Excel · CSV · PDF · Word · PowerPoint · Images · Max 50 MB</p>
-              </div>
-
-              <div v-else class="flex items-center gap-4 justify-center">
-                <span class="text-3xl">{{ fileIconEmoji(uploadModal.fileMime) }}</span>
-                <div class="text-left">
-                  <p class="text-white text-sm font-semibold">{{ uploadModal.file.name }}</p>
-                  <p class="text-gray-500 text-xs">{{ formatFileSize(uploadModal.file.size) }} · {{ fileTypeLabel(uploadModal.fileMime) }}</p>
-                </div>
-                <button @click.stop="clearFile"
-                  class="w-7 h-7 flex items-center justify-center rounded-lg bg-[#0C1829] hover:bg-red-600 text-gray-500 hover:text-white transition-colors">
-                  <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
-                  </svg>
-                </button>
-              </div>
-            </div>
-
-            <!-- Section selector -->
+    <!-- upload a document -->
+    <ZvModal :open="uploadModal.show" title="Upload Document" @close="closeUploadModal">
+      <div class="dr-form">
+        <div class="drop dr-drop" :class="{ over: uploadModal.dragging, 'is-set': uploadModal.file }" role="button" tabindex="0" aria-label="Choose a file to upload" @dragover.prevent="uploadModal.dragging = true" @dragleave.prevent="uploadModal.dragging = false" @drop.prevent="handleDrop" @click="$refs.fileInput.click()" @keydown.enter.prevent="$refs.fileInput.click()" @keydown.space.prevent="$refs.fileInput.click()">
+          <input ref="fileInput" type="file" class="inp vh" aria-label="File" tabindex="-1" accept=".xlsx,.xls,.csv,.pdf,.doc,.docx,.ppt,.pptx,.jpg,.jpeg,.png,.gif,.webp" @change="handleFileSelect" />
+          <template v-if="!uploadModal.file">
+            <strong>Drop file here or <span class="dr-link">click to browse</span></strong>
+            <span class="small mute">Excel · CSV · PDF · Word · PowerPoint · Images · Max 50 MB</span>
+          </template>
+          <div v-else class="row gap3 dr-picked">
+            <span class="dr-picked-ic" aria-hidden="true">{{ fileIconEmoji(uploadModal.fileMime) }}</span>
             <div>
-              <label class="block text-xs font-semibold text-blue-400 uppercase tracking-widest mb-1.5">
-                Section <span class="text-red-400">*</span>
-              </label>
-              <div class="grid grid-cols-2 gap-2">
-                <template v-for="(label, key) in sections" :key="key">
-                  <button @click="uploadModal.category = key" type="button"
-                    :class="[
-                      'flex items-center gap-2.5 px-3 py-2.5 rounded-lg border text-sm font-medium transition-all text-left',
-                      uploadModal.category === key
-                        ? 'border-blue-500 bg-blue-600/15 text-blue-400'
-                        : 'border-blue-700/50 bg-[#0C1829] text-gray-400 hover:border-gray-600 hover:text-white'
-                    ]">
-                    <span class="text-base flex-shrink-0">{{ sectionIcon(key) }}</span>
-                    <span class="text-xs leading-tight">{{ label }}</span>
-                  </button>
-                </template>
-              </div>
+              <p class="mb0"><strong>{{ uploadModal.file.name }}</strong></p>
+              <p class="small mute mb0">{{ formatFileSize(uploadModal.file.size) }} · {{ fileTypeLabel(uploadModal.fileMime) }}</p>
             </div>
-
-            <!-- Display Name -->
-            <div>
-              <label class="block text-xs font-semibold text-blue-400 uppercase tracking-widest mb-1.5">
-                Document Name <span class="text-gray-600 font-normal normal-case">(optional)</span>
-              </label>
-              <input v-model="uploadModal.name" type="text"
-                class="w-full bg-[#0C1829] border border-blue-700/50 rounded-lg px-3 py-2.5 text-white text-sm placeholder-gray-600 focus:outline-none focus:border-blue-500"
-                placeholder="Leave blank to use original filename"/>
-            </div>
-
-          </div>
-
-          <div class="flex gap-3 px-6 py-4 border-t border-blue-800/50">
-            <button @click="closeUploadModal"
-              class="flex-1 px-4 py-2.5 rounded-lg bg-[#0C1829] hover:bg-gray-700 text-gray-300 text-sm font-medium transition-colors">
-              Cancel
-            </button>
-            <button @click="submitUpload"
-              :disabled="!uploadModal.file || !uploadModal.category || uploadModal.loading"
-              :class="[
-                'flex-1 flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg text-sm font-semibold transition-colors',
-                uploadModal.file && uploadModal.category && !uploadModal.loading
-                  ? 'bg-blue-600 hover:bg-blue-700 text-white'
-                  : 'bg-gray-700 text-gray-500 cursor-not-allowed'
-              ]">
-              <svg v-if="uploadModal.loading" class="animate-spin w-4 h-4" fill="none" viewBox="0 0 24 24">
-                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/>
-                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"/>
-              </svg>
-              {{ uploadModal.loading ? 'Uploading…' : 'Upload Document' }}
+            <button type="button" class="dr-ic-btn dng" aria-label="Remove the file" @click.stop="clearFile">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 18L18 6M6 6l12 12" /></svg>
             </button>
           </div>
         </div>
-      </div>
-    </Teleport>
 
-    <!-- ══════════════════════════════════════════ RENAME MODAL ══════════════ -->
-    <Teleport to="body">
-      <div v-if="renameModal.show"
-        class="fixed inset-0 bg-black/75 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-        <div class="bg-[#0E1E34] rounded-2xl border border-blue-700/50 shadow-2xl w-full max-w-md">
-
-          <div class="flex items-center justify-between px-6 py-4 border-b border-blue-800/50">
-            <h2 class="text-white font-bold text-base flex items-center gap-2">
-              <svg class="w-5 h-5 text-yellow-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                  d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/>
-              </svg>
-              Rename Document
-            </h2>
-            <button @click="renameModal.show = false" class="text-gray-500 hover:text-white transition-colors">
-              <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
-              </svg>
-            </button>
-          </div>
-
-          <div class="p-6 space-y-4">
-            <div>
-              <label class="block text-xs font-semibold text-blue-400 uppercase tracking-widest mb-1.5">
-                New Name
-              </label>
-              <input v-model="renameModal.name" type="text" @keyup.enter="submitRename"
-                class="w-full bg-[#0C1829] border border-blue-700/50 rounded-lg px-3 py-2.5 text-white text-sm focus:outline-none focus:border-blue-500"
-                placeholder="Enter document name"/>
-            </div>
-          </div>
-
-          <div class="flex gap-3 px-6 py-4 border-t border-blue-800/50">
-            <button @click="renameModal.show = false"
-              class="flex-1 px-4 py-2.5 rounded-lg bg-[#0C1829] hover:bg-gray-700 text-gray-300 text-sm font-medium transition-colors">
-              Cancel
-            </button>
-            <button @click="submitRename"
-              :disabled="!renameModal.name.trim() || renameModal.loading"
-              :class="[
-                'flex-1 flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg text-sm font-semibold transition-colors',
-                renameModal.name.trim() && !renameModal.loading
-                  ? 'bg-yellow-600 hover:bg-yellow-700 text-white'
-                  : 'bg-gray-700 text-gray-500 cursor-not-allowed'
-              ]">
-              <svg v-if="renameModal.loading" class="animate-spin w-4 h-4" fill="none" viewBox="0 0 24 24">
-                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/>
-                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"/>
-              </svg>
-              {{ renameModal.loading ? 'Saving…' : 'Save Name' }}
-            </button>
+        <div class="fld">
+          <span id="dr-section-label" class="fld-label">Section <span class="neg">*</span></span>
+          <div class="dr-pick-sections" role="group" aria-labelledby="dr-section-label">
+            <button v-for="(label, key) in sections" :key="key" type="button" class="btn sm" :class="{ 'btn-line': uploadModal.category !== key }" :aria-pressed="String(uploadModal.category === key)" @click="uploadModal.category = key"><span aria-hidden="true">{{ sectionIcon(key) }}</span> {{ label }}</button>
           </div>
         </div>
-      </div>
-    </Teleport>
 
-    <!-- ══════════════════════════════════════════ DELETE MODAL ══════════════ -->
-    <Teleport to="body">
-      <div v-if="deleteModal.show"
-        class="fixed inset-0 bg-black/75 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-        <div class="bg-[#0E1E34] rounded-2xl border border-blue-700/50 shadow-2xl w-full max-w-md">
-
-          <div class="p-6 text-center">
-            <div class="w-14 h-14 bg-red-900/40 rounded-2xl flex items-center justify-center mx-auto mb-4">
-              <svg class="w-7 h-7 text-red-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                  d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
-              </svg>
-            </div>
-            <h3 class="text-white font-bold text-lg mb-2">Delete Document?</h3>
-            <p class="text-gray-400 text-sm mb-1">You are about to permanently delete:</p>
-            <p class="text-white font-semibold text-sm bg-[#0C1829] rounded-lg px-4 py-2 mb-4 truncate">
-              {{ deleteModal.doc?.name }}
-            </p>
-            <p class="text-red-400 text-xs">This action cannot be undone. The file will be removed from storage.</p>
-          </div>
-
-          <div class="flex gap-3 px-6 pb-6">
-            <button @click="deleteModal.show = false"
-              class="flex-1 px-4 py-2.5 rounded-lg bg-[#0C1829] hover:bg-gray-700 text-gray-300 text-sm font-medium transition-colors">
-              Cancel
-            </button>
-            <button @click="executeDelete"
-              :disabled="deleteModal.loading"
-              class="flex-1 flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg bg-red-600 hover:bg-red-700 text-white text-sm font-semibold transition-colors disabled:opacity-60">
-              <svg v-if="deleteModal.loading" class="animate-spin w-4 h-4" fill="none" viewBox="0 0 24 24">
-                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/>
-                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"/>
-              </svg>
-              {{ deleteModal.loading ? 'Deleting…' : 'Yes, Delete' }}
-            </button>
-          </div>
+        <div class="fld">
+          <label class="fld-label" for="dr-name">Document Name <span class="mute">(optional)</span></label>
+          <input id="dr-name" v-model="uploadModal.name" type="text" class="inp" placeholder="Leave blank to use original filename" />
         </div>
       </div>
-    </Teleport>
+      <template #footer>
+        <button type="button" class="btn btn-line" @click="closeUploadModal">Cancel</button>
+        <button type="button" class="btn" :disabled="!uploadModal.file || !uploadModal.category || uploadModal.loading" @click="submitUpload">{{ uploadModal.loading ? 'Uploading…' : 'Upload Document' }}</button>
+      </template>
+    </ZvModal>
 
+    <!-- rename a document -->
+    <ZvModal :open="renameModal.show" title="Rename Document" @close="renameModal.show = false">
+      <div class="fld">
+        <label class="fld-label" for="dr-rename">New Name</label>
+        <input id="dr-rename" v-model="renameModal.name" type="text" class="inp" placeholder="Enter document name" @keyup.enter="submitRename" />
+      </div>
+      <template #footer>
+        <button type="button" class="btn btn-line" @click="renameModal.show = false">Cancel</button>
+        <button type="button" class="btn btn-amber" :disabled="!renameModal.name.trim() || renameModal.loading" @click="submitRename">{{ renameModal.loading ? 'Saving…' : 'Save Name' }}</button>
+      </template>
+    </ZvModal>
+
+    <!-- delete a document -->
+    <ZvModal :open="deleteModal.show" title="Delete Document?" @close="deleteModal.show = false">
+      <p class="mb0">You are about to permanently delete:</p>
+      <p class="dr-name-box mb0"><strong>{{ deleteModal.doc?.name }}</strong></p>
+      <p class="small neg mb0">This action cannot be undone. The file will be removed from storage.</p>
+      <template #footer>
+        <button type="button" class="btn btn-line" @click="deleteModal.show = false">Cancel</button>
+        <button type="button" class="btn btn-red" :disabled="deleteModal.loading" @click="executeDelete">{{ deleteModal.loading ? 'Deleting…' : 'Yes, Delete' }}</button>
+      </template>
+    </ZvModal>
   </ZaveroLayout>
 </template>
 
@@ -504,6 +157,7 @@
 import { ref, reactive, computed } from 'vue'
 import { Head, Link, router, useForm, usePage } from '@inertiajs/vue3'
 import ZaveroLayout from '@/Layouts/ZaveroLayout.vue'
+import ZvModal from '@/Components/Zavero/ZvModal.vue'
 
 const props = defineProps({
   company:       Object,
@@ -696,58 +350,39 @@ function sectionIcon(key) {
   return map[key] ?? '📄'
 }
 
-function sectionIconActiveBg(key) {
+// the tone of a section: its icon when chosen and its tag ('' = no colour, for "other")
+function sectionTone(key) {
   const map = {
-    due_diligence:       'bg-purple-600/30',
-    contracts_legal:     'bg-amber-600/30',
-    financial_documents: 'bg-green-600/30',
-    corporate_documents: 'bg-blue-600/30',
-    operational:         'bg-orange-600/30',
-    other:               'bg-gray-600/30',
+    due_diligence:       'tone-violet',
+    contracts_legal:     'tone-amber',
+    financial_documents: 'tone-green',
+    corporate_documents: 'tone-blue',
+    operational:         'dr-orange',
+    other:               '',
   }
-  return map[key] ?? 'bg-blue-600/30'
-}
-
-function sectionBadgeClass(key) {
-  const map = {
-    due_diligence:       'bg-purple-900/50 text-purple-400 border border-purple-800',
-    contracts_legal:     'bg-amber-900/50 text-amber-400 border border-amber-800',
-    financial_documents: 'bg-green-900/50 text-green-400 border border-green-800',
-    corporate_documents: 'bg-blue-900/50 text-blue-400 border border-blue-800',
-    operational:         'bg-orange-900/50 text-orange-400 border border-orange-800',
-    other:               'bg-[#0C1829] text-gray-400 border border-blue-700/50',
-  }
-  return map[key] ?? 'bg-[#0C1829] text-gray-400'
+  return map[key] ?? 'tone-blue'
 }
 
 function fileIconEmoji(mime) {
   if (!mime) return '📄'
   if (mime.includes('pdf'))        return '📕'
   if (mime.includes('sheet') || mime.includes('excel') || mime.includes('csv')) return '📗'
-  if (mime.includes('word') || mime.includes('document')) return '📘'
+  // a PowerPoint type (…officedocument.presentationml…) also holds "document": it is checked first
   if (mime.includes('presentation') || mime.includes('powerpoint')) return '📙'
+  if (mime.includes('word') || mime.includes('document')) return '📘'
   if (mime.includes('image'))      return '🖼️'
   return '📄'
 }
 
-function fileIconBg(mime) {
-  if (!mime) return 'bg-[#0C1829]'
-  if (mime.includes('pdf'))        return 'bg-red-900/40'
-  if (mime.includes('sheet') || mime.includes('excel') || mime.includes('csv')) return 'bg-green-900/40'
-  if (mime.includes('word') || mime.includes('document')) return 'bg-blue-900/40'
-  if (mime.includes('presentation') || mime.includes('powerpoint')) return 'bg-orange-900/40'
-  if (mime.includes('image'))      return 'bg-purple-900/40'
-  return 'bg-[#0C1829]'
-}
-
-function fileTypeBanner(mime) {
-  if (!mime) return 'bg-gray-700'
-  if (mime.includes('pdf'))        return 'bg-red-500'
-  if (mime.includes('sheet') || mime.includes('excel') || mime.includes('csv')) return 'bg-green-500'
-  if (mime.includes('word') || mime.includes('document')) return 'bg-blue-500'
-  if (mime.includes('presentation') || mime.includes('powerpoint')) return 'bg-orange-500'
-  if (mime.includes('image'))      return 'bg-purple-500'
-  return 'bg-gray-600'
+// the tone of a file type: its top edge and its icon ('' = no colour)
+function fileTone(mime) {
+  if (!mime) return ''
+  if (mime.includes('pdf'))        return 'tone-red'
+  if (mime.includes('sheet') || mime.includes('excel') || mime.includes('csv')) return 'tone-green'
+  if (mime.includes('presentation') || mime.includes('powerpoint')) return 'dr-orange'
+  if (mime.includes('word') || mime.includes('document')) return 'tone-blue'
+  if (mime.includes('image'))      return 'tone-violet'
+  return ''
 }
 
 function fileTypeLabel(mime) {
@@ -776,3 +411,341 @@ function formatFileSize(bytes) {
   return (bytes / 1048576).toFixed(1) + ' MB'
 }
 </script>
+
+<style scoped>
+.dr-back {
+  display: inline-block;
+  margin-bottom: 4px;
+  color: var(--mute);
+}
+
+.dr-back:hover {
+  color: var(--ink);
+}
+
+/* there is no orange token: orange is amber and red mixed */
+.dr-orange { --tone: color-mix(in srgb, var(--amber) 55%, var(--red)); }
+
+.dr-stats {
+  display: flex;
+  gap: var(--s4);
+  margin: 0;
+}
+
+.dr-stats div {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.dr-stats dt {
+  color: var(--mute);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.dr-stats dd {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.dr-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--s4);
+}
+
+@media (min-width: 1024px) {
+  .dr-layout {
+    grid-template-columns: 256px minmax(0, 1fr);
+    align-items: start;
+  }
+
+  .dr-side {
+    position: sticky;
+    top: var(--s4);
+  }
+}
+
+.dr-side {
+  margin-bottom: 0;
+}
+
+.dr-sections {
+  display: grid;
+  gap: 2px;
+  margin-bottom: var(--s3);
+}
+
+.dr-sec {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: var(--r-sm);
+  background: transparent;
+  color: var(--mute);
+  font: inherit;
+  font-size: 13.5px;
+  text-align: start;
+  cursor: pointer;
+}
+
+.dr-sec:hover {
+  background: var(--surface-2);
+  color: var(--ink);
+}
+
+.dr-sec.on {
+  background: var(--blue-soft);
+  color: var(--blue-ink);
+  font-weight: 600;
+}
+
+.dr-ic {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: var(--r-sm);
+  background: var(--surface-2);
+}
+
+.dr-sec.on .dr-ic {
+  background: color-mix(in srgb, var(--tone, var(--line)) 22%, var(--card));
+}
+
+.dr-sec-name {
+  flex: 1;
+}
+
+.dr-count {
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--surface-3);
+  color: var(--mute);
+  font-size: 11.5px;
+  font-weight: 700;
+}
+
+.dr-sec.on .dr-count {
+  background: var(--blue);
+  color: var(--card);
+}
+
+.dr-add {
+  width: 100%;
+  justify-content: center;
+  border-style: dashed;
+}
+
+.dr-main {
+  min-width: 0;
+}
+
+.dr-main-head {
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--s3);
+  margin-bottom: var(--s4);
+}
+
+.dr-head-ic {
+  font-size: 24px;
+}
+
+.dr-search .inp {
+  width: 240px;
+}
+
+.dr-empty {
+  max-width: none;
+  align-items: center;
+  text-align: center;
+}
+
+.dr-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr));
+  gap: var(--s4);
+}
+
+/* a document card carries the tone of its file type on its top edge and its icon */
+.dr-doc {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s3);
+  margin-bottom: 0;
+  border-top: 4px solid var(--tone, var(--line-2));
+}
+
+.dr-doc-head {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--s3);
+}
+
+.dr-file-ic {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border-radius: var(--r-md);
+  background: color-mix(in srgb, var(--tone, var(--line)) 16%, var(--card));
+  font-size: 20px;
+}
+
+.dr-doc-title {
+  min-width: 0;
+}
+
+.dr-doc-name {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow-wrap: anywhere;
+}
+
+.dr-tag {
+  align-self: flex-start;
+  background: color-mix(in srgb, var(--tone, var(--line)) 14%, var(--card));
+  color: color-mix(in srgb, var(--tone, var(--mute)) 65%, var(--ink));
+}
+
+.dr-meta {
+  display: grid;
+  flex: 1;
+  gap: 2px;
+  margin: 0;
+  color: var(--mute);
+  font-size: 12.5px;
+}
+
+.dr-meta dd {
+  margin: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dr-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding-top: var(--s2);
+  border-top: 1px solid var(--line);
+}
+
+.dr-download {
+  flex: 1;
+  justify-content: center;
+}
+
+.dr-ic-btn {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  background: var(--card);
+  color: var(--mute);
+  cursor: pointer;
+}
+
+.dr-ic-btn:hover {
+  background: var(--amber-soft);
+  color: var(--amber-ink);
+}
+
+.dr-ic-btn.dng:hover {
+  background: var(--red-soft);
+  color: var(--red-ink);
+}
+
+.dr-ic-btn svg {
+  width: 15px;
+  height: 15px;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 2;
+}
+
+/* the upload form */
+.dr-form {
+  display: grid;
+  gap: var(--s4);
+}
+
+.fld-label {
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.dr-drop {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  align-items: center;
+  max-width: none;
+  text-align: center;
+  cursor: pointer;
+}
+
+.dr-drop.is-set {
+  border-color: var(--green);
+  background: color-mix(in srgb, var(--green) 6%, var(--card));
+}
+
+.dr-link {
+  color: var(--blue-ink);
+}
+
+.dr-picked {
+  justify-content: center;
+  text-align: start;
+}
+
+.dr-picked-ic {
+  font-size: 28px;
+}
+
+.dr-pick-sections {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--s2);
+}
+
+.dr-pick-sections .btn {
+  justify-content: flex-start;
+  height: auto;
+  min-height: 34px;
+  white-space: normal;
+  text-align: start;
+}
+
+.dr-name-box {
+  margin: var(--s2) 0;
+  padding: 8px 14px;
+  overflow: hidden;
+  border-radius: var(--r-sm);
+  background: var(--surface-2);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+</style>

@@ -1,326 +1,149 @@
 <template>
   <Head title="Statistica" />
-  <ZaveroLayout legacy>
-    <div class="min-h-screen bg-[#0C1829] text-white">
-
-      <!-- PAGE HEADER -->
-      <div class="bg-[#0E1E34] border-b border-blue-800/50">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
-          <div class="flex items-center justify-between">
-            <div>
-              <div class="flex items-center gap-3">
-                <Link :href="`/companies`" class="text-gray-500 hover:text-gray-300 transition-colors text-sm">
-                  ← Portfolio Companies
-                </Link>
-              </div>
-              <h1 class="text-2xl font-bold text-white mt-1 flex items-center gap-2">
-                <span class="text-2xl">📊</span> Statistica
-              </h1>
-              <p class="text-gray-400 text-sm mt-0.5">{{ company.name }} · Macro market data tracker</p>
-            </div>
-            <div class="flex items-center gap-2">
-              <Link :href="`/companies/${props.company.id}/statistica/compare`"
-                class="flex items-center gap-2 bg-[#0C1829] hover:bg-gray-700 border border-blue-700/50 text-gray-300 text-sm font-medium px-4 py-2 rounded-lg transition-colors">
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m6-6v6m0 0V3m0 14h2a2 2 0 002-2v-4a2 2 0 00-2-2h-2" />
-                </svg>
-                Compare Series
-              </Link>
-              <Link
-                  :href="route('company.statistica.multivariate-forecast', { company: company.id })"
-                  class="inline-flex items-center gap-2 px-4 py-2 rounded-lg border border-slate-600 
-                        bg-[#0f1a2e] text-slate-300 hover:text-white hover:border-slate-400 
-                        transition-colors text-sm font-medium"
-              >
-                  <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                            d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/>
-                  </svg>
-                  Multivariate Forecast
-              </Link>
-              <button v-if="canEdit" @click="openCreate"
-                class="flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium px-4 py-2.5 rounded-lg transition-colors">
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
-                </svg>
-                New Series
-              </button>
-              <!-- Read-only badge for non-admins -->
-              <span v-if="!canEdit" class="flex items-center gap-1.5 bg-[#0C1829] border border-blue-700/50 text-gray-400 text-xs font-medium px-3 py-2 rounded-lg">
-                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/>
-                </svg>
-                View Only
-              </span>
-            </div>
-          </div>
-
-          <!-- CATEGORY FILTER TABS -->
-          <div class="flex gap-1 mt-6 flex-wrap">
-            <button v-for="cat in categories" :key="cat.key"
-              @click="activeCategory = cat.key"
-              :class="[
-                'px-3 py-1.5 text-xs font-medium rounded-lg transition-colors border',
-                activeCategory === cat.key
-                  ? 'bg-blue-600 border-blue-500 text-white'
-                  : 'bg-[#0C1829] border-blue-700/50 text-gray-400 hover:text-white hover:bg-gray-700'
-              ]">
-              {{ cat.icon }} {{ cat.label }}
-              <span class="ml-1 opacity-70">({{ countByCategory(cat.key) }})</span>
-            </button>
-          </div>
-        </div>
+  <ZaveroLayout accent="blue">
+    <div class="pagehead">
+      <div>
+        <Link href="/companies" class="small sx-back">← Portfolio Companies</Link>
+        <h2><span aria-hidden="true">📊</span> Statistica</h2>
+        <p class="lead mb0">{{ company.name }} · Macro market data tracker</p>
       </div>
-
-      <!-- MAIN CONTENT -->
-      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-
-        <!-- Flash -->
-        <div v-if="$page.props.flash?.success" class="mb-6 bg-green-900/50 border border-green-700 text-green-300 px-4 py-3 rounded-lg text-sm">
-          {{ $page.props.flash.success }}
-        </div>
-
-        <!-- EMPTY STATE -->
-        <div v-if="filteredSeries.length === 0" class="bg-[#0E1E34] rounded-xl border border-dashed border-blue-700/50 p-16 text-center">
-          <div class="text-5xl mb-4">📈</div>
-          <p class="text-gray-300 font-semibold text-lg mb-2">No data series yet</p>
-          <p class="text-gray-500 text-sm mb-6">Create your first series to start tracking FX rates, commodity prices, or any market metric.</p>
-          <button v-if="canEdit" @click="openCreate" class="bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium px-5 py-2.5 rounded-lg transition-colors">
-            + Create First Series
-          </button>
-        </div>
-
-        <!-- SERIES GRID -->
-        <div v-else class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5">
-          <template v-for="s in filteredSeries" :key="s.id">
-            <div class="bg-[#0E1E34] rounded-xl border border-blue-800/50 overflow-hidden hover:border-blue-700/50 transition-colors group">
-
-              <!-- Card top accent -->
-              <div class="h-1 w-full" :style="{ background: s.color }"></div>
-
-              <div class="p-5">
-                <!-- Header row -->
-                <div class="flex items-start justify-between gap-3 mb-3">
-                  <div class="flex-1 min-w-0">
-                    <div class="flex items-center gap-2 flex-wrap">
-                      <span class="text-xs font-semibold uppercase tracking-widest px-2 py-0.5 rounded-full"
-                        :style="{ background: s.color + '22', color: s.color }">
-                        {{ categoryLabel(s.category) }}
-                      </span>
-                      <span class="text-xs text-gray-500 bg-[#0C1829] px-2 py-0.5 rounded-full">{{ s.frequency }}</span>
-                    </div>
-                    <h3 class="text-white font-semibold mt-1.5 text-base leading-tight">{{ s.name }}</h3>
-                    <p v-if="s.source" class="text-gray-500 text-xs mt-0.5">Source: {{ s.source }}</p>
-                  </div>
-                  <div v-if="canEdit" class="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
-                    <button @click="openEdit(s)"
-                      class="w-7 h-7 flex items-center justify-center rounded-lg bg-[#0C1829] hover:bg-gray-700 text-gray-400 hover:text-white transition-colors">
-                      <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" />
-                      </svg>
-                    </button>
-                    <button @click="confirmDelete(s)"
-                      class="w-7 h-7 flex items-center justify-center rounded-lg bg-[#0C1829] hover:bg-red-900 text-gray-400 hover:text-red-400 transition-colors">
-                      <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-                      </svg>
-                    </button>
-                  </div>
-                </div>
-
-                <!-- Value display -->
-                <div class="flex items-end justify-between mb-4">
-                  <div>
-                    <div v-if="s.latest_value !== null" class="flex items-baseline gap-1.5">
-                      <span class="text-3xl font-bold text-white tabular-nums">
-                        {{ formatValue(s.latest_value) }}
-                      </span>
-                      <span class="text-sm text-gray-400">{{ s.unit }}</span>
-                    </div>
-                    <p v-else class="text-gray-500 text-sm italic">No data yet</p>
-                    <p v-if="s.latest_date" class="text-gray-500 text-xs mt-0.5">
-                      {{ formatDate(s.latest_date) }} ·
-                      <span class="text-gray-600">{{ s.entry_count }} entries</span>
-                    </p>
-                  </div>
-                  <!-- Change badge -->
-                  <div v-if="s.change_pct !== null"
-                    :class="[
-                      'flex items-center gap-1 text-sm font-semibold px-2 py-1 rounded-lg',
-                      s.change_pct > 0 ? 'bg-green-900/40 text-green-400' : s.change_pct < 0 ? 'bg-red-900/40 text-red-400' : 'bg-[#0C1829] text-gray-400'
-                    ]">
-                    <span>{{ s.change_pct > 0 ? '▲' : s.change_pct < 0 ? '▼' : '–' }}</span>
-                    <span>{{ Math.abs(s.change_pct) }}%</span>
-                  </div>
-                </div>
-
-                <!-- Mini sparkline SVG -->
-                <div v-if="s.sparkline && s.sparkline.length > 1" class="h-12 mb-4">
-                  <svg width="100%" height="100%" viewBox="0 0 200 48" preserveAspectRatio="none">
-                    <defs>
-                      <linearGradient :id="`grad-${s.id}`" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="0%" :stop-color="s.color" stop-opacity="0.3"/>
-                        <stop offset="100%" :stop-color="s.color" stop-opacity="0"/>
-                      </linearGradient>
-                    </defs>
-                    <path :d="buildSparklineFill(s.sparkline, 200, 48)" :fill="`url(#grad-${s.id})`"/>
-                    <path :d="buildSparkline(s.sparkline, 200, 48)" :stroke="s.color"
-                      stroke-width="1.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
-                  </svg>
-                </div>
-                <div v-else class="h-12 mb-4 flex items-center">
-                  <div class="w-full h-px bg-[#0C1829]"></div>
-                </div>
-
-                <!-- Action button -->
-                <Link :href="`/companies/${props.company.id}/statistica/${s.id}`"
-                  class="w-full flex items-center justify-center gap-2 bg-[#0C1829] hover:bg-gray-700 text-gray-300 hover:text-white text-sm font-medium py-2 rounded-lg transition-colors">
-                  <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6" />
-                  </svg>
-                  View Detail & Forecast
-                </Link>
-              </div>
-            </div>
-          </template>
-        </div>
-
+      <div class="actions">
+        <Link :href="`/companies/${props.company.id}/statistica/compare`" class="btn btn-line">Compare Series</Link>
+        <Link :href="route('company.statistica.multivariate-forecast', { company: company.id })" class="btn btn-line">Multivariate Forecast</Link>
+        <button v-if="canEdit" type="button" class="btn" @click="openCreate">+ New Series</button>
+        <span v-else class="badge sx-viewonly">View Only</span>
       </div>
     </div>
 
-    <!-- ── CREATE / EDIT SERIES MODAL ── -->
-    <Teleport to="body">
-      <div v-if="modal.show" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm">
-        <div class="bg-[#0E1E34] border border-blue-700/50 rounded-2xl w-full max-w-lg shadow-2xl flex flex-col max-h-[90vh]">
-          <div class="px-6 py-5 border-b border-blue-800/50 flex items-center justify-between flex-shrink-0">
-            <h2 class="text-white font-bold text-lg">{{ modal.editing ? 'Edit Series' : 'New Data Series' }}</h2>
-            <button @click="modal.show = false" class="text-gray-400 hover:text-white transition-colors">
-              <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
-              </svg>
-            </button>
+    <nav class="subtabs" aria-label="Categories">
+      <button v-for="cat in categories" :key="cat.key" type="button" :class="{ on: activeCategory === cat.key }" :aria-pressed="String(activeCategory === cat.key)" @click="activeCategory = cat.key">
+        <span aria-hidden="true">{{ cat.icon }}</span> {{ cat.label }} <span class="sx-count">{{ countByCategory(cat.key) }}</span>
+      </button>
+    </nav>
+
+    <p v-if="$page.props.flash?.success" class="note ok">{{ $page.props.flash.success }}</p>
+
+    <div v-if="filteredSeries.length === 0" class="empty sx-empty">
+      <strong>No data series yet</strong>
+      <p class="mute small mb0">Create your first series to start tracking FX rates, commodity prices, or any market metric.</p>
+      <button v-if="canEdit" type="button" class="btn" @click="openCreate">+ Create First Series</button>
+    </div>
+
+    <!-- each series in its own colour, the one it was saved with -->
+    <div v-else class="sx-grid">
+      <article v-for="s in filteredSeries" :key="s.id" class="card sx-card" :style="{ '--series': s.color }">
+        <div class="sx-card-head">
+          <div class="sx-card-title">
+            <div class="row gap2">
+              <span class="badge sx-cat">{{ categoryLabel(s.category) }}</span>
+              <span class="badge sx-freq">{{ s.frequency }}</span>
+            </div>
+            <h3 class="mb0">{{ s.name }}</h3>
+            <p v-if="s.source" class="mute small mb0">Source: {{ s.source }}</p>
           </div>
-
-          <div class="p-6 space-y-4 overflow-y-auto flex-1">
-            <!-- Category quick-pick -->
-            <div>
-              <label class="block text-xs font-semibold text-blue-400 uppercase tracking-wider mb-2">Category</label>
-              <div class="grid grid-cols-2 gap-2">
-                <button v-for="cat in categories.filter(c => c.key !== 'all')" :key="cat.key"
-                  type="button"
-                  @click="form.category = cat.key"
-                  :class="[
-                    'flex items-center gap-2 px-3 py-2.5 rounded-lg border text-sm font-medium transition-colors text-left',
-                    form.category === cat.key
-                      ? 'bg-blue-600/20 border-blue-500 text-blue-300'
-                      : 'bg-[#0C1829] border-blue-700/50 text-gray-400 hover:text-white hover:bg-gray-700'
-                  ]">
-                  <span>{{ cat.icon }}</span>
-                  <span>{{ cat.label }}</span>
-                </button>
-              </div>
-            </div>
-
-            <!-- Quick presets (based on category) -->
-            <div v-if="presets[form.category] && presets[form.category].length > 0">
-              <label class="block text-xs font-semibold text-blue-400 uppercase tracking-wider mb-2">Quick Presets</label>
-              <div class="flex flex-wrap gap-1.5">
-                <button v-for="p in presets[form.category]" :key="p.name"
-                  type="button"
-                  @click="applyPreset(p)"
-                  class="px-2.5 py-1 bg-[#0C1829] hover:bg-gray-700 border border-blue-700/50 text-gray-300 hover:text-white text-xs rounded-lg transition-colors">
-                  {{ p.name }}
-                </button>
-              </div>
-            </div>
-
-            <div class="grid grid-cols-2 gap-4">
-              <div class="col-span-2">
-                <label class="block text-xs font-semibold text-blue-400 uppercase tracking-wider mb-1.5">Series Name *</label>
-                <input v-model="form.name" type="text" placeholder="e.g. USD / EGP Daily Rate"
-                  class="w-full bg-[#0C1829] border border-blue-700/50 rounded-lg px-3 py-2.5 text-white text-sm placeholder-gray-500 focus:outline-none focus:border-blue-500" />
-              </div>
-              <div>
-                <label class="block text-xs font-semibold text-blue-400 uppercase tracking-wider mb-1.5">Unit</label>
-                <input v-model="form.unit" type="text" placeholder="e.g. EGP, USD/bbl, %"
-                  class="w-full bg-[#0C1829] border border-blue-700/50 rounded-lg px-3 py-2.5 text-white text-sm placeholder-gray-500 focus:outline-none focus:border-blue-500" />
-              </div>
-              <div>
-                <label class="block text-xs font-semibold text-blue-400 uppercase tracking-wider mb-1.5">Frequency *</label>
-                <select v-model="form.frequency"
-                  class="w-full bg-[#0C1829] border border-blue-700/50 rounded-lg px-3 py-2.5 text-white text-sm focus:outline-none focus:border-blue-500">
-                  <option value="daily">Daily</option>
-                  <option value="weekly">Weekly</option>
-                  <option value="monthly">Monthly</option>
-                  <option value="quarterly">Quarterly</option>
-                </select>
-              </div>
-              <div>
-                <label class="block text-xs font-semibold text-blue-400 uppercase tracking-wider mb-1.5">Source</label>
-                <input v-model="form.source" type="text" placeholder="e.g. CBE, Bloomberg"
-                  class="w-full bg-[#0C1829] border border-blue-700/50 rounded-lg px-3 py-2.5 text-white text-sm placeholder-gray-500 focus:outline-none focus:border-blue-500" />
-              </div>
-              <div>
-                <label class="block text-xs font-semibold text-blue-400 uppercase tracking-wider mb-1.5">Chart Color</label>
-                <div class="flex items-center gap-2">
-                  <input v-model="form.color" type="color"
-                    class="w-10 h-10 bg-[#0C1829] border border-blue-700/50 rounded-lg cursor-pointer p-1" />
-                  <div class="flex gap-1.5 flex-wrap">
-                    <button v-for="c in colorPalette" :key="c" type="button"
-                      @click="form.color = c"
-                      :style="{ background: c }"
-                      class="w-6 h-6 rounded-full border-2 transition-all"
-                      :class="form.color === c ? 'border-white scale-110' : 'border-transparent'">
-                    </button>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            <div>
-              <label class="block text-xs font-semibold text-blue-400 uppercase tracking-wider mb-1.5">Description</label>
-              <textarea v-model="form.description" rows="2" placeholder="Optional notes about this series..."
-                class="w-full bg-[#0C1829] border border-blue-700/50 rounded-lg px-3 py-2.5 text-white text-sm placeholder-gray-500 focus:outline-none focus:border-blue-500 resize-none"></textarea>
-            </div>
-          </div>
-
-          <div class="px-6 pb-6 pt-4 border-t border-blue-800/50 flex gap-3 justify-end flex-shrink-0">
-            <button @click="modal.show = false"
-              class="px-4 py-2 bg-[#0C1829] hover:bg-gray-700 text-gray-300 text-sm rounded-lg transition-colors">
-              Cancel
+          <div v-if="canEdit" class="sx-tools">
+            <button type="button" class="sx-ic" :aria-label="'Edit ' + s.name" :title="'Edit ' + s.name" @click="openEdit(s)">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" /></svg>
             </button>
-            <button @click="saveForm"
-              :disabled="!form.name || !form.category"
-              class="px-6 py-2 bg-blue-600 hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed text-white text-sm font-medium rounded-lg transition-colors">
-              {{ modal.editing ? 'Save Changes' : 'Create Series' }}
+            <button type="button" class="sx-ic dng" :aria-label="'Delete ' + s.name" :title="'Delete ' + s.name" @click="confirmDelete(s)">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg>
             </button>
           </div>
         </div>
-      </div>
-    </Teleport>
 
-    <!-- ── DELETE CONFIRM MODAL ── -->
-    <Teleport to="body">
-      <div v-if="deleteModal.show" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm">
-        <div class="bg-[#0E1E34] border border-red-800/60 rounded-2xl w-full max-w-md shadow-2xl p-6">
-          <h2 class="text-white font-bold text-lg mb-2">Delete Series</h2>
-          <p class="text-gray-400 text-sm mb-1">This will permanently delete <span class="text-white font-medium">{{ deleteModal.series?.name }}</span> and all its historical entries.</p>
-          <p class="text-red-400 text-sm font-medium mb-5">This action cannot be undone.</p>
-          <div class="flex gap-3 justify-end">
-            <button @click="deleteModal.show = false"
-              class="px-4 py-2 bg-[#0C1829] hover:bg-gray-700 text-gray-300 text-sm rounded-lg transition-colors">
-              Cancel
-            </button>
-            <button @click="executeDelete"
-              class="px-5 py-2 bg-red-700 hover:bg-red-600 text-white text-sm font-medium rounded-lg transition-colors">
-              Delete Series
-            </button>
+        <div class="sx-value-row">
+          <div>
+            <p v-if="s.latest_value !== null" class="mb0"><b class="num sx-value">{{ formatValue(s.latest_value) }}</b> <span class="mute small">{{ s.unit }}</span></p>
+            <p v-else class="mute small mb0"><em>No data yet</em></p>
+            <p v-if="s.latest_date" class="mute small mb0">{{ formatDate(s.latest_date) }} · {{ s.entry_count }} entries</p>
+          </div>
+          <span v-if="s.change_pct !== null" class="badge num" :class="s.change_pct > 0 ? 'b-green' : s.change_pct < 0 ? 'b-red' : 'sx-flat'">{{ s.change_pct > 0 ? '▲' : s.change_pct < 0 ? '▼' : '–' }} {{ Math.abs(s.change_pct) }}%</span>
+        </div>
+
+        <svg v-if="s.sparkline && s.sparkline.length > 1" class="sx-spark" viewBox="0 0 200 48" preserveAspectRatio="none" aria-hidden="true">
+          <defs>
+            <linearGradient :id="`grad-${s.id}`" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" class="sx-stop" stop-opacity="0.3" />
+              <stop offset="100%" class="sx-stop" stop-opacity="0" />
+            </linearGradient>
+          </defs>
+          <path :d="buildSparklineFill(s.sparkline, 200, 48)" :fill="`url(#grad-${s.id})`" />
+          <path :d="buildSparkline(s.sparkline, 200, 48)" class="sx-spark-line" />
+        </svg>
+        <div v-else class="sx-spark sx-spark-none"><span></span></div>
+
+        <Link :href="`/companies/${props.company.id}/statistica/${s.id}`" class="btn btn-line sx-open">View Detail &amp; Forecast</Link>
+      </article>
+    </div>
+
+    <!-- the series form -->
+    <ZvModal :open="modal.show" :title="modal.editing ? 'Edit Series' : 'New Data Series'" @close="modal.show = false">
+      <div class="sx-form">
+        <div class="fld">
+          <span id="sx-category-label" class="fld-label">Category</span>
+          <div class="sx-cats" role="group" aria-labelledby="sx-category-label">
+            <button v-for="cat in categories.filter(c => c.key !== 'all')" :key="cat.key" type="button" class="btn sm" :class="{ 'btn-line': form.category !== cat.key }" :aria-pressed="String(form.category === cat.key)" @click="form.category = cat.key"><span aria-hidden="true">{{ cat.icon }}</span> {{ cat.label }}</button>
           </div>
         </div>
-      </div>
-    </Teleport>
 
+        <div v-if="presets[form.category] && presets[form.category].length > 0" class="fld">
+          <span id="sx-presets-label" class="fld-label">Quick Presets</span>
+          <div class="row gap2 sx-presets" role="group" aria-labelledby="sx-presets-label">
+            <button v-for="p in presets[form.category]" :key="p.name" type="button" class="btn btn-line sm" @click="applyPreset(p)">{{ p.name }}</button>
+          </div>
+        </div>
+
+        <div class="sx-fields">
+          <div class="fld sx-wide">
+            <label class="fld-label" for="sx-name">Series Name *</label>
+            <input id="sx-name" v-model="form.name" type="text" placeholder="e.g. USD / EGP Daily Rate" class="inp" />
+          </div>
+          <div class="fld">
+            <label class="fld-label" for="sx-unit">Unit</label>
+            <input id="sx-unit" v-model="form.unit" type="text" placeholder="e.g. EGP, USD/bbl, %" class="inp" />
+          </div>
+          <div class="fld">
+            <label class="fld-label" for="sx-frequency">Frequency *</label>
+            <select id="sx-frequency" v-model="form.frequency" class="sel">
+              <option value="daily">Daily</option>
+              <option value="weekly">Weekly</option>
+              <option value="monthly">Monthly</option>
+              <option value="quarterly">Quarterly</option>
+            </select>
+          </div>
+          <div class="fld">
+            <label class="fld-label" for="sx-source">Source</label>
+            <input id="sx-source" v-model="form.source" type="text" placeholder="e.g. CBE, Bloomberg" class="inp" />
+          </div>
+          <div class="fld">
+            <label class="fld-label" for="sx-colour">Chart Color</label>
+            <div class="row gap2 sx-colours">
+              <input id="sx-colour" v-model="form.color" type="color" class="inp sx-colour" />
+              <button v-for="c in colorPalette" :key="c" type="button" class="sx-sw" :class="{ on: form.color === c }" :style="{ '--sw': c }" :aria-label="'Colour ' + c" :aria-pressed="String(form.color === c)" @click="form.color = c"></button>
+            </div>
+          </div>
+        </div>
+
+        <div class="fld">
+          <label class="fld-label" for="sx-description">Description</label>
+          <textarea id="sx-description" v-model="form.description" rows="2" placeholder="Optional notes about this series..." class="inp"></textarea>
+        </div>
+      </div>
+      <template #footer>
+        <button type="button" class="btn btn-line" @click="modal.show = false">Cancel</button>
+        <button type="button" class="btn" :disabled="!form.name || !form.category" @click="saveForm">{{ modal.editing ? 'Save Changes' : 'Create Series' }}</button>
+      </template>
+    </ZvModal>
+
+    <!-- the delete question -->
+    <ZvModal :open="deleteModal.show" title="Delete Series" @close="deleteModal.show = false">
+      <p class="mb0">This will permanently delete <strong>{{ deleteModal.series?.name }}</strong> and all its historical entries.</p>
+      <p class="neg small mb0"><strong>This action cannot be undone.</strong></p>
+      <template #footer>
+        <button type="button" class="btn btn-line" @click="deleteModal.show = false">Cancel</button>
+        <button type="button" class="btn btn-red" @click="executeDelete">Delete Series</button>
+      </template>
+    </ZvModal>
   </ZaveroLayout>
 </template>
 
@@ -328,6 +151,8 @@
 import { ref, computed, reactive } from 'vue'
 import { Head, Link, useForm, router, usePage } from '@inertiajs/vue3'
 import ZaveroLayout from '@/Layouts/ZaveroLayout.vue'
+import ZvModal from '@/Components/Zavero/ZvModal.vue'
+import { SERIES_PALETTE, DEFAULT_SERIES_COLOUR } from '@/Utils/seriesColours.js'
 
 const props = defineProps({
   company: Object,
@@ -384,7 +209,8 @@ const presets = {
   custom: [],
 }
 
-const colorPalette = ['#3b82f6','#10b981','#f59e0b','#ef4444','#8b5cf6','#06b6d4','#f97316','#ec4899','#84cc16','#14b8a6']
+// the colours a series can be saved with: data the user chooses, kept exactly as they were
+const colorPalette = SERIES_PALETTE
 
 const filteredSeries = computed(() =>
   activeCategory.value === 'all'
@@ -401,11 +227,11 @@ const categoryLabel = (key) => categories.find(c => c.key === key)?.label ?? key
 const modal = reactive({ show: false, editing: null })
 const form  = reactive({
   name: '', category: 'fx_rates', unit: '', frequency: 'daily',
-  color: '#3b82f6', description: '', source: '',
+  color: DEFAULT_SERIES_COLOUR, description: '', source: '',
 })
 
 const openCreate = () => {
-  Object.assign(form, { name: '', category: 'fx_rates', unit: '', frequency: 'daily', color: '#3b82f6', description: '', source: '' })
+  Object.assign(form, { name: '', category: 'fx_rates', unit: '', frequency: 'daily', color: DEFAULT_SERIES_COLOUR, description: '', source: '' })
   modal.editing = null
   modal.show    = true
 }
@@ -487,3 +313,241 @@ const formatDate = (d) => {
   return new Date(d).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric', timeZone: 'UTC' })
 }
 </script>
+
+<style scoped>
+.sx-back {
+  display: inline-block;
+  margin-bottom: 4px;
+  color: var(--mute);
+}
+
+.sx-back:hover {
+  color: var(--ink);
+}
+
+.sx-viewonly {
+  background: var(--surface-3);
+  color: var(--mute);
+}
+
+/* a count inside a filled tab keeps its own colours */
+.sx-count {
+  margin-inline-start: 4px;
+  padding: 0 7px;
+  border-radius: 999px;
+  background: var(--surface-3);
+  color: var(--mute);
+  font-size: 11.5px;
+}
+
+.subtabs button.on .sx-count {
+  background: var(--card);
+  color: var(--sec-ink);
+}
+
+.sx-empty {
+  max-width: none;
+  align-items: center;
+  text-align: center;
+}
+
+.sx-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr));
+  gap: var(--s4);
+}
+
+/* a series card carries its own saved colour on the top edge, the tag and the sparkline */
+.sx-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s3);
+  margin-bottom: 0;
+  border-top: 4px solid var(--series, var(--blue));
+}
+
+.sx-card-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--s2);
+}
+
+.sx-card-title {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+
+.sx-card h3 {
+  overflow-wrap: anywhere;
+}
+
+.sx-cat {
+  background: color-mix(in srgb, var(--series, var(--blue)) 14%, var(--card));
+  color: color-mix(in srgb, var(--series, var(--blue)) 60%, var(--ink));
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.sx-freq,
+.sx-flat {
+  background: var(--surface-3);
+  color: var(--mute);
+}
+
+/* the edit and delete buttons show on hover and on keyboard focus */
+.sx-tools {
+  display: flex;
+  gap: 4px;
+  opacity: 0;
+  transition: opacity 0.15s;
+}
+
+.sx-card:hover .sx-tools,
+.sx-card:focus-within .sx-tools {
+  opacity: 1;
+}
+
+.sx-ic {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  background: var(--card);
+  color: var(--mute);
+  cursor: pointer;
+}
+
+.sx-ic:hover {
+  color: var(--ink);
+  background: var(--surface-3);
+}
+
+.sx-ic.dng:hover {
+  color: var(--red-ink);
+  background: var(--red-soft);
+}
+
+.sx-ic svg {
+  width: 15px;
+  height: 15px;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 2;
+}
+
+.sx-value-row {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--s2);
+}
+
+.sx-value {
+  font-size: 26px;
+  line-height: 1.2;
+}
+
+.sx-spark {
+  display: block;
+  width: 100%;
+  height: 48px;
+}
+
+.sx-stop {
+  stop-color: var(--series, var(--blue));
+}
+
+.sx-spark-line {
+  fill: none;
+  stroke: var(--series, var(--blue));
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.5;
+}
+
+.sx-spark-none {
+  display: flex;
+  align-items: center;
+}
+
+.sx-spark-none span {
+  width: 100%;
+  height: 1px;
+  background: var(--line);
+}
+
+.sx-open {
+  justify-content: center;
+  margin-top: auto;
+}
+
+/* the series form */
+.sx-form {
+  display: grid;
+  gap: var(--s4);
+}
+
+.fld-label {
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.sx-cats {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--s2);
+}
+
+.sx-cats .btn {
+  justify-content: flex-start;
+}
+
+.sx-presets {
+  flex-wrap: wrap;
+}
+
+.sx-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--s3);
+}
+
+.sx-wide {
+  grid-column: 1 / -1;
+}
+
+.sx-colours {
+  flex-wrap: wrap;
+}
+
+input.inp.sx-colour {
+  width: 42px;
+  height: 36px;
+  padding: 3px;
+  cursor: pointer;
+}
+
+/* a swatch shows a saved series colour as it is */
+.sx-sw {
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 2px solid transparent;
+  border-radius: 50%;
+  background: var(--sw);
+  cursor: pointer;
+}
+
+.sx-sw.on {
+  border-color: var(--ink);
+  transform: scale(1.12);
+}
+</style>
