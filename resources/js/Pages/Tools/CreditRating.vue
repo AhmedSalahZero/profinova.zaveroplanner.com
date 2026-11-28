@@ -387,6 +387,11 @@ const deleteSession = async id => {
     savedSessions.value = savedSessions.value.filter(s => s.id !== id)
     // a deleted session leaves the comparison too, so another one can be chosen
     compareSelected.value = compareSelected.value.filter(i => i !== id)
+    // with no session left there is nothing to show or compare, and no History button to close the card
+    if (!savedSessions.value.length) {
+      showHistory.value = false
+      exitCompare()
+    }
   } catch (e) {
     console.error('Delete error:', e.response?.data ?? e)
   }

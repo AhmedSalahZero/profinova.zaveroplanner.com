@@ -107,7 +107,7 @@
         <div v-for="kpi in yoySummaryKpis" :key="kpi.label" class="tile">
           <span>{{ kpi.label }}</span>
           <b>{{ kpi.valueA }}</b>
-          <span>{{ kpi.valueB }} <span class="badge cmp-chg" :class="kpi.positive ? 'b-green' : 'b-red'">{{ kpi.positive ? '▲' : '▼' }} {{ kpi.pct }}% vs {{ yearB }}</span></span>
+          <span>{{ kpi.valueB }} <span v-if="kpi.valueB !== '—'" class="badge cmp-chg" :class="kpi.positive ? 'b-green' : 'b-red'">{{ kpi.positive ? '▲' : '▼' }} {{ kpi.pct }}% vs {{ yearB }}</span></span>
         </div>
       </div>
 

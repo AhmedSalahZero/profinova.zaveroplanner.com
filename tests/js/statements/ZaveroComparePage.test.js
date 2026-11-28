@@ -145,6 +145,16 @@ describe('the multi-period view in the ZAVERO design: year against year', () => 
     ])
   })
 
+  it('shows a dash and no change badge in a tile when the other year has no year to date, like the table', async () => {
+    // a year with one statement has no year-to-date column
+    const w = await yoy({ columnsB: [B[0]] })
+    const tiles = w.findAll('.tiles .tile')
+    expect(tiles.map((t) => t.find('span').text())).toEqual(['Revenue YTD', 'Gross Profit YTD', 'EBITDA YTD', 'Net Profit YTD'])
+    expect(tiles.map((t) => [t.find('b').text(), clean(t.findAll(':scope > span')[1].text()), t.find('.badge').exists()])).toEqual([
+      ['1,200', '—', false], ['700', '—', false], ['300', '—', false], ['100', '—', false],
+    ])
+  })
+
   it('puts each month over its two years and the change, and drops the change columns with the Δ% switch', async () => {
     const w = await yoy()
     const groups = () => w.findAll('.cmp-table thead tr')[0].findAll('th').slice(1).map((th) => [clean(th.text()), th.attributes('colspan')])
@@ -216,6 +226,33 @@ describe('the multi-period view in the ZAVERO design: year against year', () => 
     const w = await yoy()
     expect(['portfolio_non_performing', 'ecl_reserve', 'cogs'].map((k) => [w.vm.changePctColor(k, 50), w.vm.changePctColor(k, -50)])).toEqual([['neg', 'pos'], ['neg', 'pos'], ['neg', 'pos']])
     expect(['portfolio_performing', 'sales_revenue'].map((k) => w.vm.changePctColor(k, 50))).toEqual(['pos', 'pos'])
+  })
+
+  it('paints the change of the non-performing portfolio and the ECL reserve rows on the balance sheet: a rise red, a fall green', async () => {
+    const BS = [
+      { key: 'portfolio_performing', label: 'Performing Portfolio', statement_type: 'balance_sheet', is_computed: false, line_item_labels: [] },
+      { key: 'portfolio_non_performing', label: 'Non-Performing Portfolio', statement_type: 'balance_sheet', is_computed: false, line_item_labels: [] },
+      { key: 'ecl_reserve', label: 'ECL Reserve', statement_type: 'balance_sheet', is_computed: false, line_item_labels: [] },
+    ]
+    const A2 = [
+      column('Jan 2026', 'month', { portfolio_performing: 4400, portfolio_non_performing: 600, ecl_reserve: 90 }, {}, 1),
+      column('Feb 2026', 'month', { portfolio_performing: 3600, portfolio_non_performing: 400, ecl_reserve: 130 }, {}, 2),
+      column('YTD 2026', 'ytd', { portfolio_performing: 3600, portfolio_non_performing: 400, ecl_reserve: 130 }, {}),
+    ]
+    const B2 = [
+      column('Jan 2025', 'month', { portfolio_performing: 4000, portfolio_non_performing: 500, ecl_reserve: 100 }, {}, 1),
+      column('Feb 2025', 'month', { portfolio_performing: 4000, portfolio_non_performing: 500, ecl_reserve: 100 }, {}, 2),
+      column('YTD 2025', 'ytd', { portfolio_performing: 4000, portfolio_non_performing: 500, ecl_reserve: 100 }, {}),
+    ]
+    // the change is every third cell after the label: Jan, Feb, then the year to date
+    const changes = (r) => r.findAll('td').filter((_, i) => i > 0 && i % 3 === 0).map((td) => [clean(td.text()), td.find('span').classes().filter((c) => ['pos', 'neg', 'mute'].includes(c))])
+    const w = await yoy({ rows: [...ROWS, ...BS], columns: A2, columnsA: A2, columnsB: B2 })
+    await w.findAll('.subtabs button')[1].trigger('click')
+    expect(w.vm.activeTab).toBe('balance_sheet')
+    expect(changes(rowOf(w, 'Non-Performing Portfolio'))).toEqual([['+20.0%', ['neg']], ['-20.0%', ['pos']], ['-20.0%', ['pos']]])
+    expect(changes(rowOf(w, 'ECL Reserve'))).toEqual([['-10.0%', ['pos']], ['+30.0%', ['neg']], ['+30.0%', ['neg']]])
+    // a performing portfolio that grows is good news, so its rise stays green
+    expect(changes(rowOf(w, 'Performing Portfolio'))).toEqual([['+10.0%', ['pos']], ['-10.0%', ['neg']], ['-10.0%', ['neg']]])
   })
 
   it('asks to switch mode on the ratios tab instead of showing the year-on-year table', async () => {

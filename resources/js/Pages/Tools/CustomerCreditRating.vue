@@ -155,15 +155,10 @@
 
           <!-- the grade scale and where the score falls on it -->
           <div class="cc-scale">
+            <!-- each number is as wide as its band, so it starts where its score is on the bar -->
             <div class="cc-axis small mute">
-              <span>0</span>
-              <span>35</span>
-              <span>45</span>
-              <span>55</span>
-              <span>65</span>
-              <span>75</span>
-              <span>85</span>
-              <span>100</span>
+              <span v-for="band in scaleBands" :key="band.grade" :style="{ width: band.width + '%' }">{{ band.min }}</span>
+              <span class="cc-axis-end">100</span>
             </div>
             <div class="cc-bar">
               <div v-for="band in scaleBands" :key="band.grade" class="cc-band" :class="gradeColor(band.grade)" :style="{ width: band.width + '%' }"><span>{{ band.grade }}</span></div>
@@ -771,9 +766,18 @@ function fmt(v) { return v !== null && v !== undefined ? Number(v).toFixed(1) : 
 }
 
 .cc-axis {
+  position: relative;
   display: flex;
-  justify-content: space-between;
   margin-bottom: 4px;
+}
+
+.cc-axis > span {
+  text-align: start;
+}
+
+.cc-axis > .cc-axis-end {
+  position: absolute;
+  inset-inline-end: 0;
 }
 
 .cc-bar {

@@ -220,6 +220,24 @@ describe('the customer credit rating in the ZAVERO design', () => {
     expect(w.findAll('.cc-axis span').map((s) => s.text())).toEqual(['0', '35', '45', '55', '65', '75', '85', '100'])
   })
 
+  it('puts each axis number at the start of its band, on the same scale, so the needle at 72.4 stands between 65 and 75', async () => {
+    const w = await open({ gradeScale: [4, 0, 6, 2, 5, 1, 3].map((i) => PROPS.gradeScale[i]) })
+    w.vm.result = RESULT
+    await nextTick()
+    const bandWidths = w.findAll('.cc-bar .cc-band').map((b) => b.attributes('style'))
+    const labels = w.findAll('.cc-axis > span:not(.cc-axis-end)')
+    // each number is as wide as the band under it
+    expect(labels.map((s) => s.attributes('style'))).toEqual(bandWidths)
+    expect(bandWidths).toEqual(['width: 35%;', 'width: 10%;', 'width: 10%;', 'width: 10%;', 'width: 10%;', 'width: 10%;', 'width: 15%;'])
+    // so each number starts where its own score is on the bar
+    let start = 0
+    const at = labels.map((s) => { const from = start; start += parseFloat(s.attributes('style').slice(7)); return [s.text(), from] })
+    expect(at).toEqual([['0', 0], ['35', 35], ['45', 45], ['55', 55], ['65', 65], ['75', 75], ['85', 85]])
+    expect(at.filter(([, from]) => from <= 72.4).pop()[0]).toBe('65')
+    // and 100 closes the axis at the end side
+    expect(w.find('.cc-axis-end').text()).toBe('100')
+  })
+
   it('lists the KPIs that missed their threshold as amber policy flags', async () => {
     const w = await open()
     w.vm.result = RESULT

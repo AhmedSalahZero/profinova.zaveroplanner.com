@@ -166,6 +166,34 @@ describe('the portfolio credit rating in the ZAVERO design', () => {
     }
   })
 
+  it('closes the saved sessions card when the last session is deleted, and leaves the compare mode', async () => {
+    const confirm = window.confirm
+    window.confirm = vi.fn(() => true)
+    try {
+      const w = await open({ sessions: [SESSION(1, 'Q1', 'A', 2.1), SESSION(2, 'Q2', 'CCC', 12.4)] })
+      const historyButton = () => w.findAll('.pagehead .actions button').find((b) => b.text().startsWith('History'))
+      const sessionsCard = () => w.findAll('section.card').find((c) => c.text().includes('Saved Sessions'))
+      await historyButton().trigger('click')
+      await w.findAll('button').find((b) => b.text() === 'Compare two sessions').trigger('click')
+      const cards = () => w.findAll('.cr-session')
+      await cards()[0].trigger('click')
+      // one of two deleted: the card stays open, still in the compare mode
+      await cards()[1].find('.dng').trigger('click')
+      await tick()
+      expect(cards().map((c) => c.find('strong').text())).toEqual(['Q1'])
+      expect(sessionsCard()).toBeTruthy()
+      expect(w.vm.compareMode).toBe(true)
+      // the last one deleted: no empty card is left open, and no compare mode waits for it
+      await cards()[0].find('.dng').trigger('click')
+      await tick()
+      expect(sessionsCard()).toBeUndefined()
+      expect(historyButton()).toBeUndefined()
+      expect([w.vm.showHistory, w.vm.compareMode, w.vm.compareSelected]).toEqual([false, false, []])
+    } finally {
+      window.confirm = confirm
+    }
+  })
+
   it('saves a session from the ZAVERO dialog', async () => {
     const w = await open()
     w.vm.modelType = 'ifrs9'

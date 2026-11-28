@@ -20,8 +20,9 @@ const walk = (dir) => fs.readdirSync(dir, { withFileTypes: true }).flatMap((entr
 })
 
 const SCRIPT_BLOCK = /<script\b[^>]*>([\s\S]*?)<\/script>/g
-// a template key (bare or quoted, not part of a longer name such as grid-template) set to a string that starts with markup
-const TEMPLATE_STRING = /(?<![\w$.-])(['"]?)template\1\s*:\s*(?:String\.raw\s*)?[`'"]\s*</
+// a template key (bare or quoted, not part of a longer name such as grid-template) set to a string that holds
+// markup or a {{ }} anywhere before its own closing quote (an escaped quote does not close it)
+const TEMPLATE_STRING = /(?<![\w$.-])(['"]?)template\1\s*:\s*(?:String\.raw\s*)?([`'"])(?:\\[\s\S]|(?!\2)[^\\])*?(?:<|\{\{)/
 const scriptOf = (file, text) => (file.endsWith('.vue') ? [...text.matchAll(SCRIPT_BLOCK)].map((match) => match[1]).join('\n') : text)
 // comments that start a line; a "/*" inside a string such as 'image/*' is left alone
 const withoutComments = (code) => code.replace(/^\s*\/\*[\s\S]*?\*\//gm, '').replace(/^\s*\/\/.*$/gm, '')
@@ -38,7 +39,9 @@ describe('components are compiled at build time', () => {
   it('finds a template string however the key is written', () => {
     const found = ['template: `<div/>`', 'template: `\n    <div class="x">`', "'template': '<p/>'", '"template": "<p/>"', 'template: String.raw`<p/>`', "{ components: { Panel: { props: ['a'], template: '<b>{{ a }}</b>' } } }",
       // a "/*" inside a string must not start a comment that swallows the code after it
-      "const accept = 'image/*'\nconst Panel = { template: '<div/>' }\n/* the end */"]
+      "const accept = 'image/*'\nconst Panel = { template: '<div/>' }\n/* the end */",
+      // markup that does not open the string: text or a {{ }} first
+      "{ template: '{{ t }}' }", "{ template: 'Hello <b>x</b>' }", '{ template: `\n  {{ a }} <b/>`\n}', "{ template: 'it\\'s <b>x</b>' }"]
     expect(found.filter((code) => !hasTemplateString('a.js', code))).toEqual([])
   })
 
@@ -51,6 +54,9 @@ describe('components are compiled at build time', () => {
       "  // template: `<div/>`",
       "/* template: `<div/>` */",
       "const accept = 'image/*'\nconst label = 'Upload'",
+      // a "<" or "{{" after the template string has closed belongs to other code
+      "{ template: 'a' }, b = '<x>'",
+      "{ template: 'it\\'s plain' }, c = '{{ x }}'",
     ]
     expect(fine.filter((code) => hasTemplateString('a.js', code))).toEqual([])
   })
