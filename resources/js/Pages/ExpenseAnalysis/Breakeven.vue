@@ -4,7 +4,7 @@
 
     <div class="pagehead">
       <div>
-        <Link :href="`/portfolio-companies/${company.id}`" class="backlink">← Back to {{ company.name }}</Link>
+        <Link :href="`/companies/${company.id}`" class="backlink">← Back to {{ company.name }}</Link>
         <p class="eyebrow mt2">Expenses</p>
         <h2>📊 Breakeven Analysis</h2>
         <p class="lead mb0">{{ company.name }} — Fixed vs Variable cost classification using correlation with revenue</p>
@@ -16,7 +16,7 @@
         </div>
       </div>
       <div class="actions">
-        <a :href="`/companies/${company.id}/expenses`" class="btn btn-line">Dashboard</a>
+        <a :href="`/companies/${company.id}/expenses/dashboard`" class="btn btn-line">Dashboard</a>
         <a :href="`/companies/${company.id}/expenses/reports`" class="btn btn-line">Reports</a>
         <span class="btn btn-amber" aria-current="page">Breakeven</span>
       </div>

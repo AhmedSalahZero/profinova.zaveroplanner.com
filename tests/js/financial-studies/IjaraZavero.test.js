@@ -31,7 +31,7 @@ function mountIjara(props = {}, { realLayout = false } = {}) {
   resetInertia()
   const stubs = realLayout
     ? { StudyBar: true }
-    : { ZaveroLayout: Shell, StudyBar: true, StudyNav: true }
+    : { ZaveroLayout: Shell, StudyBar: true }
   return mount(Ijara, {
     props: baseProps(props),
     global: { stubs, config: { warnHandler: () => {} } },

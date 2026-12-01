@@ -196,6 +196,27 @@ describe('Calculate', () => {
     expect(http.post.mock.calls[0][1].products.find((p) => p.key === 'ijara').carry_on_remaining_months).toBe(36)
   })
 
+  it('shows why the server refused: minimums above 100%', async () => {
+    http.post.mockImplementation(() => serverRefuses({ error: 'Minimum floors sum to 115% — this exceeds 100% and cannot be satisfied.', warnings: [] }))
+    const w = await open()
+    await button(w, 'Calculate').trigger('click')
+    await tick()
+    expect(text(w)).toContain('Minimum floors sum to 115%')
+    expect(text(w)).not.toContain('Calculation failed')
+  })
+
+  it('a refused Excel download says why', async () => {
+    const alert = vi.spyOn(window, 'alert').mockImplementation(() => {})
+    http.post.mockImplementation(() => serverRefuses({ text: () => Promise.resolve(JSON.stringify({ message: 'Minimum floors sum to 115%' })) }))
+    const w = await open()
+    await w.vm.exportXlsx()
+    expect(alert).toHaveBeenCalledWith('Minimum floors sum to 115%')
+    http.post.mockImplementation(() => Promise.reject(new Error('offline')))
+    await w.vm.exportXlsx()
+    expect(alert).toHaveBeenLastCalledWith('Export failed. Please calculate first.')
+    expect(w.vm.exporting).toBe(false)
+  })
+
   it('shows the warnings the server returns', async () => {
     http.post.mockImplementation(() => Promise.resolve({ data: { warnings: ['Floors are tight.'] } }))
     const w = await open()

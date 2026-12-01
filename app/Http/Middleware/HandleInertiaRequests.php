@@ -34,8 +34,8 @@ class HandleInertiaRequests extends Middleware
             ],
 
             'flash' => [
-                'success' => $request->session()->get('success'),
-                'error'   => $request->session()->get('error'),
+                'success' => $this->flashMessage($request, 'success'),
+                'error'   => $this->flashMessage($request, 'error'),
             ],
 
             // ── Feature gates ─────────────────────────────────────────────
@@ -55,5 +55,18 @@ class HandleInertiaRequests extends Middleware
                 return $company->enabled_features;
             },
         ];
+    }
+
+    /**
+     * The controllers leave a message as 'success' / 'error', as 'flash' => ['success' => …] or as
+     * 'flash' => ['type' => …, 'message' => …].
+     */
+    private function flashMessage(Request $request, string $type): ?string
+    {
+        $flash = (array) $request->session()->get('flash', []);
+
+        return $request->session()->get($type)
+            ?? $flash[$type]
+            ?? (($flash['type'] ?? null) === $type ? ($flash['message'] ?? null) : null);
     }
 }

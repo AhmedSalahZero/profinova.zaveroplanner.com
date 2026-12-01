@@ -207,6 +207,11 @@ describe.each(PAGES)('the $name Reports page', (cfg) => {
       await show(w, { type: 'single_dimension', rows: Array.from({ length: 25 }, (_, i) => ({ label: `R${i}`, value: String(i + 1) })) })
       expect(config().type).toBe('bar')
       expect(config().options.indexAxis).toBe('y')
+      const { x, y } = config().options.scales
+      expect(y.ticks.callback, 'the names run down the side: a number format there would show 0, 1, 2').toBeUndefined()
+      expect(y.ticks.autoSkip, 'every name shows, not every second one').toBe(false)
+      expect(w.find('.rp-tall canvas').exists(), 'room for 20 names').toBe(true)
+      expect(x.ticks.callback(1234567.8)).toBe('1,234,568')
       expect(config().data.labels).toHaveLength(20)
       expect(config().data.datasets[0].data[0]).toBe(1)
     })

@@ -5,7 +5,8 @@
 
     /* left/right padding is physical on purpose: phone notches are physical */
     .wrap{max-width:1480px;margin:0 auto;padding-left:max(clamp(16px,3vw,36px),env(safe-area-inset-left,0px));padding-right:max(clamp(16px,3vw,36px),env(safe-area-inset-right,0px))} /* rtl-ok */
-    .wrap:has(.split){padding-left:max(10px,env(safe-area-inset-left,0px));padding-right:max(clamp(14px,2vw,28px),env(safe-area-inset-right,0px));max-width:1720px} /* rtl-ok */
+    .wrap:has(.split){padding-left:max(10px,env(safe-area-inset-left,0px));padding-right:max(clamp(14px,2vw,28px),env(safe-area-inset-right,0px));max-width:none} /* rtl-ok */
+    .zv-shell:has(.split) :is(.top .wrap,.snav .wrap,.subscription-note){max-width:none}
     .wrap:has(.split) .pagehead,.wrap:has(.split) .toolbar{padding-inline-start:6px}
     .page{padding-top:var(--s5);padding-bottom:64px}
     .pagehead{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:var(--s3) var(--s5);margin-bottom:var(--s4)}

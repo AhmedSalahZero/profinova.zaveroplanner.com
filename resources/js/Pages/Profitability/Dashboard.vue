@@ -134,7 +134,7 @@
             <h3 class="mb0">Manual Inputs — D&amp;A / Interest / Tax</h3>
             <p class="mute small mb0">Enter amounts that are not in your uploaded expense data</p>
           </div>
-          <span class="mute small"><i>Auto-saved per period</i></span>
+          <span class="mute small"><i>Saved per period with the Save button</i></span>
         </div>
         <div class="tw nomax mt3 pl-manual">
           <table>
@@ -270,9 +270,9 @@
     <!-- nothing asked yet -->
     <div v-else class="empty">
       <strong>Select your date range and click Apply</strong>
-      <p class="mute small mb0">📅 Your expense data: <strong>Jan 2024 – Dec 2024</strong></p>
-      <p class="mute small mb0">📊 Your sales data: <strong>Sep 2020 – Dec 2025</strong></p>
-      <p class="mute small mb0">For best results, choose a period where both datasets overlap</p>
+      <p v-if="expenseRange" class="mute small mb0">📅 Your expense data: <strong>{{ rangeText(expenseRange) }}</strong></p>
+      <p v-if="revenueRange" class="mute small mb0">📊 Your revenue data: <strong>{{ rangeText(revenueRange) }}</strong></p>
+      <p v-if="expenseRange && revenueRange" class="mute small mb0">For best results, choose a period where both datasets overlap</p>
     </div>
 
   </ZaveroLayout>
@@ -283,6 +283,7 @@ import cleanHtml from '@/Utils/safeHtml.js'
 import { ref, computed, nextTick, onMounted, onBeforeUnmount } from 'vue'
 import { Head, Link } from '@inertiajs/vue3'
 import ZaveroLayout from '@/Layouts/ZaveroLayout.vue'
+import { loadChart } from '@/Utils/loadChart.js'
 import { chartColours, withAlpha, onThemeChange } from '@/Utils/zvChartColors.js'
 import { NOTE_HIGHLIGHTS } from '@/Utils/noteEditorStyles.js'
 import axios from 'axios'
@@ -294,7 +295,13 @@ const props = defineProps({
   minDate:     String,
   maxDate:     String,
   hasMappings: Boolean,
+  expenseRange: { type: Object, default: null },   // { from, to }, null with no expense data
+  revenueRange: { type: Object, default: null },
 })
+
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+const monthText = (date) => `${MONTHS[Number(date.slice(5, 7)) - 1]} ${date.slice(0, 4)}`
+const rangeText = (range) => `${monthText(range.from)} – ${monthText(range.to)}`
 
 // ── State ──
 const loading       = ref(false)
@@ -382,17 +389,8 @@ const kpiCards = computed(() => {
   ]
 })
 
-// ── Load Chart.js ──
-async function loadChartJs() {
-  if (Chart) return
-  await new Promise((resolve, reject) => {
-    if (window.Chart) { Chart = window.Chart; resolve(); return }
-    const s = document.createElement('script')
-    s.src = 'https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js'
-    s.onload = () => { Chart = window.Chart; resolve() }
-    s.onerror = reject
-    document.head.appendChild(s)
-  })
+async function ensureChart() {
+  Chart ??= await loadChart()
 }
 
 // the chart follows a switch between the light and the dark theme
@@ -486,7 +484,7 @@ async function loadData() {
     }))
     loading.value = false
     await nextTick()
-    await loadChartJs()
+    await ensureChart()
     await nextTick()
     setTimeout(() => renderTrend(), 100)
     loadInsights()

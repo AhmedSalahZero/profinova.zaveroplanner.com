@@ -1,5 +1,5 @@
 <template>
-  <Head title="New Company — FinVero NBFS" />
+  <Head title="New Company" />
   <ZaveroLayout accent="blue">
     <div class="pagehead">
       <div>

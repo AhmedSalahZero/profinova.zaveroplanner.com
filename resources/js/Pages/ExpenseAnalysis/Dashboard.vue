@@ -22,7 +22,7 @@
         <a :href="`/companies/${company.id}/expenses/breakeven`" class="btn btn-amber">📊 Breakeven</a>
         <a :href="`/companies/${company.id}/profitability`" class="btn btn-line">Profitability</a>
         <a :href="`/companies/${company.id}/sales`" class="btn btn-line">Sales Dashboard</a>
-        <a :href="`/portfolio-companies/${company.id}/financial-statements`" class="btn btn-line">Financial Statements</a>
+        <a :href="`/companies/${company.id}/financial-statements`" class="btn btn-line">Financial Statements</a>
       </div>
     </div>
 
@@ -248,6 +248,7 @@ import cleanHtml from '@/Utils/safeHtml.js'
 import { ref, onMounted, onBeforeUnmount, nextTick } from 'vue'
 import { Head, Link } from '@inertiajs/vue3'
 import ZaveroLayout from '@/Layouts/ZaveroLayout.vue'
+import { loadChart } from '@/Utils/loadChart.js'
 import { chartColours, seriesColour, withAlpha, shade, onThemeChange } from '@/Utils/zvChartColors.js'
 import { NOTE_HIGHLIGHTS } from '@/Utils/noteEditorStyles.js'
 import axios from 'axios'
@@ -302,17 +303,8 @@ function compactNum(n) {
   return n.toFixed(0)
 }
 
-// ── Load Chart.js from CDN ──
-async function loadChartJs() {
-  if (Chart) return
-  await new Promise((resolve, reject) => {
-    if (window.Chart) { Chart = window.Chart; resolve(); return }
-    const s = document.createElement('script')
-    s.src = 'https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js'
-    s.onload = () => { Chart = window.Chart; resolve() }
-    s.onerror = reject
-    document.head.appendChild(s)
-  })
+async function ensureChart() {
+  Chart ??= await loadChart()
 }
 
 function destroyAllCharts() {
@@ -537,7 +529,7 @@ async function loadData() {
 
     loading.value = false
     await nextTick()
-    await loadChartJs()
+    await ensureChart()
     await nextTick()
     // Same pattern as Sales Dashboard
     trendRows = res.data.monthly_trend || []

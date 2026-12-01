@@ -35,6 +35,24 @@ class RoutesAndWiringTest extends TestCase
         $this->assertSame([], $broken, "Routes pointing to missing code:\n" . implode("\n", $broken));
     }
 
+    public function test_every_page_a_controller_renders_has_a_vue_file(): void
+    {
+        $missing = [];
+        $found   = 0;
+        foreach (\Illuminate\Support\Facades\File::allFiles(app_path()) as $file) {
+            preg_match_all("/(?:Inertia::render|inertia)\\(\\s*'([^']+)'/", $file->getContents(), $m);
+            foreach ($m[1] as $page) {
+                $found++;
+                if (! is_file(resource_path("js/Pages/{$page}.vue"))) {
+                    $missing[] = $file->getRelativePathname().' → '.$page;
+                }
+            }
+        }
+
+        $this->assertGreaterThan(50, $found);
+        $this->assertSame([], $missing, "Pages with no Vue file:\n".implode("\n", $missing));
+    }
+
     public function test_the_app_has_a_healthy_number_of_routes(): void
     {
         $this->assertGreaterThan(150, count(Route::getRoutes()->getRoutes()));
@@ -97,5 +115,15 @@ class RoutesAndWiringTest extends TestCase
     public function test_guests_are_sent_to_login(): void
     {
         $this->get('/dashboard')->assertRedirect(route('login'));
+    }
+
+    public function test_the_disks_of_the_uploads_are_out_of_reach_of_the_web(): void
+    {
+        foreach (['local', 'private'] as $disk) {
+            $this->assertSame(storage_path('app/private'), config("filesystems.disks.{$disk}.root"), "{$disk}: outside the public folder");
+            $this->assertArrayNotHasKey('url', config("filesystems.disks.{$disk}"), "{$disk}: no public address");
+            $this->assertNotSame('public', config("filesystems.disks.{$disk}.visibility"), "{$disk}: a served file needs a signed address");
+        }
+        $this->assertNotContains(storage_path('app/private'), array_values(config('filesystems.links')), 'no public link leads to the folder');
     }
 }

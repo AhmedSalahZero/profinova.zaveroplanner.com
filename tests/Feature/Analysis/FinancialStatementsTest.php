@@ -377,6 +377,249 @@ class FinancialStatementsTest extends TestCase
         $this->actingAs($user)->get($this->url('compare', $company, ['mode' => 'yoy', 'year_a' => 2025, 'year_b' => 2024]))->assertOk();
     }
 
+    private function compareYears($company, $user, int $yearA, int $yearB): array
+    {
+        return $this->props($this->actingAs($user)->get($this->url('compare', $company, ['mode' => 'yoy', 'year_a' => $yearA, 'year_b' => $yearB]))->assertOk());
+    }
+
+    /** @param array<string, string> $periods from => to */
+    private function createAll($company, $user, array $periods): void
+    {
+        foreach ($periods as $from => $to) {
+            $this->create($company, $user, $from, $to);
+        }
+    }
+
+    private function months(int $year, int $last): array
+    {
+        return collect(range(1, $last))->mapWithKeys(fn ($m) => [sprintf('%d-%02d-01', $year, $m) => date('Y-m-t', strtotime("{$year}-{$m}-01"))])->all();
+    }
+
+    public function test_year_against_year_compares_only_the_months_both_years_have(): void
+    {
+        $company = $this->makeCompany();
+        $user    = $this->makeUser('analyst', $company);
+        foreach ($this->months(2024, 4) as $from => $to) {
+            $this->create($company, $user, $from, $to, ['cash_banks' => $this->line('Cash', (int) substr($from, 5, 2) * 10)]);
+        }
+        $this->create($company, $user, '2025-01-01', '2025-01-31', ['sales_revenue' => $this->line('Sales', 1050)]);
+        $this->create($company, $user, '2025-02-01', '2025-02-28', ['sales_revenue' => $this->line('Sales', 1050)]);
+
+        $ytd = $this->compareYears($company, $user, 2025, 2024)['yoyYtd'];
+
+        $this->assertSame('some', $ytd['months']);
+        $this->assertEqualsWithDelta(2100, $ytd['a']['totals']['sales_revenue'], 0.001);
+        $this->assertEqualsWithDelta(2000, $ytd['b']['totals']['sales_revenue'], 0.001, 'January and February, not the four months');
+        $this->assertEqualsWithDelta(1200, $ytd['b']['totals']['gross_profit'], 0.001, 'computed rows follow');
+        $this->assertEqualsWithDelta(2000, $ytd['b']['line_items']['sales_revenue']['Sales'], 0.001, 'the lines follow the total');
+        $this->assertEqualsWithDelta(20, $ytd['b']['totals']['cash_banks'], 0.001, 'a balance is the one of the last shared month');
+    }
+
+    public function test_the_columns_of_year_against_year_keep_their_own_year_to_date_for_the_custom_mode(): void
+    {
+        $company = $this->makeCompany();
+        $user    = $this->makeUser('analyst', $company);
+        $this->createAll($company, $user, $this->months(2024, 12) + $this->months(2025, 2));
+
+        $props = $this->compareYears($company, $user, 2024, 2025);
+
+        $this->assertEqualsWithDelta(12000, collect($props['columnsA'])->firstWhere('col_type', 'ytd')['totals']['sales_revenue'], 0.001);
+        $this->assertEqualsWithDelta(2000, $props['yoyYtd']['a']['totals']['sales_revenue'], 0.001);
+    }
+
+    public function test_year_against_year_compares_a_single_shared_month(): void
+    {
+        $company = $this->makeCompany();
+        $user    = $this->makeUser('analyst', $company);
+        $this->createAll($company, $user, $this->months(2024, 2));
+        $this->create($company, $user, '2025-01-01', '2025-01-31', ['sales_revenue' => $this->line('Sales', 1050)]);
+
+        $ytd = $this->compareYears($company, $user, 2025, 2024)['yoyYtd'];
+
+        $this->assertEqualsWithDelta(1050, $ytd['a']['totals']['sales_revenue'], 0.001);
+        $this->assertEqualsWithDelta(1000, $ytd['b']['totals']['sales_revenue'], 0.001);
+    }
+
+    public function test_year_against_year_compares_statements_of_different_lengths_that_cover_the_same_months(): void
+    {
+        $company  = $this->makeCompany();
+        $user     = $this->makeUser('analyst', $company);
+        $quarters = ['2024-01-01' => '2024-03-31', '2024-04-01' => '2024-06-30', '2024-07-01' => '2024-09-30', '2024-10-01' => '2024-12-31'];
+        $this->createAll($company, $user, $quarters + $this->months(2025, 12) + ['2023-01-01' => '2023-12-31']);
+
+        $ytd = $this->compareYears($company, $user, 2025, 2024)['yoyYtd'];
+        $this->assertSame('all', $ytd['months']);
+        $this->assertEqualsWithDelta(12000, $ytd['a']['totals']['sales_revenue'], 0.001);
+        $this->assertEqualsWithDelta(4000, $ytd['b']['totals']['sales_revenue'], 0.001);
+
+        $ytd = $this->compareYears($company, $user, 2025, 2023)['yoyYtd'];
+        $this->assertSame('all', $ytd['months']);
+        $this->assertEqualsWithDelta(1000, $ytd['b']['totals']['sales_revenue'], 0.001);
+    }
+
+    public function test_year_against_year_leaves_out_a_quarter_the_other_year_has_only_part_of(): void
+    {
+        $company = $this->makeCompany();
+        $user    = $this->makeUser('analyst', $company);
+        $this->createAll($company, $user, ['2024-01-01' => '2024-03-31', '2024-04-01' => '2024-06-30'] + $this->months(2025, 4));
+
+        $ytd = $this->compareYears($company, $user, 2025, 2024)['yoyYtd'];
+
+        $this->assertSame('some', $ytd['months']);
+        $this->assertEqualsWithDelta(3000, $ytd['a']['totals']['sales_revenue'], 0.001, 'January to March: April has no quarter to compare with');
+        $this->assertEqualsWithDelta(1000, $ytd['b']['totals']['sales_revenue'], 0.001, 'the first quarter');
+    }
+
+    public function test_year_against_year_never_counts_a_month_twice(): void
+    {
+        $company = $this->makeCompany();
+        $user    = $this->makeUser('analyst', $company);
+        $this->createAll($company, $user, ['2024-01-01' => '2024-12-31', '2025-01-01' => '2025-12-31']);
+        $this->createAll($company, $user, $this->months(2025, 2));
+
+        $ytd = $this->compareYears($company, $user, 2025, 2024)['yoyYtd'];
+        $this->assertEqualsWithDelta(1000, $ytd['a']['totals']['sales_revenue'], 0.001, 'the annual statement, without its January and February again');
+        $this->assertSame('all', $ytd['months']);
+
+        $this->createAll($company, $user, $this->months(2023, 2));
+        $ytd = $this->compareYears($company, $user, 2025, 2023)['yoyYtd'];
+        $this->assertEqualsWithDelta(2000, $ytd['a']['totals']['sales_revenue'], 0.001, 'January and February, without the annual statement');
+    }
+
+    public function test_year_against_year_counts_statements_that_share_a_month_but_no_day(): void
+    {
+        $company = $this->makeCompany();
+        $user    = $this->makeUser('analyst', $company);
+        $this->createAll($company, $user, $this->months(2024, 2));
+        $this->create($company, $user, '2025-01-01', '2025-01-15', ['sales_revenue' => $this->line('Sales', 500)]);
+        $this->create($company, $user, '2025-01-16', '2025-02-28', ['sales_revenue' => $this->line('Sales', 1500)]);
+
+        $ytd = $this->compareYears($company, $user, 2025, 2024)['yoyYtd'];
+
+        $this->assertEqualsWithDelta(2000, $ytd['a']['totals']['sales_revenue'], 0.001);
+        $this->assertEqualsWithDelta(2000, $ytd['b']['totals']['sales_revenue'], 0.001);
+    }
+
+    public function test_year_against_year_counts_every_period_of_a_4_4_5_calendar(): void
+    {
+        $company = $this->makeCompany();
+        $user    = $this->makeUser('analyst', $company);
+        foreach ([2024, 2025] as $year) {
+            foreach (['01-01' => ['01-28', 900], '01-29' => ['02-25', 900], '02-26' => ['03-31', 1200]] as $from => [$to, $sales]) {
+                $this->create($company, $user, "{$year}-{$from}", "{$year}-{$to}", ['sales_revenue' => $this->line('Sales', $sales)]);
+            }
+        }
+
+        $ytd = $this->compareYears($company, $user, 2025, 2024)['yoyYtd'];
+
+        $this->assertEqualsWithDelta(3000, $ytd['a']['totals']['sales_revenue'], 0.001);
+        $this->assertEqualsWithDelta(3000, $ytd['b']['totals']['sales_revenue'], 0.001);
+    }
+
+    public function test_year_against_year_counts_no_day_twice_when_statements_overlap_in_part(): void
+    {
+        $company = $this->makeCompany();
+        $user    = $this->makeUser('analyst', $company);
+        $this->createAll($company, $user, $this->months(2024, 4));
+        $this->create($company, $user, '2025-01-01', '2025-03-31', ['sales_revenue' => $this->line('Sales', 3000)]);
+        $this->create($company, $user, '2025-03-01', '2025-04-30', ['sales_revenue' => $this->line('Sales', 2000)]);
+
+        $ytd = $this->compareYears($company, $user, 2025, 2024)['yoyYtd'];
+
+        $this->assertSame('some', $ytd['months']);
+        $this->assertEqualsWithDelta(3000, $ytd['a']['totals']['sales_revenue'], 0.001, 'the first quarter: March is in both');
+        $this->assertEqualsWithDelta(3000, $ytd['b']['totals']['sales_revenue'], 0.001, 'January to March');
+
+        $this->createAll($company, $user, $this->months(2023, 1) + ['2023-02-01' => '2023-02-15']);
+        $this->create($company, $user, '2023-02-01', '2023-02-28', ['sales_revenue' => $this->line('Sales', 1000)]);
+        $ytd = $this->compareYears($company, $user, 2023, 2024)['yoyYtd'];
+        $this->assertEqualsWithDelta(2000, $ytd['a']['totals']['sales_revenue'], 0.001, 'January and the whole of February, without its first half again');
+    }
+
+    public function test_a_statement_that_ends_on_the_first_of_the_next_month_covers_only_its_own_month(): void
+    {
+        $company = $this->makeCompany();
+        $user    = $this->makeUser('analyst', $company);
+        $this->createAll($company, $user, $this->months(2024, 3) + ['2025-01-01' => '2025-02-01', '2025-02-01' => '2025-03-01']);
+
+        $ytd = $this->compareYears($company, $user, 2025, 2024)['yoyYtd'];
+
+        $this->assertEqualsWithDelta(2000, $ytd['a']['totals']['sales_revenue'], 0.001);
+        $this->assertEqualsWithDelta(2000, $ytd['b']['totals']['sales_revenue'], 0.001);
+    }
+
+    public function test_the_year_to_date_and_the_quarter_of_cumulative_statements_count_every_month_once(): void
+    {
+        $company = $this->makeCompany();
+        $user    = $this->makeUser('analyst', $company);
+        foreach (['01-31' => 1000, '02-28' => 2000, '03-31' => 3000] as $end => $sales) {
+            $this->create($company, $user, '2025-01-01', "2025-{$end}", ['sales_revenue' => $this->line('Sales', $sales)]);
+        }
+        $this->create($company, $user, '2025-03-01', '2025-03-31', ['sales_revenue' => $this->line('Sales', 1000)]);
+
+        $columns = collect($this->props($this->actingAs($user)->get($this->url('compare', $company, ['mode' => 'monthly', 'year_a' => 2025])))['columnsA']);
+
+        $this->assertEqualsWithDelta(3000, $columns->firstWhere('col_type', 'quarter')['totals']['sales_revenue'], 0.001);
+        $this->assertEqualsWithDelta(3000, $columns->firstWhere('col_type', 'ytd')['totals']['sales_revenue'], 0.001);
+    }
+
+    public function test_a_quarter_column_counts_only_the_statements_inside_the_quarter(): void
+    {
+        $company = $this->makeCompany();
+        $user    = $this->makeUser('analyst', $company);
+        $this->create($company, $user, '2025-01-01', '2025-12-31', ['sales_revenue' => $this->line('Sales', 12000)]);
+        $this->createAll($company, $user, $this->months(2025, 3));
+
+        $columns = collect($this->props($this->actingAs($user)->get($this->url('compare', $company, ['mode' => 'monthly', 'year_a' => 2025])))['columnsA']);
+
+        $this->assertEqualsWithDelta(3000, $columns->firstWhere('label', 'Q1 2025')['totals']['sales_revenue'], 0.001);
+        $this->assertEqualsWithDelta(12000, $columns->firstWhere('col_type', 'ytd')['totals']['sales_revenue'], 0.001, 'the annual statement, without its first months again');
+    }
+
+    public function test_a_column_says_the_last_month_it_covers(): void
+    {
+        $company = $this->makeCompany();
+        $user    = $this->makeUser('analyst', $company);
+        $this->createAll($company, $user, ['2025-01-01' => '2025-03-31', '2025-04-01' => '2025-04-30']);
+
+        $columns = collect($this->props($this->actingAs($user)->get($this->url('compare', $company, ['mode' => 'monthly', 'year_a' => 2025])))['columnsA'])->where('col_type', 'month');
+
+        $this->assertSame([3, 4], $columns->pluck('month_to')->all());
+    }
+
+    public function test_year_against_year_with_no_shared_month_has_no_year_to_date(): void
+    {
+        $company = $this->makeCompany();
+        $user    = $this->makeUser('analyst', $company);
+        $this->createAll($company, $user, ['2024-03-01' => '2024-03-31', '2024-04-01' => '2024-04-30'] + $this->months(2025, 2));
+
+        $this->assertSame(['a' => null, 'b' => null, 'months' => 'none'], $this->compareYears($company, $user, 2025, 2024)['yoyYtd']);
+    }
+
+    public function test_year_against_year_does_not_match_a_month_with_a_statement_of_the_whole_year(): void
+    {
+        $company = $this->makeCompany();
+        $user    = $this->makeUser('analyst', $company);
+        $this->createAll($company, $user, ['2024-01-01' => '2024-12-31'] + $this->months(2025, 2));
+
+        $this->assertSame('none', $this->compareYears($company, $user, 2025, 2024)['yoyYtd']['months']);
+    }
+
+    public function test_years_with_the_same_months_and_a_year_with_nothing_to_compare_keep_the_full_year_to_date(): void
+    {
+        $company = $this->makeCompany();
+        $user    = $this->makeUser('analyst', $company);
+        $this->createAll($company, $user, $this->months(2024, 2) + $this->months(2025, 2));
+
+        $ytd = $this->compareYears($company, $user, 2025, 2024)['yoyYtd'];
+        $this->assertSame('all', $ytd['months']);
+        $this->assertEqualsWithDelta(2000, $ytd['b']['totals']['sales_revenue'], 0.001);
+
+        $alone = $this->compareYears($company, $user, 2024, 2020);
+        $this->assertNull($alone['yoyYtd']);
+        $this->assertEqualsWithDelta(2000, collect($alone['columnsA'])->firstWhere('col_type', 'ytd')['totals']['sales_revenue'], 0.001);
+    }
+
     // ── Feeding the KPIs ──────────────────────────────────────────────────────
 
     private function autoKpi(string $name, string $mapping): int

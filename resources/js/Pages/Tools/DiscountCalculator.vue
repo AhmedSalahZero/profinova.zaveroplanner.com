@@ -124,7 +124,7 @@ function reset() {
 </script>
 
 <template>
-    <Head title="Discount Calculator — FinVero" />
+    <Head title="Discount Calculator" />
 
     <ZaveroLayout accent="blue">
 

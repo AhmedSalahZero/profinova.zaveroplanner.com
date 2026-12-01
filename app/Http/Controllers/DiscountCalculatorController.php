@@ -235,7 +235,7 @@ class DiscountCalculatorController extends Controller
         $ws = $spreadsheet->createSheet();
         $ws->setTitle('Invoice Summary');
 
-        $ws->setCellValue('A1', 'FinVero — Discount Calculator');
+        $ws->setCellValue('A1', 'ProFinova — Discount Calculator');
         $ws->setCellValue('A2', 'Generated: ' . now()->format('d M Y H:i'));
         $ws->getStyle('A1')->getFont()->setBold(true)->setSize(13)->getColor()->setRGB($WHITE);
         $ws->getStyle('A2')->getFont()->setSize(9)->getColor()->setRGB('94a3b8');

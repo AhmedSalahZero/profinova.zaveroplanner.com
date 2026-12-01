@@ -4,9 +4,9 @@
 //
 //  No page uses the old AuthenticatedLayout or the old StudyNav any more, and
 //  no page is still marked <ZaveroLayout legacy>: every page inside the app is
-//  fully ported. A ported page, a sign-in screen, the parts pages are built
-//  from and the guest layout carry no old colours at all, and every spacing
-//  helper a page uses exists.
+//  fully ported. A ported page and the parts pages are built from carry no
+//  old colours at all, and every spacing helper a page uses exists. The
+//  sign-in screens keep their old design.
 // ════════════════════════════════════════════════════════════════════
 import { describe, expect, it } from 'vitest'
 import fs from 'node:fs'
@@ -36,9 +36,8 @@ const pages = vueFiles(path.join(ROOT, 'resources/js/Pages')).map((file) => {
 })
 const ported = pages.filter((p) => p.onShell && !p.legacy)
 const legacy = pages.filter((p) => p.legacy)
-// the sign-in screens are not on the shell: they sit on the guest layout, which is ported the same way
-const GUEST_LAYOUT = path.join(ROOT, 'resources/js/Layouts/GuestLayout.vue')
-const guest = pages.filter((p) => /<GuestLayout\b/.test(p.src))
+// the sign-in screens keep their old design (the owner's decision, 2026-12-01)
+const guest = pages.filter((p) => p.file.startsWith('resources/js/Pages/Auth/'))
 // the parts pages are built from (a form, a write-up box, the profile forms) are on neither layout
 const parts = pages.filter((p) => !p.onShell && !guest.includes(p))
 
@@ -104,12 +103,6 @@ describe('every page is on the ZAVERO shell', () => {
 })
 
 describe('a fully ported page carries no old colours', () => {
-  it('checks the sign-in screens and their layout too', () => {
-    expect(guest.map((p) => path.basename(p.file)).sort()).toEqual([
-      'ConfirmPassword.vue', 'ForgotPassword.vue', 'Login.vue', 'Register.vue', 'ResetPassword.vue', 'VerifyEmail.vue',
-    ])
-  })
-
   it('checks the parts that pages are built from too', () => {
     expect(parts.map((p) => p.file).sort()).toEqual([
       'resources/js/Pages/Companies/CompanyForm.vue', 'resources/js/Pages/FinancialStudies/StudyWriteup.vue',
@@ -118,7 +111,7 @@ describe('a fully ported page carries no old colours', () => {
     ])
   })
 
-  const checked = [...ported, ...guest, ...parts, { file: rel(GUEST_LAYOUT), src: read(GUEST_LAYOUT) }]
+  const checked = [...ported, ...parts]
   it.each(checked.map((p) => [p.file, p]))('%s', (_file, page) => {
     const template = templateOf(page.src)
     expect(template.match(COLOUR_CLASS) ?? []).toEqual([])

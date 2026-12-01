@@ -187,9 +187,8 @@
     cursor: default;
   }
 
-  /* Navigation and status dots. */
-  .snav-dot,
-  .status-dot {
+  /* Navigation dots. */
+  .snav-dot {
     display: inline-block;
     width: 8px;
     height: 8px;
@@ -199,24 +198,24 @@
     box-shadow: 0 0 0 2px color-mix(in srgb, var(--faint) 18%, transparent);
   }
 
-  :is(.snav-dot,.status-dot).ok,
-  :is(.snav-dot,.status-dot).done {
+  .snav-dot.ok,
+  .snav-dot.done {
     background: var(--green);
     box-shadow: 0 0 0 2px color-mix(in srgb, var(--green) 20%, transparent);
   }
 
-  :is(.snav-dot,.status-dot).warn,
-  :is(.snav-dot,.status-dot).attn {
+  .snav-dot.warn,
+  .snav-dot.attn {
     background: var(--amber);
     box-shadow: 0 0 0 2px color-mix(in srgb, var(--amber) 22%, transparent);
   }
 
-  :is(.snav-dot,.status-dot).bad {
+  .snav-dot.bad {
     background: var(--red);
     box-shadow: 0 0 0 2px color-mix(in srgb, var(--red) 20%, transparent);
   }
 
-  :is(.snav-dot,.status-dot).info {
+  .snav-dot.info {
     background: var(--blue);
     box-shadow: 0 0 0 2px color-mix(in srgb, var(--blue) 20%, transparent);
   }

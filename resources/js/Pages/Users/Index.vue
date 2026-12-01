@@ -1,5 +1,5 @@
 <template>
-  <Head :title="`${t('users.subtitle')} — ProFinova NBFS`" />
+  <Head :title="t('users.subtitle')" />
   <ZaveroLayout accent="blue">
     <div class="pagehead">
       <div>

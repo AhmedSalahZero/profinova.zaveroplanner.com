@@ -76,6 +76,8 @@ class RevenuesDashboardController extends Controller
         $hasData = RevenuesData::where('company_id', $companyId)->exists();
 
         if (!$hasData) {
+            session()->reflash();   // a message that brought the user here is for the page they end on
+
             return redirect()->route('company.revenues.field-mappings', ['company' => $companyId]);
         }
 
@@ -181,7 +183,7 @@ class RevenuesDashboardController extends Controller
             ->selectRaw('SUM(COALESCE(interest_revenues_amount,0) + COALESCE(admin_fees_revenues_amount,0) + COALESCE(corridor_change_amount,0) + COALESCE(other_revenues_amount,0)) as total')
             ->value('total');
 
-        $currentMonthGr    = $lastMonthValue > 0 ? round(($currentMonthValue - $lastMonthValue) / $lastMonthValue * 100, 1) : 0;
+        $currentMonthGr    = $lastMonthValue > 0 ? round(($currentMonthValue - $lastMonthValue) / $lastMonthValue * 100, 1) : null;   // nothing to compare with
         $currentMonthLabel = $lastMonthStart->format('M Y');
 
         // Last 3 months — anchored to actual last data month
@@ -202,7 +204,7 @@ class RevenuesDashboardController extends Controller
             ->selectRaw('SUM(COALESCE(interest_revenues_amount,0) + COALESCE(admin_fees_revenues_amount,0) + COALESCE(corridor_change_amount,0) + COALESCE(other_revenues_amount,0)) as total')
             ->value('total');
 
-        $last3Gr = $prior3Value > 0 ? round(($last3Value - $prior3Value) / $prior3Value * 100, 1) : 0;
+        $last3Gr = $prior3Value > 0 ? round(($last3Value - $prior3Value) / $prior3Value * 100, 1) : null;
 
         // YTD — anchored to actual last data month's year
         $ytdFrom = Carbon::create($anchor->year, 1, 1)->format('Y-m-d');

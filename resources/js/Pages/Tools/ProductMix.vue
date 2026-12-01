@@ -200,7 +200,8 @@ async function calculate() {
         await nextTick()
         drawDonut()
     } catch (e) {
-        error.value = e.response?.data?.message
+        error.value = e.response?.data?.error
+            || e.response?.data?.message
             || Object.values(e.response?.data?.errors ?? {}).flat().join(' | ')
             || 'Calculation failed. Please check inputs.'
     } finally {
@@ -246,7 +247,11 @@ async function exportXlsx() {
         link.download = 'ProductMix_' + new Date().toISOString().slice(0, 10) + '.xlsx'
         link.click()
         URL.revokeObjectURL(url)
-    } catch { alert('Export failed. Please calculate first.') }
+    } catch (e) {
+        // the answer of a file request is a Blob, also when it is the reason of a refusal
+        const answer = await e.response?.data?.text?.().then(JSON.parse).catch(() => null)
+        alert(answer?.message || 'Export failed. Please calculate first.')
+    }
     finally { exporting.value = false }
 }
 
@@ -323,7 +328,7 @@ onBeforeUnmount(() => stopThemeWatch())
 </script>
 
 <template>
-    <Head title="Best Product Mix — FinVero" />
+    <Head title="Best Product Mix" />
     <ZaveroLayout accent="blue">
         <div class="pagehead">
             <div>

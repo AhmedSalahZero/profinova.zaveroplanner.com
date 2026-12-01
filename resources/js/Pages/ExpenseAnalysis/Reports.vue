@@ -333,6 +333,7 @@
 import { ref, computed, watch, nextTick, onMounted, onBeforeUnmount } from 'vue'
 import { Head, Link } from '@inertiajs/vue3'
 import ZaveroLayout from '@/Layouts/ZaveroLayout.vue'
+import { loadChart } from '@/Utils/loadChart.js'
 import ZvIcon from '@/Components/Zavero/ZvIcon.vue'
 import { chartColours, withAlpha, onThemeChange } from '@/Utils/zvChartColors.js'
 import axios from 'axios'
@@ -412,16 +413,8 @@ function getItemGR(item, months, mi) {
   return Math.round((curr - prev) / prev * 1000) / 10
 }
 
-async function loadChartJs() {
-  if (Chart) return
-  await new Promise((resolve, reject) => {
-    if (window.Chart) { Chart = window.Chart; resolve(); return }
-    const s = document.createElement('script')
-    s.src = 'https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js'
-    s.onload = () => { Chart = window.Chart; resolve() }
-    s.onerror = reject
-    document.head.appendChild(s)
-  })
+async function ensureChart() {
+  Chart ??= await loadChart()
 }
 
 // Render Period Comparison grouped bar chart — same style as Sales reports
@@ -429,7 +422,7 @@ watch(result, async (val) => {
   if (!val) { if (chartInst) { chartInst.destroy(); chartInst = null }; return }
   if (form.value.report_type !== 'period_comparison') return
   await nextTick()
-  await loadChartJs()
+  await ensureChart()
   await nextTick()
   renderComparisonChart(val)
 })

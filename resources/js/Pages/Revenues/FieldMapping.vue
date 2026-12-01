@@ -14,6 +14,7 @@
 
     <!-- what the server said -->
     <div v-if="$page.props.flash?.success" class="note ok">{{ $page.props.flash.success }}</div>
+    <div v-if="$page.props.flash?.error" class="note bad">{{ $page.props.flash.error }}</div>
 
     <div class="note info">
       <strong>Revenues Analysis Module</strong><br>
@@ -86,29 +87,14 @@ function toggleField(key) {
 function selectAll()   { localFields.forEach(f => f.is_active = true) }
 function deselectAll() { localFields.forEach(f => f.is_active = false) }
 
-async function saveMapping() {
+function saveMapping() {
   saving.value = true
-  try {
-    const csrfToken = document.cookie.match(/XSRF-TOKEN=([^;]+)/)?.[1]
-    const token     = csrfToken ? decodeURIComponent(csrfToken) : ''
-
-    const res = await fetch(`/companies/${props.company.id}/revenues/field-mappings`, {
-      method:      'POST',
-      credentials: 'include',
-      headers:     { 'Content-Type': 'application/json', 'X-XSRF-TOKEN': token },
-      body:        JSON.stringify({ fields: localFields.map(f => ({ key: f.key, active: f.is_active })) }),
-    })
-
-    // fetch does not throw on 422 / 500: check the answer, or a refused save would look successful
-    if (!res.ok) {
-      alert('The field selection could not be saved. Please try again.')
-      return
-    }
-
-    router.reload({ only: [] })
-  } finally {
-    saving.value = false
-  }
+  router.post(`/companies/${props.company.id}/revenues/field-mappings`, {
+    fields: localFields.map(f => ({ key: f.key, active: f.is_active })),
+  }, {
+    onError:  () => alert('The field selection could not be saved. Please try again.'),
+    onFinish: () => { saving.value = false },
+  })
 }
 </script>
 

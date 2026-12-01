@@ -82,8 +82,7 @@ describe('Sales field mapping', () => {
 describe('Revenues field mapping', () => {
   const fields = [F('date'), F('revenue_stream'), F('interest_revenues_amount'), F('other_revenues_amount', false), F('notes', false)]
   const open = (f = fields) => openPage('Revenues/FieldMapping.vue', { props: { company: { id: 4, name: 'Nile' }, fields: f } })
-  const answer = (ok = true, status = 200) => { globalThis.fetch = vi.fn(() => Promise.resolve({ ok, status, json: () => Promise.resolve({}) })) }
-  beforeEach(() => { answer(); vi.spyOn(window, 'alert').mockImplementation(() => {}) })
+  beforeEach(() => { vi.spyOn(window, 'alert').mockImplementation(() => {}) })
 
   it('counts, toggles and selects like the Sales page', async () => {
     const w = await open()
@@ -104,41 +103,24 @@ describe('Revenues field mapping', () => {
     expect(w.vm.isKeyField('notes')).toBe(false)
   })
 
-  it('Save posts every field\'s key and on / off to the revenues address, with the security token', async () => {
-    document.cookie = 'XSRF-TOKEN=tok%3D'
+  it('Save sends every field\'s key and on / off to the revenues address as an Inertia visit, so the answer\'s message shows', async () => {
     const w = await open()
-    await w.vm.saveMapping()
-    const [url, options] = fetch.mock.calls[0]
+    w.vm.saveMapping()
+    const [url, body, options] = inertia.router.post.mock.calls[0]
     expect(url).toBe('/companies/4/revenues/field-mappings')
-    expect(options.method).toBe('POST')
-    expect(options.headers['X-XSRF-TOKEN']).toBe('tok=')
-    expect(JSON.parse(options.body).fields).toHaveLength(5)
-    expect(JSON.parse(options.body).fields[3]).toEqual({ key: 'other_revenues_amount', active: false })
-    document.cookie = 'XSRF-TOKEN=; expires=Thu, 01 Jan 1970 00:00:00 GMT'
-  })
-
-  it('after a successful save the page refreshes and stops being busy', async () => {
-    const w = await open()
-    await w.vm.saveMapping()
-    expect(inertia.router.reload).toHaveBeenCalled()
+    expect(body.fields).toHaveLength(5)
+    expect(body.fields[3]).toEqual({ key: 'other_revenues_amount', active: false })
+    expect(options.preserveScroll, 'the message is at the top: the page goes there').toBeFalsy()
+    expect(w.vm.saving).toBe(true)
+    options.onFinish()
     expect(w.vm.saving).toBe(false)
   })
 
-  it('when the server refuses the save it says so and does not pretend it worked', async () => {
-    answer(false, 422)
+  it('when the server refuses the save it says so', async () => {
     const w = await open()
-    await w.vm.saveMapping()
+    w.vm.saveMapping()
+    inertia.router.post.mock.calls[0][2].onError()
     expect(window.alert).toHaveBeenCalled()
-    expect(inertia.router.reload).not.toHaveBeenCalled()
-    expect(w.vm.saving).toBe(false)
-  })
-
-  it('stops being busy even when the server cannot be reached', async () => {
-    globalThis.fetch = vi.fn(() => Promise.reject(new Error('offline')))
-    const w = await open()
-    await w.vm.saveMapping().catch(() => {})
-    expect(w.vm.saving).toBe(false)
-    expect(inertia.router.reload).not.toHaveBeenCalled()
   })
 })
 
@@ -206,5 +188,14 @@ describe('Profitability mapping', () => {
     expect(w.vm.saved).toBe(false)
     expect(w.vm.saving).toBe(false)
     spy.mockRestore()
+  })
+})
+
+describe('the message the server leaves', () => {
+  it.each(['Revenues/FieldMapping.vue'])('%s shows a success and an error', async (page) => {
+    const open = (flash) => openPage(page, { props: { company: { id: 4, name: 'Nile' }, fields: [] }, page: { flash } })
+    expect((await open({ success: 'Saved.' })).find('.note.ok').text()).toBe('Saved.')
+    expect((await open({ error: 'Upload first.' })).find('.note.bad').text()).toBe('Upload first.')
+    expect((await open({})).find('.note.bad').exists()).toBe(false)
   })
 })

@@ -789,7 +789,7 @@ class LeasingProjectionController extends Controller
         $spreadsheet = new Spreadsheet();
         $spreadsheet->getProperties()
             ->setTitle("Leasing Loan Report — {$study->name}")
-            ->setCreator('FinVero NBFS');
+            ->setCreator('ProFinova');
 
         $NAVY       = '0B1120';
         $HDR_CLIENT = '1E3A5F';

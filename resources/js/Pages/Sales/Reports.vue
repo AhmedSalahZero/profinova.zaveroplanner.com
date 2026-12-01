@@ -4,7 +4,7 @@
 
     <div class="pagehead">
       <div>
-        <Link :href="`/portfolio-companies/${company.id}`" class="backlink">← Back to {{ company.name }}</Link>
+        <Link :href="`/companies/${company.id}`" class="backlink">← Back to {{ company.name }}</Link>
         <h2 class="mt2">Portfolio Reports</h2>
         <p class="lead mb0">Build and run analytical reports on your loan portfolio data</p>
       </div>
@@ -403,6 +403,7 @@
 import { ref, computed, watch, nextTick, onMounted, onBeforeUnmount } from 'vue'
 import { Head, Link } from '@inertiajs/vue3'
 import ZaveroLayout from '@/Layouts/ZaveroLayout.vue'
+import { loadChart } from '@/Utils/loadChart.js'
 import ZvIcon from '@/Components/Zavero/ZvIcon.vue'
 import ZvModal from '@/Components/Zavero/ZvModal.vue'
 import { chartColours, seriesColour, withAlpha, onThemeChange } from '@/Utils/zvChartColors.js'
@@ -426,26 +427,16 @@ const expanded    = ref(new Set())
 const chartCanvas = ref(null)
 let chartInstance = null
 
-// Chart.js loaded from CDN
 let Chart = null
-async function loadChart() {
-  if (Chart) return Chart
-  await new Promise((resolve, reject) => {
-    if (window.Chart) { Chart = window.Chart; resolve(); return }
-    const s = document.createElement('script')
-    s.src = 'https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js'
-    s.onload = () => { Chart = window.Chart; resolve() }
-    s.onerror = reject
-    document.head.appendChild(s)
-  })
-  return Chart
+async function ensureChart() {
+  Chart ??= await loadChart()
 }
 
 // ── Render chart after result loads ──
 watch(result, async (val) => {
   if (!val) { destroyChart(); return }
   await nextTick()
-  await loadChart()
+  await ensureChart()
   await nextTick()
   renderChart(val)
 })
@@ -485,6 +476,12 @@ function chartDefaults(c) {
   }
 }
 
+// bars that run across: the amounts are on the x axis and the names on the y axis
+function horizontalScales(c) {
+  const { x, y } = chartDefaults(c).scales
+  return { x: y, y: { ...x, ticks: { ...x.ticks, autoSkip: false } } }   // every name, up to the 20 shown
+}
+
 function renderChart(data) {
   destroyChart()
   if (!chartCanvas.value) return
@@ -511,6 +508,7 @@ function renderChart(data) {
       options: {
         ...chartDefaults(c),
         indexAxis: 'y',
+        scales: horizontalScales(c),
         plugins: {
           ...chartDefaults(c).plugins,
           legend: { display: false },

@@ -578,7 +578,7 @@
             <tr v-for="(row, ri) in rows" :key="ri">
               <td class="mute">{{ row.client_name || 'Client ' + (ri + 1) }}</td>
               <td class="writeup-detail">
-                {{ row.invoice_tenor_days }}d · {{ row.spread_rate }}% spread · {{ paymentStructureLabel(row.payment_structure) }}
+                {{ row.tenor_months }} months · {{ row.spread_rate }}% spread · {{ paymentStructureLabel(row.payment_structure) }}
                 <span v-if="hasAccruedRevenue(row.payment_structure)" class="badge b-amber">⚠ Accrued</span>
               </td>
             </tr>

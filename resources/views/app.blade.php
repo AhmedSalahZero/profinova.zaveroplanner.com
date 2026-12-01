@@ -6,7 +6,7 @@
 
         <title inertia>{{ config('app.name') }}</title>
 
-        {{-- A user who chose dark sees dark from the first paint. The sign-in pages are light only (GuestLayout). --}}
+        {{-- A user who chose dark sees dark from the first paint. The sign-in pages have no dark theme. --}}
         @unless (str_starts_with($page['component'] ?? '', 'Auth/'))
         <script>
             try {

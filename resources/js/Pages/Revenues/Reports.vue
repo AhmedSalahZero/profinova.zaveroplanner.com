@@ -113,7 +113,7 @@
         </div>
 
         <div v-if="showChart" class="chart rp-chart mt3">
-          <div class="rp-canvas"><canvas ref="chartCanvas"></canvas></div>
+          <div class="rp-canvas" :class="{ 'rp-tall': result.type === 'single_dimension' }"><canvas ref="chartCanvas"></canvas></div>
         </div>
 
         <!-- single dimension -->
@@ -265,6 +265,7 @@
 import { ref, computed, watch, nextTick, onMounted, onBeforeUnmount } from 'vue'
 import { Head, Link } from '@inertiajs/vue3'
 import ZaveroLayout from '@/Layouts/ZaveroLayout.vue'
+import { loadChart } from '@/Utils/loadChart.js'
 import ZvIcon from '@/Components/Zavero/ZvIcon.vue'
 import { chartColours, seriesColour, withAlpha, onThemeChange } from '@/Utils/zvChartColors.js'
 import axios from 'axios'
@@ -286,16 +287,8 @@ const chartCanvas= ref(null)
 let chartInstance = null
 
 let Chart = null
-async function loadChart() {
-  if (Chart) return
-  await new Promise((res, rej) => {
-    if (window.Chart) { Chart = window.Chart; res(); return }
-    const s = document.createElement('script')
-    s.src = 'https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js'
-    s.onload = () => { Chart = window.Chart; res() }
-    s.onerror = rej
-    document.head.appendChild(s)
-  })
+async function ensureChart() {
+  Chart ??= await loadChart()
 }
 
 
@@ -304,7 +297,7 @@ const showChart = computed(() => result.value && ['single_dimension','trend','ma
 watch(result, async (val) => {
   if (!val) { destroyChart(); return }
   await nextTick()
-  await loadChart()
+  await ensureChart()
   await nextTick()
   renderChart(val)
 })
@@ -331,6 +324,12 @@ function chartDefaults(c) {
   }
 }
 
+// bars that run across: the amounts are on the x axis and the names on the y axis
+function horizontalScales(c) {
+  const { x, y } = chartDefaults(c).scales
+  return { x: y, y: { ...x, ticks: { ...x.ticks, autoSkip: false } } }   // every name, up to the 20 shown
+}
+
 function renderChart(data) {
   destroyChart()
   if (!chartCanvas.value) return
@@ -343,7 +342,7 @@ function renderChart(data) {
     chartInstance = new Chart(ctx, {
       type: 'bar',
       data: { labels: rows.map(r => r.label), datasets: [{ label: 'Value', data: rows.map(r => parseFloat(r.value)||0), backgroundColor: rows.map((_,i) => withAlpha(col(i), 0.85)), borderColor: rows.map((_,i) => col(i)), borderWidth:1, borderRadius:4 }] },
-      options: { ...chartDefaults(c), indexAxis:'y', plugins:{ ...chartDefaults(c).plugins, legend:{display:false} } }
+      options: { ...chartDefaults(c), indexAxis:'y', scales: horizontalScales(c), plugins:{ ...chartDefaults(c).plugins, legend:{display:false} } }
     })
   } else if (data.type === 'trend') {
     chartInstance = new Chart(ctx, {
@@ -481,6 +480,10 @@ function toggleExpand(label)  { const s=new Set(expanded.value); s.has(label)?s.
 .rp-canvas {
   position: relative;
   height: 280px;
+}
+
+.rp-tall {
+  height: 400px;
 }
 
 /* the share of a row as a small bar */

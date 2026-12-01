@@ -103,6 +103,7 @@
     <!-- ── YEAR-ON-YEAR MODE ── -->
     <template v-else-if="currentMode === 'yoy' && activeTab !== 'ratios'">
 
+      <p v-if="yoyYtd?.months === 'none'" class="note">{{ yearA }} and {{ yearB }} have no month in common, so there is no year to date to compare.</p>
       <div v-if="yoySummaryKpis.length" class="tiles">
         <div v-for="kpi in yoySummaryKpis" :key="kpi.label" class="tile">
           <span>{{ kpi.label }}</span>
@@ -117,7 +118,7 @@
             <tr>
               <th></th>
               <th v-for="monthNum in yoyMonths" :key="'yh'+monthNum" :colspan="showPctChange ? 3 : 2" class="tc cmp-month">{{ monthName(monthNum) }}</th>
-              <th :colspan="showPctChange ? 3 : 2" class="tc cmp-month cmp-ytd">Full YTD</th>
+              <th :colspan="showPctChange ? 3 : 2" class="tc cmp-month cmp-ytd">{{ ytdTitle }}</th>
             </tr>
             <tr>
               <th>Description</th>
@@ -276,7 +277,7 @@
         <span><i class="sq cmp-k-mid"></i>Moderate</span>
         <span><i class="sq cmp-k-bad"></i>Weak</span>
         <span><span class="mute">—</span> Insufficient data for this period</span>
-        <span class="mute cmp-leg-note"><i>Ratios requiring Balance Sheet data (liquidity, leverage) will show — for periods without BS entries.</i></span>
+        <span class="mute cmp-leg-note"><em>Ratios requiring Balance Sheet data (liquidity, leverage) will show — for periods without BS entries.</em></span>
       </div>
     </template>
 
@@ -311,6 +312,8 @@ const props = defineProps({
   yearA:          Number,
   yearB:          Number,
   availableYears: { type: Array, default: () => [] },
+  // the year to date of the months both years have: { a, b, months: 'all' | 'some' | 'none' }, null with one year only
+  yoyYtd:         { type: Object, default: null },
 })
 
 // ── State ──
@@ -411,25 +414,29 @@ function commonSizePct(col, row) {
 }
 
 // ── YoY helpers ──
+// the months a statement covers: 1 for January, '1-3' for a quarter. Only statements of the same months are compared
+function periodKey(col) {
+  return col.month_to && col.month_to !== col.month_num ? `${col.month_num}-${col.month_to}` : col.month_num
+}
 const yoyMapA = computed(() => {
   const m = {}
-  ;(props.columnsA ?? []).filter(c => c.col_type === 'month').forEach(c => { m[c.month_num] = c })
+  ;(props.columnsA ?? []).filter(c => c.col_type === 'month').forEach(c => { m[periodKey(c)] = c })
   return m
 })
 const yoyMapB = computed(() => {
   const m = {}
-  ;(props.columnsB ?? []).filter(c => c.col_type === 'month').forEach(c => { m[c.month_num] = c })
+  ;(props.columnsB ?? []).filter(c => c.col_type === 'month').forEach(c => { m[periodKey(c)] = c })
   return m
 })
-const ytdColA = computed(() => (props.columnsA ?? []).find(c => c.col_type === 'ytd'))
-const ytdColB = computed(() => (props.columnsB ?? []).find(c => c.col_type === 'ytd'))
+const ytdColA = computed(() => (props.yoyYtd ? props.yoyYtd.a : (props.columnsA ?? []).find(c => c.col_type === 'ytd')))
+const ytdColB = computed(() => (props.yoyYtd ? props.yoyYtd.b : (props.columnsB ?? []).find(c => c.col_type === 'ytd')))
+const ytdTitle = computed(() => ({ some: 'YTD (same months)', none: 'YTD' })[props.yoyYtd?.months] ?? 'Full YTD')
 
 const yoyMonths = computed(() => {
-  const nums = new Set([
-    ...Object.keys(yoyMapA.value).map(Number),
-    ...Object.keys(yoyMapB.value).map(Number),
-  ])
-  return [...nums].sort((a, b) => a - b)
+  const keys = new Set([...Object.keys(yoyMapA.value), ...Object.keys(yoyMapB.value)])
+  const months = (key) => key.split('-').map(Number)
+  const order = (key) => months(key)[0] * 100 + months(key).at(-1)   // by the first month, then by the last
+  return [...keys].sort((a, b) => order(a) - order(b)).map(key => (key.includes('-') ? key : Number(key)))
 })
 
 function yoyGetVal(monthNum, year, key) {
@@ -469,8 +476,8 @@ function ytdLinePct(row, label) {
   return pctChange(ytdLineItemVal('B', row.key, label), ytdLineItemVal('A', row.key, label))
 }
 
-// a change needs a statement of the current year: a month it has not reached, or a year with
-// one statement (no year-to-date column), shows no change instead of -100%
+// a change needs a statement of the current year: a month it has not reached, or years with no
+// year to date to compare, show no change instead of -100%
 function hasMonthA(monthNum) {
   return Boolean(yoyMapA.value[monthNum])
 }
@@ -666,8 +673,9 @@ function pctChange(base, curr) {
   return ((curr - base) / Math.abs(base)) * 100
 }
 
-function monthName(num) {
-  return new Date(2000, num - 1, 1).toLocaleDateString('en-US', { month: 'short' })
+// 1 → Jan, '1-3' → Jan–Mar
+function monthName(key) {
+  return String(key).split('-').map(num => new Date(2000, num - 1, 1).toLocaleDateString('en-US', { month: 'short' })).join('–')
 }
 
 function formatNum(val) {

@@ -1,5 +1,5 @@
 <template>
-  <Head title="Command Center — FinVero NBFS" />
+  <Head title="Command Center" />
   <ZaveroLayout accent="blue">
     <div class="pagehead">
       <div>

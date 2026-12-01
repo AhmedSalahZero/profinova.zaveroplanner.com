@@ -93,7 +93,7 @@ describe('the Expense dashboard in the ZAVERO design', () => {
       ['📊 Breakeven', '/companies/4/expenses/breakeven'],
       ['Profitability', '/companies/4/profitability'],
       ['Sales Dashboard', '/companies/4/sales'],
-      ['Financial Statements', '/portfolio-companies/4/financial-statements'],
+      ['Financial Statements', '/companies/4/financial-statements'],
     ])
     expect(w.find('.pagehead .actions [aria-current="page"]').text()).toBe('Dashboard')
     const dates = w.findAll('.pagehead input[type=date]')

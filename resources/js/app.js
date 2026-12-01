@@ -8,7 +8,7 @@ import { resolvePageComponent } from 'laravel-vite-plugin/inertia-helpers';
 import { ZiggyVue } from '../../vendor/tightenco/ziggy';
 import i18n, { setLocale } from './i18n/index.js';
 
-const appName = import.meta.env.VITE_APP_NAME || 'FinVero NBFS';
+const appName = import.meta.env.VITE_APP_NAME || 'ProFinova';
 
 // Apply saved locale on initial load (sets dir + lang on <html>)
 const savedLocale = localStorage.getItem('fv_locale') || 'en';

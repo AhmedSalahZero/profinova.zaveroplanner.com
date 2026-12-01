@@ -17,7 +17,7 @@ import i18n, { setLocale } from '@/i18n/index.js'
 import en from '@/i18n/en.js'
 import ar from '@/i18n/ar.js'
 import ZaveroLayout from '@/Layouts/ZaveroLayout.vue'
-import StudyNav from '@/Components/Study/StudyNav.vue'
+import StudyBar from '@/Components/Zavero/StudyBar.vue'
 
 const flat = (obj, prefix = '') =>
   Object.entries(obj).flatMap(([k, v]) => (v && typeof v === 'object' ? flat(v, `${prefix}${k}.`) : [[`${prefix}${k}`, v]]))
@@ -256,8 +256,8 @@ describe('words that should follow the language but still stay in English', () =
 
   it('the tab names of the study menu', (ctx) => {
     setLocale('ar')
-    const w = mount(StudyNav, { props: { companyId: 7, studyId: 9, streams: ['leasing'], statuses: {} }, attachTo: document.body })
-    const tabs = w.findAll('a, button.nav-tab').map((e) => e.text().replace(/\s+/g, ' ').trim()).filter(Boolean)
+    const w = mount(StudyBar, { props: { companyId: 7, studyId: 9, streams: ['leasing'], statuses: {} }, attachTo: document.body })
+    const tabs = w.findAll('.snav-bar a, .snav-bar [data-nav]').map((e) => e.text().replace(/\s+/g, ' ').trim()).filter(Boolean)
     const stillEnglish = tabs.filter((t) => !ARABIC_LETTERS.test(t))
     knownIssue(ctx, `study menu stays English in Arabic (${stillEnglish.length} of ${tabs.length} tabs)`, () => {
       expect(stillEnglish).toEqual([])

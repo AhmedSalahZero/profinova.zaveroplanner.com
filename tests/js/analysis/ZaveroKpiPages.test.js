@@ -166,3 +166,11 @@ describe('the KPI library in the ZAVERO design', () => {
     expect([...dialog().querySelectorAll('button')].map((b) => b.textContent.trim())).toContain('Update KPI')
   })
 })
+
+describe('the KPI dashboard after a save', () => {
+  it('shows the message the server left', async () => {
+    const open = (flash) => openPage('Kpi/Dashboard.vue', { props: { company: { id: 4, name: 'Nile' }, cards: [], periodType: 'monthly', periodLabel: '2026-03' }, page: { flash } })
+    expect((await open({ success: 'KPI data saved successfully.' })).find('.note.ok').text()).toContain('KPI data saved successfully.')
+    expect((await open({})).find('.note.ok').exists()).toBe(false)
+  })
+})

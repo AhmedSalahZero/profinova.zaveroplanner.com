@@ -54,6 +54,21 @@ describe('opening', () => {
     expect(text(w)).toContain('Select your date range and click Apply')
   })
 
+  it('names the real dates of the data, and only of the data there is', async () => {
+    const both = await open({ expenseRange: { from: '2025-03-01', to: '2026-02-28' }, revenueRange: { from: '2024-01-15', to: '2026-03-31' } })
+    expect(text(both)).toContain('Your expense data: Mar 2025 – Feb 2026')
+    expect(text(both)).toContain('Your revenue data: Jan 2024 – Mar 2026')
+    const one = await open({ expenseRange: null, revenueRange: { from: '2026-03-01', to: '2026-03-31' } })
+    expect(text(one)).not.toContain('expense data')
+    expect(text(one)).toContain('Your revenue data: Mar 2026 – Mar 2026')
+    expect(text(one)).not.toContain('both datasets')
+  })
+
+  it('does not claim that the manual figures save by themselves', async () => {
+    const w = await loaded()
+    expect(text(w)).not.toContain('Auto-saved')
+  })
+
   it('starts on the default dates, by month, with the trend in amounts', async () => {
     const w = await open()
     expect([w.vm.dateFrom, w.vm.dateTo, w.vm.periodType, w.vm.trendMode]).toEqual(['2026-01-01', '2026-03-31', 'month', 'amount'])

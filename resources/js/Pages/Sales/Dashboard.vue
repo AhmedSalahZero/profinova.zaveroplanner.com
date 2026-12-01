@@ -33,14 +33,14 @@
           <span>Last Month in Range · {{ kpis.current_month_label }}</span>
           <b>{{ fmt(kpis.current_month) }}</b>
           <span>Total Loan Disbursements
-            <span class="badge db-gr" :class="kpis.current_month_gr >= 0 ? 'b-green' : 'b-red'">{{ kpis.current_month_gr >= 0 ? '▲' : '▼' }} {{ Math.abs(kpis.current_month_gr) }}% vs prior month</span>
+            <span class="badge db-gr" :class="growthClass(kpis.current_month_gr)">{{ growthText(kpis.current_month_gr) }} vs prior month</span>
           </span>
         </div>
         <div class="tile">
           <span>Last 3 Months in Range · {{ kpis.last_3_label }}</span>
           <b>{{ fmt(kpis.last_3_months) }}</b>
           <span>Total Loan Disbursements
-            <span class="badge db-gr" :class="kpis.last_3_months_gr >= 0 ? 'b-green' : 'b-red'">{{ kpis.last_3_months_gr >= 0 ? '▲' : '▼' }} {{ Math.abs(kpis.last_3_months_gr) }}% vs prior 3M</span>
+            <span class="badge db-gr" :class="growthClass(kpis.last_3_months_gr)">{{ growthText(kpis.last_3_months_gr) }} vs prior 3M</span>
           </span>
         </div>
         <div class="tile">
@@ -359,6 +359,7 @@ import cleanHtml from '@/Utils/safeHtml.js'
 import { ref, computed, onMounted, onBeforeUnmount, nextTick, watch } from 'vue'
 import { Head, Link } from '@inertiajs/vue3'
 import ZaveroLayout from '@/Layouts/ZaveroLayout.vue'
+import { loadChart } from '@/Utils/loadChart.js'
 import ZvModal from '@/Components/Zavero/ZvModal.vue'
 import { chartColours, seriesColour, withAlpha, shade, onThemeChange } from '@/Utils/zvChartColors.js'
 import { NOTE_HIGHLIGHTS, NOTE_TABLE_HEAD, NOTE_TABLE_CELL } from '@/Utils/noteEditorStyles.js'
@@ -396,16 +397,12 @@ let trendChart = null
 let trendRows = []
 const breakdownCharts = {}
 
-async function loadChartJs() {
-  if (Chart) return
-  await new Promise((resolve, reject) => {
-    if (window.Chart) { Chart = window.Chart; resolve(); return }
-    const s = document.createElement('script')
-    s.src = 'https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js'
-    s.onload = () => { Chart = window.Chart; resolve() }
-    s.onerror = reject
-    document.head.appendChild(s)
-  })
+// the change against the earlier period; the server sends null when that period has nothing to compare with
+const growthClass = (gr) => (gr == null ? '' : gr >= 0 ? 'b-green' : 'b-red')
+const growthText = (gr) => (gr == null ? '—' : `${gr >= 0 ? '▲' : '▼'} ${Math.abs(gr)}%`)
+
+async function ensureChart() {
+  Chart ??= await loadChart()
 }
 
 // SheetJS (XLSX export — loaded on demand)
@@ -491,7 +488,7 @@ async function loadDashboard() {
     // Wait for loading=false + DOM to paint, then render charts
     loading.value = false
     await nextTick()
-    await loadChartJs()
+    await ensureChart()
     await nextTick()
 
     // Extra tick for v-if="!loading" to fully render canvas elements

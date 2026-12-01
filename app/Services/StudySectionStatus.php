@@ -20,7 +20,7 @@ use Illuminate\Support\Facades\DB;
  *   // When General Assumptions are saved — cascade stale flag to all sections:
  *   StudySectionStatus::invalidateAllExcept($studyId, 'general_assumptions');
  *
- *   // Read all statuses for a study (for passing to StudyNav Vue component):
+ *   // Read all statuses for a study (for passing to StudyBar Vue component):
  *   $statuses = StudySectionStatus::forStudy($studyId);
  *
  * All sections that can be tracked:

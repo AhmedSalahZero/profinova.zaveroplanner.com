@@ -751,40 +751,6 @@ public function setActiveDashboardStudy($companyId, $studyId)
     }
 
     // ─────────────────────────────────────────────
-    //  MANPOWER STEP — show Manpower page
-    // ─────────────────────────────────────────────
-    public function manpowerStep($companyId, $studyId)
-    {
-        $company = DB::table('companies')->where('id', $companyId)->firstOrFail();
-        $study   = DB::table('financial_studies')
-            ->where('id', $studyId)
-            ->where('company_id', $companyId)
-            ->firstOrFail();
-
-        $manpowerData = json_decode($study->manpower_data ?? '[]', true) ?? [];
-        $writeups     = json_decode($study->writeups ?? '{}', true) ?? [];
-        $products     = json_decode($study->products ?? '[]', true) ?? [];
-
-        return Inertia::render('FinancialStudies/ManpowerStep', [
-            'company'      => ['id' => $company->id, 'name' => $company->name],
-            'study'        => [
-                'id'             => $study->id,
-                'name'           => $study->name,
-                'duration_years' => (int) $study->duration_years,
-                'study_currency' => $study->study_currency,
-                'start_date'     => $study->study_start_date
-                    ? substr($study->study_start_date, 0, 7)
-                    : '',
-            ],
-            'products'     => $products,
-            'manpowerData' => $manpowerData,
-            'writeupText'  => $writeups['manpower']['text'] ?? '',
-            'sectionStatuses' => StudySectionStatus::forStudy((int) $studyId),
-            'revenueStreams'   => $products,
-        ]);
-    }
-
-    // ─────────────────────────────────────────────
     //  SAVE MANPOWER STEP
     //  FIX: changed 'required|array' → 'nullable|array'
     //  so saving an empty department list does not fail validation
@@ -1073,37 +1039,16 @@ public function setActiveDashboardStudy($companyId, $studyId)
     }
 
     // ─────────────────────────────────────────────
-    //  FIXED ASSETS STEP — show page
+    //  FIXED ASSETS STEP — leads to the first fixed assets page
     // ─────────────────────────────────────────────
     public function fixedAssetsStep($companyId, $studyId)
     {
-        $company = DB::table('companies')->where('id', $companyId)->firstOrFail();
-        $study   = DB::table('financial_studies')
+        DB::table('financial_studies')
             ->where('id', $studyId)
             ->where('company_id', $companyId)
             ->firstOrFail();
 
-        $fixedAssetsData = json_decode($study->fixed_assets_data ?? '[]', true) ?? [];
-        $products        = json_decode($study->products ?? '[]', true) ?? [];
-        $writeups        = json_decode($study->writeups ?? '{}', true) ?? [];
-
-        return Inertia::render('FinancialStudies/FixedAssetsStep', [
-            'company' => ['id' => $company->id, 'name' => $company->name],
-            'study'   => [
-                'id'             => $study->id,
-                'name'           => $study->name,
-                'duration_years' => (int) $study->duration_years,
-                'study_currency' => $study->study_currency,
-                'start_date'     => $study->study_start_date
-                    ? substr($study->study_start_date, 0, 7)
-                    : '',
-            ],
-            'products'        => $products,
-            'fixedAssetsData' => $fixedAssetsData,
-            'writeupText'     => $writeups['fixed_assets']['text'] ?? '',
-            'sectionStatuses' => StudySectionStatus::forStudy((int) $studyId),
-            'revenueStreams'   => $products,
-        ]);
+        return redirect()->route('company.financial-studies.fixed-assets.general', ['company' => $companyId, 'study' => $studyId]);
     }
 
     // ─────────────────────────────────────────────
@@ -1280,72 +1225,6 @@ public function setActiveDashboardStudy($companyId, $studyId)
     }
  
    
-
-    // ─────────────────────────────────────────────
-    //  RESULTS STEP — show Results page
-    // ─────────────────────────────────────────────
-    public function resultsStep($companyId, $studyId)
-    {
-        $company = DB::table('companies')->where('id', $companyId)->firstOrFail();
-        $study   = DB::table('financial_studies')
-            ->where('id', $studyId)
-            ->where('company_id', $companyId)
-            ->firstOrFail();
-
-        // Decode all study data blobs
-        $products        = json_decode($study->products          ?? '[]',   true) ?? [];
-        $projectionsRaw  = json_decode($study->projections       ?? '{}',   true) ?? [];
-        $manpowerData    = json_decode($study->manpower_data     ?? '[]',   true) ?? [];
-        $expensesData    = json_decode($study->expenses_data     ?? '[]',   true) ?? [];
-        $fixedAssetsData = json_decode($study->fixed_assets_data ?? '[]',   true) ?? [];
-        $openingBalance  = json_decode($study->opening_balance   ?? 'null', true);
-
-        // Decode general_assumptions for salary/social/multiplier rates
-        $generalAssumptions = json_decode($study->general_assumptions ?? '{}', true) ?? [];
-
-        // Normalise projections structure
-        $salesData = $projectionsRaw['sales'] ?? [];
-        if (isset($salesData['products'])) {
-            $projections = $salesData;
-        } else {
-            $projections = ['products' => []];
-        }
-
-        return Inertia::render('FinancialStudies/ResultsStep', [
-            'company' => [
-                'id'   => $company->id,
-                'name' => $company->name,
-            ],
-            'study' => [
-                'id'                             => $study->id,
-                'name'                           => $study->name,
-                'study_currency'                 => $study->study_currency,
-                'duration_years'                 => (int) $study->duration_years,
-                'study_start_date'               => $study->study_start_date,
-                'study_end_date'                 => $study->study_end_date,
-                'corporate_tax_rate'             => (float) ($study->corporate_tax_rate             ?? 0),
-                'cost_of_equity_pct'             => (float) ($study->required_investment_return_pct ?? 10),
-                'perpetual_growth_rate_pct'      => (float) ($study->perpetual_growth_rate_pct      ?? 3),
-                'salary_tax_rate'                => (float) ($generalAssumptions['salary_tax_rate']      ?? 10),
-                'social_insurance_rate'          => (float) ($generalAssumptions['social_insurance_rate'] ?? 26),
-                'revenues_multiplier'            => $generalAssumptions['revenues_multiplier']        ?? null,
-                'revenues_multiplier_weight'     => $generalAssumptions['revenues_multiplier_weight'] ?? null,
-                'ebitda_multiplier'              => $generalAssumptions['ebitda_multiplier']          ?? null,
-                'ebitda_multiplier_weight'       => $generalAssumptions['ebitda_multiplier_weight']   ?? null,
-                'equity_multiplier'              => $generalAssumptions['equity_multiplier']          ?? null,
-                'equity_multiplier_weight'       => $generalAssumptions['equity_multiplier_weight']   ?? null,
-            ],
-            'products'        => $products,   // revenue_streams array e.g. ['leasing','micro_finance']
-            'projections'     => $projections,
-            'manpowerData'    => $manpowerData,
-            'expensesData'    => $expensesData,
-            'fixedAssetsData' => $fixedAssetsData,
-            'openingBalance'  => $openingBalance,
-            'sectionStatuses' => StudySectionStatus::forStudy((int) $studyId),
-            'revenueStreams'   => $products,
-        ]);
-    }
-
 
     // ─────────────────────────────────────────────
     //  SAVE WRITE-UP — auto-save per step
@@ -1525,7 +1404,7 @@ public function setActiveDashboardStudy($companyId, $studyId)
 
     // ─────────────────────────────────────────────
     //  SECTION STATUS API
-    //  Called by StudyNav via GET /{study}/section-status
+    //  Called by StudyBar via GET /{study}/section-status
     //  Returns JSON status dots for all sections
     // ─────────────────────────────────────────────
     public function sectionStatus($companyId, $studyId)

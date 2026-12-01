@@ -1,5 +1,5 @@
 <template>
-  <Head :title="`${t('users.editUser')} ${user.name} — FinVero NBFS`" />
+  <Head :title="`${t('users.editUser')} ${user.name}`" />
   <ZaveroLayout accent="blue">
     <div class="pagehead">
       <div>

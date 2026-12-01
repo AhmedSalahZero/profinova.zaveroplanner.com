@@ -70,4 +70,13 @@ class PasswordResetTest extends TestCase
             return true;
         });
     }
+
+    public function test_the_logo_of_the_email_is_a_file_that_exists(): void
+    {
+        $user = User::factory()->create();
+        $html = (string) view('emails.auth.reset-password', ['user' => $user, 'resetUrl' => 'http://x', 'appName' => 'ProFinova'])->render();
+
+        $this->assertSame(1, preg_match('#<img src="'.preg_quote(rtrim(config('app.url'), '/'), '#').'(/[^"]+)"#', $html, $m));
+        $this->assertFileExists(public_path($m[1]));
+    }
 }

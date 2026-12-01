@@ -46,7 +46,7 @@ describe('the breakeven analysis in the ZAVERO design', () => {
   it('keeps the links of the page head, marks this page, and labels the dates', async () => {
     const w = await open()
     expect(w.findAll('.pagehead .actions a').map((a) => [a.text(), a.attributes('href')])).toEqual([
-      ['Dashboard', '/companies/4/expenses'], ['Reports', '/companies/4/expenses/reports'],
+      ['Dashboard', '/companies/4/expenses/dashboard'], ['Reports', '/companies/4/expenses/reports'],
     ])
     expect(w.find('.pagehead .actions [aria-current="page"]').text()).toBe('Breakeven')
     expect(w.findAll('.be-dates input').map((i) => [i.attributes('aria-label'), i.attributes('min'), i.attributes('max')])).toEqual([['From', '2025-01-01', '2026-12-31'], ['To', '2025-01-01', '2026-12-31']])

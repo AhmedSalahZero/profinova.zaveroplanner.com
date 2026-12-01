@@ -113,6 +113,8 @@ class ProfitabilityController extends Controller
             'minDate'     => $minDate,
             'maxDate'     => $maxDate,
             'hasMappings' => $hasMappings,
+            'expenseRange' => $maxExpense ? ['from' => $minExpense, 'to' => $maxExpense] : null,
+            'revenueRange' => $maxSales ? ['from' => $minSales, 'to' => $maxSales] : null,
             'plLines'     => self::PL_LINES,
         ]);
     }

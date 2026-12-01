@@ -323,7 +323,8 @@ class SourceCodeSecurityTest extends StaticSecurityTestCase
             $code = (string) file_get_contents($file);
             if (preg_match_all('/->store(?:As)?\([^;]*\)/', $code, $m)) {
                 foreach ($m[0] as $call) {
-                    if (! str_contains($call, "'local'") && ! str_contains($call, '"local"')) {
+                    // 'local' and 'private' are the same folder, storage/app/private (RoutesAndWiringTest checks it)
+                    if (! preg_match('/,\s*[\'"](local|private)[\'"]\s*\)/', $call)) {
                         $evidence[] = $this->scan->relative($file).'  '.trim($call);
                     }
                 }

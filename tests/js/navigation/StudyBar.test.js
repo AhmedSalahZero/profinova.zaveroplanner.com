@@ -123,4 +123,64 @@ describe('the ZAVERO study bar', () => {
     expect(wrapper.findAll('.snav-recalc')).toHaveLength(marks)
     expect(wrapper.find('.snav-menu [title="' + itemTitle + '"]').exists()).toBe(true)
   })
+
+  it('leads to every step of the study', () => {
+    const hrefs = open().findAll('.snav-bar > a').map((a) => a.attributes('href').replace('/companies/7/financial-studies/9', ''))
+    expect(hrefs).toEqual(expect.arrayContaining(['/edit', '/general-assumptions', '/manpower', '/expenses', '/opening-balance', '/results']))
+  })
+
+  it.each([
+    ['leasing', 'leasing'], ['direct_factoring', 'direct-factoring'], ['reverse_factoring', 'reverse-factoring'],
+    ['ijara_mortgage', 'ijara-mortgage'], ['portfolio_mortgage', 'portfolio-mortgage'], ['consumer_finance', 'consumer-finance'],
+    ['sukuk', 'sukuk'], ['micro_finance', 'microfinance'], ['securitization', 'securitization'],
+  ])('%s opens its own page', async (key, slug) => {
+    const wrapper = open({ streams: [key] })
+    await wrapper.find('[data-nav="sales"]').trigger('click')
+    expect(wrapper.findAll('[data-snav-menu] a').map((a) => a.attributes('href'))).toEqual([`/companies/7/financial-studies/9/sales/${slug}`])
+  })
+
+  it('opens the three fixed assets pages', async () => {
+    const wrapper = open({ streams: ['micro_finance'] })
+    await wrapper.find('[data-nav="fixed-assets"]').trigger('click')
+    expect(wrapper.findAll('[data-snav-menu] a').map((a) => a.attributes('href').split('/').slice(-2).join('/'))).toEqual([
+      'fixed-assets/general', 'fixed-assets/per-employee', 'fixed-assets/new-branches',
+    ])
+  })
+
+  it.each(['fixed_assets_per_employee', 'fixed_assets_new_branches'])('%s marks Fixed Assets', (currentPage) => {
+    const active = open({ currentPage, streams: ['micro_finance'] }).findAll('.snav-bar .on')
+    expect(active.map((a) => a.attributes('data-nav'))).toEqual(['fixed-assets'])
+  })
+
+  it.each([
+    ['general_assumptions', 'general_assumptions'], ['manpower', 'manpower'], ['expenses', 'expenses'],
+    ['opening_balance', 'opening_balance'], ['financial_results', 'results'],
+  ])('shows the state of %s on its step', (key, nav) => {
+    const done = open({ statuses: { [key]: { is_saved: true, is_calculated: true, needs_recalculation: false } } })
+    expect(done.find(`[data-nav="${nav}"] .snav-dot`).classes()).toContain('done')
+    expect(done.findAll('.snav-bar .snav-dot.done')).toHaveLength(1)
+  })
+
+  it('a group is done only when all of it is calculated', () => {
+    const calculated = { is_saved: true, is_calculated: true, needs_recalculation: false }
+    const saved = { is_saved: true, is_calculated: false, needs_recalculation: false }
+    const salesTitle = (statuses) => open({ streams: ['leasing', 'sukuk'], statuses }).find('[data-nav="sales"] [title]').attributes('title')
+    expect(salesTitle({ leasing: calculated, sukuk: calculated })).toBe('All projections calculated and up to date')
+    expect(salesTitle({ leasing: calculated, sukuk: saved })).toBe('Saved, calculate each projection to see results')
+  })
+
+  it('closes its menu with a click outside or Escape', async () => {
+    const wrapper = open()
+    const toggle = () => wrapper.find('[data-nav="sales"]').trigger('click')
+    const isOpen = () => wrapper.find('[data-snav-menu]').exists()
+    await toggle()
+    expect(isOpen()).toBe(true)
+    document.body.click()
+    await wrapper.vm.$nextTick()
+    expect(isOpen()).toBe(false)
+    await toggle()
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))
+    await wrapper.vm.$nextTick()
+    expect(isOpen()).toBe(false)
+  })
 })

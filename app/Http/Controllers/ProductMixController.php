@@ -586,7 +586,7 @@ class ProductMixController extends Controller
         $sensitivity  = $data['sensitivity'];
 
         $spreadsheet  = new Spreadsheet();
-        $spreadsheet->getProperties()->setCreator('FinVero NBFS')->setTitle('Best Product Mix');
+        $spreadsheet->getProperties()->setCreator('ProFinova')->setTitle('Best Product Mix');
 
         $navBg   = 'FF1a2438'; $cardBg  = 'FF1e2d45'; $accent  = 'FF3B82F6';
         $textCol = 'FFE2E8F0'; $mutedCol= 'FF7fa8c9'; $darkBg  = 'FF0B1120';
@@ -596,7 +596,7 @@ class ProductMixController extends Controller
         $cols = range('A', 'P');
 
         $ws->mergeCells('A1:O1');
-        $ws->setCellValue('A1', 'Best Product Mix — FinVero NBFS (Engine-Driven Income)');
+        $ws->setCellValue('A1', 'Best Product Mix — ProFinova (Engine-Driven Income)');
         $ws->getStyle('A1')->applyFromArray([
             'font'      => ['bold'=>true, 'size'=>14, 'color'=>['argb'=>$textCol]],
             'fill'      => ['fillType'=>Fill::FILL_SOLID, 'startColor'=>['argb'=>$navBg]],

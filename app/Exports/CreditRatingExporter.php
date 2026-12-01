@@ -53,7 +53,7 @@ class CreditRatingSummarySheet implements FromArray, WithTitle, WithStyles, With
         $rows = [];
 
         // Header block
-        $rows[] = ['FinVero NBFS — Portfolio Credit Rating'];
+        $rows[] = ['ProFinova — Portfolio Credit Rating'];
         $rows[] = ['Session', $s->session_name];
         $rows[] = ['Model', strtoupper($s->model_type)];
         $rows[] = ['Date', $s->created_at->format('d M Y')];

@@ -483,6 +483,8 @@ class FinancialStatementController extends Controller
                 'columnsB'       => $columnsB,
                 'yearA'          => $yearA,
                 'yearB'          => $yearB,
+                // Year vs Year only, and only when year B has statements
+                'yoyYtd'         => $columnsB !== [] ? $this->sharedYearToDate($columnsA, $columnsB) : null,
                 'availableYears' => $availableYears,
                 // For legacy custom mode compatibility
                 'columns'        => $columnsA,
@@ -521,6 +523,22 @@ class FinancialStatementController extends Controller
         }
     }
 
+    // The balance sheet keys (stock items: the last value, never a sum). Must match all the non-computed BS
+    // section keys of balanceSections().
+    private const BALANCE_KEYS = [
+        // Assets
+        'gross_fixed_assets', 'accumulated_depreciation', 'net_fixed_assets',
+        'lt_investments', 'other_lt_assets', 'rou_assets',
+        'portfolio_performing', 'portfolio_non_performing', 'ecl_reserve', 'net_portfolio',
+        'other_debtors', 'cash_banks', 'total_assets',
+        // Liabilities
+        'funding_loans', 'lease_rent_liabilities', 'lt_bank_loans',
+        'other_lt_liabilities', 'other_creditors', 'total_liabilities',
+        // Equity
+        'paid_up_capital', 'legal_reserve', 'fra_reserve',
+        'general_reserve', 'retained_earnings', 'total_equity', 'total_liabilities_equity',
+    ];
+
     /**
      * Build column data for a collection of statements.
      * For income statement sections: non-computed keys are SUMMED across periods (flow items).
@@ -556,6 +574,7 @@ class FinancialStatementController extends Controller
                 'period_from' => $stmt->period_from->format('Y-m-d'),
                 'period_to'   => $stmt->period_to->format('Y-m-d'),
                 'month_num'   => (int) $stmt->period_from->format('n'),
+                'month_to'    => max($this->coveredMonths($stmt->period_from, $stmt->period_to)),
                 'label'       => $stmt->period_from->format('M Y'),
                 'col_type'    => 'month',
                 'totals'      => $totals,
@@ -577,30 +596,16 @@ class FinancialStatementController extends Controller
 
         $allKeys = array_keys($monthColumns[0]['totals'] ?? []);
 
-        // Identify balance-sheet keys (stock items — use last value, not sum)
-        // Must match all non-computed BS section keys from balanceSections()
-        $balanceKeys = [
-            // Assets
-            'gross_fixed_assets', 'accumulated_depreciation', 'net_fixed_assets',
-            'lt_investments', 'other_lt_assets', 'rou_assets',
-            'portfolio_performing', 'portfolio_non_performing', 'ecl_reserve', 'net_portfolio',
-            'other_debtors', 'cash_banks', 'total_assets',
-            // Liabilities
-            'funding_loans', 'lease_rent_liabilities', 'lt_bank_loans',
-            'other_lt_liabilities', 'other_creditors', 'total_liabilities',
-            // Equity
-            'paid_up_capital', 'legal_reserve', 'fra_reserve',
-            'general_reserve', 'retained_earnings', 'total_equity', 'total_liabilities_equity',
-        ];
+        $balanceKeys = self::BALANCE_KEYS;
 
         $aggregateCols = [];
 
         foreach ($quarters as $qLabel => $months) {
-            $qCols = array_filter($monthColumns, fn($c) => in_array($c['month_num'], $months));
+            $qCols = $this->withoutOverlap(array_filter($monthColumns, fn($c) => in_array($c['month_num'], $months) && $c['month_to'] <= end($months)));
             if (empty($qCols)) continue;
 
-            $qTotals    = $this->aggregateTotals(array_values($qCols), $allKeys, $balanceKeys);
-            $qLineItems = $this->aggregateLineItems(array_values($qCols), $balanceKeys);
+            $qTotals    = $this->aggregateTotals($qCols, $allKeys, $balanceKeys);
+            $qLineItems = $this->aggregateLineItems($qCols, $balanceKeys);
             $aggregateCols[] = [
                 'id'          => null,
                 'period_from' => null,
@@ -614,8 +619,9 @@ class FinancialStatementController extends Controller
         }
 
         // ── YTD column ──
-        $ytdTotals    = $this->aggregateTotals($monthColumns, $allKeys, $balanceKeys);
-        $ytdLineItems = $this->aggregateLineItems($monthColumns, $balanceKeys);
+        $ytdCols      = $this->withoutOverlap($monthColumns);
+        $ytdTotals    = $this->aggregateTotals($ytdCols, $allKeys, $balanceKeys);
+        $ytdLineItems = $this->aggregateLineItems($ytdCols, $balanceKeys);
         $ytdCol = [
             'id'          => null,
             'period_from' => null,
@@ -649,6 +655,83 @@ class FinancialStatementController extends Controller
         $result[] = $ytdCol;
 
         return $result;
+    }
+
+    /**
+     * The year to date of two years over the months both of them cover, so a part year is never compared with a
+     * full one. Statements can be monthly, quarterly or longer: the covered months are matched, not the periods,
+     * a statement the other year covers only in part is left out, and no day is counted twice.
+     *
+     * @return array{a: ?array, b: ?array, months: string} months: 'all' the months of both years, 'some' or 'none'
+     */
+    private function sharedYearToDate(array $columnsA, array $columnsB): array
+    {
+        $statements = fn (array $columns) => collect($columns)->where('col_type', 'month')->map(fn ($c) => $c + ['covers' => $this->coveredMonths($c['period_from'], $c['period_to'])])->values();
+        $covered    = fn ($cols) => $cols->pluck('covers')->flatten()->unique()->sort()->values();
+
+        [$a, $b]         = [$statements($columnsA), $statements($columnsB)];
+        [$allOfA, $allOfB] = [$covered($a), $covered($b)];
+
+        do {
+            $count  = $a->count() + $b->count();
+            $shared = $covered($a)->intersect($covered($b))->all();
+            $fits   = fn ($c) => array_diff($c['covers'], $shared) === [];
+            [$a, $b] = [$a->filter($fits), $b->filter($fits)];
+            if ($a->count() + $b->count() === $count) {
+                [$a, $b] = [collect($this->withoutOverlap($a->all())), collect($this->withoutOverlap($b->all()))];
+            }
+        } while ($a->count() + $b->count() < $count);
+
+        if ($a->isEmpty() || $b->isEmpty()) {
+            return ['a' => null, 'b' => null, 'months' => 'none'];
+        }
+
+        $total = fn (array $cols) => [
+            'totals'     => $this->aggregateTotals($cols, array_keys($cols[0]['totals']), self::BALANCE_KEYS),
+            'line_items' => $this->aggregateLineItems($cols, self::BALANCE_KEYS),
+        ];
+        $isAll = $allOfA->all() === $covered($a)->all() && $allOfB->all() === $covered($b)->all();
+
+        return ['a' => $total($a->all()), 'b' => $total($b->all()), 'months' => $isAll ? 'all' : 'some'];
+    }
+
+    /**
+     * The statements that cover the most days with no day counted twice (monthly statements beside an annual one,
+     * cumulative statements, statements that overlap in part); for the same days, the shorter statements. Two
+     * statements may share the day one ends and the other begins.
+     */
+    private function withoutOverlap(array $columns): array
+    {
+        $columns = array_values($columns);
+        usort($columns, fn ($x, $y) => [$x['period_to'], $x['period_from']] <=> [$y['period_to'], $y['period_from']]);
+
+        // $best[$i] = the best choice among the first $i statements: [days, statements chosen, their columns]
+        $best = [[0, 0, []]];
+        foreach ($columns as $i => $column) {
+            $before = $i;   // how many of the earlier statements end before this one begins
+            while ($before > 0 && $columns[$before - 1]['period_to'] > $column['period_from']) {
+                $before--;
+            }
+            [$days, $number, $chosen] = $best[$before];
+            $with    = [$days + \Carbon\Carbon::parse($column['period_from'])->diffInDays($column['period_to']) + 1, $number + 1, [...$chosen, $column]];
+            $without = $best[$i];
+            $best[]  = [$with[0], $with[1]] > [$without[0], $without[1]] ? $with : $without;
+        }
+
+        return end($best)[2];
+    }
+
+    /** The months a statement covers: 1 = January of the year it starts in, 13 = January of the next. */
+    private function coveredMonths($periodFrom, $periodTo): array
+    {
+        $from = \Carbon\Carbon::parse($periodFrom);
+        $to   = \Carbon\Carbon::parse($periodTo);
+        // "to the first of the next month" ends with this month
+        if ($to->day === 1 && $to->format('Y-m') !== $from->format('Y-m')) {
+            $to = $to->copy()->subDay();
+        }
+
+        return range($from->month, ($to->year - $from->year) * 12 + $to->month);
     }
 
     /**

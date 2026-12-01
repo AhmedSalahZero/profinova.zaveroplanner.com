@@ -179,7 +179,7 @@ class SalesDashboardController extends Controller
             ])->sum('loan_amount');
 
         $currentMonthGr = $lastMonthSales > 0
-            ? round(($currentMonthSales - $lastMonthSales) / $lastMonthSales * 100, 1) : 0;
+            ? round(($currentMonthSales - $lastMonthSales) / $lastMonthSales * 100, 1) : null;   // nothing to compare with
 
         $currentMonthLabel = $lastMonthInRange->format('M Y');
 
@@ -202,7 +202,7 @@ class SalesDashboardController extends Controller
             ->sum('loan_amount');
 
         $last3Gr = $prior3Sales > 0
-            ? round(($last3Sales - $prior3Sales) / $prior3Sales * 100, 1) : 0;
+            ? round(($last3Sales - $prior3Sales) / $prior3Sales * 100, 1) : null;
 
         // ── YTD: Jan 1 of the selected range's END year → date_to ──
         $ytdFrom = Carbon::create($to->year, 1, 1)->format('Y-m-d');

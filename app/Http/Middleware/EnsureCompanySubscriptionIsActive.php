@@ -56,6 +56,8 @@ class EnsureCompanySubscriptionIsActive
         if ($request->hasSession()) {
             $request->session()->invalidate();
             $request->session()->regenerateToken();
+            // kept until the user opens the sign-in page: the request that signs them out can be a background one
+            $request->session()->put('signed_out_reason', $message);
         }
 
         if ($request->expectsJson()) {
@@ -64,7 +66,7 @@ class EnsureCompanySubscriptionIsActive
             ], 403);
         }
 
-        return redirect()->route('login')->with('error', $message);
+        return redirect()->route('login');
     }
 }
 

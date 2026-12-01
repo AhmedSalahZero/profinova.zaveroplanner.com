@@ -19,6 +19,7 @@
 
     <!-- what the server said -->
     <div v-if="$page.props.flash?.success" class="note ok">{{ $page.props.flash.success }}</div>
+    <div v-if="deleteSuccess" class="note ok">✓ Upload and all its data deleted successfully.</div>
 
     <!-- step 1: the template -->
     <section class="card">

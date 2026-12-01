@@ -33,9 +33,9 @@ afterEach(() => vi.useRealTimers())
 
 // ── the three upload pages with a history ──────────────────────────────────────
 const UPLOADS = [
-  { name: 'Sales', file: 'Sales/Upload.vue', done: 'completed', deletedNote: true, fileError: true, mapping: '/companies/4/sales/field-mappings' },
-  { name: 'Revenues', file: 'Revenues/Upload.vue', done: 'done', deletedNote: true, fileError: true, mapping: '/companies/4/revenues/field-mappings' },
-  { name: 'Expenses', file: 'ExpenseAnalysis/Upload.vue', done: 'completed', deletedNote: false, fileError: false, mapping: null },
+  { name: 'Sales', file: 'Sales/Upload.vue', done: 'completed', fileError: true, mapping: '/companies/4/sales/field-mappings' },
+  { name: 'Revenues', file: 'Revenues/Upload.vue', done: 'done', fileError: true, mapping: '/companies/4/revenues/field-mappings' },
+  { name: 'Expenses', file: 'ExpenseAnalysis/Upload.vue', done: 'completed', fileError: false, mapping: null },
 ]
 const upload = (id, status, extra = {}) => ({ id, original_filename: `file${id}.xlsx`, period_from: '2026-01-01', period_to: '2026-03-31', row_count: 1250, status, date_format: 'DD/MM/YYYY', created_at: '2026-04-01', ...extra })
 const xlsx = (name = 'data.xlsx', size = 2048) => new File([new Uint8Array(size)], name)
@@ -91,7 +91,7 @@ describe.each(UPLOADS)('the $name upload page in the ZAVERO design', (cfg) => {
     expect(http.delete).toHaveBeenCalledTimes(1)
     expect(dialog()).toBeNull()
     expect(w.findAll('tbody tr')).toHaveLength(2)
-    expect(w.find('.note.ok').exists()).toBe(cfg.deletedNote)
+    expect(w.find('.note.ok').text()).toContain('deleted successfully')
   })
 
   it('shows what the server said in ZAVERO notes', async () => {

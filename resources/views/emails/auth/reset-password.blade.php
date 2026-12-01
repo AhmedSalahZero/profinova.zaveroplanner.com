@@ -2,7 +2,7 @@
     /** @var \Illuminate\Contracts\Auth\CanResetPassword $user */
     /** @var string $resetUrl */
     /** @var string $appName */
-    $logoUrl = config('mail.brand.logo_url') ?? rtrim(config('app.url'), '/').'/images/logo13.png';
+    $logoUrl = config('mail.brand.logo_url') ?? rtrim(config('app.url'), '/').'/images/pf-mark.png';
     $expireMinutes = config('auth.passwords.'.config('auth.defaults.passwords').'.expire', 60);
 @endphp
 <!DOCTYPE html>

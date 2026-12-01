@@ -389,3 +389,27 @@ describe('the Sales dashboard details in the ZAVERO design', () => {
     }
   })
 })
+
+describe.each(DASHBOARDS)('the $name dashboard with nothing to compare with', (cfg) => {
+  it('shows a dash instead of a green 0%', async () => {
+    http.get.mockImplementation((url) => {
+      if (cfg.isNotes(url)) return Promise.resolve({ data: { notes: [] } })
+      return Promise.resolve({ data: { ...cfg.answer, kpis: { ...cfg.answer.kpis, current_month_gr: null, last_3_months_gr: null } } })
+    })
+    const w = await openPage(cfg.file, { props: { company: { id: 4, name: 'Nile' }, ...cfg.props } })
+    await settle()
+    const badges = w.findAll('.db-gr').filter((b) => /vs prior/.test(b.text()))
+    expect(badges.map((b) => clean(b.text()))).toEqual(['— vs prior month', '— vs prior 3M'])
+    badges.forEach((b) => expect(b.classes().filter((c) => /^b-(green|red)$/.test(c))).toEqual([]))
+  })
+
+  it('a real zero change is still 0%', async () => {
+    http.get.mockImplementation((url) => {
+      if (cfg.isNotes(url)) return Promise.resolve({ data: { notes: [] } })
+      return Promise.resolve({ data: { ...cfg.answer, kpis: { ...cfg.answer.kpis, current_month_gr: 0, last_3_months_gr: -5 } } })
+    })
+    const w = await openPage(cfg.file, { props: { company: { id: 4, name: 'Nile' }, ...cfg.props } })
+    await settle()
+    expect(w.findAll('.db-gr').map((b) => clean(b.text())).filter((t) => /vs prior/.test(t))).toEqual(['▲ 0% vs prior month', '▼ 5% vs prior 3M'])
+  })
+})

@@ -50,7 +50,7 @@ const Shell = defineComponent({
     return h('div', [this.$slots.subnav?.(), this.$slots.default?.()])
   },
 })
-const NavStub = defineComponent({ name: 'StudyNav', props: ['companyId', 'studyId', 'currentPage', 'streams', 'statuses'], render: () => h('nav') })
+const NavStub = defineComponent({ name: 'StudyBar', props: ['companyId', 'studyId', 'currentPage', 'streams', 'statuses'], render: () => h('nav') })
 
 // One bag of props that satisfies every screen. A screen takes what it needs.
 export function baseProps(extra = {}) {
@@ -73,7 +73,6 @@ export function mountPage(component, props = {}, options = {}) {
     global: {
       stubs: {
         ZaveroLayout: Shell,
-        StudyNav: NavStub,
         StudyBar: NavStub,
         ...(options.stubs ?? {}),
       },

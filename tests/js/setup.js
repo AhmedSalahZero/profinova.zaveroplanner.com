@@ -52,3 +52,9 @@ beforeEach(() => {
   document.documentElement.removeAttribute('dir')
   document.documentElement.removeAttribute('lang')
 })
+
+// The charts come from chart.js/auto (Utils/loadChart.js). A test draws with the window.Chart it sets, so it can read
+// what was drawn; jsdom cannot draw.
+vi.mock('chart.js/auto', () => ({
+  default: function (...args) { return window.Chart ? new window.Chart(...args) : { destroy() {} } },
+}))

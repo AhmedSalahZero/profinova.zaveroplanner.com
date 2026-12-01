@@ -159,6 +159,7 @@ describe.each(PAGES)('the $name Upload page', (cfg) => {
     expect(w.vm.uploadList.map((u) => u.id)).toEqual([2])
     expect(w.vm.deleteTarget).toBeNull()
     expect(w.vm.deleteSuccess).toBe(true)
+    expect(text(w)).toContain('deleted')
   })
 
   it('the "deleted" message disappears after four seconds', async () => {

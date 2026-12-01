@@ -1145,7 +1145,7 @@ const writeupText  = ref('')
 
 // ── Save ──────────────────────────────────────────────────────────────────────
 
-// Route map — same canonical order as StudyNav's allStreams.
+// Route map — same canonical order as StudyBar's streams.
 // We look up label + route from revenueStreams which is ALREADY the company's
 // filtered & ordered list of active streams (from json_decode($study->products)).
 // Where Save & Next leads: the next stream in business order, then Manpower.

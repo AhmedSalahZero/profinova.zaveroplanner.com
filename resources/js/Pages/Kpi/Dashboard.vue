@@ -15,6 +15,8 @@
       </div>
     </div>
 
+    <p v-if="page.props.flash?.success" class="note ok">✅ {{ page.props.flash.success }}</p>
+
     <!-- the period and the filter -->
     <section class="card row kpi-bar">
       <div class="fld">
@@ -100,9 +102,10 @@
 
 <script setup>
 import { ref, computed } from 'vue'
-import { Head, Link, router } from '@inertiajs/vue3'
+import { Head, Link, router, usePage } from '@inertiajs/vue3'
 import ZaveroLayout from '@/Layouts/ZaveroLayout.vue'
 
+const page = usePage()
 const props = defineProps({
   company:     Object,
   cards:       Array,

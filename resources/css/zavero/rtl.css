@@ -27,11 +27,8 @@
     &[dir="rtl"] select.sel[dir="ltr"]:not(.twsel){background-position:right 8px center}
 
     /* gradients that run along the page */
-    &[dir="rtl"] .lg-art::before{background:linear-gradient(270deg,rgba(8,20,48,.9) 0%,rgba(8,20,48,.78) 42%,rgba(8,20,48,.3) 70%,rgba(8,20,48,0) 100%)}
-    &[dir="rtl"] .lg-copy{text-align:start}
     &[dir="rtl"] .top{background:linear-gradient(260deg,#0B2A78 0%,#1747C9 50%,#2F7BFF 100%)}
     &[dir="rtl"] .top::after{background:linear-gradient(270deg,#38BDF8,#2563EB,#6366F1,#38BDF8,#0EA5E9)}
-    &[dir="rtl"] .lg-art{background-position:70% center}
 
     /* arrows */
     &[dir="rtl"] .sn-tg-ic{transform:rotate(-45deg)}

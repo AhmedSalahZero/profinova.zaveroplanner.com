@@ -1,5 +1,5 @@
 <template>
-  <Head :title="`${company.name} — FinVero NBFS`" />
+  <Head :title="company.name" />
   <ZaveroLayout accent="blue">
     <div class="pagehead">
       <div class="row gap3 cs-title">

@@ -318,6 +318,18 @@ class SalesAnalysisTest extends TestCase
         $this->assertEqualsWithDelta(10000, $k['ytd'], 0.001);
     }
 
+    public function test_there_is_no_growth_when_the_earlier_period_has_nothing(): void
+    {
+        [$company, $user] = $this->withData();
+        DB::table('sales_data')->where('company_id', $company->id)->where('loan_disbursement_date', '<', '2025-03-01')->delete();
+
+        $k = $this->dash($company, $user)->json('kpis');
+
+        $this->assertGreaterThan(0, $k['current_month']);
+        $this->assertNull($k['current_month_gr'], 'nothing in February to compare with');
+        $this->assertNull($k['last_3_months_gr']);
+    }
+
     public function test_the_average_per_month_divides_by_whole_calendar_months(): void
     {
         [$company, $user] = $this->withData();

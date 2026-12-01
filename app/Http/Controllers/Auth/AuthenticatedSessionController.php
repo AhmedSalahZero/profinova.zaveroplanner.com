@@ -19,11 +19,15 @@ class AuthenticatedSessionController extends Controller
     /**
      * Display the login view.
      */
-    public function create(): Response
+    public function create(Request $request): Response
     {
+        // a background request that follows the redirect here must not use the reason up: a page visit asks for html
+        $isPageVisit = str_contains((string) $request->header('Accept'), 'text/html');
+
         return Inertia::render('Auth/Login', [
             'canResetPassword' => Route::has('password.request'),
             'status' => session('status'),
+            'signedOutReason' => $isPageVisit ? $request->session()->pull('signed_out_reason') : null,
         ]);
     }
 
@@ -49,6 +53,7 @@ class AuthenticatedSessionController extends Controller
         }
 
         $request->session()->regenerate();
+        $request->session()->forget('signed_out_reason');
 
         return redirect()->route('dashboard');
     }

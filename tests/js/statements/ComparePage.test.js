@@ -216,6 +216,38 @@ describe('year against year', () => {
     expect(w.vm.ytdPct({ key: 'sales_revenue' })).toBe(35)
   })
 
+  it('compares a statement only with one of the same months: a quarter is not the January of the other year', async () => {
+    const quarter = col('Jan 2025', { sales_revenue: 3000 }, {}, { col_type: 'month', month_num: 1, month_to: 3 })
+    const month = (n, revenue) => col('M', { sales_revenue: revenue }, {}, { col_type: 'month', month_num: n, month_to: n })
+    const w = await open({ mode: 'yoy', columnsA: [month(1, 1000), month(10, 5)], columnsB: [quarter, month(2, 7)] })
+    expect(w.vm.yoyMonths).toEqual([1, '1-3', 2, 10])
+    expect([w.vm.yoyGetVal(1, 'A', 'sales_revenue'), w.vm.yoyGetVal(1, 'B', 'sales_revenue'), w.vm.yoyGetVal('1-3', 'B', 'sales_revenue')]).toEqual([1000, 0, 3000])
+    expect([w.vm.monthName('1-3'), w.vm.monthName(2)]).toEqual(['Jan–Mar', 'Feb'])
+    expect(text(w)).toContain('Jan–Mar')
+    expect(text(w)).not.toContain('-66.7%')
+  })
+
+  it('shows the year to date of the months both years have, and says so', async () => {
+    const part = (revenue) => ({ totals: { sales_revenue: revenue }, line_items: { sales_revenue: { Fees: revenue / 10 } } })
+    const head = (w) => w.find('thead th.cmp-ytd').text()
+    const w = await open({ mode: 'yoy', columnsA: A, columnsB: B, yoyYtd: { a: part(2100), b: part(2000), months: 'some' } })
+    expect(head(w)).toBe('YTD (same months)')
+    expect([w.vm.ytdVal('A', 'sales_revenue'), w.vm.ytdVal('B', 'sales_revenue'), w.vm.ytdPct({ key: 'sales_revenue' })]).toEqual([2100, 2000, 5])
+    expect(w.vm.yoySummaryKpis[0]).toMatchObject({ valueA: '2,100', valueB: '2,000', pct: '5.0' })
+    w.vm.switchMode('custom')
+    expect(w.vm.customColumns.find((c) => c.col_type === 'ytd').totals.sales_revenue).toBe(2700)
+    expect(head(await open({ mode: 'yoy', columnsA: A, columnsB: B, yoyYtd: { a: part(1), b: part(1), months: 'all' } }))).toBe('Full YTD')
+    expect(head(await yoy())).toBe('Full YTD')
+  })
+
+  it('says that two years with no month in common have no year to date', async () => {
+    const w = await open({ mode: 'yoy', columnsA: A, columnsB: B, yoyYtd: { a: null, b: null, months: 'none' } })
+    expect(w.find('thead th.cmp-ytd').text()).toBe('YTD')
+    expect(w.vm.yoySummaryKpis).toEqual([])
+    expect(text(w)).toContain('have no month in common')
+    expect(text(await yoy())).not.toContain('have no month in common')
+  })
+
   it('without year-to-date columns everything is zero', async () => {
     const w = await open({ mode: 'yoy', columnsA: [], columnsB: [] })
     expect(w.vm.ytdVal('A', 'sales_revenue')).toBe(0)
@@ -361,4 +393,12 @@ describe('small helpers', () => {
     const w = await open()
     expect([w.vm.formatNum(1234567.8), w.vm.formatNum(0), w.vm.formatNum(null), w.vm.formatNum('2500')]).toEqual(['1,234,568', '—', '—', '2,500'])
   })
+})
+
+it('the legends keep <i> for their colour marks: it is an 18px box, text inside it spills out of the page', async () => {
+  const w = await open()
+  w.vm.setTab('ratios')
+  await nextTick()
+  expect(w.find('.cmp-leg-note').text()).toContain('Ratios requiring Balance Sheet data')
+  expect(w.findAll('.chart-leg i').filter((i) => i.text()).map((i) => i.text())).toEqual([])
 })

@@ -79,7 +79,7 @@ class LoanEngineController extends Controller
         $isVariable = !empty($p['is_variable']);
 
         $sheet->mergeCells('A1:D1');
-        $sheet->setCellValue('A1', 'FINVERO — LOAN AMORTISATION SCHEDULE');
+        $sheet->setCellValue('A1', 'PROFINOVA — LOAN AMORTISATION SCHEDULE');
         $style('A1')->applyFromArray([
             'font'      => ['bold' => true, 'size' => 14, 'color' => ['rgb' => $YELLOW]],
             'fill'      => ['fillType' => Fill::FILL_SOLID, 'startColor' => ['rgb' => $NAVY]],
