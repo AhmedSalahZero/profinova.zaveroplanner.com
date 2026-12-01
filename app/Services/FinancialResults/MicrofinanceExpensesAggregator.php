@@ -59,8 +59,7 @@ class MicrofinanceExpensesAggregator
             $bsDebKey   = 'bs_deb_' . $expKey;               // e.g. bs_deb_mf_expense_0
             $bsCredKey  = 'bs_cred_' . $expKey;              // e.g. bs_cred_mf_expense_0
 
-            $hasBalance = false;
-            $runningBs  = 0.0;
+            $deltaByIdx = [];   // month index => the change of the expense's balance (prepaid positive, payable negative)
 
             // ── Inject into monthly array ─────────────────────────────────────
             foreach ($keyRows as $row) {
@@ -70,8 +69,6 @@ class MicrofinanceExpensesAggregator
 
                 $pl      = (float)($row->pl_amount       ?? 0);
                 $cf      = (float)($row->cf_amount       ?? 0);
-                $bsDeb   = (float)($row->bs_debtor_delta  ?? 0);
-                $bsCred  = (float)($row->bs_creditor_delta ?? 0);
 
                 // P&L — accumulates into total_expenses (same as ExpensesAggregator)
                 if ($pl != 0) {
@@ -85,19 +82,33 @@ class MicrofinanceExpensesAggregator
                     $m[$ym][$cfKey] = ($m[$ym][$cfKey] ?? 0) + $cf;
                 }
 
-                // BS deltas — accumulate running balance to build month-end BS positions
-                $runningBs += $bsDeb + $bsCred;  // debtor positive, creditor negative
-                if (abs($runningBs) > 0.001) $hasBalance = true;
+                // BS: the debtor delta (advance paid positive, unwound negative) and the creditor delta (payable created
+                // negative, settled positive) change one balance
+                $deltaByIdx[$idx] = ($deltaByIdx[$idx] ?? 0.0) + (float)($row->bs_debtor_delta ?? 0) + (float)($row->bs_creditor_delta ?? 0);
+            }
 
-                if ($bsDeb != 0) {
-                    $m[$ym]['bs_other_debtors']   = ($m[$ym]['bs_other_debtors']   ?? 0) + $bsDeb;
-                    $m[$ym][$bsDebKey]             = ($m[$ym][$bsDebKey]            ?? 0) + $bsDeb;
-                }
-                if ($bsCred != 0) {
-                    // Creditor delta: negative = liability created, positive = settled
-                    // Other Creditors on BS is stored as a positive (absolute) liability
-                    $m[$ym]['bs_other_creditors']  = ($m[$ym]['bs_other_creditors'] ?? 0) + abs($bsCred);
-                    $m[$ym][$bsCredKey]             = ($m[$ym][$bsCredKey]          ?? 0) + $bsCred;
+            // ── BS: the expense's balance at the end of EVERY study month ─────
+            // The calculation writes no row for a month with nothing in it, so the balance carries through those months.
+            // Prepaid (positive) adds to Other Debtors, payable (negative) to Other Creditors, as ExpensesAggregator. The
+            // month's change used to be shown as the balance: 1,000 a month paid quarterly showed 2,000, −1,000, −1,000
+            // (2,000, 1,000, 0), so the balance sheet was out every month the balance moved.
+            $balances   = [];
+            $running    = 0.0;
+            $hasBalance = false;
+            foreach ($studyMonths as $idx => $ym) {
+                $running += $deltaByIdx[$idx] ?? 0.0;
+                $balances[$ym] = $running;
+                if (abs($running) > 0.000001) $hasBalance = true;
+            }
+            if ($hasBalance) {
+                foreach ($balances as $ym => $balance) {
+                    if (!isset($m[$ym])) continue;
+                    $debtor   = $balance > 0.000001  ? $balance  : 0.0;
+                    $creditor = $balance < -0.000001 ? -$balance : 0.0;
+                    $m[$ym]['bs_other_debtors']   = ($m[$ym]['bs_other_debtors']   ?? 0) + $debtor;
+                    $m[$ym]['bs_other_creditors'] = ($m[$ym]['bs_other_creditors'] ?? 0) + $creditor;
+                    $m[$ym][$bsDebKey]  = $debtor;
+                    $m[$ym][$bsCredKey] = $creditor;
                 }
             }
 

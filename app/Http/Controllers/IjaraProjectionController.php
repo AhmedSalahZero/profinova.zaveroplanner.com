@@ -164,6 +164,12 @@ class IjaraProjectionController extends Controller
         OperationStart::rejectBefore($study, $rows, 'portfolio_by_year', 'disbursement');
 
         DB::table('ijara_projection_rows')->where('study_id', $studyId)->delete();
+        if ($rows === []) {
+            // no row lends any more: the last calculation goes with them, or the statements keep reading it, and a sale of
+            // Ijara loans sells nothing (as consumer finance)
+            DB::table('ijara_projection_results')->where('study_id', $studyId)->delete();
+            SecuritizationCalculator::recalculateForStudy((int) $studyId, 'ijara_mortgage');
+        }
 
         foreach ($rows as $i => $row) {
             $adminFeeMonthly = array_values(array_slice(
@@ -246,6 +252,9 @@ class IjaraProjectionController extends Controller
             ->get();
 
         if ($rows->isEmpty()) {
+            // nothing to lend: the results of the last calculation go too, and a sale of Ijara loans sells nothing
+            DB::table('ijara_projection_results')->where('study_id', $studyId)->delete();
+            SecuritizationCalculator::recalculateForStudy((int) $studyId, 'ijara_mortgage');
             return back()->withErrors(['rows' => 'No Ijara rows found. Please save rows first.']);
         }
 

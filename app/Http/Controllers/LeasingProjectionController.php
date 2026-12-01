@@ -162,6 +162,12 @@ class LeasingProjectionController extends Controller
         OperationStart::rejectBefore($study, $rows, 'portfolio_by_year', 'disbursement');
 
         DB::table('leasing_projection_rows')->where('study_id', $studyId)->delete();
+        if ($rows === []) {
+            // no row lends any more: the last calculation goes with them, or the statements keep reading it, and a sale of
+            // leasing loans sells nothing (as consumer finance)
+            DB::table('leasing_projection_results')->where('study_id', $studyId)->delete();
+            SecuritizationCalculator::recalculateForStudy((int) $studyId, 'leasing');
+        }
 
         foreach ($rows as $i => $row) {
             $adminFeeMonthly = array_values(array_slice(
@@ -236,6 +242,9 @@ class LeasingProjectionController extends Controller
             ->get();
 
         if ($rows->isEmpty()) {
+            // nothing to lend: the results of the last calculation go too, and a sale of leasing loans sells nothing
+            DB::table('leasing_projection_results')->where('study_id', $studyId)->delete();
+            SecuritizationCalculator::recalculateForStudy((int) $studyId, 'leasing');
             return back()->withErrors(['rows' => 'No leasing rows found. Please save rows first.']);
         }
 

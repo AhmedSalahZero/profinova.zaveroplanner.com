@@ -92,4 +92,80 @@ class OpeningSchedulesTest extends TestCase
             ['month' => '2026-01', 'amount' => 600000], ['month' => '2026-02', 'amount' => 400000],
         ]]]])->assertOk();
     }
+
+    /** The opening balance saved through the Opening Balance page, read back through the results page (2 years, 2026–2027). */
+    private function resultsWithOpening(float $cash, array $equity, array $ga = []): array
+    {
+        [$company, $user, $study, $url] = $this->streamSetup('leasing', 'opening-balance', ['general_assumptions' => $ga]);
+        $this->actingAs($user)->postJson($url, ['cash_bank' => $cash, 'equity' => $equity])->assertOk();
+
+        return $this->props($this->actingAs($user)->get($this->studyUrl($company, $study->id, 'results'))->assertOk())['monthly'];
+    }
+
+    /** The reserves and distributions of the General Assumptions page: employees 10 %, first dividend 5 %, dividend 20 % in cash. */
+    private function distributionInputs(): array
+    {
+        return [
+            'credit_interest'         => array_fill(0, 24, 12),   // 12 % a year on the cash: the profit of the study
+            'reserve'                 => ['legal_reserve_rate' => 0, 'max_legal_reserve' => 0, 'fra_reserve_rate' => 0, 'max_fra_reserve' => 0],
+            'profit_employee_share'   => [10, 10],
+            'profit_first_dividend'   => [5, 5],
+            'profit_bod_share'        => [0, 0],
+            'profit_dividend_payout'  => [20, 20],
+            'profit_dividend_type'    => ['cash', 'cash'],
+        ];
+    }
+
+    // Retained earnings of 2,000,000 with distributions of 1,000,000 in March 2026 and 500,000 in July 2026 (the Opening
+    // Balance page's schedule, as Vero, where each distribution leaves the retained earnings in its month): 2,000,000,
+    // then 1,000,000 from March, then 500,000 from July. The cash flow paid them while the retained earnings stayed at
+    // 2,000,000, so the balance sheet was out by 1,000,000 from March and 1,500,000 from July (study 154).
+    public function test_a_distribution_of_the_opening_retained_earnings_leaves_them_in_its_month(): void
+    {
+        $monthly = $this->resultsWithOpening(2000000, ['paid_up_capital' => 0, 'retained_earnings' => 2000000, 'retained_earnings_dividend_schedule' => [
+            ['month' => '2026-03', 'amount' => 1000000], ['month' => '2026-07', 'amount' => 500000],
+        ]], ['credit_interest' => array_fill(0, 24, 0)]);
+
+        foreach ($monthly as $month => $row) {
+            $expected = $month < '2026-03' ? 2000000 : ($month < '2026-07' ? 1000000 : 500000);
+            $this->assertEqualsWithDelta($expected, $row['bs_retained_earnings'], 0.01, "retained earnings of {$month}");
+            $this->assertEqualsWithDelta(0, $row['bs_check'], 0.05, "balance sheet of {$month}");
+        }
+        $this->assertEqualsWithDelta(1000000, $monthly['2026-03']['cf_ob_dividends_paid'], 0.01, 'the cash flow pays them as before');
+        $this->assertEqualsWithDelta(500000, $monthly['2026-07']['cf_ob_dividends_paid'], 0.01);
+    }
+
+    public function test_retained_earnings_with_no_distribution_stay_as_they_are(): void
+    {
+        $monthly = $this->resultsWithOpening(2000000, ['paid_up_capital' => 0, 'retained_earnings' => 2000000], ['credit_interest' => array_fill(0, 24, 0)]);
+
+        foreach ($monthly as $month => $row) {
+            $this->assertEqualsWithDelta(2000000, $row['bs_retained_earnings'], 0.01, "retained earnings of {$month}");
+            $this->assertEqualsWithDelta(0, $row['bs_check'], 0.05, "balance sheet of {$month}");
+        }
+    }
+
+    // The year's profit is distributed only while the retained earnings brought forward + the profit are positive, and the
+    // retained earnings are the ones the balance sheet keeps. 1,000,000 with 1,500,000 distributed in March 2026 leaves
+    // −500,000; the 2026 profit (the interest on the cash, below 500,000) does not cover it, so nothing is distributed in
+    // January 2027. It used to read 1,000,000 + the profit and distributed it. With no distribution it is distributed.
+    public function test_the_years_profit_is_not_distributed_when_the_opening_distribution_left_the_retained_earnings_below_zero(): void
+    {
+        $equity  = ['paid_up_capital' => 1000000, 'retained_earnings' => 1000000];
+        $paidOut = $this->resultsWithOpening(2000000, $equity + ['retained_earnings_dividend_schedule' => [['month' => '2026-03', 'amount' => 1500000]]], $this->distributionInputs());
+        $kept    = $this->resultsWithOpening(2000000, $equity, $this->distributionInputs());
+
+        $profit2026 = array_sum(array_map(fn ($m) => $paidOut[$m]['net_profit'], $this->months(12)));
+        $this->assertGreaterThan(0, $profit2026);
+        $this->assertLessThan(500000, $profit2026, 'the profit does not cover the −500,000');
+        $this->assertGreaterThan(0, $kept['2027-01']['employee_profit_share'], 'with no distribution the profit is distributed');
+        $this->assertGreaterThan(0, $kept['2027-01']['shareholders_dividend_cash']);
+
+        foreach (['employee_profit_share', 'shareholders_first_dividend', 'board_profit_share', 'shareholders_dividend_cash'] as $item) {
+            $this->assertEqualsWithDelta(0, $paidOut['2027-01'][$item], 0.001, $item);
+        }
+        foreach ($paidOut as $month => $row) {
+            $this->assertEqualsWithDelta(0, $row['bs_check'], 0.05, "balance sheet of {$month}");
+        }
+    }
 }

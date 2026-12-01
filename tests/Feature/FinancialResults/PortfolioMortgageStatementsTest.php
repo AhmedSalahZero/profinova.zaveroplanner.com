@@ -120,4 +120,85 @@ class PortfolioMortgageStatementsTest extends TestCase
         $this->assertMoney(0, $this->at($m, '2026-05', 'bs_accrued_expense'));
         $this->assertBalanced($m);
     }
+
+    // ── What the bank lent: saved by Calculate, as Direct Factoring and Consumer Finance ──────────────────────────
+    //
+    // The cash flow received the bank loan as what was paid for the cheques × the bank share of the rows as they are now,
+    // while the balance sheet carries the loan balance the last Calculate saved. A bank share changed and saved without
+    // Calculate put the balance sheet out by the difference (study 155: 80 % → 60 %, out by 607,370,306).
+
+    private function portfolioRow(array $o = []): array
+    {
+        return array_merge(['portfolio_name' => 'Portfolio 1', 'total_face_value' => 1200000, 'tenor_months' => 12, 'spread_rate' => 2, 'purchase_month' => 0], $o);
+    }
+
+    /** @return array{0:\App\Models\User,1:\App\Models\FinancialStudy,2:string} the portfolio saved and calculated through the page */
+    private function calculatedPortfolio(): array
+    {
+        [, $user, $study, $url] = $this->streamSetup('portfolio_mortgage', 'sales/portfolio-mortgage', ['general_assumptions' => $this->ga(0)]);
+        DB::table('study_opening_balances')->insert([
+            'financial_study_id' => $study->id, 'cash_bank' => 1000000,
+            'equity_data' => json_encode(['paid_up_capital' => 1000000]), 'fixed_assets' => json_encode([]),
+            'portfolio' => json_encode([]), 'liabilities_data' => json_encode([]),
+        ]);
+        $this->actingAs($user)->post($url, ['rows' => [$this->portfolioRow()]])->assertRedirect();
+        $this->actingAs($user)->post($url . '/calculate')->assertRedirect();
+
+        return [$user, $study, $url];
+    }
+
+    private function resultsPage($user, $study): array
+    {
+        return $this->props($this->actingAs($user)->get($this->studyUrl($study->company_id, $study->id, 'results'))->assertOk())['monthly'];
+    }
+
+    private function january(int $studyId): object
+    {
+        return DB::table('portfolio_mortgage_projection_results')->where('study_id', $studyId)->where('month', '2026-01-01')->first();
+    }
+
+    // 12 cheques of 100,000 discounted at 24 % ÷ 12 = 2 % a month: 1,057,534.12 paid, the bank lends 80 % = 846,027.29,
+    // the loan's opening balance, in the purchase month only
+    public function test_calculate_saves_what_the_bank_lent_in_the_purchase_month(): void
+    {
+        [, $study] = $this->calculatedPortfolio();
+
+        $paid = 0.0;
+        for ($due = 1; $due <= 12; $due++) {
+            $paid += 100000 / pow(1.02, $due);
+        }
+        $january = $this->january($study->id);
+        $this->assertEqualsWithDelta(round($paid * 0.8, 2), (float) $january->new_disbursements_bank, 0.001);
+        $this->assertEqualsWithDelta((float) $january->bank_loan_closing, (float) $january->new_disbursements_bank, 0.001, 'the loan balance of the purchase month');
+        $this->assertEqualsWithDelta(0, (float) DB::table('portfolio_mortgage_projection_results')->where('study_id', $study->id)->where('month', '>', '2026-01-01')->sum('new_disbursements_bank'), 0.001);
+    }
+
+    public function test_a_bank_share_changed_and_saved_without_calculate_keeps_the_balance_sheet_balanced(): void
+    {
+        [$user, $study, $url] = $this->calculatedPortfolio();
+        $lent = (float) $this->january($study->id)->new_disbursements_bank;
+
+        $this->actingAs($user)->post($url, ['rows' => [$this->portfolioRow(['funding_loans_pct' => array_fill(0, 24, 60)])]])->assertRedirect();
+
+        $monthly = $this->resultsPage($user, $study);
+        $this->assertEqualsWithDelta($lent, $monthly['2026-01']['portfolio_mortgage_bank_loan_received'], 0.001, 'the loan the last Calculate made');
+        foreach ($monthly as $month => $row) {
+            $this->assertEqualsWithDelta(0, $row['bs_check'], 0.05, "balance sheet of {$month}");
+        }
+    }
+
+    // calculated before the column (NULL): the old rule until Calculate is pressed again, what was paid × the bank share
+    // of the rows as they are now (80 % → 60 %)
+    public function test_a_calculation_saved_before_keeps_the_old_rule_until_calculate(): void
+    {
+        [$user, $study, $url] = $this->calculatedPortfolio();
+        DB::table('portfolio_mortgage_projection_results')->where('study_id', $study->id)->update(['new_disbursements_bank' => null]);
+        $paid = (float) $this->january($study->id)->new_disbursements;
+        $this->actingAs($user)->post($url, ['rows' => [$this->portfolioRow(['funding_loans_pct' => array_fill(0, 24, 60)])]])->assertRedirect();
+
+        $this->assertEqualsWithDelta(round($paid * 0.6, 2), $this->resultsPage($user, $study)['2026-01']['portfolio_mortgage_bank_loan_received'], 0.001);
+
+        $this->actingAs($user)->post($url . '/calculate')->assertRedirect();
+        $this->assertEqualsWithDelta((float) $this->january($study->id)->bank_loan_closing, (float) $this->january($study->id)->new_disbursements_bank, 0.001, 'Calculate saves it');
+    }
 }

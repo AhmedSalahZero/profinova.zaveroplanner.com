@@ -494,4 +494,40 @@ class DirectFactoringPageTest extends TestCase
         $this->assertContains($this->actingAs($stranger)->post($url, ['rows' => [$this->dfRow(['investing_category' => 'Hacked'])]])->getStatusCode(), [403, 404]);
         $this->assertSame(['Client A'], DB::table('direct_factoring_projection_rows')->where('study_id', $study->id)->pluck('investing_category')->all());
     }
+
+    /** Every month of the results page: no revenue, no ECL, no portfolio, and the balance sheet balances. */
+    private function assertNothingLeftOnTheStatements($user, $study): void
+    {
+        $monthly = $this->props($this->actingAs($user)->get($this->studyUrl($study->company_id, $study->id, 'results'))->assertOk())['monthly'];
+        foreach ($monthly as $month => $row) {
+            $this->assertEqualsWithDelta(0, $row['total_revenue'], 0.001, "revenue of {$month}");
+            $this->assertEqualsWithDelta(0, $row['ecl_provision'], 0.001, "ECL of {$month}");
+            $this->assertEqualsWithDelta(0, $row['bs_portfolio'], 0.001, "portfolio of {$month}");
+            $this->assertEqualsWithDelta(0, $row['bs_check'], 0.05, "balance sheet of {$month}");
+        }
+    }
+
+    // no row buys invoices any more: the last calculation goes too, as on the Consumer Finance page. It stayed, so the
+    // statements kept its discount income, ECL and portfolio.
+    public function test_saving_no_rows_or_calculating_without_rows_removes_the_last_calculation(): void
+    {
+        [, $user, $study, $url] = $this->calculated();
+        $this->assertSame(24, DB::table('direct_factoring_projection_results')->where('study_id', $study->id)->count());
+        // saving rows keeps the last calculation until Calculate is pressed
+        $this->actingAs($user)->post($url, ['rows' => [$this->dfRow()]])->assertRedirect();
+        $this->assertSame(24, DB::table('direct_factoring_projection_results')->where('study_id', $study->id)->count());
+
+        $this->actingAs($user)->post($url, ['rows' => []])->assertRedirect();
+
+        $this->assertSame(0, DB::table('direct_factoring_projection_results')->where('study_id', $study->id)->count());
+        $this->assertNothingLeftOnTheStatements($user, $study);
+
+        [, $user, $other, $otherUrl] = $this->calculated();
+        DB::table('direct_factoring_projection_rows')->where('study_id', $other->id)->delete();
+
+        $this->actingAs($user)->post($otherUrl . '/calculate')->assertSessionHasErrors('rows');
+
+        $this->assertSame(0, DB::table('direct_factoring_projection_results')->where('study_id', $other->id)->count());
+        $this->assertNothingLeftOnTheStatements($user, $other);
+    }
 }

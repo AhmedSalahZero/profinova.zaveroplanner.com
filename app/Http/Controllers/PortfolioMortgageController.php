@@ -163,6 +163,12 @@ class PortfolioMortgageController extends Controller
         DB::table('portfolio_mortgage_projection_rows')
             ->where('study_id', $studyId)
             ->delete();
+        if ($inRows === []) {
+            // no portfolio is bought any more: the last calculation goes with them, or the statements keep reading it, and
+            // a sale of the cheques sells nothing (as consumer finance)
+            DB::table('portfolio_mortgage_projection_results')->where('study_id', $studyId)->delete();
+            SecuritizationCalculator::recalculateForStudy((int) $studyId, 'portfolio_mortgage');
+        }
 
         foreach ($inRows as $order => $r) {
 
@@ -251,6 +257,9 @@ class PortfolioMortgageController extends Controller
             ->get();
 
         if ($rows->isEmpty()) {
+            // nothing to buy: the results of the last calculation go too, and a sale of the cheques sells nothing
+            DB::table('portfolio_mortgage_projection_results')->where('study_id', $studyId)->delete();
+            SecuritizationCalculator::recalculateForStudy((int) $studyId, 'portfolio_mortgage');
             return back()->withErrors(['rows' => 'No Portfolio Mortgage rows found. Please save rows first.']);
         }
 
@@ -261,6 +270,7 @@ class PortfolioMortgageController extends Controller
                 'date'                    => $startDate->copy()->addMonths($m)->format('Y-m-01'),
                 'new_face_value'          => 0.0,
                 'new_disbursements'       => 0.0,
+                'new_disbursements_bank'  => 0.0,   // what the bank lent with the month's purchases (the loan's opening balance)
                 'outstanding_portfolio'   => 0.0,
                 'discount_fee_recognised' => 0.0,
                 'accrued_revenue'         => 0.0,
@@ -428,6 +438,8 @@ class PortfolioMortgageController extends Controller
                 // Disbursement row — book the opening bank loan balance in the purchase month
                 if ($rowType === 'disbursement') {
                     $agg[$purchaseMonth]['bank_loan_closing'] += (float)($schedRow['closing_balance'] ?? 0);
+                    // the cash the bank lent: the same amount, so the cash flow and the balance sheet read one loan
+                    $agg[$purchaseMonth]['new_disbursements_bank'] += (float)($schedRow['closing_balance'] ?? 0);
                     continue;
                 }
 
@@ -485,6 +497,7 @@ class PortfolioMortgageController extends Controller
                 'month'                    => $bucket['date'],
                 'new_face_value'           => round($bucket['new_face_value'],          2),
                 'new_disbursements'        => round($bucket['new_disbursements'],       2),
+                'new_disbursements_bank'   => round($bucket['new_disbursements_bank'],  2),
                 'outstanding_portfolio'    => round($bucket['outstanding_portfolio'],   2),
                 'discount_fee_recognised'  => round($bucket['discount_fee_recognised'], 2),
                 'accrued_revenue'          => round($bucket['accrued_revenue'],         2),

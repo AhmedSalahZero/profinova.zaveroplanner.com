@@ -444,7 +444,9 @@ function saveRows() {
     { rows: rows.value },
     {
       preserveScroll: true,
-      preserveState:  false,
+      // reloaded from the server when saved; kept as typed when the server refuses it (with false the page was rebuilt
+      // from the saved rows and the rows typed were lost)
+      preserveState:  'errors',
       onSuccess: () => showFlash('Securitization configuration saved.'),
       onError:   (e) => showFlash(Object.values(e)[0] ?? 'Save failed.', 'error'),
       onFinish:  () => { saving.value = false },

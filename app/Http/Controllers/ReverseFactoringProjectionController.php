@@ -228,6 +228,11 @@ class ReverseFactoringProjectionController extends Controller
         DB::table('reverse_factoring_projection_rows')
             ->where('study_id', $studyId)
             ->delete();
+        if ($inRows === []) {
+            // no row lends any more: the last calculation goes with them, or the statements keep reading it
+            // (as consumer finance)
+            DB::table('reverse_factoring_projection_results')->where('study_id', $studyId)->delete();
+        }
 
         foreach ($inRows as $order => $r) {
             $portfolioByYear = array_slice((array)($r['portfolio_by_year'] ?? []), 0, $totalMonths);
@@ -301,6 +306,8 @@ class ReverseFactoringProjectionController extends Controller
             ->get();
 
         if ($rows->isEmpty()) {
+            // nothing to lend: the results of the last calculation go too, or the statements keep reading them
+            DB::table('reverse_factoring_projection_results')->where('study_id', $studyId)->delete();
             return back()->withErrors(['rows' => 'No Reverse Factoring rows found. Please save rows first.']);
         }
 

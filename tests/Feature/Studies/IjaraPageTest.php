@@ -381,4 +381,68 @@ class IjaraPageTest extends TestCase
             }
         }
     }
+
+    /** An Ijara row calculated, and a sale of its January loans (1,000,000) saved and calculated on the Securitization page. */
+    private function soldStudy(): array
+    {
+        [$company, $user, $study, $url] = $this->calculated([], [
+            'products' => ['ijara_mortgage', 'securitization'],
+            'general_assumptions' => ['cbe_corridor' => array_fill(0, 24, 20), 'cbe_changes' => array_fill(0, 24, 0), 'margin_ijara_mortgage' => array_fill(0, 24, 2)],
+        ]);
+        $secUrl = $this->studyUrl($company, $study->id, 'sales/securitization');
+        $this->actingAs($user)->post($secUrl, ['rows' => [[
+            'revenue_stream' => 'ijara_mortgage', 'disbursement_date' => '2026-01', 'securitization_date' => '2026-04-01',
+            'annual_discount_rate' => 10, 'collection_revenue_rate' => 1, 'mtl_early_settlement_rate' => 2, 'securitization_expense' => 5000,
+        ]]])->assertRedirect();
+        $this->actingAs($user)->post($secUrl . '/calculate')->assertRedirect();
+        $this->assertEqualsWithDelta(1000000, (float) DB::table('securitization_results')->where('study_id', $study->id)->value('disbursement_amount'), 0.01);
+
+        return [$user, $study, $url];
+    }
+
+    private function assertTheSaleSellsNothing(int $studyId): void
+    {
+        $sale = DB::table('securitization_results')->where('study_id', $studyId)->first();
+        $this->assertEqualsWithDelta(0, (float) $sale->disbursement_amount, 0.001, 'the sale kept the loans of the rows removed');
+        $this->assertEqualsWithDelta(0, (float) $sale->net_present_value, 0.001);
+        $this->assertEqualsWithDelta(0, (float) $sale->securitization_expense, 0.001);
+    }
+
+    /** Every month of the results page: no revenue, no ECL, no portfolio, and the balance sheet balances. */
+    private function assertNothingLeftOnTheStatements($user, $study): void
+    {
+        $monthly = $this->props($this->actingAs($user)->get($this->studyUrl($study->company_id, $study->id, 'results'))->assertOk())['monthly'];
+        foreach ($monthly as $month => $row) {
+            $this->assertEqualsWithDelta(0, $row['total_revenue'], 0.001, "revenue of {$month}");
+            $this->assertEqualsWithDelta(0, $row['ecl_provision'], 0.001, "ECL of {$month}");
+            $this->assertEqualsWithDelta(0, $row['bs_portfolio'], 0.001, "portfolio of {$month}");
+            $this->assertEqualsWithDelta(0, $row['bs_check'], 0.05, "balance sheet of {$month}");
+        }
+    }
+
+    // no row lends any more: the last calculation goes too, as on the Consumer Finance page. It stayed, so the statements
+    // kept its income, ECL and portfolio, and a sale of Ijara loans kept selling the loans of the rows removed.
+    public function test_saving_no_rows_or_calculating_without_rows_removes_the_last_calculation(): void
+    {
+        [$user, $study, $url] = $this->soldStudy();
+        $this->assertSame(24, DB::table('ijara_projection_results')->where('study_id', $study->id)->count());
+        // saving rows keeps the last calculation until Calculate is pressed
+        $this->actingAs($user)->post($url, ['rows' => [$this->ijaraRow()]])->assertRedirect();
+        $this->assertSame(24, DB::table('ijara_projection_results')->where('study_id', $study->id)->count());
+
+        $this->actingAs($user)->post($url, ['rows' => []])->assertRedirect();
+
+        $this->assertSame(0, DB::table('ijara_projection_results')->where('study_id', $study->id)->count());
+        $this->assertTheSaleSellsNothing($study->id);
+        $this->assertNothingLeftOnTheStatements($user, $study);
+
+        [$user, $other, $otherUrl] = $this->soldStudy();
+        DB::table('ijara_projection_rows')->where('study_id', $other->id)->delete();
+
+        $this->actingAs($user)->post($otherUrl . '/calculate')->assertSessionHasErrors('rows');
+
+        $this->assertSame(0, DB::table('ijara_projection_results')->where('study_id', $other->id)->count());
+        $this->assertTheSaleSellsNothing($other->id);
+        $this->assertNothingLeftOnTheStatements($user, $other);
+    }
 }

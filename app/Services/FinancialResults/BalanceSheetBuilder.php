@@ -496,6 +496,10 @@ class BalanceSheetBuilder
             $r['bs_board_profit_share_payable']     = $cumBoardPSPayable;
             $r['bs_shareholders_div_payable']       = $cumShDivPayable;
 
+            // A distribution of the opening retained earnings leaves them in its month, as Vero (the cash flow pays it then).
+            // They stayed whole while the cash went out, so the balance sheet was out by every distribution paid.
+            $cumRetained -= $obRetainedDivByMonth[$ym] ?? 0;
+
             $r['bs_legal_reserve']     = $cumLegalReserve;
             $r['bs_fra_reserve']       = $cumFRAReserve;
             $r['bs_paid_up_capital']   = $cumPaidUpCapital;

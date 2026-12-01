@@ -45,6 +45,12 @@ class SecuritizationCalculator
     //  PUBLIC ENTRY POINT
     // ─────────────────────────────────────────────────────────────────────────
 
+    /** Whether a disbursement month is one the calculation can read: 'YYYY-MM' (e.g. '2026-01'). */
+    public static function isDisbursementMonth(mixed $month): bool
+    {
+        return is_string($month) && preg_match('/^\d{4}-(0[1-9]|1[0-2])$/', $month) === 1;
+    }
+
     /**
      * Recalculate securitization results for a study.
      *
@@ -83,6 +89,13 @@ class SecuritizationCalculator
             ->get();
 
         foreach ($configs as $config) {
+            // a row saved with a month the calculation cannot read (the save refuses it now) sells nothing: its result goes
+            // (an old save could store '2026-1', which the old calculation read as January), and it no longer stops the
+            // calculation, nor with it the Calculate of the stream sold
+            if (!self::isDisbursementMonth($config->disbursement_date)) {
+                DB::table('securitization_results')->where('config_id', $config->id)->delete();
+                continue;
+            }
             $result = self::calculateOneConfig($config, $study, $ga, $totalMonths, $startDate, $cbeRates);
 
             // Delete old result for this config and insert fresh
@@ -112,8 +125,24 @@ class SecuritizationCalculator
             ]);
         }
 
-        // Mark securitization section as calculated and current
-        StudySectionStatus::markCalculated($studyId, 'securitization');
+        // Mark securitization section as calculated and current — once no sale is left without its result or with an
+        // old one. A stream's Calculate recalculates that stream's sales only: a sale of another stream saved and not
+        // calculated yet (the page's Save removes the results) keeps the section waiting for the Securitization
+        // Calculate, and so does any sale of another stream when the section was to be recalculated (the General
+        // Assumptions changed, the study was copied): its result is from before. It used to be marked calculated with
+        // that sale missing from the statements, or on its old figures.
+        $othersToRecalculate = $streamFilter !== null
+            && (bool) DB::table('study_section_statuses')->where('study_id', $studyId)->where('section', 'securitization')->value('needs_recalculation')
+            && DB::table('securitization_configs')->where('study_id', $studyId)->where('revenue_stream', '!=', $streamFilter)->exists();
+        $waiting = DB::table('securitization_configs as c')
+            ->leftJoin('securitization_results as r', 'r.config_id', '=', 'c.id')
+            ->where('c.study_id', $studyId)
+            ->whereNull('r.id')
+            ->pluck('c.disbursement_date')
+            ->contains(fn ($month) => self::isDisbursementMonth($month));   // a row that cannot be read sells nothing
+        if (!$waiting && !$othersToRecalculate) {
+            StudySectionStatus::markCalculated($studyId, 'securitization');
+        }
     }
 
     // ─────────────────────────────────────────────────────────────────────────

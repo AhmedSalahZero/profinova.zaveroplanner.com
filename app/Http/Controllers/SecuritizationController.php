@@ -8,6 +8,7 @@ use App\Services\StudySectionStatus;
 use App\Services\SecuritizationCalculator;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 
 /**
@@ -60,6 +61,15 @@ class SecuritizationController extends Controller
         $company = DB::table('companies')->where('id', $companyId)->first();
         $study   = DB::table('financial_studies')->where('id', $studyId)->where('company_id', $companyId)->firstOrFail();
         return [$company, $study];
+    }
+
+    /**
+     * A securitization month as the page posts it: the first of the month, 'YYYY-MM-01' (e.g. '2026-04-01'). The page
+     * offers no other day: a row saved with another one showed no month and sent it back with every Save.
+     */
+    private static function isDate(mixed $date): bool
+    {
+        return is_string($date) && preg_match('/^\d{4}-(0[1-9]|1[0-2])-01$/', $date) === 1;
     }
 
     // ─────────────────────────────────────────────────────────────────────────
@@ -146,10 +156,30 @@ class SecuritizationController extends Controller
 
         $rows = $request->input('rows', []);
 
+        // A row of a stream that cannot be securitized is dropped below, as before: the checks read the rows kept, each
+        // with its number on the page (its months stopped the save with an error page, or refused a row never kept).
+        // A row left on "— Select month —" was saved with an empty disbursement month, and the calculation stopped on it
+        // (with it the Calculate of the stream sold); an empty securitization month was saved as the day of the save. Both
+        // are refused, and what was saved before stays. Checked before the operation start, which reads the months
+        // ('2026-13' stopped the save with an error page there).
+        $kept = array_filter($rows, fn ($row) => in_array($row['revenue_stream'] ?? '', self::ELIGIBLE_STREAMS));
+        foreach ($kept as $i => $row) {
+            if (!SecuritizationCalculator::isDisbursementMonth($row['disbursement_date'] ?? null)) {
+                throw ValidationException::withMessages([
+                    "rows.{$i}.disbursement_date" => 'Row ' . ($i + 1) . ': choose the disbursement month.',
+                ]);
+            }
+            if (!self::isDate($row['securitization_date'] ?? null)) {
+                throw ValidationException::withMessages([
+                    "rows.{$i}.securitization_date" => 'Row ' . ($i + 1) . ': choose the securitization month.',
+                ]);
+            }
+        }
+
         // No portfolio is securitized before the operation start (round 2, as Vero's page, which shows the operation months
         // only): nothing is lent before it, so a disbursement or securitization month before it is refused
-        OperationStart::rejectDateBefore($study, $rows, 'disbursement_date', 'disbursement month');
-        OperationStart::rejectDateBefore($study, $rows, 'securitization_date', 'securitization');
+        OperationStart::rejectDateBefore($study, $kept, 'disbursement_date', 'disbursement month');
+        OperationStart::rejectDateBefore($study, $kept, 'securitization_date', 'securitization');
 
         // Wipe and rewrite all configs for this study
         DB::table('securitization_configs')->where('study_id', $studyId)->delete();
@@ -161,8 +191,8 @@ class SecuritizationController extends Controller
             DB::table('securitization_configs')->insert([
                 'study_id'                  => $studyId,
                 'revenue_stream'            => $stream,
-                'disbursement_date'         => $row['disbursement_date'] ?? '',
-                'securitization_date'       => $row['securitization_date'] ?? now()->format('Y-m-d'),
+                'disbursement_date'         => $row['disbursement_date'],     // both checked above
+                'securitization_date'       => $row['securitization_date'],
                 'annual_discount_rate'      => (float)($row['annual_discount_rate'] ?? 10),
                 'collection_revenue_rate'   => (float)($row['collection_revenue_rate'] ?? 0),
                 'mtl_early_settlement_rate' => (float)($row['mtl_early_settlement_rate'] ?? 0),

@@ -570,6 +570,119 @@ class MicrofinancePageTest extends TestCase
         $this->assertSame([0, 5], [(int) $rows->first()->month_index, (int) $rows->last()->month_index]);
     }
 
+    /** A branch expense of 1,000 a month over the whole study (or the months given), with the payment policy given. */
+    private function branchExpense(string $preset, array $tranches = [['pct' => 100, 'days' => 0]], string $end = '2027-12-31'): array
+    {
+        return [
+            'expense_category' => 'Rent', 'expense_name' => 'Office', 'start_date' => '2026-01-01', 'end_date' => $end,
+            'monthly_amount' => 1000, 'payment_terms' => json_encode(['preset' => $preset, 'tranches' => $tranches]),
+        ];
+    }
+
+    /** The results page of the study: [monthly figures, expense lines]. */
+    private function resultsPage($user, $study): array
+    {
+        $props = $this->props($this->actingAs($user)->get($this->studyUrl($study->company_id, $study->id, 'results'))->assertOk());
+
+        return [$props['monthly'], $props['expenseLines']];
+    }
+
+    // 1,000 a month paid quarterly in advance: 3,000 paid in January, April, July… so the prepaid balance is 2,000 at
+    // the end of January, 1,000 in February and 0 in March. The month's change (+2,000, −1,000, −1,000) was shown as the
+    // balance, so the balance sheet was out by 0, −2,000, −1,000 every quarter. The cash does not change.
+    public function test_a_branch_expense_paid_quarterly_in_advance_is_a_prepaid_balance_every_month(): void
+    {
+        [, $user, $study] = $this->calculated([], ['branch_expenses' => [$this->branchExpense('quarterly')]]);
+        [$monthly, $lines] = $this->resultsPage($user, $study);
+
+        $this->assertSame('bs_deb_mf_expense_0', collect($lines)->firstWhere('key', 'mf_expense_0')['bs_deb_key']);
+        foreach (array_keys($monthly) as $i => $month) {
+            $prepaid = [2000, 1000, 0][$i % 3];
+            $this->assertEqualsWithDelta($prepaid, $monthly[$month]['bs_deb_mf_expense_0'], 0.01, "prepaid of {$month}");
+            $this->assertEqualsWithDelta($prepaid, $monthly[$month]['bs_other_debtors'], 0.01, "other debtors of {$month}");
+            $this->assertEqualsWithDelta(0, $monthly[$month]['bs_other_creditors'], 0.01, "other creditors of {$month}");
+            $this->assertEqualsWithDelta($i % 3 === 0 ? -3000 : 0, $monthly[$month]['cf_mf_expense_0'] ?? 0, 0.01, "paid in {$month}");   // cash out is negative
+            $this->assertEqualsWithDelta(0, $monthly[$month]['bs_check'], 0.05, "balance sheet of {$month}");
+        }
+    }
+
+    // 1,000 a month paid 60 days later: each month's 1,000 is paid two months after it (the last ones in December 2027,
+    // the study's last month), so the payable is 1,000 in January and 2,000 after. The month's change was shown as the
+    // balance: 1,000 in January and February, then nothing, so the balance sheet was out by 1,000, then 2,000.
+    public function test_a_branch_expense_paid_60_days_later_is_a_payable_balance_every_month(): void
+    {
+        [, $user, $study] = $this->calculated([], ['branch_expenses' => [$this->branchExpense('custom', [['pct' => 100, 'days' => 60], ['pct' => 0, 'days' => 0], ['pct' => 0, 'days' => 0]])]]);
+        [$monthly, $lines] = $this->resultsPage($user, $study);
+
+        $this->assertSame('bs_cred_mf_expense_0', collect($lines)->firstWhere('key', 'mf_expense_0')['bs_cred_key']);
+        foreach (array_keys($monthly) as $i => $month) {
+            $payable = $i === 0 ? 1000 : ($i === 23 ? 0 : 2000);
+            $paid    = $i < 2 ? 0 : ($i === 23 ? 3000 : 1000);
+            $this->assertEqualsWithDelta($payable, $monthly[$month]['bs_cred_mf_expense_0'], 0.01, "payable of {$month}");
+            $this->assertEqualsWithDelta($payable, $monthly[$month]['bs_other_creditors'], 0.01, "other creditors of {$month}");
+            $this->assertEqualsWithDelta(0, $monthly[$month]['bs_other_debtors'], 0.01, "other debtors of {$month}");
+            $this->assertEqualsWithDelta(-$paid, $monthly[$month]['cf_mf_expense_0'] ?? 0, 0.01, "paid in {$month}");
+            $this->assertEqualsWithDelta(0, $monthly[$month]['bs_check'], 0.05, "balance sheet of {$month}");
+        }
+    }
+
+    // The calculation writes no row for a month with nothing in it: 1,000 of January paid 90 days later is still owed in
+    // February and March (no row), and paid in April. Those months showed no payable.
+    public function test_a_payable_stays_through_the_months_with_nothing_written(): void
+    {
+        [, $user, $study] = $this->calculated([], ['branch_expenses' => [$this->branchExpense('custom', [['pct' => 100, 'days' => 90]], '2026-01-31')]]);
+        $this->assertSame([0, 3], DB::table('microfinance_branch_expense_results')->where('study_id', $study->id)->orderBy('month_index')->pluck('month_index')->all());
+        [$monthly] = $this->resultsPage($user, $study);
+
+        foreach (['2026-01' => 1000, '2026-02' => 1000, '2026-03' => 1000, '2026-04' => 0, '2026-05' => 0] as $month => $payable) {
+            $this->assertEqualsWithDelta($payable, $monthly[$month]['bs_other_creditors'], 0.01, "other creditors of {$month}");
+            $this->assertEqualsWithDelta($payable, $monthly[$month]['bs_cred_mf_expense_0'], 0.01, "payable of {$month}");
+        }
+        $this->assertEqualsWithDelta(-1000, $monthly['2026-04']['cf_mf_expense_0'], 0.01);
+        foreach ($monthly as $month => $row) {
+            $this->assertEqualsWithDelta(0, $row['bs_check'], 0.05, "balance sheet of {$month}");
+        }
+    }
+
+    // a branch expense paid in cash leaves no balance and no sub-line, as before
+    public function test_a_branch_expense_paid_in_cash_has_no_balance(): void
+    {
+        [, $user, $study] = $this->calculated([], ['branch_expenses' => [$this->branchExpense('cash')]]);
+        [$monthly, $lines] = $this->resultsPage($user, $study);
+
+        $line = collect($lines)->firstWhere('key', 'mf_expense_0');
+        $this->assertNull($line['bs_deb_key']);
+        $this->assertNull($line['bs_cred_key']);
+        foreach ($monthly as $month => $row) {
+            $this->assertEqualsWithDelta(-1000, $row['cf_mf_expense_0'], 0.01, "paid in {$month}");
+            $this->assertEqualsWithDelta(0, $row['bs_other_debtors'] + $row['bs_other_creditors'], 0.01, $month);
+            $this->assertArrayNotHasKey('bs_deb_mf_expense_0', $row, 'no balance lines are sent for it');
+            $this->assertArrayNotHasKey('bs_cred_mf_expense_0', $row);
+            $this->assertEqualsWithDelta(0, $row['bs_check'], 0.05, "balance sheet of {$month}");
+        }
+    }
+
+    // Two expenses with the same name are one line of the statements. When the first has no balance (paid in cash) and the
+    // second has one (quarterly in advance), the second's prepaid balance went to an empty key and the line had no
+    // balance sub-line, so Other Debtors showed 2,000 with nothing under it. The line keeps the second's balance.
+    public function test_two_branch_expenses_of_one_name_keep_the_balance_of_the_second_when_the_first_has_none(): void
+    {
+        [, $user, $study] = $this->calculated([], ['branch_expenses' => [$this->branchExpense('cash'), $this->branchExpense('quarterly')]]);
+        [$monthly, $lines] = $this->resultsPage($user, $study);
+
+        $office = array_values(array_filter($lines, fn ($l) => $l['label'] === 'Rent — Office'));
+        $this->assertCount(1, $office, 'one line for the name');
+        $this->assertNotNull($office[0]['bs_deb_key'], 'the line has its prepaid sub-line');
+        foreach (array_keys($monthly) as $i => $month) {
+            $prepaid = [2000, 1000, 0][$i % 3];
+            $this->assertArrayNotHasKey('', $monthly[$month]);
+            $this->assertEqualsWithDelta($prepaid, $monthly[$month][$office[0]['bs_deb_key']] ?? 0, 0.01, "prepaid of {$month}");
+            $this->assertEqualsWithDelta($prepaid, $monthly[$month]['bs_other_debtors'], 0.01, "other debtors of {$month}");
+            $this->assertEqualsWithDelta(2000, $monthly[$month][$office[0]['key']], 0.01, "both expenses in the line, {$month}");
+            $this->assertEqualsWithDelta(0, $monthly[$month]['bs_check'], 0.05, "balance sheet of {$month}");
+        }
+    }
+
     // ── Repeating and status ─────────────────────────────────────────────────
 
     public function test_calculating_twice_does_not_double_the_results(): void

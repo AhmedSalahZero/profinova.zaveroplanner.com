@@ -419,4 +419,69 @@ class PortfolioMortgagePageTest extends TestCase
 
         $this->assertSame(24, DB::table('portfolio_mortgage_projection_results')->where('study_id', $id)->distinct()->count('month'));
     }
+
+    /** A portfolio bought in January and calculated, and a sale of it saved and calculated on the Securitization page. */
+    private function soldStudy(): array
+    {
+        [$company, $user, $study, $url] = $this->calculated([], [
+            'products' => ['portfolio_mortgage', 'securitization'],
+            'general_assumptions' => ['cbe_corridor' => array_fill(0, 24, 22), 'cbe_changes' => array_fill(0, 24, 0), 'margin_portfolio_mortgage' => array_fill(0, 24, 2)],
+        ]);
+        $secUrl = $this->studyUrl($company, $study->id, 'sales/securitization');
+        $this->actingAs($user)->post($secUrl, ['rows' => [[
+            'revenue_stream' => 'portfolio_mortgage', 'disbursement_date' => '2026-01', 'securitization_date' => '2026-04-01',
+            'annual_discount_rate' => 10, 'collection_revenue_rate' => 1, 'mtl_early_settlement_rate' => 2, 'securitization_expense' => 5000,
+        ]]])->assertRedirect();
+        $this->actingAs($user)->post($secUrl . '/calculate')->assertRedirect();
+        $this->assertGreaterThan(0, (float) DB::table('securitization_results')->where('study_id', $study->id)->value('disbursement_amount'));
+
+        return [$user, $study, $url];
+    }
+
+    private function assertTheSaleSellsNothing(int $studyId): void
+    {
+        $sale = DB::table('securitization_results')->where('study_id', $studyId)->first();
+        $this->assertEqualsWithDelta(0, (float) $sale->disbursement_amount, 0.001, 'the sale kept the cheques of the rows removed');
+        $this->assertEqualsWithDelta(0, (float) $sale->net_present_value, 0.001);
+        $this->assertEqualsWithDelta(0, (float) $sale->securitization_expense, 0.001);
+    }
+
+    /** Every month of the results page: no revenue, no ECL, no portfolio, and the balance sheet balances. */
+    private function assertNothingLeftOnTheStatements($user, $study): void
+    {
+        $monthly = $this->props($this->actingAs($user)->get($this->studyUrl($study->company_id, $study->id, 'results'))->assertOk())['monthly'];
+        foreach ($monthly as $month => $row) {
+            $this->assertEqualsWithDelta(0, $row['total_revenue'], 0.001, "revenue of {$month}");
+            $this->assertEqualsWithDelta(0, $row['ecl_provision'], 0.001, "ECL of {$month}");
+            $this->assertEqualsWithDelta(0, $row['bs_portfolio'], 0.001, "portfolio of {$month}");
+            $this->assertEqualsWithDelta(0, $row['bs_check'], 0.05, "balance sheet of {$month}");
+        }
+    }
+
+    // no portfolio is bought any more: the last calculation goes too, as on the Consumer Finance page. It stayed, so the
+    // statements kept its discount income, ECL and portfolio (study 155: the rows went from 10 to 0, the 60 results stayed,
+    // the balance sheet was out by 2,429,481,223), and a sale of the cheques kept selling the rows removed.
+    public function test_saving_no_rows_or_calculating_without_rows_removes_the_last_calculation(): void
+    {
+        [$user, $study, $url] = $this->soldStudy();
+        $this->assertSame(24, DB::table('portfolio_mortgage_projection_results')->where('study_id', $study->id)->count());
+        // saving rows keeps the last calculation until Calculate is pressed
+        $this->actingAs($user)->post($url, ['rows' => [$this->pmRow()]])->assertRedirect();
+        $this->assertSame(24, DB::table('portfolio_mortgage_projection_results')->where('study_id', $study->id)->count());
+
+        $this->actingAs($user)->post($url, ['rows' => []])->assertRedirect();
+
+        $this->assertSame(0, DB::table('portfolio_mortgage_projection_results')->where('study_id', $study->id)->count());
+        $this->assertTheSaleSellsNothing($study->id);
+        $this->assertNothingLeftOnTheStatements($user, $study);
+
+        [$user, $other, $otherUrl] = $this->soldStudy();
+        DB::table('portfolio_mortgage_projection_rows')->where('study_id', $other->id)->delete();
+
+        $this->actingAs($user)->post($otherUrl . '/calculate')->assertSessionHasErrors('rows');
+
+        $this->assertSame(0, DB::table('portfolio_mortgage_projection_results')->where('study_id', $other->id)->count());
+        $this->assertTheSaleSellsNothing($other->id);
+        $this->assertNothingLeftOnTheStatements($user, $other);
+    }
 }

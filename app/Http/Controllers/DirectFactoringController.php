@@ -155,6 +155,11 @@ class DirectFactoringController extends Controller
         DB::table('direct_factoring_projection_rows')
             ->where('study_id', $studyId)
             ->delete();
+        if ($inRows === []) {
+            // no row buys invoices any more: the last calculation goes with them, or the statements keep reading it
+            // (as consumer finance)
+            DB::table('direct_factoring_projection_results')->where('study_id', $studyId)->delete();
+        }
 
         foreach ($inRows as $order => $r) {
             $faceValueMonthly = array_slice((array)($r['face_value_monthly'] ?? []), 0, $totalMonths);
@@ -240,6 +245,8 @@ class DirectFactoringController extends Controller
             ->get();
 
         if ($rows->isEmpty()) {
+            // nothing to buy: the results of the last calculation go too, or the statements keep reading them
+            DB::table('direct_factoring_projection_results')->where('study_id', $studyId)->delete();
             return back()->withErrors(['rows' => 'No Direct Factoring rows found. Please save rows first.']);
         }
 

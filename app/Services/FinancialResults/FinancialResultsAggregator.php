@@ -522,10 +522,12 @@ class FinancialResultsAggregator
 
                 // Bank loan received = new_disbursements × funding_loans_pct.
                 // Direct Factoring and Consumer Finance save what the bank lent (new_disbursements_bank): only their
-                // bank-funded rows borrow from the bank, the ODA-funded rows draw on the ODA (fix A2). Results calculated
-                // before that column (NULL) keep the old rule until Calculate is pressed again.
+                // bank-funded rows borrow from the bank, the ODA-funded rows draw on the ODA (fix A2). Portfolio Mortgage
+                // saves it too: the balance sheet carries the loan the last Calculate made (bank_loan_closing), so the cash
+                // received must be that loan, not the bank share of the rows as they are now. Results calculated before
+                // that column (NULL) keep the old rule until Calculate is pressed again.
                 $loansPct = $streamLoansPct[$sk][$mi] ?? 0.0;
-                $bankLent = in_array($sk, ['direct_factoring', 'consumer_finance'], true) ? ($row->new_disbursements_bank ?? null) : null;
+                $bankLent = in_array($sk, ['direct_factoring', 'consumer_finance', 'portfolio_mortgage'], true) ? ($row->new_disbursements_bank ?? null) : null;
                 if ($bankLent !== null) {
                     if ((float) $bankLent > 0) {
                         $m[$ym]["{$sk}_bank_loan_received"] += round((float) $bankLent, 2);
@@ -1048,7 +1050,6 @@ class FinancialResultsAggregator
         // so they appear as one line in the Income Statement and Cash Flow.
         // Works with any key pattern — does not assume "expense_" prefix.
         $labelToFirstLine = [];
-        $linesToRemove    = [];
 
         foreach ($expenseLines as $line) {
             $label = $line['label'];
@@ -1057,6 +1058,16 @@ class FinancialResultsAggregator
             } else {
                 // Duplicate — merge its monthly values into the first line's keys
                 $firstLine = $labelToFirstLine[$label];
+                // A first line with no balance of its own (paid in cash) takes the duplicate's balance sub-line, whose
+                // values stay under its key. They used to go to an empty key: Other Debtors / Creditors showed the
+                // balance with no sub-line under it.
+                foreach (['bs_deb_key', 'bs_cred_key'] as $bsKey) {
+                    if (empty($firstLine[$bsKey]) && !empty($line[$bsKey])) {
+                        $firstLine[$bsKey] = $line[$bsKey];
+                        $line[$bsKey]      = null;
+                    }
+                }
+                $labelToFirstLine[$label] = $firstLine;
                 foreach ($studyMonths as $ym) {
                     // P&L
                     if (isset($m[$ym][$line['key']])) {
@@ -1079,17 +1090,11 @@ class FinancialResultsAggregator
                         unset($m[$ym][$line['bs_cred_key']]);
                     }
                 }
-                $linesToRemove[] = $line['key'];
             }
         }
 
-        // Keep only the first line per label
-        if (!empty($linesToRemove)) {
-            $expenseLines = array_values(array_filter(
-                $expenseLines,
-                fn($line) => !in_array($line['key'], $linesToRemove)
-            ));
-        }
+        // Keep only the first line per label (in the order they came), with the balance sub-lines it took
+        $expenseLines = array_values($labelToFirstLine);
 
         // ── 5. DEPRECIATION ───────────────────────────────────────────
         (new DepreciationAggregator())->apply($m, $study, $studyMonths);
@@ -1214,6 +1219,13 @@ class FinancialResultsAggregator
             $openingRetainedForDist = (float) ($obEquityForDist['retained_earnings'] ?? 0);
             $openingLegalResForDist = (float) ($obEquityForDist['legal_reserve'] ?? 0);
             $openingFraResForDist   = (float) ($obEquityForDist['fra_reserve'] ?? 0);
+            // The distributions of the opening retained earnings, by month (the cash flow pays them, the balance sheet takes
+            // them from the retained earnings in their month)
+            $obRetainedDivByMonth = [];
+            foreach ($obEquityForDist['retained_earnings_dividend_schedule'] ?? [] as $slot) {
+                $mo = $slot['month'] ?? null;
+                if ($mo) $obRetainedDivByMonth[$mo] = ($obRetainedDivByMonth[$mo] ?? 0) + (float) ($slot['amount'] ?? 0);
+            }
 
             // Capital the user injects on the results page, by month (part of the paid-up capital of the caps)
             $extraEquityByMonth = json_decode($study->extra_equity_injections ?? '{}', true) ?? [];
@@ -1253,6 +1265,8 @@ class FinancialResultsAggregator
                 $runningPaidUp += $pendingDistribution[$yr - 1]['shareholders_div_shares'] ?? 0.0;
                 foreach ($yms as $ym) {
                     $runningPaidUp += (float) ($extraEquityByMonth[$ym] ?? 0);
+                    // the year's distributions of the opening retained earnings leave them before the year is closed
+                    $runningRetained -= $obRetainedDivByMonth[$ym] ?? 0;
                 }
 
                 // Compute annual net profit for this year
