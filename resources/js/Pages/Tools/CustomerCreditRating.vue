@@ -89,7 +89,7 @@
               </thead>
               <tbody>
                 <tr v-for="kpi in sessionKpis" :key="kpi.kpi_key">
-                  <td>{{ kpi.kpi_label }} <span v-if="kpi.unit" class="mute small">({{ kpi.unit }})</span></td>
+                  <td class="name-cell">{{ kpi.kpi_label }} <span v-if="kpi.unit" class="mute small">({{ kpi.unit }})</span></td>
                   <td><span class="num">{{ kpi.threshold_operator === 'gte' ? '≥' : '≤' }}</span></td>
                   <td>
                     <div class="row cc-thr">
@@ -249,7 +249,7 @@
           </thead>
           <tbody>
             <tr v-for="field in compareFields" :key="field.key">
-              <td class="cc-field">{{ field.label }}</td>
+              <td class="name-cell cc-field">{{ field.label }}</td>
               <td :class="compareValueClass(field, sessionA, sessionB)"><span class="num">{{ field.format(sessionA) }}</span></td>
               <td :class="compareValueClass(field, sessionB, sessionA)"><span class="num">{{ field.format(sessionB) }}</span></td>
             </tr>
@@ -896,7 +896,7 @@ function fmt(v) { return v !== null && v !== undefined ? Number(v).toFixed(1) : 
 /* print the result only */
 @media print {
   .subtabs,
-  .card:not(.cc-results),
+  .card:not(.cc-results, .cc-session),
   .cc-error {
     display: none;
   }

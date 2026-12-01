@@ -29,10 +29,10 @@
       <!-- the four types of revenue -->
       <p class="eyebrow">Revenue Breakdown by Type</p>
       <div class="tiles">
-        <div class="tile"><span>Interest Revenues</span><b>{{ fmt(kpis.total_interest) }}</b><span>{{ kpis.total_revenues > 0 ? ((kpis.total_interest / kpis.total_revenues) * 100).toFixed(1) : 0 }}% of total</span></div>
-        <div class="tile"><span>Admin Fees</span><b>{{ fmt(kpis.total_admin_fees) }}</b><span>{{ kpis.total_revenues > 0 ? ((kpis.total_admin_fees / kpis.total_revenues) * 100).toFixed(1) : 0 }}% of total</span></div>
-        <div class="tile"><span>Corridor Change</span><b>{{ fmt(kpis.total_corridor) }}</b><span>{{ kpis.total_revenues > 0 ? ((kpis.total_corridor / kpis.total_revenues) * 100).toFixed(1) : 0 }}% of total</span></div>
-        <div class="tile"><span>Other Revenues</span><b>{{ fmt(kpis.total_other) }}</b><span>{{ kpis.total_revenues > 0 ? ((kpis.total_other / kpis.total_revenues) * 100).toFixed(1) : 0 }}% of total</span></div>
+        <div class="tile db-t1"><span>Interest Revenues</span><b>{{ fmt(kpis.total_interest) }}</b><span>{{ kpis.total_revenues > 0 ? ((kpis.total_interest / kpis.total_revenues) * 100).toFixed(1) : 0 }}% of total</span></div>
+        <div class="tile db-t4"><span>Admin Fees</span><b>{{ fmt(kpis.total_admin_fees) }}</b><span>{{ kpis.total_revenues > 0 ? ((kpis.total_admin_fees / kpis.total_revenues) * 100).toFixed(1) : 0 }}% of total</span></div>
+        <div class="tile db-t5"><span>Corridor Change</span><b>{{ fmt(kpis.total_corridor) }}</b><span>{{ kpis.total_revenues > 0 ? ((kpis.total_corridor / kpis.total_revenues) * 100).toFixed(1) : 0 }}% of total</span></div>
+        <div class="tile db-t6"><span>Other Revenues</span><b>{{ fmt(kpis.total_other) }}</b><span>{{ kpis.total_revenues > 0 ? ((kpis.total_other / kpis.total_revenues) * 100).toFixed(1) : 0 }}% of total</span></div>
       </div>
 
       <!-- the period -->
@@ -107,7 +107,7 @@
                 </thead>
                 <tbody>
                   <tr v-for="(row, ri) in bd.rows" :key="ri">
-                    <td>{{ row.label }}</td>
+                    <td class="name-cell">{{ row.label }}</td>
                     <td class="num">{{ fmt(row.value) }}</td>
                     <td class="num">{{ row.pct }}%</td>
                     <td class="num">{{ row.accum }}%</td>
@@ -530,6 +530,8 @@ onMounted(() => loadDashboard())
 .prose-dark h2, .editor-area h2 { font-size:1.2em; font-weight:400; color:var(--ink); margin:10px 0 4px; }
 /* a heading inside a note is text, not a page heading: no ZAVERO heading bar */
 .page .prose-dark h2::before, .page .editor-area h2::before { content: none; }
+/* the ZAVERO cell is one line with "...": the text of a note's table wraps */
+:is(.prose-dark, .editor-area) :is(td, th) { max-width:none; overflow:visible; overflow-wrap:anywhere; white-space:normal; }
 .prose-dark p,  .editor-area p  { margin: 4px 0; }
 .prose-dark ul, .editor-area ul { list-style:disc; padding-left:1.5rem; margin:6px 0; color:var(--ink); }
 .prose-dark ol, .editor-area ol { list-style:decimal; padding-left:1.5rem; margin:6px 0; color:var(--ink); }
@@ -555,6 +557,12 @@ onMounted(() => loadDashboard())
 .db-kpis {
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
 }
+
+/* a type of revenue has the same colour in its tile and in the trend chart under it */
+.tiles > .tile.db-t1:nth-child(n) { --tc: var(--k1); }
+.tiles > .tile.db-t4:nth-child(n) { --tc: var(--k4); }
+.tiles > .tile.db-t5:nth-child(n) { --tc: var(--k5); }
+.tiles > .tile.db-t6:nth-child(n) { --tc: var(--k6); }
 
 .db-k1 { color: var(--k1); }
 .db-k4 { color: var(--k4); }

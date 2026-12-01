@@ -91,7 +91,7 @@ describe('Securitization page in the ZAVERO design', () => {
     [{ is_calculated: true, needs_recalculation: false }, 'Calculated', ['badge', 'b-green']],
     [{ is_calculated: true, needs_recalculation: true }, 'Needs Recalculation', ['badge', 'b-amber']],
     [{ is_saved: true }, 'Saved', ['badge']],
-    [null, 'Not Started', ['badge']],
+    [null, 'Not Started', ['b-na', 'badge']],
   ])('shows status %o as a zv badge', (status, label, classes) => {
     const w = open(Securitization, secProps({ sectionStatuses: status ? { securitization: status } : {} }))
     expect(w.findAll('span').find((s) => s.text() === label).classes().sort()).toEqual([...classes].sort())

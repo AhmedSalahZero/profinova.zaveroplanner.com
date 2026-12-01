@@ -3,7 +3,7 @@
         <Head title="Reset Password" />
         <form @submit.prevent="submit">
             <label for="email">Email</label>
-            <input id="email" v-model="form.email" type="email" required autofocus autocomplete="username" class="inp" :aria-invalid="form.errors.email ? 'true' : null" :aria-describedby="form.errors.email ? 'email-error' : null" />
+            <input id="email" v-model="form.email" type="email" required autofocus v-focus autocomplete="username" class="inp" :aria-invalid="form.errors.email ? 'true' : null" :aria-describedby="form.errors.email ? 'email-error' : null" />
             <p v-if="form.errors.email" id="email-error" class="lg-err">{{ form.errors.email }}</p>
             <label for="password">Password</label>
             <input id="password" v-model="form.password" type="password" required autocomplete="new-password" class="inp" :aria-invalid="form.errors.password ? 'true' : null" :aria-describedby="form.errors.password ? 'password-error' : null" />
@@ -17,6 +17,7 @@
 </template>
 
 <script setup>
+import { vFocus } from '@/Utils/focusOnOpen.js';
 import GuestLayout from '@/Layouts/GuestLayout.vue';
 import { Head, useForm } from '@inertiajs/vue3';
 

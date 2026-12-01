@@ -124,7 +124,7 @@ describe('Microfinance Portfolio Funding page', () => {
     [{ is_calculated: true, needs_recalculation: false }, '● Calculated', ['badge', 'b-green']],
     [{ is_calculated: true, needs_recalculation: true }, '● Stale – Recalculate', ['badge', 'b-amber']],
     [{ is_saved: true }, '● Saved', ['badge']],
-    [null, 'Not Started', ['badge']],
+    [null, 'Not Started', ['b-na', 'badge']],
   ])('shows status %o as a zv badge', (status, label, classes) => {
     const w = open(Funding, { ...fundingProps, sectionStatuses: status ? { micro_finance: status } : {} })
     expect(w.findAll('span').find((s) => s.text() === label).classes().sort()).toEqual([...classes].sort())
@@ -370,5 +370,22 @@ describe.each([
     expect(painted(drawer)).toEqual([])
     const clashing = [...drawer.querySelectorAll('*')].filter((el) => ['schedule-row', 'schedule-cell', 'empty'].some((c) => el.classList.contains(c)))
     expect(clashing).toEqual([])
+  })
+})
+
+describe('the decreasing-rate bubble of Microfinance', () => {
+  const hover = async () => {
+    const w = open(Microfinance, { totalMonths: 36, mfProducts: [], savedRows: [{ product_name: 'A', tenor_months: 12, flat_rate_monthly: Array(36).fill(31), product_mix_monthly: Array(36).fill(1), avg_amount_monthly: Array(36).fill(1) }] })
+    return w.findAll('button').find((b) => b.text() === 'ℹ')
+  }
+  it.each([[true, 0], [false, 1]])('pointer left before the answer: %s, bubbles: %i', async (left, bubbles) => {
+    let answer
+    globalThis.fetch = vi.fn((url) => (String(url).includes('flat-to-decreasing') ? new Promise((r) => { answer = r }) : new Promise(() => {})))
+    const info = await hover()
+    await info.trigger('mouseenter')
+    if (left) await info.trigger('mouseleave')
+    answer({ json: () => Promise.resolve({ decreasing_annual_pct: 49.9 }) })
+    await flushPromises()
+    expect([...document.body.querySelectorAll('.rate-tip')].filter((e) => e.textContent.includes('49.90'))).toHaveLength(bubbles)
   })
 })

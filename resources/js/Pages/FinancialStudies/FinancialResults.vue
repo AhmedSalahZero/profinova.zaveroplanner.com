@@ -105,7 +105,8 @@
                 <template v-for="(row, ri) in incomeStatementRows" :key="ri">
                   <tr v-if="row.spacer" class="fr-spacer"><td :colspan="1+displayColumns.length"></td></tr>
                   <tr v-else-if="row.section" class="sub">
-                    <td :colspan="1+displayColumns.length" class="wide-cell">{{ row.section }}</td>
+                    <td class="label-col sec-cell">{{ row.section }}</td>
+                    <td :colspan="displayColumns.length"></td>
                   </tr>
                   <tr v-else-if="row.groupHeader" class="fr-group" @click="toggleGroup(row.groupKey)">
                     <td class="label-col">
@@ -154,7 +155,8 @@
                 <template v-for="(row, ri) in balanceSheetRows" :key="ri">
                   <tr v-if="row.spacer" class="fr-spacer"><td :colspan="1+displayColumns.length"></td></tr>
                   <tr v-else-if="row.section" class="sub">
-                    <td :colspan="1+displayColumns.length" class="wide-cell">{{ row.section }}</td>
+                    <td class="label-col sec-cell">{{ row.section }}</td>
+                    <td :colspan="displayColumns.length"></td>
                   </tr>
 
                   <!-- Collapsible group header (Other Debtors / Other Creditors) -->
@@ -212,10 +214,11 @@
 
                   <!-- Collapsible Section Header -->
                   <tr v-else-if="row.cfSectionHeader" class="sub fr-group" @click="cfSectionOpen[row.cfSectionKey] = !cfSectionOpen[row.cfSectionKey]">
-                    <td :colspan="1+displayColumns.length" class="wide-cell">
+                    <td class="label-col sec-cell">
                       <span class="fr-caret" aria-hidden="true">{{ cfSectionOpen[row.cfSectionKey] ? '▼' : '▶' }}</span>
                       {{ row.label }}
                     </td>
+                    <td :colspan="displayColumns.length"></td>
                   </tr>
 
                   <!-- Editable row: Extra Equity Injection — only shown when section open + Monthly view -->
@@ -1510,7 +1513,12 @@ const odaStatementRows = [
   border-inline-start: 1px solid var(--line);
 }
 
-/* a cell across the whole row (a band or a section title): not cut at the first column's width */
+/* a section title stays in view when the months scroll, and wraps instead of being cut */
+.fr-table td.sec-cell {
+  white-space: normal;
+}
+
+/* a cell across the whole row (a band): not cut at the first column's width */
 .fr-table td.wide-cell {
   max-width: none;
   white-space: normal;
@@ -1580,6 +1588,7 @@ input.inp.fr-equity-in {
 /* ratio cards */
 .fr-ratios {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--s4);
 }
 

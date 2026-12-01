@@ -67,7 +67,7 @@
     </div>
 
     <!-- add or edit a task -->
-    <ZvModal :open="modal.open" :title="modal.editing ? 'Edit Task' : 'New Task'" wide @close="modal.open = false">
+    <ZvModal :open="modal.open" :title="modal.editing ? 'Edit Task' : 'New Task'" wide dismiss="backdrop" @close="modal.open = false">
       <div class="tk-form">
         <div class="fld">
           <label class="fld-label" for="tk-title">Task Name *</label>
@@ -130,9 +130,10 @@
           <input id="tk-reminder" v-model="form.reminder_enabled" type="checkbox" role="switch" class="tk-switch" />
           <label for="tk-reminder" class="small">🔔 Alert me on the due date</label>
         </div>
-        <p v-if="errors.form" class="note bad small mb0">{{ errors.form }}</p>
       </div>
       <template #footer>
+        <!-- next to the buttons, so it shows without scrolling the form -->
+        <p v-if="errors.form" class="note bad small mb0 tk-form-error" role="alert">{{ errors.form }}</p>
         <button type="button" class="btn btn-line" @click="modal.open = false">Cancel</button>
         <button type="button" class="btn" :disabled="saving" @click="saveTask">{{ modal.editing ? 'Save Changes' : 'Create Task' }}</button>
       </template>
@@ -487,6 +488,10 @@ function rebuildCounts() {
 }
 
 /* a task card: an overdue one framed red, one due today amber */
+.tk-form-error {
+  flex: 1 1 100%;
+}
+
 .tk-task {
   display: flex;
   align-items: flex-start;
@@ -533,6 +538,7 @@ function rebuildCounts() {
 }
 
 .tk-top {
+  flex-wrap: wrap;
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
@@ -540,6 +546,7 @@ function rebuildCounts() {
 }
 
 .tk-text {
+  flex: 1 1 160px;
   min-width: 0;
 }
 
@@ -556,6 +563,7 @@ function rebuildCounts() {
 }
 
 .tk-badges {
+  flex-wrap: wrap;
   flex-shrink: 0;
   flex-wrap: nowrap;
 }

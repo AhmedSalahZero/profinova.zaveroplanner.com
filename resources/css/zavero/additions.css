@@ -156,7 +156,6 @@
   .tw tr.yt td,
   .tw td.yt {
     border-top: 1px solid color-mix(in srgb, var(--th) 42%, var(--line));
-    color: var(--ink);
     font-weight: 600;
   }
 
@@ -419,11 +418,60 @@
     border-top: 1px solid var(--line);
   }
 
+  /* the list scrolls, the Settings link under it stays in view */
   .sn-main {
     display: flex;
-    flex: 1 0 auto;
+    min-height: 0;
+    flex: 1 1 auto;
     flex-direction: column;
     gap: 3px;
+    overflow-y: auto;
+    scrollbar-color: rgba(255, 255, 255, .45) transparent;
+    scrollbar-width: thin;
+  }
+
+  .backlink {
+    color: var(--sec-ink);
+    font-size: 12.5px;
+    font-weight: 600;
+    text-decoration: none;
+  }
+
+  .backlink:hover {
+    text-decoration: underline;
+  }
+
+  /* a long choice in the page head scrolls or shrinks instead of widening a phone page */
+  .pagehead .actions {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .note a {
+    font-weight: 600;
+    text-decoration: underline;
+  }
+
+  .badge.b-na {
+    background: var(--surface-3);
+    color: var(--mute);
+  }
+
+  /* a name that must be read whole: it wraps instead of being cut (the ZAVERO cell is one line with "...") */
+  .tw :is(td, th).name-cell {
+    min-width: 200px;
+    max-width: 340px;
+    overflow: visible;
+    overflow-wrap: anywhere;
+    text-overflow: clip;
+    white-space: normal;
+  }
+
+  @media (max-width: 700px) {
+    .tw :is(td, th).name-cell {
+      min-width: 130px;
+      max-width: 170px;
+    }
   }
 
   .subscription-note {
@@ -494,9 +542,12 @@
   }
 
   .zv-modal {
+    display: flex;
+    flex-direction: column;
     padding: 0;
     overflow: hidden;
     border-top: 5px solid var(--sec);
+    outline: none;
   }
 
   .zv-modal-head {
@@ -513,9 +564,15 @@
   }
 
   .zv-modal-body {
-    max-height: min(66vh, 640px);
+    min-height: 0;
+    flex: 0 1 auto;
     overflow: auto;
     padding: 8px 22px;
+  }
+
+  .zv-modal-head,
+  .zv-modal > .acts {
+    flex: none;
   }
 
   .zv-modal > .acts {

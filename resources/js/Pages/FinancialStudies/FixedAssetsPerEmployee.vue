@@ -196,7 +196,7 @@
 
     <!-- ══ DIALOG: CoS Dep Allocation ═══════════════════════════════════════ -->
     <ZvModal :open="allocModal.open" title="Allocate CoS Depreciation"
-      :subtitle="`Distribute CoS Dep. ${allocModal.cosDep}% across revenue streams`" @close="allocModal.open = false">
+      :subtitle="`Distribute CoS Dep. ${allocModal.cosDep}% across revenue streams`" dismiss="backdrop" @close="allocModal.open = false">
       <div class="seg mb3" role="group" aria-label="Allocation">
         <button type="button" class="btn sm" :class="{ 'btn-line': allocModal.mode !== 'revenue' }" :aria-pressed="allocModal.mode === 'revenue'" @click="setAllocMode('revenue')">By Revenue %</button>
         <button type="button" class="btn sm" :class="{ 'btn-line': allocModal.mode !== 'manual' }" :aria-pressed="allocModal.mode === 'manual'" @click="setAllocMode('manual')">Manual</button>
@@ -297,7 +297,7 @@ const statusBadgeClass = computed(() => {
   const s = props.sectionStatuses?.fixed_assets_per_employee
   if (s?.is_calculated && !s?.needs_recalculation) return 'badge b-green'
   if (s?.needs_recalculation) return 'badge b-amber'
-  return 'badge'
+  return s?.is_saved ? 'badge' : 'badge b-na'
 })
 const statusLabel = computed(() => {
   const s = props.sectionStatuses?.fixed_assets_per_employee

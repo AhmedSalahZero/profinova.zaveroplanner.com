@@ -5,7 +5,7 @@
         <form class="pf-form" @submit.prevent="form.patch(route('profile.update'))">
             <div class="fld">
                 <label class="fld-label" for="name">Name</label>
-                <input id="name" v-model="form.name" type="text" required autofocus autocomplete="name" class="inp" :aria-invalid="form.errors.name ? 'true' : null" :aria-describedby="form.errors.name ? 'name-error' : null" />
+                <input id="name" v-model="form.name" type="text" required autofocus v-focus autocomplete="name" class="inp" :aria-invalid="form.errors.name ? 'true' : null" :aria-describedby="form.errors.name ? 'name-error' : null" />
                 <p v-if="form.errors.name" id="name-error" class="small neg mb0">{{ form.errors.name }}</p>
             </div>
             <div class="fld">
@@ -27,6 +27,7 @@
 </template>
 
 <script setup>
+import { vFocus } from '@/Utils/focusOnOpen.js';
 import { Link, useForm, usePage } from '@inertiajs/vue3';
 
 defineProps({

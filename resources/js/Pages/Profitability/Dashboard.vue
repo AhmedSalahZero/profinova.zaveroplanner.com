@@ -349,8 +349,8 @@ function waterfallRowClass(row) {
   return { subtotal: 'sub', net: 'tot', deduct: 'pl-deduct' }[row.type] ?? ''
 }
 function amountClass(row) {
-  if (row.type === 'deduct') return 'mute'
   if (row.value < 0) return 'neg'
+  if (row.type === 'deduct') return 'mute'
   return row.type === 'net' ? 'pos' : ''
 }
 function marginClass(row) {
@@ -871,6 +871,8 @@ function profEditorCmd(cmd, value = null) {
 .prose-dark :deep(h2), .editor-area :deep(h2) { margin: 10px 0 4px; color: var(--ink); font-size: 1.2em; font-weight: 400; }
 /* a heading inside a note is text, not a page heading: no ZAVERO heading bar */
 .prose-dark :deep(h2)::before, .editor-area :deep(h2)::before { content: none; }
+/* the ZAVERO cell is one line with "...": the text of a note's table wraps */
+:is(.prose-dark, .editor-area) :deep(:is(td, th)) { max-width: none; overflow: visible; overflow-wrap: anywhere; white-space: normal; }
 .prose-dark :deep(p), .editor-area :deep(p) { margin: 4px 0; }
 .prose-dark :deep(ul), .editor-area :deep(ul) { margin: 6px 0; padding-inline-start: 1.5rem; list-style: disc; }
 .prose-dark :deep(ol), .editor-area :deep(ol) { margin: 6px 0; padding-inline-start: 1.5rem; list-style: decimal; }

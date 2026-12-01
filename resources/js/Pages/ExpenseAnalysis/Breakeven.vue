@@ -123,8 +123,8 @@
             </thead>
             <tbody>
               <tr v-for="(item, i) in filteredItems" :key="i">
-                <td class="mute small">{{ item.category }}</td>
-                <td><strong>{{ item.item }}</strong></td>
+                <td class="name-cell mute small">{{ item.category }}</td>
+                <td class="name-cell"><strong>{{ item.item }}</strong></td>
                 <td class="num">{{ fmt(item.total) }}</td>
                 <td class="tc">
                   <span v-if="item.correlation !== null" class="be-r num" :class="item.correlation >= 0.65 ? 'be-var' : item.correlation >= 0.3 ? 'be-fix' : 'mute'">{{ item.correlation >= 0 ? '+' : '' }}{{ item.correlation }}</span>
@@ -165,7 +165,7 @@
             </thead>
             <tbody>
               <tr v-for="cat in categorySummary" :key="cat.category">
-                <td><strong>{{ cat.category }}</strong></td>
+                <td class="name-cell"><strong>{{ cat.category }}</strong></td>
                 <td class="num be-fix">{{ fmt(cat.fixed) }}</td>
                 <td class="num be-var">{{ fmt(cat.variable) }}</td>
                 <td class="num"><strong>{{ fmt(cat.total) }}</strong></td>

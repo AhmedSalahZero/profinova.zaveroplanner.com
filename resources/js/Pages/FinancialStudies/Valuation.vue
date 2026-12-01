@@ -494,6 +494,7 @@ function sensitivityColor(val) {
 
 .va-stack {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--s4);
 }
 

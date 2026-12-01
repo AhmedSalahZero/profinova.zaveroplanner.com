@@ -41,8 +41,8 @@
       <div v-if="viewMode === 'list'" class="wk-tasks">
         <div v-if="project.tasks.length === 0" class="empty wk-empty"><p class="mute small mb0">No tasks yet — click "Add Task" to get started</p></div>
         <article v-for="task in project.tasks" :key="task.id" class="card wk-task">
-          <div class="wk-task-row">
-            <button type="button" class="wk-task-toggle" :aria-expanded="String(expandedTasks.includes(task.id))" :aria-label="'Time logs of ' + task.name" @click="toggleTask(task.id)">
+          <div class="wk-task-row" @click="toggleTask(task.id)">
+            <button type="button" class="wk-task-toggle" :aria-expanded="String(expandedTasks.includes(task.id))" :aria-label="'Time logs of ' + task.name" @click.stop="toggleTask(task.id)">
               <span class="wk-order">{{ task.order }}</span>
               <i class="wk-dot" :class="taskStatusDotClass(task.status)" aria-hidden="true"></i>
               <span class="wk-task-name">
@@ -64,7 +64,7 @@
               <span v-if="task.assignees.length > 3" class="wk-avatar wk-more">+{{ task.assignees.length - 3 }}</span>
             </span>
             <span class="small mute num">⏱ {{ task.total_hours.toFixed(1) }}h</span>
-            <span class="wk-tools">
+            <span class="wk-tools" @click.stop>
               <button type="button" class="wk-ic wk-log" :aria-label="'Log time on ' + task.name" title="Log time" @click="openLogModal(task)">⏱</button>
               <button type="button" class="wk-ic" :aria-label="'Edit ' + task.name" title="Edit task" @click="openEditTask(task)">✎</button>
               <button type="button" class="wk-ic dng" :aria-label="'Delete ' + task.name" title="Delete" @click="deleteTask(task.id)">✕</button>
@@ -145,7 +145,7 @@
             <tbody>
               <tr v-for="exp in project.expenses" :key="exp.id">
                 <td><span class="badge wk-status" :class="expenseCategoryClass(exp.category)">{{ exp.display_category || exp.category }}</span></td>
-                <td>{{ exp.description }}</td>
+                <td class="name-cell">{{ exp.description }}</td>
                 <td class="mute">{{ fmtDate(exp.expense_date) }}</td>
                 <td class="num"><strong>{{ fmtMoney(exp.amount) }}</strong></td>
                 <td class="tc small mute">{{ exp.created_by_name }}</td>
@@ -165,7 +165,7 @@
     </div>
 
     <!-- add or edit a task -->
-    <ZvModal :open="!!(showAddTaskModal || editingTask)" :title="editingTask ? 'Edit Task' : 'Add Task'" @close="closeTaskModal">
+    <ZvModal :open="!!(showAddTaskModal || editingTask)" :title="editingTask ? 'Edit Task' : 'Add Task'" dismiss="backdrop" @close="closeTaskModal">
       <div class="wk-form">
         <div class="fld">
           <label class="fld-label" for="wk-task-name">Task Name *</label>
@@ -233,7 +233,7 @@
     </ZvModal>
 
     <!-- log time on a task -->
-    <ZvModal :open="!!(showLogModal && loggingTask)" title="Log Time" :subtitle="loggingTask?.name || ''" @close="showLogModal = false">
+    <ZvModal :open="!!(showLogModal && loggingTask)" title="Log Time" :subtitle="loggingTask?.name || ''" dismiss="backdrop" @close="showLogModal = false">
       <div class="wk-form">
         <div class="wk-pair">
         <div class="fld">
@@ -264,7 +264,7 @@
     </ZvModal>
 
     <!-- add an external expense -->
-    <ZvModal :open="showExpenseModal" title="Add External Expense" @close="showExpenseModal = false">
+    <ZvModal :open="showExpenseModal" title="Add External Expense" dismiss="backdrop" @close="showExpenseModal = false">
       <div class="wk-form">
         <div class="fld">
           <label class="fld-label" for="wk-exp-category">Category *</label>
@@ -701,6 +701,7 @@ function expenseCategoryClass(c) {
 }
 
 .wk-task-row {
+  cursor: pointer;
   display: flex;
   flex-wrap: wrap;
   align-items: center;

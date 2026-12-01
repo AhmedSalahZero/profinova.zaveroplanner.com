@@ -422,7 +422,7 @@
     </div>
 
     <!-- the schedule of one balance -->
-    <ZvModal :open="modal.open" :title="modal.title" wide @close="modal.open = false">
+    <ZvModal :open="modal.open" :title="modal.title" wide dismiss="none" @close="modal.open = false">
       <p class="small mute">
         Balance: <strong class="fs-ink">{{ fmt(modal.rowAmount) }} {{ company.currency }}</strong>
         · Scheduled: <strong class="fs-scheduled" :class="scheduledMatchesBalance ? 'pos' : 't-amber'">{{ fmt(modalScheduledTotal) }} {{ company.currency }}</strong>

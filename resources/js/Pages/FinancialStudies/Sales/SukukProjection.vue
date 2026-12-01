@@ -203,7 +203,7 @@
                 </thead>
                 <tbody>
                   <tr>
-                    <td>
+                    <td class="name-cell">
                       <span class="ink-amber">Custody / Management Fee (% pa)</span>
                       <span class="neg small cost-mark">↓ cost</span>
                     </td>
@@ -215,7 +215,7 @@
                     </template>
                   </tr>
                   <tr>
-                    <td>
+                    <td class="name-cell">
                       ECL Rate — IFRS 9 Provision (% pa)
                       <span class="neg small cost-mark">↓ cost</span>
                     </td>
@@ -292,7 +292,7 @@
                 </thead>
                 <tbody>
                   <tr v-for="metric in resultMetrics" :key="metric.key" :class="metric.row">
-                    <td :class="metric.tone">
+                    <td class="name-cell" :class="metric.tone">
                       {{ metric.label }}
                       <span v-if="metric.note" class="small metric-note">{{ metric.note }}</span>
                     </td>
@@ -524,7 +524,7 @@
                   </thead>
                   <tbody>
                     <tr v-for="metric in issuanceResultMetrics" :key="metric.key ?? metric.label" :class="metric.section ? 'section-row' : metric.row">
-                      <td :class="metric.section ? '' : metric.tone">
+                      <td class="name-cell" :class="metric.section ? '' : metric.tone">
                         <span v-if="metric.section" class="eyebrow">— {{ metric.label }}</span>
                         <template v-else>
                           {{ metric.label }}
@@ -598,6 +598,7 @@
     <!-- ══ ISSUANCE SCHEDULE REPORT DRAWER ═════════════════════════════ -->
     <ZvDrawer
       :open="issuanceReportOpen"
+      wide
       :title="reportTrancheName"
       eyebrow="Issuance Schedule Report"
       @close="issuanceReportOpen = false"
@@ -704,7 +705,7 @@ function statusBadgeClass(key) {
   const s = props.sectionStatuses?.[key]
   if (s?.is_calculated && !s.needs_recalculation) return 'badge b-green'
   if (s?.needs_recalculation)                     return 'badge b-amber'
-  return 'badge'
+  return s?.is_saved ? 'badge' : 'badge b-na'
 }
 function statusLabel(key) {
   const s = props.sectionStatuses?.[key]

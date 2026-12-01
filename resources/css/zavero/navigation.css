@@ -159,6 +159,10 @@
       .sn-ico svg{width:15px;height:15px}
       .sidenav :is(a,button){font-size:13px}
     }
+    /* the header is two rows here: the sticky side menu starts under both */
+    @media(min-width:1001px) and (max-width:1400px){
+      .sidenav{top:calc(var(--topH) + 45px + env(safe-area-inset-top,0px));height:calc(100vh - var(--topH) - 45px - 20px)}
+    }
     /* small screens: the side menu becomes a horizontal strip */
     @media(max-width:1000px){
       /* as strong as ".sidenav :is(a,button)", which would show it again: a phone has no collapsed menu */

@@ -104,7 +104,7 @@
               </thead>
               <tbody>
                 <tr v-for="row in annualPlan.rows" :key="row.key" :class="{ sub: ['gross_profit', 'ebitda', 'net_profit'].includes(row.key) }">
-                  <td><span class="row gap2"><i class="hm-dot" :class="VAR_TONE[row.color]" aria-hidden="true"></i>{{ row.label }}</span></td>
+                  <td class="name-cell"><span class="row gap2"><i class="hm-dot" :class="VAR_TONE[row.color]" aria-hidden="true"></i>{{ row.label }}</span></td>
                   <td class="num mute">{{ fmt(row.budget) }}</td>
                   <td class="num" :class="row.actual !== 0 ? 'hm-strong' : 'mute'">{{ row.actual !== 0 ? fmt(row.actual) : '—' }}</td>
                   <td class="num" :class="row.var >= 0 ? 'pos' : 'neg'">{{ row.var !== 0 ? (row.var >= 0 ? '+' : '') + fmt(row.var) : '—' }}</td>
@@ -164,7 +164,7 @@
             </thead>
             <tbody>
               <tr v-for="stmt in financialStatements" :key="stmt.id">
-                <td><strong>{{ fmtPeriod(stmt.period_from, stmt.period_to) }}</strong><br><span class="small mute">{{ stmt.label }}</span></td>
+                <td class="name-cell"><strong>{{ fmtPeriod(stmt.period_from, stmt.period_to) }}</strong><br><span class="small mute">{{ stmt.label }}</span></td>
                 <td class="num hm-blue">{{ fmt(stmt.revenue) }}</td>
                 <td class="num" :class="(stmt.net_profit ?? 0) >= 0 ? 'pos' : 'neg'">{{ fmt(stmt.net_profit) }}<template v-if="stmt.net_profit && stmt.revenue > 0"><br><span class="small mute">{{ ((stmt.net_profit / stmt.revenue) * 100).toFixed(1) }}%</span></template></td>
                 <td class="num hm-cyan">{{ fmt(stmt.total_assets) }}</td>

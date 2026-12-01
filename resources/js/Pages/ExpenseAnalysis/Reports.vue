@@ -128,7 +128,7 @@
                 </thead>
                 <tbody>
                   <tr v-for="(row, i) in result" :key="i">
-                    <td>{{ row.category }}</td>
+                    <td class="name-cell">{{ row.category }}</td>
                     <td class="num">{{ fmt(row.total) }}</td>
                     <td class="num">
                       <span class="ex-share">
@@ -166,8 +166,8 @@
               </thead>
               <tbody>
                 <tr v-for="(row, i) in result" :key="i">
-                  <td>{{ row.category }}</td>
-                  <td class="ex-ink">{{ row.sub_category }}</td>
+                  <td class="name-cell">{{ row.category }}</td>
+                  <td class="name-cell ex-ink">{{ row.sub_category }}</td>
                   <td class="num">{{ fmt(row.total) }}</td>
                   <td class="num">{{ row.pct_of_expense }}%</td>
                   <td class="num">{{ row.pct_of_revenue }}%</td>
@@ -190,8 +190,8 @@
               </thead>
               <tbody>
                 <tr v-for="(row, i) in result" :key="i">
-                  <td>{{ row.category }}</td>
-                  <td class="ex-ink">{{ row.item }}</td>
+                  <td class="name-cell">{{ row.category }}</td>
+                  <td class="name-cell ex-ink">{{ row.item }}</td>
                   <td class="num">{{ fmt(row.total) }}</td>
                   <td class="num">{{ row.pct_of_expense }}%</td>
                   <td class="num">{{ row.pct_of_revenue }}%</td>
@@ -213,7 +213,7 @@
               <tbody>
                 <template v-for="cat in result.rows" :key="cat.category">
                   <tr class="sub ex-parent" @click="toggleCat(cat.category)">
-                    <td>
+                    <td class="name-cell">
                       <button type="button" class="ex-toggle" :aria-expanded="String(expandedCats.has(cat.category))" @click.stop="toggleCat(cat.category)">
                         <span aria-hidden="true">{{ expandedCats.has(cat.category) ? '▾' : '▸' }}</span> {{ cat.category }}
                       </button>
@@ -229,7 +229,7 @@
                   </tr>
                   <template v-if="expandedCats.has(cat.category)">
                     <tr v-for="item in cat.items" :key="item.item">
-                      <td class="ex-child">{{ item.item }}</td>
+                      <td class="name-cell ex-child">{{ item.item }}</td>
                       <td v-for="(m, mi) in result.months" :key="m" class="num">
                         <span :class="{ dim: !(item.months[m] > 0) }">{{ item.months[m] > 0 ? fmt(item.months[m]) : '—' }}</span>
                         <small v-if="item.months[m] > 0 && mi > 0" class="ex-gr" :class="getItemGR(item, result.months, mi) >= 0 ? 'pos' : 'neg'">
@@ -258,7 +258,7 @@
                 </thead>
                 <tbody>
                   <tr v-for="row in result.rows" :key="row.label">
-                    <td>{{ row.label }}</td>
+                    <td class="name-cell">{{ row.label }}</td>
                     <td class="num">{{ fmt(row.period1) }}</td>
                     <td class="num">{{ fmt(row.period2) }}</td>
                     <td v-if="row.change !== null" class="num" :class="row.change >= 0 ? 'neg' : 'pos'">
@@ -301,11 +301,11 @@
               <tbody>
                 <template v-for="(row, i) in result" :key="i">
                   <tr class="ex-parent" @click="toggleOutlier(i)">
-                    <td>{{ row.category }}</td>
-                    <td class="ex-ink">{{ row.item }}</td>
-                    <td class="num">{{ fmt(row.min) }}</td>
+                    <td class="name-cell">{{ row.category }}</td>
+                    <td class="name-cell ex-ink">{{ row.item }}</td>
+                    <td class="num pos">{{ fmt(row.min) }}</td>
                     <td class="num ex-avg">{{ fmt(row.avg) }}</td>
-                    <td class="num">{{ fmt(row.max) }}</td>
+                    <td class="num neg">{{ fmt(row.max) }}</td>
                     <td class="tc">
                       <button v-if="row.outlier_count > 0" type="button" class="badge b-amber ex-out" :aria-expanded="String(expandedOutliers.has(i))" @click.stop="toggleOutlier(i)">
                         {{ row.outlier_count }} outlier{{ row.outlier_count > 1 ? 's' : '' }}

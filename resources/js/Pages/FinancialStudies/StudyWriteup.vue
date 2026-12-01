@@ -133,6 +133,8 @@ function done() {
 }
 
 .summary-table .item-cell {
+  max-width: 340px;
+  white-space: normal;
   color: var(--mute);
   padding-inline-start: 20px;
 }

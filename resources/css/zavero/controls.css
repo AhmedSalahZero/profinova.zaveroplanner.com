@@ -73,6 +73,7 @@
 
     /* plain form fields (white boxes used inside planning forms) */
     .pin{width:92px;max-width:100%;text-align:end;padding:5px 8px;border:1px solid var(--line-2);border-radius:6px;background:var(--card);color:var(--ink);font:inherit;font-size:13px}
+    textarea.inp{height:auto;min-height:34px;padding:8px 10px;line-height:1.45;resize:vertical}
     .pin.wide{width:200px;text-align:start}
     .pin[data-ty=s]{text-align:start}
     select.pin{width:auto;text-align:start}

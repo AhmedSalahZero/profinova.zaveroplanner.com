@@ -118,33 +118,53 @@ describe('the scoped ZAVERO layout', () => {
     expect(wrapper.find('.sidenav a').exists()).toBe(true)
   })
 
+  it('names the Settings icon of a collapsed menu', async () => {
+    const wrapper = open()
+    const settings = () => wrapper.findAll('.sidenav a').at(-1)
+    expect(settings().attributes('title')).toBe('')
+    await wrapper.find('.sn-toggle').trigger('click')
+    expect(settings().attributes('title')).toBe('Settings')
+  })
+
+  it.each([
+    ['a press outside it', () => document.body.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }))],
+    ['Esc', () => document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))],
+  ])('closes the account menu on %s, not on a press inside it', (_, act) => {
+    const wrapper = open()
+    const menu = wrapper.find('details.user-menu').element
+    menu.open = true
+    menu.querySelector('.user-pop').dispatchEvent(new MouseEvent('mousedown', { bubbles: true }))
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'a' }))
+    expect(menu.open).toBe(true)
+    act()
+    expect(menu.open).toBe(false)
+  })
+
   it('switches theme and persists it', async () => {
     const wrapper = open()
-    expect(document.documentElement.getAttribute('data-theme')).toBe('dark')
-    await wrapper.find('.theme-btn').trigger('click')
     expect(document.documentElement.getAttribute('data-theme')).toBe('light')
-    expect(localStorage.getItem('fv_theme')).toBe('light')
+    await wrapper.find('.theme-btn').trigger('click')
+    expect(document.documentElement.getAttribute('data-theme')).toBe('dark')
+    expect(localStorage.getItem('fv_theme')).toBe('dark')
   })
 
   // every page mounts its own layout, and the server still sends the theme stored on the account
-  it.each([
-    ['light', 'dark'],
-    ['dark', 'light'],
-  ])('keeps the chosen theme on the next page when the account theme is %s', async (accountTheme, chosen) => {
+  it.each(['light', 'dark'])('keeps the chosen theme on the next page when the account theme is %s', async (accountTheme) => {
     const first = open({ userOverrides: { theme: accountTheme } })
-    expect(document.documentElement.getAttribute('data-theme')).toBe(accountTheme)
+    expect(document.documentElement.getAttribute('data-theme')).toBe('light')
     await first.find('.theme-btn').trigger('click')
     mounted.pop().unmount()
     const next = open({ userOverrides: { theme: accountTheme }, path: '/my-tasks' })
-    expect(document.documentElement.getAttribute('data-theme')).toBe(chosen)
+    expect(document.documentElement.getAttribute('data-theme')).toBe('dark')
     // the button starts from the chosen theme, so one click goes back
     await next.find('.theme-btn').trigger('click')
-    expect(document.documentElement.getAttribute('data-theme')).toBe(accountTheme)
+    expect(document.documentElement.getAttribute('data-theme')).toBe('light')
   })
 
-  it.each(['dark', 'light'])('uses the account theme (%s) before any choice in this browser', (theme) => {
+  it.each(['dark', 'light', null])('starts light before any choice in this browser when the account theme is %s', (theme) => {
     open({ userOverrides: { theme } })
-    expect(document.documentElement.getAttribute('data-theme')).toBe(theme)
+    expect(document.documentElement.getAttribute('data-theme')).toBe('light')
+    expect(localStorage.getItem('fv_theme')).toBeNull()
   })
 
   it('shows top-level links according to the user role', () => {

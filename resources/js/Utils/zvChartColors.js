@@ -7,7 +7,7 @@
 // ════════════════════════════════════════════════════════════════════
 
 // the series colours of the design, in order
-const SERIES = ['--c1', '--c2', '--c3', '--c4', '--c5', '--c6', '--c7', '--c8']
+const SERIES = Array.from({ length: 15 }, (_, i) => `--c${i + 1}`)
 
 // the colour the browser computed for a CSS colour such as "var(--k1)", e.g. "rgb(37, 99, 235)"
 export function cssColour(value) {

@@ -16,6 +16,8 @@
       background-attachment:fixed;
     }
     button,input,select,textarea{font:inherit;color:inherit}
+    /* ticked boxes are drawn in their text colour: in the dark theme the ink is near white, like an empty box */
+    input:is([type=checkbox],[type=radio]){color:var(--blue)}
     button{cursor:pointer}
     :focus-visible{outline:2px solid var(--focus);outline-offset:2px;border-radius:4px}
     h1,h2,h3,h4,h5{font-family:var(--font);color:var(--ink);line-height:1.25;letter-spacing:-.01em}

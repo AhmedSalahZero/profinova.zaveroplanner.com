@@ -95,19 +95,36 @@ function stateClasses(state) {
   return state === 'saved' ? ['saved', 'info'] : state
 }
 
-function statusTitleFromState(state) {
+function statusTitle(status) {
+  const state = statusState(status)
   if (state === 'done') return 'Calculated and up to date'
-  if (state === 'attn') return 'Needs recalculation'
+  if (state === 'attn') return 'General Assumptions changed, recalculation needed'
   if (state === 'saved') return 'Saved, not yet calculated'
   return ''
 }
 
-function statusTitle(status) {
-  return statusTitleFromState(statusState(status))
+// one item of a menu
+function itemTitle(status) {
+  if (isStale(status)) return 'Previously calculated, recalculate after the General Assumptions change'
+  if (statusState(status) === 'attn') return 'Needs recalculation'
+  return statusTitle(status)
+}
+
+// the whole group, on its button
+function groupTitle(state) {
+  if (state === 'done') return 'All projections calculated and up to date'
+  if (state === 'attn') return 'One or more projections need recalculation after the General Assumptions change'
+  if (state === 'saved') return 'Saved, calculate each projection to see results'
+  return ''
+}
+
+// it was calculated, then the General Assumptions changed. A copied study was never calculated, so it is not stale.
+function isStale(status) {
+  return !!(status?.is_calculated && status.needs_recalculation)
 }
 
 function aggregateState(items) {
-  if (items.some((item) => statusState(item.status) === 'attn')) return 'attn'
+  if (items.some((item) => isStale(item.status))) return 'attn'
   if (items.length > 0 && items.every((item) => statusState(item.status) === 'done')) return 'done'
   if (items.some((item) => item.status?.is_saved)) return 'saved'
   return null
@@ -304,8 +321,8 @@ onBeforeUnmount(() => {
               v-if="salesStatus"
               class="snav-dot snav-status"
               :class="stateClasses(salesStatus)"
-              :title="statusTitleFromState(salesStatus)"
-              :aria-label="statusTitleFromState(salesStatus)"
+              :title="groupTitle(salesStatus)"
+              :aria-label="groupTitle(salesStatus)"
             />
             {{ t('studyMenu.salesProjections') }}
             <span class="snav-count">{{ salesItems.length }}</span>
@@ -365,8 +382,8 @@ onBeforeUnmount(() => {
               v-if="fixedAssetsStatus"
               class="snav-dot snav-status"
               :class="stateClasses(fixedAssetsStatus)"
-              :title="statusTitleFromState(fixedAssetsStatus)"
-              :aria-label="statusTitleFromState(fixedAssetsStatus)"
+              :title="groupTitle(fixedAssetsStatus)"
+              :aria-label="groupTitle(fixedAssetsStatus)"
             />
             {{ t('studyMenu.fixedAssets') }}
             <span class="snav-caret" aria-hidden="true">▾</span>
@@ -441,13 +458,13 @@ onBeforeUnmount(() => {
             <span
               class="snav-dot"
               :class="stateClasses(statusState(item.status))"
-              :title="statusTitle(item.status)"
-              :aria-label="statusState(item.status) ? statusTitle(item.status) : undefined"
+              :title="itemTitle(item.status)"
+              :aria-label="statusState(item.status) ? itemTitle(item.status) : undefined"
               :aria-hidden="statusState(item.status) ? undefined : 'true'"
             />
             <span class="snav-menu-label">{{ item.label }}</span>
             <span
-              v-if="item.status?.needs_recalculation"
+              v-if="isStale(item.status)"
               class="snav-recalc"
               title="Recalculation required"
             >
@@ -474,13 +491,13 @@ onBeforeUnmount(() => {
             <span
               class="snav-dot"
               :class="stateClasses(statusState(item.status))"
-              :title="statusTitle(item.status)"
-              :aria-label="statusState(item.status) ? statusTitle(item.status) : undefined"
+              :title="itemTitle(item.status)"
+              :aria-label="statusState(item.status) ? itemTitle(item.status) : undefined"
               :aria-hidden="statusState(item.status) ? undefined : 'true'"
             />
             <span class="snav-menu-label">{{ item.label }}</span>
             <span
-              v-if="item.status?.needs_recalculation"
+              v-if="isStale(item.status)"
               class="snav-recalc"
               title="Recalculation required"
             >

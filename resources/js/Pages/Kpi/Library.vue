@@ -32,7 +32,7 @@
         </thead>
         <tbody>
           <tr v-for="def in financialDefs" :key="def.id" :class="{ 'kpi-off': !def.is_active }">
-            <td><strong>{{ def.name }}</strong></td>
+            <td class="name-cell"><strong>{{ def.name }}</strong></td>
             <td>{{ formatUnit(def.unit) }}</td>
             <td><span :class="sourceBadge(def.source)">{{ sourceLabel(def.source) }}</span></td>
             <td><span class="badge" :class="def.higher_is_better ? 'b-green' : 'b-red'">{{ def.higher_is_better ? '↑ Higher Better' : '↓ Lower Better' }}</span></td>
@@ -68,7 +68,7 @@
         </thead>
         <tbody>
           <tr v-for="def in nonFinancialDefs" :key="def.id" :class="{ 'kpi-off': !def.is_active }">
-            <td><strong>{{ def.name }}</strong></td>
+            <td class="name-cell"><strong>{{ def.name }}</strong></td>
             <td>{{ formatUnit(def.unit) }}</td>
             <td><span :class="sourceBadge(def.source)">{{ sourceLabel(def.source) }}</span></td>
             <td><span class="badge" :class="def.higher_is_better ? 'b-green' : 'b-red'">{{ def.higher_is_better ? '↑ Higher Better' : '↓ Lower Better' }}</span></td>
@@ -89,7 +89,7 @@
     </div>
 
     <!-- add or edit a custom KPI -->
-    <ZvModal :open="showModal" :title="isEditMode ? 'Edit KPI' : 'Add Custom KPI'" @close="closeModal">
+    <ZvModal :open="showModal" :title="isEditMode ? 'Edit KPI' : 'Add Custom KPI'" dismiss="none" @close="closeModal">
       <div class="kpi-form">
         <div class="fld">
           <label class="fld-label" for="kpi-name">Name</label>
@@ -261,8 +261,12 @@ function sourceLabel(source) {
 }
 
 /* a switched-off KPI steps back */
-.kpi-off td {
+.kpi-off td > :not(strong) {
   opacity: .45;
+}
+
+.kpi-off td {
+  color: color-mix(in srgb, var(--ink) 45%, var(--card));
 }
 
 .kpi-acts {

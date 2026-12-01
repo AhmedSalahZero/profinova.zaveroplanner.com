@@ -8,14 +8,21 @@ const props = defineProps({
   title: { type: String, required: true },
   subtitle: { type: String, default: '' },
   wide: { type: Boolean, default: false },
+  // what closes the dialog besides its own buttons. 'all': a press outside and Esc. A dialog the user types into
+  // takes 'backdrop' (Esc does nothing) or 'none', so typed work is not lost.
+  dismiss: { type: String, default: 'all' },
 })
 
 const emit = defineEmits(['close'])
 const { t } = useI18n()
 const box = ref(null)
 
+function onBackdrop() {
+  if (props.dismiss !== 'none') emit('close')
+}
+
 function onKey(event) {
-  if (event.key === 'Escape') emit('close')
+  if (event.key === 'Escape' && props.dismiss === 'all') emit('close')
 }
 
 watch(
@@ -27,7 +34,11 @@ watch(
     await nextTick()
     // a page that put the focus inside the dialog itself (the password box of the delete question) keeps it
     if (box.value?.contains(document.activeElement)) return
-    box.value?.querySelector('input, select, textarea, button')?.focus()
+    // A dialog with fields takes the focus itself. On the close button, Enter would close what the user came to fill.
+    // In a field, the Enter that opened the dialog is let go there and sends the form before the user sees it.
+    const hasFields = box.value?.querySelector('.zv-modal-body :is(input, select, textarea)')
+    if (hasFields) box.value.focus({ preventScroll: true })
+    else box.value?.querySelector('button')?.focus()
   },
   { immediate: true },
 )
@@ -38,8 +49,8 @@ onBeforeUnmount(() => document.removeEventListener('keydown', onKey))
 <template>
   <Teleport to="body">
     <Transition name="modal">
-      <div v-if="open" class="modal-bg" @mousedown.self="emit('close')">
-        <section ref="box" class="modal zv-modal" :class="{ wide }" role="dialog" aria-modal="true" :aria-label="title">
+      <div v-if="open" class="modal-bg" @mousedown.self="onBackdrop">
+        <section ref="box" class="modal zv-modal" :class="{ wide }" role="dialog" aria-modal="true" :aria-label="title" tabindex="-1">
           <header class="zv-modal-head">
             <div>
               <h3>{{ title }}</h3>

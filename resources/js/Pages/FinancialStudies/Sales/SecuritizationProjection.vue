@@ -369,7 +369,7 @@ const statusBadgeClass = computed(() => {
   const s = props.sectionStatuses?.securitization
   if (s?.is_calculated && !s.needs_recalculation) return 'badge b-green'
   if (s?.needs_recalculation) return 'badge b-amber'
-  return 'badge'
+  return s?.is_saved ? 'badge' : 'badge b-na'
 })
 
 const statusLabel = computed(() => {
@@ -623,6 +623,16 @@ input.amount-input.inp {
 
 .coll-row > td {
   white-space: normal;
+}
+
+/* every column here is a month: none is pinned as a name */
+.coll-table :is(th, td):first-child {
+  position: static;
+  box-shadow: none;
+}
+
+.coll-table td:first-child {
+  font-weight: 400;
 }
 
 .coll-scroll {

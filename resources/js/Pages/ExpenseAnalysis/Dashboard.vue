@@ -75,7 +75,7 @@
             </thead>
             <tbody>
               <tr v-for="(cat, i) in categoryBreakdown" :key="cat.category">
-                <td><i class="db-dot" :class="seriesClass(i)" aria-hidden="true"></i>{{ cat.category }}</td>
+                <td class="name-cell"><i class="db-dot" :class="seriesClass(i)" aria-hidden="true"></i>{{ cat.category }}</td>
                 <td class="num">{{ fmt(cat.total) }}</td>
                 <td class="num">{{ cat.pct }}%</td>
               </tr>
@@ -120,7 +120,7 @@
             </thead>
             <tbody>
               <tr v-for="s in statsPerCategory" :key="s.category">
-                <td>{{ s.category }}</td>
+                <td class="name-cell">{{ s.category }}</td>
                 <td class="num">{{ fmt(s.total) }}</td>
                 <td class="num pos">{{ fmt(s.min) }}</td>
                 <td class="num"><strong>{{ fmt(s.avg) }}</strong></td>
@@ -293,7 +293,7 @@ const alpha = withAlpha
 const lighten = (colour, amt) => shade(colour, amt)
 const darken = (colour, amt) => shade(colour, -amt)
 // the dot of a category in the table, in the colour of its slice (series colours --c1..--c8)
-const seriesClass = (i) => `sc${(i % 8) + 1}`
+const seriesClass = (i) => `sc${(i % 15) + 1}`
 
 function compactNum(n) {
   if (n >= 1e9) return (n/1e9).toFixed(1) + 'B'
@@ -695,6 +695,13 @@ function fmt(val) {
 .db-dot.sc6 { color: var(--c6); }
 .db-dot.sc7 { color: var(--c7); }
 .db-dot.sc8 { color: var(--c8); }
+.db-dot.sc9 { color: var(--c9); }
+.db-dot.sc10 { color: var(--c10); }
+.db-dot.sc11 { color: var(--c11); }
+.db-dot.sc12 { color: var(--c12); }
+.db-dot.sc13 { color: var(--c13); }
+.db-dot.sc14 { color: var(--c14); }
+.db-dot.sc15 { color: var(--c15); }
 
 /* the top items, each with a bar as long as its share */
 .db-items {
@@ -941,6 +948,8 @@ function fmt(val) {
 .prose-dark :deep(h2), .editor-area :deep(h2) { margin: 10px 0 4px; color: var(--ink); font-size: 1.2em; font-weight: 400; }
 /* a heading inside a note is text, not a page heading: no ZAVERO heading bar */
 .prose-dark :deep(h2)::before, .editor-area :deep(h2)::before { content: none; }
+/* the ZAVERO cell is one line with "...": the text of a note's table wraps */
+:is(.prose-dark, .editor-area) :deep(:is(td, th)) { max-width: none; overflow: visible; overflow-wrap: anywhere; white-space: normal; }
 .prose-dark :deep(p), .editor-area :deep(p) { margin: 4px 0; }
 .prose-dark :deep(ul), .editor-area :deep(ul) { margin: 6px 0; padding-inline-start: 1.5rem; list-style: disc; }
 .prose-dark :deep(ol), .editor-area :deep(ol) { margin: 6px 0; padding-inline-start: 1.5rem; list-style: decimal; }

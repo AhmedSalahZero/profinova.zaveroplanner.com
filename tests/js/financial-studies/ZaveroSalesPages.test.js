@@ -204,7 +204,7 @@ describe.each(PAGES.map((p) => [p.name, p]))('%s page in the ZAVERO design', (_n
     [{ is_calculated: true, needs_recalculation: false }, '● Calculated', ['badge', 'b-green']],
     [{ is_calculated: true, needs_recalculation: true }, '● Stale – Recalculate', ['badge', 'b-amber']],
     [{ is_saved: true }, '● Saved', ['badge']],
-    [null, 'Not Started', ['badge']],
+    [null, 'Not Started', ['b-na', 'badge']],
   ])('shows status %o as a zv badge', (status, label, classes) => {
     const w = open(page.Page, { ...page.extra, sectionStatuses: status ? { [page.currentPage]: status } : {} })
     const badge = w.findAll('span').find((s) => s.text() === label)

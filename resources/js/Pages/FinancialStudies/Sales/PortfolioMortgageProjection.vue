@@ -201,7 +201,7 @@
               </thead>
               <tbody>
                 <tr v-for="(gRow, ri) in globalRateRows" :key="ri">
-                  <td>{{ gRow.label }}</td>
+                  <td class="name-cell">{{ gRow.label }}</td>
                   <td v-for="mi in monthIndexes" :key="mi" class="tc">
                     <CopyInput
                       v-model="globalRates[gRow.key][mi]"
@@ -245,7 +245,7 @@
               <tbody>
                 <!-- ROW 1: Equity Funding % -->
                 <tr>
-                  <td>Equity Funding (%)</td>
+                  <td class="name-cell">Equity Funding (%)</td>
                   <td v-for="mi in monthIndexes" :key="mi" class="tc">
                     <CopyInput
                       v-model="funding.equity_pct[mi]"
@@ -261,7 +261,7 @@
 
                 <!-- ROW 2: Bank Debt % — auto = 100 − Equity % -->
                 <tr>
-                  <td>
+                  <td class="name-cell">
                     Bank Debt Funding (%)
                     <span class="mute small">(auto = 100 − Equity %)</span>
                   </td>
@@ -272,7 +272,7 @@
 
                 <!-- ROW 3: Bank MTL Lending Rate % — auto = Net Corridor + PM Margin (from GA) -->
                 <tr>
-                  <td>
+                  <td class="name-cell">
                     Portfolio Bank MTL Lending Rate (% pa)
                     <span class="mute small">(Net Corridor Rate + PM Margin)</span>
                   </td>
@@ -291,13 +291,13 @@
 
                 <!-- Auto-calculated EGP value rows -->
                 <tr>
-                  <td>Equity Funding Value (auto)</td>
+                  <td class="name-cell">Equity Funding Value (auto)</td>
                   <td v-for="mi in monthIndexes" :key="mi" class="tc">
                     <span class="num">{{ fmtNum(totalDisbursement(mi) * (funding.equity_pct[mi] || 0) / 100) }}</span>
                   </td>
                 </tr>
                 <tr>
-                  <td>Bank Debt Funding Value (auto)</td>
+                  <td class="name-cell">Bank Debt Funding Value (auto)</td>
                   <td v-for="mi in monthIndexes" :key="mi" class="tc">
                     <span class="num">{{ fmtNum(totalDisbursement(mi) * (funding.loans_pct[mi] || 0) / 100) }}</span>
                   </td>
@@ -483,7 +483,7 @@ const statusBadgeClass = computed(() => {
   const s = props.sectionStatuses?.portfolio_mortgage
   if (s?.is_calculated && !s.needs_recalculation) return 'badge b-green'
   if (s?.needs_recalculation)                     return 'badge b-amber'
-  return 'badge'
+  return s?.is_saved ? 'badge' : 'badge b-na'
 })
 const statusLabel = computed(() => {
   const s = props.sectionStatuses?.portfolio_mortgage
@@ -899,6 +899,7 @@ function calculate() {
 .product-col {
   min-width: 190px;
   max-width: 220px;
+  white-space: normal;
 }
 
 .month-col,

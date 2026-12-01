@@ -95,7 +95,7 @@
           </thead>
           <tbody>
             <tr v-for="upload in uploadList" :key="upload.id">
-              <td class="nowrap">{{ upload.period_from }} → {{ upload.period_to }}</td>
+              <td class="name-cell nowrap">{{ upload.period_from }} → {{ upload.period_to }}</td>
               <td class="num">{{ (upload.row_count || 0).toLocaleString() }}</td>
               <td><code>{{ upload.date_format }}</code></td>
               <td class="nowrap">{{ upload.created_at }}</td>

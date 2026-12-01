@@ -156,7 +156,7 @@
     </div>
 
     <!-- add or edit an entry -->
-    <ZvModal :open="entryModal.open" :title="entryModal.id ? 'Edit Entry' : 'New Forecast Entry'" @close="entryModal.open = false">
+    <ZvModal :open="entryModal.open" :title="entryModal.id ? 'Edit Entry' : 'New Forecast Entry'" dismiss="none" @close="entryModal.open = false">
       <div class="cf-form">
         <div class="fld">
           <span id="cf-direction-label" class="fld-label">Direction</span>
@@ -490,7 +490,13 @@ function formatNum(val) {
   gap: 2px;
 }
 
+.cf-statement {
+  min-width: 0;
+  max-width: 100%;
+}
+
 .cf-statement .sel {
+  width: 100%;
   min-width: 208px;
 }
 

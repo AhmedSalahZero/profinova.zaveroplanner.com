@@ -3,7 +3,7 @@
         <Head title="Register" />
         <form @submit.prevent="submit">
             <label for="name">Name</label>
-            <input id="name" v-model="form.name" type="text" required autofocus autocomplete="name" class="inp" :aria-invalid="form.errors.name ? 'true' : null" :aria-describedby="form.errors.name ? 'name-error' : null" />
+            <input id="name" v-model="form.name" type="text" required autofocus v-focus autocomplete="name" class="inp" :aria-invalid="form.errors.name ? 'true' : null" :aria-describedby="form.errors.name ? 'name-error' : null" />
             <p v-if="form.errors.name" id="name-error" class="lg-err">{{ form.errors.name }}</p>
             <label for="email">Email</label>
             <input id="email" v-model="form.email" type="email" required autocomplete="username" class="inp" :aria-invalid="form.errors.email ? 'true' : null" :aria-describedby="form.errors.email ? 'email-error' : null" />
@@ -21,6 +21,7 @@
 </template>
 
 <script setup>
+import { vFocus } from '@/Utils/focusOnOpen.js';
 import GuestLayout from '@/Layouts/GuestLayout.vue';
 import { Head, Link, useForm } from '@inertiajs/vue3';
 

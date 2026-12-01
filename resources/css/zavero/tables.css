@@ -23,9 +23,12 @@
 
     /* sub-total and total rows */
     tr.sub{--row-bg:color-mix(in srgb,var(--th) 10%,var(--card))}
-    tr.sub td{font-weight:700;border-top:1px solid color-mix(in srgb,var(--th) 45%,var(--line));color:var(--ink)}
+    tr.sub td{font-weight:700;border-top:1px solid color-mix(in srgb,var(--th) 45%,var(--line))}
     tr.tot{--row-bg:color-mix(in srgb,var(--th) 22%,var(--card))}
-    tr.tot td{font-weight:600;font-size:14px;border-top:1px solid var(--line-2);border-bottom:2px solid var(--th);color:color-mix(in srgb,var(--th) 72%,var(--ink))}
+    tr.tot td{font-weight:600;font-size:14px;border-top:1px solid var(--line-2);border-bottom:2px solid var(--th)}
+    /* row colours are kept weak on purpose: a cell's own colour class (.pos, .neg, .mute, a page's tone) must win */
+    :where(tr.sub,tr.yt) td{color:var(--ink)}
+    :where(tr.tot) td{color:color-mix(in srgb,var(--th) 72%,var(--ink))}
     .tw tbody tr.sub:hover{--row-bg:color-mix(in srgb,var(--th) 16%,var(--card))}
     .tw tbody tr.tot:hover{--row-bg:color-mix(in srgb,var(--th) 28%,var(--card))}
 
@@ -41,8 +44,11 @@
     .tw th:first-child,.tw th.s2{z-index:4}
     .tw td:first-child,.tw td.s2{z-index:1}
     .tw th.s2,.tw td.s2{position:sticky;inset-inline-start:46px;box-shadow:var(--edge,1px) 0 0 var(--line)}
-    .tw td:first-child{font-weight:600;color:var(--ink)}
-    .tw table.sn th:first-child,.tw table.sn td:first-child{min-width:46px;width:46px;max-width:46px;text-align:end;color:var(--mute);padding-inline-start:6px;padding-inline-end:8px}
+    .tw td:first-child{font-weight:600}
+    :where(.tw td):first-child{color:var(--ink)}
+    /* a cell over several columns (a total's label, a title) scrolls away with them: pinned, it would cover the figures */
+    .tw td:where([colspan]):first-child{position:static;box-shadow:none}
+    .tw table.sn th:first-child,.tw table.sn td:where(:not([colspan])):first-child{min-width:46px;width:46px;max-width:46px;text-align:end;color:var(--mute);padding-inline-start:6px;padding-inline-end:8px}
     .tw table.sn td:first-child{font-weight:500}
     /* statement tables: slim first column */
     .tw th.s2:first-child,.tw td.s2:first-child{inset-inline-start:0;width:210px;min-width:170px;max-width:240px;white-space:normal;overflow:visible;text-overflow:clip}

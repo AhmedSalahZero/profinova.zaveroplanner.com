@@ -66,10 +66,16 @@ html.light {
    Global Base Styles (legacy FinVero pages only — not ZAVERO trial)
 ══════════════════════════════════════════════════════════════════ */
 
+/* before the first page is mounted: the light ground, as every page starts light */
 html:not(.zv) body {
-  background-color: var(--fv-bg);
+  background-color: #F3F5F9;
   color: var(--fv-text-primary);
   transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+/* the user chose dark (set by app.blade.php): the dark --bg of zavero/tokens.css, defined only once a page is mounted */
+html[data-theme="dark"]:not(.zv) body {
+  background-color: #0A1120;
 }
 
 /* Real specificity (not :where) so ZAVERO body wins over any leftover globals. */

@@ -248,7 +248,7 @@
               </thead>
               <tbody>
                 <tr v-for="(gRow, ri) in globalRateRows" :key="ri">
-                  <td>{{ gRow.label }}</td>
+                  <td class="name-cell">{{ gRow.label }}</td>
                   <td v-for="mi in monthIndexes" :key="mi" class="tc">
                     <CopyInput
                       v-model="globalRates[gRow.key][mi]"
@@ -297,7 +297,7 @@
 
                 <!-- ── ROW 1: Equity Funding % ───────────────────────────── -->
                 <tr>
-                  <td>Equity Funding (%)</td>
+                  <td class="name-cell">Equity Funding (%)</td>
                   <td v-for="mi in monthIndexes" :key="mi" class="tc">
                     <CopyInput
                       v-model="funding.equity_pct[mi]"
@@ -313,7 +313,7 @@
 
                 <!-- ── ROW 2: Debt Funding % — auto = 100 − Equity % ──────── -->
                 <tr>
-                  <td>
+                  <td class="name-cell">
                     Debt Funding (%)
                     <span class="mute small">(auto = 100 − Equity %)</span>
                   </td>
@@ -326,7 +326,7 @@
 
                 <!-- ── ROW 3: Ijara Bank MTL Lending Rate — auto = Net Corridor + Ijara Margin (from GA) -->
                 <tr>
-                  <td>
+                  <td class="name-cell">
                     Ijara Bank MTL Lending Rate (% pa)
                     <span class="mute small">(Net Corridor Rate + Ijara Margin)</span>
                   </td>
@@ -355,7 +355,7 @@
                   </td>
                 </tr>
                 <tr>
-                  <td>Debt Funding Value (auto)</td>
+                  <td class="name-cell">Debt Funding Value (auto)</td>
                   <td v-for="mi in monthIndexes" :key="mi" class="tc">
                     <span class="num">
                       {{ fmtNum(totalDisbursement(mi) * (funding.loans_pct[mi] || 0) / 100) }}
@@ -394,7 +394,7 @@
               </thead>
               <tbody>
                 <tr v-for="(metric, mi) in resultMetrics" :key="mi">
-                  <td>{{ metric.label }}</td>
+                  <td class="name-cell">{{ metric.label }}</td>
                   <td v-for="(result, ri) in results" :key="ri" class="tc">
                     <span class="num">{{ fmtNum(result[metric.key]) }}</span>
                   </td>
@@ -774,7 +774,7 @@ const statusBadgeClass = computed(() => {
   const s = props.sectionStatuses?.ijara_mortgage
   if (s?.is_calculated && !s.needs_recalculation) return 'badge b-green'
   if (s?.needs_recalculation)                     return 'badge b-amber'
-  return 'badge'
+  return s?.is_saved ? 'badge' : 'badge b-na'
 })
 const statusLabel = computed(() => {
   const s = props.sectionStatuses?.ijara_mortgage
@@ -1291,7 +1291,7 @@ function calculate() {
 
 .config-select {
   width: 100%;
-  min-width: 136px;
+  min-width: 214px;
 }
 
 .config-input {

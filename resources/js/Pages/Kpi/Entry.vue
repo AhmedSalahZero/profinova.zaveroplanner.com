@@ -49,7 +49,7 @@
         </thead>
         <tbody>
           <tr v-for="row in financialRows" :key="row.kpi_definition_id">
-            <td><strong>{{ row.name }}</strong></td>
+            <td class="name-cell"><strong>{{ row.name }}</strong></td>
             <td class="mute small"><span v-if="row.unit === 'currency'">{{ companyCurrency }}</span><span v-else>{{ row.unit }}</span></td>
             <td class="num"><input v-model="form.entries[row._idx].target" type="number" step="any" class="inp kpi-num" placeholder="—" :aria-label="`${row.name} target`" /></td>
             <td class="num">
@@ -81,7 +81,7 @@
         </thead>
         <tbody>
           <tr v-for="row in nonFinancialRows" :key="row.kpi_definition_id">
-            <td><strong>{{ row.name }}</strong></td>
+            <td class="name-cell"><strong>{{ row.name }}</strong></td>
             <td class="mute small kpi-unit">{{ row.unit }}</td>
             <td class="num"><input v-model="form.entries[row._idx].target" type="number" step="any" class="inp kpi-num" placeholder="—" :aria-label="`${row.name} target`" /></td>
             <td class="num"><input v-model="form.entries[row._idx].actual" type="number" step="any" class="inp kpi-num" placeholder="—" :aria-label="`${row.name} actual`" /></td>

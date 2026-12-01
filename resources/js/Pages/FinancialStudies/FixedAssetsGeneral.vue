@@ -13,8 +13,8 @@
         <h2>General Fixed Assets Projection</h2>
         <p class="lead mb0">{{ company.name }} · {{ study.name }}</p>
         <p v-if="assets.length > 0" class="small mute mt2 mb0">
-          Assets: <b class="num">{{ assets.length }}</b>
-          · Total CAPEX: <b class="num">{{ fmt(totalCapex) }}</b>
+          <bdi>Assets: <b class="num">{{ assets.length }}</b></bdi> ·
+          <bdi>Total CAPEX: <b class="num">{{ fmt(totalCapex) }}</b></bdi>
         </p>
         <button type="button" class="btn btn-line sm mt2" @click="writeupOpen = true">
           <ZvIcon name="report" :size="15" /> Write-up
@@ -213,7 +213,7 @@
 
     <!-- ══ DIALOG: CoS Dep Allocation ═══════════════════════════════════════ -->
     <ZvModal :open="allocModal.open" title="Allocate CoS Depreciation"
-      :subtitle="`Distribute the CoS Dep. ${allocModal.cosDep}% across revenue streams`" @close="allocModal.open = false">
+      :subtitle="`Distribute the CoS Dep. ${allocModal.cosDep}% across revenue streams`" dismiss="backdrop" @close="allocModal.open = false">
       <div class="seg mb3" role="group" aria-label="Allocation">
         <button type="button" class="btn sm" :class="{ 'btn-line': allocModal.mode !== 'revenue' }" :aria-pressed="allocModal.mode === 'revenue'" @click="setAllocMode('revenue')">By Revenue %</button>
         <button type="button" class="btn sm" :class="{ 'btn-line': allocModal.mode !== 'manual' }" :aria-pressed="allocModal.mode === 'manual'" @click="setAllocMode('manual')">Manual</button>
@@ -251,7 +251,7 @@
 
     <!-- ══ DIALOG: Payment Config ═══════════════════════════════════════════ -->
     <ZvModal :open="payModal.open" :title="`${assets[payModal.assetIdx]?.payment_term === 'installment' ? 'Installment' : 'Custom'} Payment`"
-      @close="payModal.open = false">
+      dismiss="backdrop" @close="payModal.open = false">
       <!-- Installment config -->
       <template v-if="assets[payModal.assetIdx]?.payment_term === 'installment'">
         <div class="pair-grid">
@@ -389,7 +389,7 @@ const statusBadgeClass = computed(() => {
   const s = props.sectionStatuses?.fixed_assets_general
   if (s?.is_calculated && !s?.needs_recalculation) return 'badge b-green'
   if (s?.needs_recalculation) return 'badge b-amber'
-  return 'badge'
+  return s?.is_saved ? 'badge' : 'badge b-na'
 })
 const statusLabel = computed(() => {
   const s = props.sectionStatuses?.fixed_assets_general

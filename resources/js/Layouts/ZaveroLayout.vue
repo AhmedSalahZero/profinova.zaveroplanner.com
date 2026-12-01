@@ -41,7 +41,7 @@ const menuGroups = computed(() =>
 )
 
 const taskBadge = ref(0)
-const dark = ref(true)
+const dark = ref(false)
 const sidebarExpanded = ref(true)
 let leaveScope = () => {}
 const { message: toastMessage, clearToast } = provideZvToast()
@@ -80,6 +80,12 @@ function toggleSidebar() {
   setZaveroSidebarCollapsed(!sidebarExpanded.value)
 }
 
+const userMenu = ref(null)
+function closeUserMenu(event) {
+  if (!userMenu.value?.open) return
+  if (event.type === 'keydown' ? event.key === 'Escape' : !userMenu.value.contains(event.target)) userMenu.value.open = false
+}
+
 function menuHref(item) {
   return item.companyScoped === false
     ? route(item.route)
@@ -88,14 +94,16 @@ function menuHref(item) {
 
 onBeforeMount(() => {
   leaveScope = enterZaveroScope(props.accent)
-  // the choice made with the button wins: the account theme is only a start value, nothing updates it
-  const savedTheme = localStorage.getItem('fv_theme') || user.value?.theme || 'dark'
-  applyTheme(savedTheme !== 'light')
+  // light until the user picks dark with the button. The account theme is not read: it is 'dark' on every
+  // account by the column default, and nothing updates it
+  applyTheme(localStorage.getItem('fv_theme') === 'dark')
   sidebarExpanded.value = localStorage.getItem('fv_sidebar') !== 'collapsed'
   setZaveroSidebarCollapsed(!sidebarExpanded.value)
 })
 
 onMounted(() => {
+  document.addEventListener('mousedown', closeUserMenu)
+  document.addEventListener('keydown', closeUserMenu)
   fetch('/tasks/badge-count', { credentials: 'include' })
     .then((response) => response.json())
     .then((data) => { taskBadge.value = data.count || 0 })
@@ -103,6 +111,8 @@ onMounted(() => {
 })
 
 onBeforeUnmount(() => {
+  document.removeEventListener('mousedown', closeUserMenu)
+  document.removeEventListener('keydown', closeUserMenu)
   setZaveroSidebarCollapsed(false)
   clearFinveroInlineVars()
   // the toast belongs to the page being left; Inertia mounts the next page before it calls onSuccess
@@ -147,7 +157,7 @@ onBeforeUnmount(() => {
         <div class="topr">
           <div class="vbadge"><b>{{ user.name }}</b>{{ user.email }}</div>
           <LangThemeSwitch :dark="dark" @toggle-theme="toggleTheme" />
-          <details class="user-menu">
+          <details ref="userMenu" class="user-menu">
             <summary class="user-trigger" :aria-label="t('shell.account')">
               <span class="user-avatar">{{ user.name?.charAt(0)?.toUpperCase() || 'U' }}</span>
               <ZvIcon name="chevronDown" :size="14" />
@@ -205,7 +215,7 @@ onBeforeUnmount(() => {
             </template>
           </div>
 
-          <Link :href="route('company.settings.index', activeCompanyId)" :class="{ on: route().current('company.settings.*') }">
+          <Link :href="route('company.settings.index', activeCompanyId)" :class="{ on: route().current('company.settings.*') }" :title="sidebarExpanded ? '' : t('menu.settings')">
             <span class="sn-ico"><ZvIcon name="settings" /></span>
             <span class="sn-t">{{ t('menu.settings') }}</span>
           </Link>

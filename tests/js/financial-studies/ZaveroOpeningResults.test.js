@@ -169,6 +169,28 @@ describe('Opening Balance page in the ZAVERO design', () => {
     expect(toolbar(w).map((b) => b.attributes('disabled'))).toEqual(['', ''])
   })
 
+  it.each([
+    ['Back shows the page again from the browser cache', () => window.dispatchEvent(Object.assign(new Event('pageshow'), { persisted: true }))],
+    ['the load was stopped and nothing came', () => vi.advanceTimersByTime(10000)],
+  ])('opens the buttons again when %s', async (_, act) => {
+    const loc = { href: 'http://localhost/start', origin: 'http://localhost', pathname: '/start', search: '' }
+    Object.defineProperty(window, 'location', { value: loc, writable: true, configurable: true })
+    fakeServer({ success: true, redirect: `${BASE}/results` })
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+    try {
+      const w = open(OpeningBalance, obProps())
+      await findButton(w, /Save\s*&\s*Next/).trigger('click')
+      for (let i = 0; i < 20; i++) await Promise.resolve()
+      window.dispatchEvent(new Event('pageshow'))
+      expect(toolbar(w).map((b) => b.attributes('disabled'))).toEqual(['', ''])
+      act()
+      await w.vm.$nextTick()
+      expect(toolbar(w).map((b) => b.attributes('disabled'))).toEqual([undefined, undefined])
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
   it('opens the buttons again when the server refuses Save & Next', async () => {
     fakeServer({ success: false, message: 'Refused' }, { ok: false })
     const w = open(OpeningBalance, obProps())

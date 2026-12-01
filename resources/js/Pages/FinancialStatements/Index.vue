@@ -109,7 +109,7 @@
     </ZvModal>
 
     <!-- the copy question -->
-    <ZvModal :open="!!copyTarget" title="Copy Statement" @close="copyTarget = null; copyError = null">
+    <ZvModal :open="!!copyTarget" title="Copy Statement" dismiss="none" @close="copyTarget = null; copyError = null">
       <template v-if="copyTarget">
         <p>
           A copy of

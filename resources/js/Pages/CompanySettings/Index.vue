@@ -227,7 +227,7 @@
             </thead>
             <tbody>
               <tr v-for="item in cat.items" :key="item.id">
-                <td>
+                <td class="name-cell">
                   <input v-if="editingItem === item.id" v-model="itemEdit.item_name" class="inp" aria-label="Item name" />
                   <span v-else :class="{ 'cg-off': !item.is_active }">{{ item.item_name }}</span>
                 </td>
@@ -299,7 +299,7 @@
             </thead>
             <tbody>
               <tr v-for="asset in fixedAssets" :key="asset.id">
-                <td>
+                <td class="name-cell">
                   <input v-if="editingAsset === asset.id" v-model="assetEdit.asset_name" class="inp" aria-label="Asset name" />
                   <span v-else>{{ asset.asset_name }}</span>
                 </td>
@@ -365,7 +365,7 @@
             <tbody>
               <template v-for="branch in branches" :key="branch.id">
                 <tr>
-                  <td>
+                  <td class="name-cell">
                     <input v-if="editingBranch === branch.id" v-model="branchEdit.branch_name" class="inp" aria-label="Branch name" />
                     <strong v-else>{{ branch.branch_name }}</strong>
                   </td>
@@ -500,7 +500,7 @@
               </thead>
               <tbody>
                 <tr v-for="c in currentCriteria" :key="c.key">
-                  <td>{{ c.label }}</td>
+                  <td class="name-cell">{{ c.label }}</td>
                   <td><span class="badge cg-tone" :class="c.layer === 'universal' ? 'tone-blue' : 'tone-violet'">{{ c.layer }}</span></td>
                   <td>
                     <div class="row gap2">
@@ -1059,7 +1059,7 @@ const saveWeights = () => {
   font-weight: 600;
 }
 
-.cg-weight.inp {
+.cg-table td .cg-weight.inp {
   width: 84px;
   min-width: 84px;
 }

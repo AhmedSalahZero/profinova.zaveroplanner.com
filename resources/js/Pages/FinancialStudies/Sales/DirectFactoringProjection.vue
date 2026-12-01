@@ -179,7 +179,7 @@
               </thead>
               <tbody>
                 <tr v-for="(gRow, ri) in globalRateRows" :key="ri">
-                  <td>{{ gRow.label }}</td>
+                  <td class="name-cell">{{ gRow.label }}</td>
                   <td v-for="mi in monthIndexes" :key="mi" class="tc">
                     <CopyInput
                       v-model="globalRates[gRow.key][mi]"
@@ -227,7 +227,7 @@
               <tbody>
                 <!-- Row 1: Equity % (ODA table) -->
                 <tr>
-                  <td>Equity Funding %</td>
+                  <td class="name-cell">Equity Funding %</td>
                   <td v-for="mi in monthIndexes" :key="mi" class="tc">
                     <!-- @input reaches CopyInput's root from its input (the share is kept between 0 and 100 as it is typed) -->
                     <CopyInput
@@ -246,7 +246,7 @@
 
                 <!-- Row 2: ODA Funding % (auto = 100 - equity) -->
                 <tr>
-                  <td>
+                  <td class="name-cell">
                     ODA Funding %
                     <span class="mute small">auto = 100 − Equity %</span>
                   </td>
@@ -257,7 +257,7 @@
 
                 <!-- Row 3: ODA Lending Rate (read-only — change in General Assumptions) -->
                 <tr>
-                  <td>
+                  <td class="name-cell">
                     ODA Lending Rate (% pa)
                     <span class="mute small">(Net CBE Corridor + ODA Margin from GA)</span>
                   </td>
@@ -274,7 +274,7 @@
                   </td>
                 </tr>
                 <tr>
-                  <td>ODA Value (EGP)</td>
+                  <td class="name-cell">ODA Value (EGP)</td>
                   <td v-for="mi in monthIndexes" :key="mi" class="tc">
                     <span class="num">{{ fmtNum(odaFaceValueTotal(mi) * (100 - (fundingOda.equity_pct[mi] || 0)) / 100) }}</span>
                   </td>
@@ -313,7 +313,7 @@
               <tbody>
                 <!-- Row 1: Equity % (Bridge table) -->
                 <tr>
-                  <td>Equity Funding %</td>
+                  <td class="name-cell">Equity Funding %</td>
                   <td v-for="mi in monthIndexes" :key="mi" class="tc">
                     <!-- @input reaches CopyInput's root from its input (the share is kept between 0 and 100 as it is typed) -->
                     <CopyInput
@@ -332,7 +332,7 @@
 
                 <!-- Row 2: Bank Debt % (auto = 100 - equity) -->
                 <tr>
-                  <td>
+                  <td class="name-cell">
                     Bank Debt %
                     <span class="mute small">auto = 100 − Equity %</span>
                   </td>
@@ -343,7 +343,7 @@
 
                 <!-- Row 3: Bank MTL Lending Rate (read-only display from GA) -->
                 <tr>
-                  <td>
+                  <td class="name-cell">
                     Bank MTL Lending Rate (% pa)
                     <span class="mute small">(CBE Corridor + Margin from GA)</span>
                   </td>
@@ -360,7 +360,7 @@
                   </td>
                 </tr>
                 <tr>
-                  <td>Bank Debt Value (EGP)</td>
+                  <td class="name-cell">Bank Debt Value (EGP)</td>
                   <td v-for="mi in monthIndexes" :key="mi" class="tc">
                     <span class="num">{{ fmtNum(bridgeFaceValueTotal(mi) * (100 - (fundingBridge.equity_pct[mi] || 0)) / 100) }}</span>
                   </td>
@@ -395,7 +395,7 @@
               </thead>
               <tbody>
                 <tr v-for="(metric, mi) in resultMetrics" :key="mi">
-                  <td :class="metric.tone">
+                  <td class="name-cell" :class="metric.tone">
                     {{ metric.label }}
                     <span v-if="metric.badge" class="small badge-note">{{ metric.badge }}</span>
                   </td>
@@ -497,7 +497,7 @@
 
               <!-- ── Summary row — always clickable ── -->
               <tr class="report-summary" :class="{ expanded: expandedLoans.has(li) }" @click="toggleLoanDetail(li)">
-                <td><strong>{{ loan.client_name }}</strong></td>
+                <td class="name-cell"><strong>{{ loan.client_name }}</strong></td>
                 <td class="tc">{{ loan.disb_month_label }}</td>
                 <td class="tc mute">{{ loan.tenor_days }}d</td>
                 <td class="num">{{ fmtNum(loan.client_face_value) }}</td>
@@ -747,7 +747,7 @@ const statusBadgeClass = computed(() => {
   const s = props.sectionStatuses?.direct_factoring
   if (s?.is_calculated && !s.needs_recalculation) return 'badge b-green'
   if (s?.needs_recalculation)                     return 'badge b-amber'
-  return 'badge'
+  return s?.is_saved ? 'badge' : 'badge b-na'
 })
 const statusLabel = computed(() => {
   const s = props.sectionStatuses?.direct_factoring

@@ -56,9 +56,9 @@
           <span v-if="authRole === 'super_admin'" class="small mute us-company">{{ user.company?.name ?? '—' }}</span>
           <span :class="roleBadgeClass(user.role)">{{ roleLabel(user.role) }}</span>
           <div v-if="canManageUsers" class="us-tools">
-            <button type="button" class="us-ic" :class="user.is_active ? 'us-on' : ''" :aria-label="(user.is_active ? t('users.deactivate') : t('users.activate')) + ' ' + user.name" :title="user.is_active ? t('users.deactivate') : t('users.activate')" @click="toggleActive(user)">
-              <svg v-if="user.is_active" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
-              <svg v-else viewBox="0 0 24 24" aria-hidden="true"><path d="M18.364 18.364A9 9 0 005.636 5.636m12.728 12.728A9 9 0 015.636 5.636m12.728 12.728L5.636 5.636" /></svg>
+            <button type="button" class="us-ic" :class="user.is_active ? 'us-on' : 'us-turn-on'" :aria-label="(user.is_active ? t('users.deactivate') : t('users.activate')) + ' ' + user.name" :title="user.is_active ? t('users.deactivate') : t('users.activate')" @click="toggleActive(user)">
+              <svg v-if="user.is_active" viewBox="0 0 24 24" aria-hidden="true"><path d="M18.364 18.364A9 9 0 005.636 5.636m12.728 12.728A9 9 0 015.636 5.636m12.728 12.728L5.636 5.636" /></svg>
+              <svg v-else viewBox="0 0 24 24" aria-hidden="true"><path d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
             </button>
             <Link :href="route('users.edit', user.id)" class="us-ic" :aria-label="t('common.edit') + ' ' + user.name" :title="t('common.edit')">
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" /></svg>
@@ -304,6 +304,10 @@ function doDelete() {
 .us-ic.dng:hover {
   background: var(--red-soft);
   color: var(--red-ink);
+}
+
+.us-ic.us-turn-on:hover {
+  color: var(--green-ink);
 }
 
 .us-ic svg {

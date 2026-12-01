@@ -110,4 +110,17 @@ describe('the ZAVERO study bar', () => {
     expect(links[1].find('.snav-recalc').text()).toBe('recalc')
     expect(links[2].find('.snav-dot').classes()).toContain('info')
   })
+
+  const dot = (wrapper) => wrapper.find('[data-nav="sales"] [title]')
+  it.each([
+    ['a copied study (saved, never calculated)', { is_saved: true, is_calculated: false, needs_recalculation: true }, 'Saved, calculate each projection to see results', 0, 'Needs recalculation'],
+    ['a study whose General Assumptions changed', { is_saved: true, is_calculated: true, needs_recalculation: true }, 'One or more projections need recalculation after the General Assumptions change', 1, 'Previously calculated, recalculate after the General Assumptions change'],
+    ['a calculated study', { is_saved: true, is_calculated: true, needs_recalculation: false }, 'All projections calculated and up to date', 0, 'Calculated and up to date'],
+  ])('tells the state of %s on the menu button and in the menu', async (_, status, title, marks, itemTitle) => {
+    const wrapper = open({ statuses: { leasing: status } })
+    expect(dot(wrapper).attributes('title')).toBe(title)
+    await wrapper.find('[data-nav="sales"]').trigger('click')
+    expect(wrapper.findAll('.snav-recalc')).toHaveLength(marks)
+    expect(wrapper.find('.snav-menu [title="' + itemTitle + '"]').exists()).toBe(true)
+  })
 })

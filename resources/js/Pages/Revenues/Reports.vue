@@ -132,7 +132,7 @@
             <tbody>
               <tr v-for="(row, i) in result.rows" :key="i">
                 <td>{{ i + 1 }}</td>
-                <td>{{ row.label }}</td>
+                <td class="name-cell">{{ row.label }}</td>
                 <td class="num">{{ fmt(row.value) }}</td>
                 <td class="num">{{ Number(row.transactions).toLocaleString() }}</td>
                 <td class="num">{{ getShare(row.value, result.rows).toFixed(1) }}%</td>
@@ -185,7 +185,7 @@
             </thead>
             <tbody>
               <tr v-for="(row, i) in result.rows" :key="i">
-                <td>{{ row.label }}</td>
+                <td class="name-cell">{{ row.label }}</td>
                 <td v-for="col in result.columns" :key="col" class="num">{{ fmt(row[col] || 0) }}</td>
                 <td class="num rp-total">{{ fmt(result.columns.reduce((s,c)=>s+(row[c]||0), 0)) }}</td>
               </tr>
@@ -206,7 +206,7 @@
             </thead>
             <tbody>
               <tr v-for="(row, i) in result.rows" :key="i">
-                <td>{{ row.label }}</td>
+                <td class="name-cell">{{ row.label }}</td>
                 <td class="num">{{ fmt(row.period1) }}</td>
                 <td class="num">{{ fmt(row.period2) }}</td>
                 <td v-if="row.change !== null" class="num" :class="row.change >= 0 ? 'pos' : 'neg'">
@@ -231,7 +231,7 @@
             <tbody>
               <template v-for="(parent, pi) in result.rows" :key="pi">
                 <tr class="sub rp-parent" @click="toggleExpand(parent.label)">
-                  <td>
+                  <td class="name-cell">
                     <button type="button" class="rp-toggle" :aria-expanded="String(expanded.has(parent.label))" @click.stop="toggleExpand(parent.label)">
                       <span aria-hidden="true">{{ expanded.has(parent.label) ? '▾' : '▸' }}</span> {{ parent.label }}
                     </button>
@@ -246,7 +246,7 @@
                 </tr>
                 <template v-if="expanded.has(parent.label)">
                   <tr v-for="(child, ci) in parent.children" :key="ci">
-                    <td class="rp-child">{{ child.label }}</td>
+                    <td class="name-cell rp-child">{{ child.label }}</td>
                     <td v-for="p in result.periods" :key="p" class="num">{{ fmt(child.cells[p]?.value || 0) }}</td>
                     <td class="num">{{ fmt(child.total) }}</td>
                   </tr>

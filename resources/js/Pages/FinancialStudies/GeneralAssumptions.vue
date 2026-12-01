@@ -68,7 +68,7 @@
               </thead>
               <tbody>
                 <tr v-for="row in profitRows" :key="row.key">
-                  <td><strong>{{ row.label }}</strong></td>
+                  <td class="item-col"><strong>{{ row.label }}</strong></td>
                   <td v-for="(yr, yi) in studyYears" :key="yr" class="tc">
                     <div class="cell-stack">
                       <select v-if="row.type === 'select'" v-model="form.profit[row.key][yi]" class="sel wide-select">
@@ -136,7 +136,7 @@
               </thead>
               <tbody>
                 <tr v-for="row in cbeRows" :key="row.key" :class="{ 'computed-row': row.computed }">
-                  <td :class="{ 'computed-label': row.computed }"><strong>{{ row.label }}</strong></td>
+                  <td class="item-col" :class="{ 'computed-label': row.computed }"><strong>{{ row.label }}</strong></td>
                   <template v-for="(yr, yi) in studyYears" :key="yr">
                     <td v-for="(mo, mi) in monthsForYear(yr)" :key="`${yr}-${mi}`" class="tc" :class="{ 'yr-start': mi === 0 }">
                       <!-- Computed: Net CBE -->
@@ -182,7 +182,7 @@
               <tbody>
                 <!-- Rows 1 and 2: a share of the next months' disbursement / of all costs -->
                 <tr v-for="r in CASH_SHARE_ROWS" :key="r.key">
-                  <td><strong>{{ r.label }}</strong></td>
+                  <td class="item-col"><strong>{{ r.label }}</strong></td>
                   <td class="tc">
                     <select v-model="form.cash[r.of]" class="sel wide-select">
                       <option v-for="p in CASH_PERIODS" :key="p.value" :value="p.value">{{ p.label }}</option>
@@ -203,7 +203,7 @@
 
                 <!-- Row 3: Fixed Amount -->
                 <tr>
-                  <td><strong>Fixed Amount</strong></td>
+                  <td class="item-col"><strong>Fixed Amount</strong></td>
                   <td class="tc mute">—</td>
                   <template v-for="(yr, yi) in studyYears" :key="yr">
                     <td v-for="(mo, mi) in monthsForYear(yr)" :key="`${yr}-${mi}`" class="tc" :class="{ 'yr-start': mi === 0 }">
@@ -646,6 +646,12 @@ input.wide-num.inp {
 
 .item-col {
   min-width: 240px;
+}
+
+/* the first column names a row: it wraps instead of being cut */
+.ga-table td.item-col {
+  max-width: 300px;
+  white-space: normal;
 }
 
 .wide-item {

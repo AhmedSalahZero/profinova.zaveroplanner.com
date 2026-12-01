@@ -3,7 +3,7 @@
 //  Location: tests/js/utils/zvChartColors.test.js
 //
 //  chart.js draws on a canvas, so it cannot use CSS classes: the pages ask zvChartColors.js for the colours of
-//  the ZAVERO tokens (series --c1..--c8, text, grid lines…) when they draw, and draw again when the user switches
+//  the ZAVERO tokens (series --c1..--c15, text, grid lines…) when they draw, and draw again when the user switches
 //  between the light and the dark theme.
 // ════════════════════════════════════════════════════════════════════
 import { describe, it, expect, afterEach, vi } from 'vitest'
@@ -63,11 +63,11 @@ describe('a lighter or darker shade of a colour', () => {
 })
 
 describe('the colours of a chart', () => {
-  it('come from the tokens: eight series, then the text, the grid and the signs', () => {
+  it('come from the tokens: fifteen series, then the text, the grid and the signs', () => {
     const asked = []
     vi.spyOn(window, 'getComputedStyle').mockImplementation((el) => { asked.push(el.style.color); return { color: `computed ${el.style.color}` } })
     const c = chartColours()
-    expect(c.series).toEqual(['--c1', '--c2', '--c3', '--c4', '--c5', '--c6', '--c7', '--c8'].map((t) => `computed var(${t})`))
+    expect(c.series).toEqual(Array.from({ length: 15 }, (_, i) => `--c${i + 1}`).map((t) => `computed var(${t})`))
     expect(c).toMatchObject({
       text: 'computed var(--mute)', ink: 'computed var(--ink)', grid: 'computed var(--line)', card: 'computed var(--card)',
       pos: 'computed var(--pos)', neg: 'computed var(--neg)',
@@ -76,10 +76,10 @@ describe('the colours of a chart', () => {
         pink: 'computed var(--k5)', cyan: 'computed var(--k6)', red: 'computed var(--red)',
       },
     })
-    expect(asked).toHaveLength(21)
+    expect(asked).toHaveLength(28)
   })
 
-  it('go round the eight series colours', () => {
+  it('go round the series colours', () => {
     const c = { series: ['a', 'b', 'c'] }
     expect([0, 1, 2, 3, 7].map((i) => seriesColour(c, i))).toEqual(['a', 'b', 'c', 'a', 'b'])
   })

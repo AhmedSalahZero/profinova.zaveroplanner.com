@@ -275,7 +275,7 @@
                 <td class="tc dim">
                   <span class="report-caret" :class="{ open: expandedReportRows.has(li) }">›</span>
                 </td>
-                <td><strong>{{ loan.product_name }}</strong></td>
+                <td class="name-cell"><strong>{{ loan.product_name }}</strong></td>
                 <td class="tc">{{ loan.disb_month_label }}</td>
                 <td class="tc">
                   <span class="badge" :class="loan.funded_by === 'by_odas' ? 'b-amber' : 'b-green'">
@@ -446,7 +446,7 @@ const statusBadgeClass = computed(() => {
   const s = props.sectionStatuses?.micro_finance
   if (s?.is_calculated && !s.needs_recalculation) return 'badge b-green'
   if (s?.needs_recalculation) return 'badge b-amber'
-  return 'badge'
+  return s?.is_saved ? 'badge' : 'badge b-na'
 })
 const statusLabel = computed(() => {
   const s = props.sectionStatuses?.micro_finance

@@ -46,7 +46,7 @@
              SECTION 1 — PRODUCT MIX CONFIG
         ═══════════════════════════════════════════════════════════════════ -->
         <section class="card product-card">
-          <h3>Branches Product Mix Configuration</h3>
+          <h3>Section 1 — Branches Product Mix Configuration</h3>
           <p class="mute small">
             One row per microfinance product. Select product from settings. Contribution rates per column must total 100%.
           </p>
@@ -172,7 +172,7 @@
                             <!-- ℹ decreasing rate button -->
                             <button type="button" class="rate-info"
                               @mouseenter="showDecRate(row, ri, yr, mni, $event)"
-                              @mouseleave="decRateTooltip = null">ℹ</button>
+                              @mouseleave="hideDecRate">ℹ</button>
                           </div>
                           <button type="button" class="cin-dots"
                             @click="repeatFlatRate(ri, yr, mni)" title="Repeat to end of year">⋯</button>
@@ -259,7 +259,7 @@
           @toggle="sections.manpower = $event.currentTarget.open">
           <summary>
             <div>
-              <h3>Existing Branch Manpower Hiring</h3>
+              <h3>Section 2 — Existing Branch Manpower Hiring</h3>
               <p class="mute small">
                 Staff titles from Settings → Manpower. Enter initial head count and monthly hirings.
               </p>
@@ -329,7 +329,7 @@
           @toggle="sections.loanOfficers = $event.currentTarget.open">
           <summary>
             <div>
-              <h3>Loan Officers & Cases Projection</h3>
+              <h3>Section 3 — Loan Officers & Cases Projection</h3>
               <p class="mute small">
                 Loan cases drive monthly disbursements: Officer Count × Cases/Officer × Product Mix → Disbursements per product.
               </p>
@@ -505,7 +505,7 @@
           @toggle="sections.adminFee = $event.currentTarget.open">
           <summary>
             <div>
-              <h3>Administration Fee Rate &amp; ECL Rate</h3>
+              <h3>Section 4 — Administration Fee Rate &amp; ECL Rate</h3>
               <p class="mute small">Global rates applied to the entire Microfinance book.</p>
             </div>
             <span class="badge">{{ sections.adminFee ? 'Hide' : 'Show' }}</span>
@@ -557,7 +557,7 @@
           @toggle="sections.expenses = $event.currentTarget.open">
           <summary>
             <div>
-              <h3>Existing Branch Expenses</h3>
+              <h3>Section 5 — Existing Branch Expenses</h3>
               <p class="mute small">Recurring expenses for existing branches. Salaries are handled in the manpower section.</p>
             </div>
             <div class="actions">
@@ -766,7 +766,7 @@
       :open="!!(policyModalRow && policyDraft)"
       title="Payment Policy"
       subtitle="Expense"
-      @close="closePolicyModal"
+      dismiss="backdrop" @close="closePolicyModal"
     >
       <template v-if="policyDraft">
         <!-- Presets -->
@@ -885,7 +885,7 @@
                       <td class="report-toggle">
                         <span class="report-chevron" :class="{ open: expandedReportRows.has(li) }">›</span>
                       </td>
-                      <td>{{ loan.product_name }}</td>
+                      <td class="name-cell">{{ loan.product_name }}</td>
                       <td class="num">{{ loan.disb_month_label }}</td>
                       <td class="num">
                         {{ loan.tenor_months }}m
@@ -1098,11 +1098,11 @@ function confirmPendingRemove() {
 // ── Status badge ──────────────────────────────────────────────────────────────
 const statusBadgeClass = computed(() => {
   const s = props.sectionStatuses?.micro_finance
-  if (!s) return 'badge'
+  if (!s) return 'badge b-na'
   if (s.is_calculated && !s.needs_recalculation) return 'badge b-green'
   if (s.needs_recalculation) return 'badge b-amber'
   if (s.is_saved) return 'badge'
-  return 'badge'
+  return 'badge b-na'
 })
 const statusLabel = computed(() => {
   const s = props.sectionStatuses?.micro_finance
@@ -1245,7 +1245,15 @@ function onAvgBlur(event, row) {
 const decRateTooltip = ref(null)
 const decRateCache = {}
 
+// the pointer left: an answer still on its way must not bring the bubble back
+let decRateAsked = 0
+function hideDecRate() {
+  decRateAsked++
+  decRateTooltip.value = null
+}
+
 function showDecRate(row, ri, yr, mni, event) {
+  const asked = ++decRateAsked
   const flatPct  = row.flat_rate_monthly[flatIdx(yr, mni)]
   const tenor    = row.tenor_months || 12
   const cacheKey = `${flatPct}-${tenor}`
@@ -1270,12 +1278,12 @@ function showDecRate(row, ri, yr, mni, event) {
       if (data.decreasing_annual_pct !== undefined) {
         const dec = parseFloat(data.decreasing_annual_pct).toFixed(2)
         decRateCache[cacheKey] = dec
-        decRateTooltip.value = { ri, yr, mni, dec, ...pos }
-      } else {
+        if (asked === decRateAsked) decRateTooltip.value = { ri, yr, mni, dec, ...pos }
+      } else if (asked === decRateAsked) {
         decRateTooltip.value = { ri, yr, mni, dec: '—', ...pos }
       }
     })
-    .catch(() => { decRateTooltip.value = { ri, yr, mni, dec: '—', ...pos } })
+    .catch(() => { if (asked === decRateAsked) decRateTooltip.value = { ri, yr, mni, dec: '—', ...pos } })
 }
 
 // ── Manpower positions (from settings: all branch staff) ──────────────────────
@@ -1651,20 +1659,6 @@ function rptCellStyle(row, side) {
   gap: var(--s4);
 }
 
-.back-link {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  margin-bottom: var(--s2);
-  color: var(--sec-ink);
-  font-size: 13px;
-  font-weight: 600;
-}
-
-.back-link:hover {
-  text-decoration: underline;
-}
-
 .page-title-row,
 .bottom-nav {
   justify-content: space-between;
@@ -1819,6 +1813,11 @@ details.fold > .fold-body {
   width: 100%;
 }
 
+.expense-select {
+  min-width: 170px;
+}
+
+.cin :deep(input.inp.compact),
 input.inp.compact {
   width: 62px;
 }
@@ -1832,7 +1831,7 @@ input.inp.amount-input {
 }
 
 input.inp.date-input {
-  width: 136px;
+  width: 150px;
   text-align: center;
 }
 
@@ -1864,6 +1863,13 @@ input.inp.date-input {
 .setup-row td,
 .setup-toggle-row td {
   border-top: 1px solid var(--line);
+}
+
+/* a product's cells span several rows, so in these rows the first cell is a month, not the pinned name column */
+.month-cell:first-child {
+  position: static;
+  box-shadow: none;
+  font-weight: 400;
 }
 
 .month-cell,

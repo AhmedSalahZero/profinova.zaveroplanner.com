@@ -67,7 +67,7 @@
           <tbody>
             <template v-for="row in filteredRows" :key="row.key">
               <tr :class="row.is_computed ? 'sub' : 'cmp-sec'" @click="!row.is_computed && toggleSection(row.key)">
-                <td>
+                <td class="name-cell">
                   <button v-if="!row.is_computed && (row.line_item_labels?.length ?? 0) > 0" type="button" class="cmp-toggle" :aria-expanded="String(expandedSections.has(row.key))" @click.stop="toggleSection(row.key)">
                     <span class="cmp-chev" :class="{ 'cmp-open': expandedSections.has(row.key) }" aria-hidden="true">›</span>{{ row.label }}<span class="mute small cmp-count">({{ row.line_item_labels.length }})</span>
                   </button>
@@ -81,7 +81,7 @@
 
               <template v-if="!row.is_computed && expandedSections.has(row.key)">
                 <tr v-for="label in row.line_item_labels" :key="label" class="cmp-li">
-                  <td><span class="cmp-dot" aria-hidden="true"></span>{{ label }}</td>
+                  <td class="name-cell"><span class="cmp-dot" aria-hidden="true"></span>{{ label }}</td>
                   <td v-for="col in columnsA" :key="col.label" class="num" :class="colTypeClass(col)">
                     <span class="cmp-lv" :class="lineClass(getLineItemVal(col, row.key, label))">{{ getLineItemVal(col, row.key, label) !== 0 ? formatNum(getLineItemVal(col, row.key, label)) : '—' }}</span>
                   </td>
@@ -134,7 +134,7 @@
           <tbody>
             <template v-for="row in filteredRows" :key="row.key">
               <tr :class="row.is_computed ? 'sub' : 'cmp-sec'" @click="!row.is_computed && toggleSection(row.key)">
-                <td>
+                <td class="name-cell">
                   <button v-if="!row.is_computed && (row.line_item_labels?.length ?? 0) > 0" type="button" class="cmp-toggle" :aria-expanded="String(expandedSections.has(row.key))" @click.stop="toggleSection(row.key)">
                     <span class="cmp-chev" :class="{ 'cmp-open': expandedSections.has(row.key) }" aria-hidden="true">›</span>{{ row.label }}<span class="mute small cmp-count">({{ row.line_item_labels.length }})</span>
                   </button>
@@ -160,7 +160,7 @@
 
               <template v-if="!row.is_computed && expandedSections.has(row.key)">
                 <tr v-for="label in row.line_item_labels" :key="label" class="cmp-li">
-                  <td><span class="cmp-dot" aria-hidden="true"></span>{{ label }}</td>
+                  <td class="name-cell"><span class="cmp-dot" aria-hidden="true"></span>{{ label }}</td>
 
                   <template v-for="monthNum in yoyMonths" :key="'sli'+monthNum">
                     <td class="num cmp-month"><span class="cmp-lv" :class="{ neg: yoyGetLineItemVal(monthNum,'A',row.key,label) < 0 }">{{ yoyGetLineItemVal(monthNum,'A',row.key,label) !== 0 ? formatNum(yoyGetLineItemVal(monthNum,'A',row.key,label)) : '—' }}</span></td>
@@ -209,7 +209,7 @@
           <tbody>
             <template v-for="row in filteredRows" :key="row.key">
               <tr :class="row.is_computed ? 'sub' : 'cmp-sec'" @click="!row.is_computed && toggleSection(row.key)">
-                <td>
+                <td class="name-cell">
                   <button v-if="!row.is_computed && (row.line_item_labels?.length ?? 0) > 0" type="button" class="cmp-toggle" :aria-expanded="String(expandedSections.has(row.key))" @click.stop="toggleSection(row.key)">
                     <span class="cmp-chev" :class="{ 'cmp-open': expandedSections.has(row.key) }" aria-hidden="true">›</span>{{ row.label }}<span class="mute small cmp-count">({{ row.line_item_labels.length }})</span>
                   </button>
@@ -223,7 +223,7 @@
 
               <template v-if="!row.is_computed && expandedSections.has(row.key)">
                 <tr v-for="label in row.line_item_labels" :key="label" class="cmp-li">
-                  <td><span class="cmp-dot" aria-hidden="true"></span>{{ label }}</td>
+                  <td class="name-cell"><span class="cmp-dot" aria-hidden="true"></span>{{ label }}</td>
                   <td v-for="col in customColumns" :key="col.id || col.label" class="num">
                     <span class="cmp-lv" :class="lineClass(getLineItemVal(col, row.key, label))">{{ getLineItemVal(col, row.key, label) !== 0 ? formatNum(getLineItemVal(col, row.key, label)) : '—' }}</span>
                   </td>
@@ -258,7 +258,7 @@
           </thead>
           <tbody>
             <tr v-for="ratio in group.ratios" :key="ratio.key">
-              <td>
+              <td class="name-cell">
                 <span class="badge cmp-fmt" :class="groupColorClass(group.color, 'badge')">{{ ratio.format === 'pct' ? '%' : ratio.format === 'x' ? '×' : ratio.format === 'days' ? 'd' : '#' }}</span>
                 {{ ratio.label }}
                 <span class="mute small">({{ ratio.higherBetter ? '↑ better' : '↓ better' }})</span>

@@ -51,4 +51,16 @@ class AuthenticationTest extends TestCase
         $this->assertGuest();
         $response->assertRedirect('/');
     }
+
+    public function test_the_saved_dark_theme_is_set_before_first_paint_on_app_pages_only(): void
+    {
+        $this->get('/login')->assertOk()->assertDontSee("localStorage.getItem('fv_theme')", false);
+
+        $html = $this->actingAs(User::factory()->create())->get('/profile')->assertOk()->getContent();
+
+        $script = strpos($html, "localStorage.getItem('fv_theme')");
+        $this->assertNotFalse($script, 'An app page sets the saved theme itself.');
+        $this->assertLessThan(strpos($html, '<body'), $script);
+        $this->assertLessThan(strpos($html, 'rel="stylesheet" href="'.url('build')) ?: PHP_INT_MAX, $script);
+    }
 }

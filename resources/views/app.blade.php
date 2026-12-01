@@ -6,6 +6,15 @@
 
         <title inertia>{{ config('app.name') }}</title>
 
+        {{-- A user who chose dark sees dark from the first paint. The sign-in pages are light only (GuestLayout). --}}
+        @unless (str_starts_with($page['component'] ?? '', 'Auth/'))
+        <script>
+            try {
+                if (localStorage.getItem('fv_theme') === 'dark') document.documentElement.setAttribute('data-theme', 'dark');
+            } catch (e) { /* storage blocked: stay light */ }
+        </script>
+        @endunless
+
         <!-- Fonts -->
         <link rel="preconnect" href="https://fonts.bunny.net">
         <link href="https://fonts.bunny.net/css?family=figtree:400,500,600&display=swap" rel="stylesheet" />

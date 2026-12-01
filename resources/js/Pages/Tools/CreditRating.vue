@@ -207,7 +207,7 @@
     </template>
 
     <!-- save a session -->
-    <ZvModal :open="showSaveModal" title="Save Session" @close="showSaveModal = false">
+    <ZvModal :open="showSaveModal" title="Save Session" dismiss="none" @close="showSaveModal = false">
       <div class="fld">
         <label class="fld-label" for="cr-session-name">Session Name</label>
         <input id="cr-session-name" v-model="sessionName" type="text" class="inp" placeholder="e.g. Q1 2025 Actual Review" @keyup.enter="saveSession" />

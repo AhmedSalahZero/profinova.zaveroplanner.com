@@ -77,7 +77,7 @@
     </div>
 
     <!-- the series form -->
-    <ZvModal :open="modal.show" :title="modal.editing ? 'Edit Series' : 'New Data Series'" @close="modal.show = false">
+    <ZvModal :open="modal.show" :title="modal.editing ? 'Edit Series' : 'New Data Series'" dismiss="none" @close="modal.show = false">
       <div class="sx-form">
         <div class="fld">
           <span id="sx-category-label" class="fld-label">Category</span>

@@ -63,7 +63,8 @@
                 <template v-for="(row, ri) in incomeStatementRows" :key="ri">
                   <tr v-if="row.spacer" class="var-spacer"><td :colspan="1+displayColumns.length*3"></td></tr>
                   <tr v-else-if="row.section" class="sub">
-                    <td :colspan="1+displayColumns.length*3" class="wide-cell">{{ row.section }}</td>
+                    <td class="label-col sec-cell">{{ row.section }}</td>
+                    <td :colspan="displayColumns.length*3"></td>
                   </tr>
                   <tr v-else :class="{ tot: row.isTotal }">
                     <td class="label-col">{{ row.label }}</td>
@@ -115,7 +116,8 @@
                 <template v-for="(row, ri) in balanceSheetRows" :key="ri">
                   <tr v-if="row.spacer" class="var-spacer"><td :colspan="1+displayColumns.length*3"></td></tr>
                   <tr v-else-if="row.section" class="sub">
-                    <td :colspan="1+displayColumns.length*3" class="wide-cell">{{ row.section }}</td>
+                    <td class="label-col sec-cell">{{ row.section }}</td>
+                    <td :colspan="displayColumns.length*3"></td>
                   </tr>
                   <tr v-else :class="{ tot: row.isTotal }">
                     <td class="label-col">{{ row.label }}</td>
@@ -172,7 +174,8 @@
                 <template v-for="(row, ri) in cashFlowRows" :key="ri">
                   <tr v-if="row.spacer" class="var-spacer"><td :colspan="1+displayColumns.length*3"></td></tr>
                   <tr v-else-if="row.section" class="sub">
-                    <td :colspan="1+displayColumns.length*3" class="wide-cell">{{ row.section }}</td>
+                    <td class="label-col sec-cell">{{ row.section }}</td>
+                    <td :colspan="displayColumns.length*3"></td>
                   </tr>
                   <tr v-else :class="{ tot: row.isTotal }">
                     <td class="label-col">{{ row.label }}</td>
@@ -204,7 +207,7 @@
     </div>
 
     <!-- ══ VARIANCE NOTE DIALOG ══ -->
-    <ZvModal :open="noteModalOpen" title="Variance Note" :subtitle="`${company.name} · ${formatMonth(noteModal.month)}`" @close="noteModalOpen = false">
+    <ZvModal :open="noteModalOpen" title="Variance Note" :subtitle="`${company.name} · ${formatMonth(noteModal.month)}`" dismiss="none" @close="noteModalOpen = false">
       <p class="mb2"><strong>{{ noteModal.lineLabel }}</strong></p>
       <p class="row gap2 mb3">
         <span class="badge">Budget: {{ fmtNum(noteModal.budget) }}</span>
@@ -777,6 +780,11 @@ const cashFlowRows = computed(() => {
 .var-table td.label-col {
   min-width: 280px;
   max-width: 320px;
+  white-space: normal;
+}
+
+/* a section title stays in view when the months scroll, and wraps instead of being cut */
+.var-table td.sec-cell {
   white-space: normal;
 }
 

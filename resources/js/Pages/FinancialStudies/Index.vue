@@ -315,7 +315,7 @@
     </ZvModal>
 
     <!-- ══ COPY DIALOG ══ -->
-    <ZvModal :open="copyModal.show" title="Duplicate Study" @close="copyModal.show = false">
+    <ZvModal :open="copyModal.show" title="Duplicate Study" dismiss="backdrop" @close="copyModal.show = false">
       <p class="small mute">
         All inputs, assumptions, and projections will be copied.<br>
         Calculated results will <strong>not</strong> be copied — you'll need to re-run calculations on the new copy.
@@ -336,7 +336,7 @@
     </ZvModal>
 
     <!-- ══ DELETE DIALOG ══ -->
-    <ZvModal :open="deleteModal.show" title="Delete Study" @close="deleteModal.show = false">
+    <ZvModal :open="deleteModal.show" title="Delete Study" dismiss="backdrop" @close="deleteModal.show = false">
       <p class="small mute mb1">You are about to permanently delete</p>
       <p class="c-neg"><strong>{{ deleteModal.study?.name }}</strong></p>
       <label class="fld">

@@ -61,7 +61,7 @@
     </div>
 
     <!-- a project -->
-    <ZvModal :open="showProjectModal" :title="editingProject ? 'Edit Project' : 'New Project'" @close="showProjectModal = false">
+    <ZvModal :open="showProjectModal" :title="editingProject ? 'Edit Project' : 'New Project'" dismiss="backdrop" @close="showProjectModal = false">
       <div class="wk-form">
         <div class="fld">
           <label class="fld-label" for="wk-name">Project Name *</label>
@@ -107,7 +107,7 @@
     </ZvModal>
 
     <!-- the team cost rates -->
-    <ZvModal :open="showCostRatesModal" title="Team Cost Rates" subtitle="Set hourly or daily rates per user to calculate project labor costs" wide @close="showCostRatesModal = false">
+    <ZvModal :open="showCostRatesModal" title="Team Cost Rates" subtitle="Set hourly or daily rates per user to calculate project labor costs" wide dismiss="backdrop" @close="showCostRatesModal = false">
       <div class="tw nomax">
         <table>
           <thead>

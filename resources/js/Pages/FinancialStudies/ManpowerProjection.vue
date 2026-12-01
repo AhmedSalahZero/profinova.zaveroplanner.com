@@ -13,8 +13,8 @@
         <h2>Department Manpower Projection</h2>
         <p class="lead mb0">{{ company.name }} · {{ study.name }}</p>
         <p v-if="rows.length > 0" class="small mute mt2 mb0">
-          Total Positions: <b class="num">{{ rows.length }}</b>
-          · Monthly Cost (Y1 avg): <b class="num">{{ fmt(totalMonthlyCostY1) }}</b>
+          <bdi>Total Positions: <b class="num">{{ rows.length }}</b></bdi> ·
+          <bdi>Monthly Cost (Y1 avg): <b class="num">{{ fmt(totalMonthlyCostY1) }}</b></bdi>
         </p>
         <button type="button" class="btn btn-line sm mt2" @click="writeupOpen = true">
           <ZvIcon name="report" :size="15" /> Write-up
@@ -432,7 +432,7 @@ const statusBadgeClass = computed(() => {
   const s = props.sectionStatuses?.manpower
   if (s?.is_calculated && !s.needs_recalculation) return 'badge b-green'
   if (s?.needs_recalculation)                     return 'badge b-amber'
-  return 'badge'
+  return s?.is_saved ? 'badge' : 'badge b-na'
 })
 const statusLabel = computed(() => {
   const s = props.sectionStatuses?.manpower

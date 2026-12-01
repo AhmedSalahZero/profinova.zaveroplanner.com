@@ -2,7 +2,7 @@
   <Head :title="`Report — ${study.name}`" />
   <ZaveroLayout accent="violet">
 
-    <div class="pagehead">
+    <div class="pagehead rp-head">
       <div>
         <Link :href="`/companies/${company.id}/financial-studies`" class="backlink">← Back to Studies</Link>
         <h2 class="mt2">📄 Study Report</h2>
@@ -680,7 +680,7 @@ function downloadPdf() {
 .c-dim { color: var(--mute); }
 
 @media print {
-  .rp-actions {
+  .rp-head {
     display: none;
   }
 

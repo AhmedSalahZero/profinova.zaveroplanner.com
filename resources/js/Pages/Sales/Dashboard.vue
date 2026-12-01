@@ -99,7 +99,7 @@
                 </thead>
                 <tbody>
                   <tr v-for="(row, ri) in bd.rows" :key="ri">
-                    <td>{{ row.label }}</td>
+                    <td class="name-cell">{{ row.label }}</td>
                     <td class="num">{{ fmt(row.value) }}</td>
                     <td class="num">{{ row.pct }}%</td>
                     <td class="num">{{ row.accum }}%</td>
@@ -307,6 +307,9 @@
         </div>
         <p class="eyebrow mt3">{{ takeawaySelected ? 'Back to full ranking ↓' : 'Click any row to drill down ↓' }}</p>
         <div class="db-ranks">
+          <p class="db-rank-head small mute mb0">
+            <span class="db-rank-no">#</span><span class="db-rank-name">{{ takeawayPopup.label }}</span><span>Loan Amount</span><span>% Share</span>
+          </p>
           <button v-for="(row, i) in takeawayData.ranking" :key="i" type="button" class="db-rank"
             :class="{ on: takeawaySelected ? takeawaySelected === row.label : i === 0 }" @click="drillDown(row.label)">
             <span class="db-rank-no">{{ i + 1 }}</span>
@@ -339,7 +342,7 @@
           <tbody>
             <tr v-for="(customer, i) in naturePopup.customers" :key="customer.name">
               <td class="mute">{{ i + 1 }}</td>
-              <td>{{ customer.name }}</td>
+              <td class="name-cell">{{ customer.name }}</td>
               <td class="num">{{ fmt(customer.sales) }}</td>
               <td class="num">{{ customer.percentage }}%</td>
             </tr>
@@ -1020,6 +1023,8 @@ onMounted(() => loadDashboard())
 .prose-dark table, .editor-area table { border-collapse:collapse; width:100%; margin:8px 0; }
 .prose-dark td, .prose-dark th,
 .editor-area td, .editor-area th   { border:1px solid var(--line); padding:8px 12px; }
+/* the ZAVERO cell is one line with "...": the text of a note's table wraps */
+:is(.prose-dark, .editor-area) :is(td, th) { max-width:none; overflow:visible; overflow-wrap:anywhere; white-space:normal; }
 .prose-dark th, .editor-area th    { background:var(--blue-soft); color:var(--blue-ink); font-weight:400; }
 .prose-dark td, .editor-area td    { background:var(--card); color:var(--ink); }
 .editor-area:focus { outline: none; }
@@ -1352,6 +1357,13 @@ onMounted(() => loadDashboard())
   font-size: 13.5px;
   text-align: start;
   cursor: pointer;
+}
+
+.db-rank-head {
+  display: flex;
+  gap: var(--s3);
+  padding: 0 12px;
+  font-weight: 600;
 }
 
 .db-rank:hover {

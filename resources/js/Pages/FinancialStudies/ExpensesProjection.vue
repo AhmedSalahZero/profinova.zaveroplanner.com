@@ -13,8 +13,8 @@
         <h2>Operating Expenses Projection</h2>
         <p class="lead mb0">{{ company.name }} · {{ study.name }}</p>
         <p v-if="allRows.length > 0" class="small mute mt2 mb0">
-          Items: <b class="num">{{ allRows.length }}</b>
-          · Fixed (Y1 ann.): <b class="num">{{ fmt(fixedAnnualY1) }}</b>
+          <bdi>Items: <b class="num">{{ allRows.length }}</b></bdi> ·
+          <bdi>Fixed (Y1 ann.): <b class="num">{{ fmt(fixedAnnualY1) }}</b></bdi>
         </p>
         <button type="button" class="btn btn-line sm mt2" @click="writeupOpen = true">
           <ZvIcon name="report" :size="15" /> Write-up
@@ -526,7 +526,7 @@
     </div>
 
     <!-- ══ PAYMENT POLICY DIALOG ═════════════════════════════════════════════ -->
-    <ZvModal :open="!!(policyModalRow && policyDraft)" title="Payment Policy & Taxes" subtitle="Expense" @close="closePolicyModal">
+    <ZvModal :open="!!(policyModalRow && policyDraft)" title="Payment Policy & Taxes" subtitle="Expense" dismiss="backdrop" @close="closePolicyModal">
       <template v-if="policyDraft">
         <!-- SELECT PRESET -->
         <h4>Select Preset</h4>
@@ -665,7 +665,7 @@ const props = defineProps({
 const statusObj = computed(() => props.sectionStatuses['expenses'] ?? null)
 const statusBadgeClass = computed(() => {
   const s = statusObj.value
-  if (!s || (!s.is_saved && !s.is_calculated)) return 'badge'
+  if (!s || (!s.is_saved && !s.is_calculated)) return 'badge b-na'
   if (s.is_calculated && !s.needs_recalculation) return 'badge b-green'
   if (s.needs_recalculation) return 'badge b-amber'
   return 'badge'

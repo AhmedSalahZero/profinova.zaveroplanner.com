@@ -202,7 +202,7 @@
               </thead>
               <tbody>
                 <tr v-for="(gRow, gi) in globalRateRows" :key="gi">
-                  <td>{{ gRow.label }}</td>
+                  <td class="name-cell">{{ gRow.label }}</td>
                   <td v-for="mi in monthIndexes" :key="mi" class="tc">
                     <CopyInput
                       v-model="globalRates[gRow.key][mi]"
@@ -248,7 +248,7 @@
               <tbody>
                 <!-- Equity % -->
                 <tr>
-                  <td>Equity (%)</td>
+                  <td class="name-cell">Equity (%)</td>
                   <!-- each calendar year's months, then its (empty) total cell, under the header's columns (round 3: the
                        total cells came after every month, so from the second year each cell sat under the next month) -->
                   <template v-for="yr in studyYears" :key="yr">
@@ -271,7 +271,7 @@
                 </tr>
                 <!-- Equity value (auto) -->
                 <tr>
-                  <td>Equity Value (EGP)</td>
+                  <td class="name-cell">Equity Value (EGP)</td>
                   <template v-for="yr in studyYears" :key="yr">
                     <td v-for="{ mn, mni } in monthsOf(yr)" :key="`ev-${yr}-${mn}`" class="tc">
                       <span class="num">{{ fmtNum(totalDisbursement(flatIdx(yr, mni)) * (funding.equity_pct[flatIdx(yr, mni)] || 0) / 100) }}</span>
@@ -283,7 +283,7 @@
                 </tr>
                 <!-- Loans % — read-only, auto = 100 − Equity % -->
                 <tr>
-                  <td>Bank Loans (%) <span class="mute small">(auto)</span></td>
+                  <td class="name-cell">Bank Loans (%) <span class="mute small">(auto)</span></td>
                   <!-- each calendar year's months, then its (empty) total cell, under the header's columns (round 3: the
                        total cells came after every month, so from the second year each cell sat under the next month) -->
                   <template v-for="yr in studyYears" :key="yr">
@@ -295,7 +295,7 @@
                 </tr>
                 <!-- RF Bank MTL Lending Rate — read-only from General Assumptions -->
                 <tr>
-                  <td>
+                  <td class="name-cell">
                     RF Bank MTL Lending Rate (% pa)
                     <span class="mute small">(from GA)</span>
                   </td>
@@ -310,7 +310,7 @@
                 </tr>
                 <!-- Bank Loan Value (auto) -->
                 <tr>
-                  <td>Bank Loan Value (EGP)</td>
+                  <td class="name-cell">Bank Loan Value (EGP)</td>
                   <template v-for="yr in studyYears" :key="yr">
                     <td v-for="{ mn, mni } in monthsOf(yr)" :key="`lv-${yr}-${mn}`" class="tc">
                       <span class="num">{{ fmtNum(totalDisbursement(flatIdx(yr, mni)) * (funding.loans_pct[flatIdx(yr, mni)] || 0) / 100) }}</span>
@@ -464,7 +464,7 @@
                 <td class="tc dim">
                   <span class="report-caret" :class="{ open: expandedReportRows.has(li) }">›</span>
                 </td>
-                <td><strong>{{ loan.client_name }}</strong></td>
+                <td class="name-cell"><strong>{{ loan.client_name }}</strong></td>
                 <td class="tc">{{ loan.disb_month_label }}</td>
                 <td class="tc mute">{{ loan.tenor_months }}mo</td>
                 <!-- Client -->
@@ -635,7 +635,7 @@ const statusBadgeClass = computed(() => {
   const s = props.sectionStatuses?.reverse_factoring
   if (s?.is_calculated && !s.needs_recalculation) return 'badge b-green'
   if (s?.needs_recalculation)                     return 'badge b-amber'
-  return 'badge'
+  return s?.is_saved ? 'badge' : 'badge b-na'
 })
 const statusLabel = computed(() => {
   const s = props.sectionStatuses?.reverse_factoring

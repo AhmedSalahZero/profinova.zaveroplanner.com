@@ -126,7 +126,7 @@
               <tbody>
                 <tr v-for="(row, i) in result.rows" :key="i">
                   <td>{{ i + 1 }}</td>
-                  <td>{{ row.label }}</td>
+                  <td class="name-cell">{{ row.label }}</td>
                   <td class="num">{{ fmt(row.value) }}</td>
                   <td class="num">{{ row.transactions }}</td>
                   <td class="num">
@@ -166,7 +166,7 @@
               </thead>
               <tbody>
                 <tr v-for="row in result.rows" :key="row.label">
-                  <td>{{ row.label }}</td>
+                  <td class="name-cell">{{ row.label }}</td>
                   <td v-for="col in result.columns" :key="col" class="num" :class="{ dim: !(row[col] > 0) }">
                     {{ row[col] > 0 ? fmt(row[col]) : '—' }}
                   </td>
@@ -192,7 +192,7 @@
             </thead>
             <tbody>
               <tr v-for="row in result.rows" :key="row.branch">
-                <td>{{ row.branch }}</td>
+                <td class="name-cell">{{ row.branch }}</td>
                 <td v-for="r in result.num_ranks" :key="r" class="tc">
                   <button v-if="row.ranks[r] && row.ranks[r].count > 0" type="button" class="btn sm" @click="openRankPopup(row.branch, r, row.ranks[r])">
                     {{ row.ranks[r].count }}
@@ -234,7 +234,7 @@
               </thead>
               <tbody>
                 <tr v-for="row in result.rows" :key="row.label">
-                  <td>{{ row.label }}</td>
+                  <td class="name-cell">{{ row.label }}</td>
                   <td class="num">{{ fmt(row.period1) }}</td>
                   <td class="num">{{ fmt(row.period2) }}</td>
                   <td v-if="row.change !== null" class="num" :class="row.change >= 0 ? 'pos' : 'neg'">
@@ -294,7 +294,7 @@
               <tbody>
                 <template v-for="row in result.rows" :key="row.label">
                   <tr class="sub rp-parent" @click="toggleExpand(row.label)">
-                    <td>
+                    <td class="name-cell">
                       <button type="button" class="rp-toggle" :aria-expanded="String(expanded.has(row.label))" @click.stop="toggleExpand(row.label)">
                         <span aria-hidden="true">{{ expanded.has(row.label) ? '▾' : '▸' }}</span> {{ row.label }}
                       </button>
@@ -309,7 +309,7 @@
                   </tr>
                   <template v-if="expanded.has(row.label)">
                     <tr v-for="child in row.children" :key="child.label">
-                      <td class="rp-child">{{ child.label }}</td>
+                      <td class="name-cell rp-child">{{ child.label }}</td>
                       <td v-for="p in result.periods" :key="p" class="num">
                         <span :class="{ dim: !(child.cells[p]?.value > 0) }">{{ child.cells[p]?.value > 0 ? fmt(child.cells[p].value) : '—' }}</span>
                         <small v-if="child.cells[p]?.value > 0" class="rp-gr" :class="(child.cells[p]?.gr || 0) >= 0 ? 'pos' : 'neg'">
@@ -345,7 +345,7 @@
           </thead>
           <tbody>
             <tr v-for="(item, i) in rankPopup.products" :key="i">
-              <td>{{ item.product }}</td>
+              <td class="name-cell">{{ item.product }}</td>
               <td class="num">{{ fmt(item.value) }}</td>
             </tr>
           </tbody>
@@ -375,7 +375,7 @@
           <tbody>
             <tr v-for="(customer, i) in naturePopup.customers" :key="customer.name">
               <td>{{ i + 1 }}</td>
-              <td>{{ customer.name }}</td>
+              <td class="name-cell">{{ customer.name }}</td>
               <td class="num">{{ fmt(customer.sales) }}</td>
               <td class="num">
                 <span class="rp-share">

@@ -50,7 +50,7 @@
           <span class="kpi-dot" :class="statusDot(card.status)" :title="statusLabel(card.status)"></span>
         </div>
         <p class="kpi-name">{{ card.name }}</p>
-        <p class="kpi-actual num">{{ formatValue(card.actual, card.unit) }}</p>
+        <p class="kpi-actual"><span class="num">{{ formatValue(card.actual, card.unit) }}</span></p>
         <p class="kpi-target pos">Target: <span class="num">{{ formatValue(card.target, card.unit) }}</span></p>
         <div v-if="card.actual !== null && card.target !== null" class="row gap2">
           <span class="badge num" :class="varianceBadge(card.status)">{{ card.variance_pct !== null ? (card.variance_pct > 0 ? '+' : '') + card.variance_pct.toFixed(1) + '%' : '—' }}</span>
@@ -80,7 +80,7 @@
         </thead>
         <tbody>
           <tr v-for="card in filteredCards" :key="'t' + card.id">
-            <td><strong>{{ card.name }}</strong></td>
+            <td class="name-cell"><strong>{{ card.name }}</strong></td>
             <td><span class="badge kpi-tone" :class="card.category === 'financial' ? 'tone-blue' : 'tone-violet'">{{ card.category === 'financial' ? 'Financial' : 'Non-Financial' }}</span></td>
             <td class="num mute">{{ formatValue(card.target, card.unit) }}</td>
             <td class="num"><strong>{{ formatValue(card.actual, card.unit) }}</strong></td>

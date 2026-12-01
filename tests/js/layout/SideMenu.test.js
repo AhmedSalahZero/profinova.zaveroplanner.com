@@ -284,9 +284,9 @@ describe('collapsing the side menu and the colour theme', () => {
   it('the theme button switches between dark and light and remembers it', async () => {
     const w = mountMenu()
     await flushPromises()
-    expect(document.documentElement.getAttribute('data-theme')).toBe('dark')
-    await w.find('button[title="Switch to light mode"]').trigger('click')
     expect(document.documentElement.getAttribute('data-theme')).toBe('light')
-    expect(localStorage.getItem('fv_theme')).toBe('light')
+    await w.find('button[title="Switch to dark mode"]').trigger('click')
+    expect(document.documentElement.getAttribute('data-theme')).toBe('dark')
+    expect(localStorage.getItem('fv_theme')).toBe('dark')
   })
 })

@@ -551,7 +551,7 @@
       :open="!!(nbPolicyModalRow && nbPolicyDraft)"
       title="Payment Policy"
       subtitle="Expense"
-      @close="closeNbPolicyModal"
+      dismiss="backdrop" @close="closeNbPolicyModal"
     >
       <template v-if="nbPolicyDraft">
         <!-- Presets -->
@@ -663,7 +663,7 @@
                 <td class="tc dim">
                   <span class="report-caret" :class="{ open: expandedReportRows.has(li) }">›</span>
                 </td>
-                <td><strong>{{ loan.product_name }}</strong></td>
+                <td class="name-cell"><strong>{{ loan.product_name }}</strong></td>
                 <td class="tc">{{ loan.disb_month_label }}</td>
                 <td class="tc">
                   {{ loan.tenor_months }}m
@@ -1394,6 +1394,13 @@ input.inp.date-input {
   color: var(--amber-ink);
   font-weight: 700;
   white-space: normal;
+}
+
+/* a product's cells span several rows, so in these rows the first cell is a month, not the pinned name column */
+.month-cell:first-child {
+  position: static;
+  box-shadow: none;
+  font-weight: 400;
 }
 
 .month-cell {

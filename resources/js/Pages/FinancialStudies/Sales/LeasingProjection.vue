@@ -255,7 +255,7 @@
               </thead>
               <tbody>
                 <tr v-for="(gRow, ri) in globalRateRows" :key="ri">
-                  <td>{{ gRow.label }}</td>
+                  <td class="name-cell">{{ gRow.label }}</td>
                   <td v-for="mi in monthIndexes" :key="mi" class="tc">
                     <CopyInput
                       v-model="globalRates[gRow.key][mi]"
@@ -299,7 +299,7 @@
               <tbody>
                 <!-- Equity Funding Rate % -->
                 <tr>
-                  <td>Equity Funding Rate (%)</td>
+                  <td class="name-cell">Equity Funding Rate (%)</td>
                   <td v-for="mi in monthIndexes" :key="mi" class="tc">
                     <CopyInput
                       v-model="funding.equity_pct[mi]"
@@ -314,7 +314,7 @@
                 </tr>
                 <!-- Equity Funding Value (read-only, auto-calculated) -->
                 <tr>
-                  <td>Equity Funding Value</td>
+                  <td class="name-cell">Equity Funding Value</td>
                   <td v-for="mi in monthIndexes" :key="mi" class="tc">
                     <span class="num">
                       {{ fmtNum(totalDisbursement(mi) * (funding.equity_pct[mi] || 0) / 100) }}
@@ -323,7 +323,7 @@
                 </tr>
                 <!-- New Loans Funding Rate % — auto-calculated as 100 − Equity % -->
                 <tr>
-                  <td>
+                  <td class="name-cell">
                     New Loans Funding Rate (%)
                     <span class="mute small">(= 100 − Equity %)</span>
                   </td>
@@ -335,7 +335,7 @@
                 </tr>
                 <!-- New Loans Funding Value (read-only, auto-calculated) -->
                 <tr>
-                  <td>New Loans Funding Value</td>
+                  <td class="name-cell">New Loans Funding Value</td>
                   <td v-for="mi in monthIndexes" :key="mi" class="tc">
                     <span class="num">
                       {{ fmtNum(totalDisbursement(mi) * (100 - (funding.equity_pct[mi] || 0)) / 100) }}
@@ -344,7 +344,7 @@
                 </tr>
                 <!-- Leasing Bank MTL Lending Rate — auto = Net Corridor + Leasing Margin (from GA) -->
                 <tr>
-                  <td>
+                  <td class="name-cell">
                     Leasing Bank MTL Lending Rate (% pa)
                     <span class="mute small">(Net Corridor Rate + Leasing Margin)</span>
                   </td>
@@ -393,7 +393,7 @@
               </thead>
               <tbody>
                 <tr v-for="(metric, mi) in resultMetrics" :key="mi">
-                  <td>{{ metric.label }}</td>
+                  <td class="name-cell">{{ metric.label }}</td>
                   <td v-for="(result, ri) in results" :key="ri" class="tc">
                     <span class="num">{{ fmtNum(result[metric.key]) }}</span>
                   </td>
@@ -407,13 +407,6 @@
             </table>
           </div>
         </section>
-
-        <div v-if="results.length > 0" class="tiles">
-          <div v-for="metric in resultMetrics" :key="metric.key" class="tile">
-            <span>{{ metric.label }}</span>
-            <b class="num">{{ fmtNum(aggregateMetric(metric)) }}</b>
-          </div>
-        </div>
 
         <div class="toolbar">
           <button type="button" class="btn btn-line" :disabled="busy" @click="saveRows">
@@ -518,7 +511,7 @@
                         <span class="report-caret" :class="{ open: expandedReportRows.has(li) }">›</span>
                       </td>
 
-                      <td><strong>{{ loan.investing_category }}</strong></td>
+                      <td class="name-cell"><strong>{{ loan.investing_category }}</strong></td>
                       <td class="tc">{{ loan.disb_month_label }}</td>
                       <td class="tc mute">{{ loan.tenor_months }}m</td>
                       <td class="tc mute">{{ loan.grace_months > 0 ? loan.grace_months + 'm' : '—' }}</td>
@@ -796,7 +789,7 @@ const statusBadgeClass = computed(() => {
   const s = props.sectionStatuses?.leasing
   if (s?.is_calculated && !s.needs_recalculation) return 'badge b-green'
   if (s?.needs_recalculation)                     return 'badge b-amber'
-  return 'badge'
+  return s?.is_saved ? 'badge' : 'badge b-na'
 })
 const statusLabel = computed(() => {
   const s = props.sectionStatuses?.leasing
@@ -1362,7 +1355,7 @@ function calculate() {
 
 .config-select {
   width: 100%;
-  min-width: 136px;
+  min-width: 214px;
 }
 
 input.inp.compact-number {

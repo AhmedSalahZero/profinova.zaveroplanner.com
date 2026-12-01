@@ -348,6 +348,16 @@ const USERS = [
 const openUsers = (extra = {}) => openPage('Users/Index.vue', { props: { users: USERS, companies: [{ id: 1, name: 'Nile Leasing' }, { id: 2, name: 'Delta Finance' }], authRole: 'super_admin', myCompanyId: 1, ...extra } })
 
 describe('the users list in the ZAVERO design', () => {
+  it('draws what the button does: a stop sign for an active user, a tick for a switched-off one', async () => {
+    const w = await openUsers()
+    const rows = w.findAll('.us-row')
+    const active = USERS.findIndex((u) => u.is_active)
+    const off = USERS.findIndex((u) => !u.is_active)
+    const icon = (i) => rows[i].find('.us-ic path').attributes('d')
+    expect(icon(active)).toMatch(/^M18\.364/)
+    expect(icon(off)).toMatch(/^M9 12l2 2 4-4/)
+  })
+
   it('uses only labelled zv fields and paints nothing inline, also in the delete question', async () => {
     const w = await openUsers()
     expect(notZvIn(w.element)).toEqual([])
@@ -616,6 +626,17 @@ const ONE_PROJECT = {
 const openProject = (project = ONE_PROJECT) => openPage('Projects/Show.vue', { props: { company: { id: 4, name: 'Acme' }, project, companyUsers: [{ id: 1, name: 'Mona Ali' }, { id: 2, name: 'Omar Said' }] } })
 
 describe('one project in the ZAVERO design', () => {
+  it('opens the time logs from anywhere on the task row, once per click, and not from its tools', async () => {
+    const w = await openProject()
+    const open = () => w.find('.wk-task-toggle').attributes('aria-expanded')
+    await w.find('.wk-task-row .badge').trigger('click')
+    expect(open()).toBe('true')
+    await w.find('.wk-task-toggle').trigger('click')
+    expect(open()).toBe('false')
+    await w.find('.wk-tools').trigger('click')
+    expect(open()).toBe('false')
+  })
+
   it('uses labelled zv fields and paints nothing inline but bar widths, in both views and every dialog', async () => {
     const w = await openProject()
     expect(painted(w.element)).toEqual([])
@@ -696,6 +717,18 @@ const MY_TASKS = [
 const openTasks = (tasks = MY_TASKS) => openPage('Tasks/Index.vue', { props: { tasks, companies: [{ id: 1, name: 'Acme' }], counts: { total: 4, in_progress: 1, completed: 1, overdue: 1, due_today: 1 } } })
 
 describe('my tasks in the ZAVERO design', () => {
+  it('shows why a save failed next to the buttons, outside the form that scrolls', async () => {
+    const w = await openTasks()
+    w.vm.openModal()
+    await tick()
+    w.vm.errors.form = 'The task could not be saved. Please try again.'
+    await tick()
+    const error = document.querySelector('.zv-modal [role=alert]')
+    expect(error.textContent).toContain('could not be saved')
+    expect(error.closest('.zv-modal-body')).toBe(null)
+    expect(error.closest('.acts')).not.toBe(null)
+  })
+
   it('uses labelled zv fields and paints nothing inline, also in its dialogs', async () => {
     const w = await openTasks()
     expect(notZvIn(w.element)).toEqual([])

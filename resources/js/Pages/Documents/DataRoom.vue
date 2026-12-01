@@ -90,9 +90,9 @@
     </div>
 
     <!-- upload a document -->
-    <ZvModal :open="uploadModal.show" title="Upload Document" @close="closeUploadModal">
+    <ZvModal :open="uploadModal.show" title="Upload Document" dismiss="none" @close="closeUploadModal">
       <div class="dr-form">
-        <div class="drop dr-drop" :class="{ over: uploadModal.dragging, 'is-set': uploadModal.file }" role="button" tabindex="0" aria-label="Choose a file to upload" @dragover.prevent="uploadModal.dragging = true" @dragleave.prevent="uploadModal.dragging = false" @drop.prevent="handleDrop" @click="$refs.fileInput.click()" @keydown.enter.prevent="$refs.fileInput.click()" @keydown.space.prevent="$refs.fileInput.click()">
+        <div class="drop dr-drop" :class="{ over: uploadModal.dragging, 'is-set': uploadModal.file }" role="button" tabindex="0" aria-label="Choose a file to upload" @dragover.prevent="uploadModal.dragging = true" @dragleave.prevent="uploadModal.dragging = false" @drop.prevent="handleDrop" @click="$refs.fileInput.click()" @keydown.enter.self.prevent="$refs.fileInput.click()" @keydown.space.self.prevent="$refs.fileInput.click()">
           <input ref="fileInput" type="file" class="inp vh" aria-label="File" tabindex="-1" accept=".xlsx,.xls,.csv,.pdf,.doc,.docx,.ppt,.pptx,.jpg,.jpeg,.png,.gif,.webp" @change="handleFileSelect" />
           <template v-if="!uploadModal.file">
             <strong>Drop file here or <span class="dr-link">click to browse</span></strong>
@@ -129,7 +129,7 @@
     </ZvModal>
 
     <!-- rename a document -->
-    <ZvModal :open="renameModal.show" title="Rename Document" @close="renameModal.show = false">
+    <ZvModal :open="renameModal.show" title="Rename Document" dismiss="none" @close="renameModal.show = false">
       <div class="fld">
         <label class="fld-label" for="dr-rename">New Name</label>
         <input id="dr-rename" v-model="renameModal.name" type="text" class="inp" placeholder="Enter document name" @keyup.enter="submitRename" />
@@ -614,6 +614,11 @@ function formatFileSize(bytes) {
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
   overflow-wrap: anywhere;
+}
+
+/* a section without a tone of its own ("Other") is neutral: it must not take the tone of the card around it */
+.dr-tag:not([class*="tone-"], .dr-orange) {
+  --tone: var(--mute);
 }
 
 .dr-tag {

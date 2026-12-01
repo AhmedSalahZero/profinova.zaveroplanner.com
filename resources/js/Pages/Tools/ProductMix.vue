@@ -647,7 +647,7 @@ onBeforeUnmount(() => stopThemeWatch())
                                     </thead>
                                     <tbody>
                                         <tr v-for="row in result.rows" :key="row.key" :class="productTone(row.key)">
-                                            <td><span class="pm-prod"><i class="pm-dot" aria-hidden="true"></i><strong>{{ row.label }}</strong><span class="badge pm-kind" :class="{ 'pm-simple': !row.is_engine }" :title="row.is_engine ? 'Engine' : 'Simple'">{{ row.is_engine ? '⚙' : '∫' }}</span></span></td>
+                                            <td class="name-cell"><span class="pm-prod"><i class="pm-dot" aria-hidden="true"></i><strong>{{ row.label }}</strong><span class="badge pm-kind" :class="{ 'pm-simple': !row.is_engine }" :title="row.is_engine ? 'Engine' : 'Simple'">{{ row.is_engine ? '⚙' : '∫' }}</span></span></td>
                                             <td class="num pm-blue pm-strong">{{ fmt(row.new_disbursement) }}</td>
                                             <td class="num pm-violet">{{ fmt(row.total_portfolio) }}</td>
                                             <td class="num pm-tone-text pm-strong">{{ fmtPct(row.pct_of_new) }}</td>
@@ -694,7 +694,7 @@ onBeforeUnmount(() => stopThemeWatch())
                                     </thead>
                                     <tbody>
                                         <tr v-for="row in result.rows" :key="row.key" :class="productTone(row.key)">
-                                            <td><span class="pm-prod"><i class="pm-dot" aria-hidden="true"></i><strong>{{ row.label }}</strong></span></td>
+                                            <td class="name-cell"><span class="pm-prod"><i class="pm-dot" aria-hidden="true"></i><strong>{{ row.label }}</strong></span></td>
                                             <td><span class="badge" :class="{ 'pm-simple': !row.is_engine }">{{ row.is_engine ? '⚙ Engine' : '∫ Simple' }}</span></td>
                                             <td class="mute">{{ row.installment_interval ? row.installment_interval.replace('_', '-') : '—' }}</td>
                                             <td class="num mute">{{ row.avg_tenor_months }}m</td>

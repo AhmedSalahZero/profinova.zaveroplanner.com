@@ -4,7 +4,7 @@
         <p v-if="status" class="note ok small mb0" role="status">{{ status }}</p>
         <form @submit.prevent="submit">
             <label for="email">Email</label>
-            <input id="email" v-model="form.email" type="email" required autofocus autocomplete="username" class="inp" :aria-invalid="form.errors.email ? 'true' : null" :aria-describedby="form.errors.email ? 'email-error' : null" />
+            <input id="email" v-model="form.email" type="email" required autofocus v-focus autocomplete="username" class="inp" :aria-invalid="form.errors.email ? 'true' : null" :aria-describedby="form.errors.email ? 'email-error' : null" />
             <p v-if="form.errors.email" id="email-error" class="lg-err">{{ form.errors.email }}</p>
             <button type="submit" class="btn lg-btn" :disabled="form.processing">Email Password Reset Link</button>
         </form>
@@ -12,6 +12,7 @@
 </template>
 
 <script setup>
+import { vFocus } from '@/Utils/focusOnOpen.js';
 import GuestLayout from '@/Layouts/GuestLayout.vue';
 import { Head, useForm } from '@inertiajs/vue3';
 

@@ -301,6 +301,23 @@ describe('the data room in the ZAVERO design', () => {
     expect(chooser).toHaveBeenCalledTimes(3)
   })
 
+  it('leaves the keys of the remove button to that button', async () => {
+    const w = await openRoom()
+    await w.find('.dr-add').trigger('click')
+    await tick()
+    const input = dialog().querySelector('input[type=file]')
+    Object.defineProperty(input, 'files', { value: [new File(['x'], 'Deck.pdf', { type: 'application/pdf' })], configurable: true })
+    input.dispatchEvent(new Event('change'))
+    await tick()
+    const chooser = vi.spyOn(input, 'click').mockImplementation(() => {})
+    for (const key of ['Enter', ' ']) {
+      const event = new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true })
+      dialog().querySelector('.dr-picked button').dispatchEvent(event)
+      expect(event.defaultPrevented).toBe(false)
+    }
+    expect(chooser).not.toHaveBeenCalled()
+  })
+
   it('renames and deletes in ZAVERO dialogs', async () => {
     const w = await openRoom()
     await w.findAll('.dr-doc')[0].findAll('.dr-ic-btn')[0].trigger('click')

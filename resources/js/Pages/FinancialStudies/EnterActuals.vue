@@ -698,6 +698,11 @@ function formatMonth(ym) {
   max-width: 280px;
 }
 
+/* a stream group has no tooltip: its name wraps */
+.act-table .act-toggle td.label-col {
+  white-space: normal;
+}
+
 .act-table td.wide-cell {
   max-width: none;
 }

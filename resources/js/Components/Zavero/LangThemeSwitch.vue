@@ -4,7 +4,7 @@ import { setLocale } from '@/i18n/index.js'
 import ZvIcon from './ZvIcon.vue'
 
 defineProps({
-  dark: { type: Boolean, default: true },
+  dark: { type: Boolean, default: false },
 })
 
 defineEmits(['toggle-theme'])

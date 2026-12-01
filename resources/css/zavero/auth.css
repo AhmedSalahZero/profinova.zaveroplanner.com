@@ -45,7 +45,7 @@
       .lg-copy{max-width:none}
       .lg-feats{grid-template-columns:repeat(2,minmax(0,1fr))}
     }
-    @media(max-height:720px){ .lg-copy{gap:8px;padding-block:14px} .lg-copy h2{font-size:clamp(24px,2.8vw,36px)} .lg-feats{gap:8px} .lg-feats li{padding:7px 10px} .lg-feats span{display:none} }
+    @media(max-height:720px){ .lg-copy{gap:8px;padding-block:14px} .lg-copy h2{font-size:clamp(24px,2.8vw,36px)} .lg-feats{gap:8px} .lg-feats li{padding:7px 10px} }
     @media(max-height:520px){ .lg-feats,.lg-lead{display:none} }
     @media(max-width:1100px){ .lg-feats{grid-template-columns:repeat(2,minmax(0,1fr))} .lg-copy{max-width:min(520px,78%)} }
     @media(max-width:800px){

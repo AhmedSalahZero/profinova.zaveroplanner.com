@@ -271,7 +271,7 @@
               </thead>
               <tbody>
                 <tr v-for="(gRow, ri) in globalRateRows" :key="ri">
-                  <td>{{ gRow.label }}</td>
+                  <td class="name-cell">{{ gRow.label }}</td>
                   <td v-for="mi in monthIndexes" :key="mi" class="tc">
                     <CopyInput
                       v-model="globalRates[gRow.key][mi]"
@@ -319,7 +319,7 @@
               <tbody>
                 <!-- ODA Equity % -->
                 <tr>
-                  <td>Equity Funding %</td>
+                  <td class="name-cell">Equity Funding %</td>
                   <td v-for="mi in monthIndexes" :key="mi" class="tc">
                     <CopyInput
                       v-model="funding.oda_equity_pct[mi]"
@@ -335,7 +335,7 @@
                 </tr>
                 <!-- ODA Funding % (auto = 100 - Equity %) -->
                 <tr>
-                  <td>
+                  <td class="name-cell">
                     ODA Funding %
                     <span class="mute small">auto = 100 − Equity %</span>
                   </td>
@@ -345,7 +345,7 @@
                 </tr>
                 <!-- ODA Lending Rate — read-only, derived from GA -->
                 <tr>
-                  <td>
+                  <td class="name-cell">
                     ODA Lending Rate (% pa)
                     <p class="mute small rate-note">Net CBE Corridor + ODAs Banks Lending Margin Rate %</p>
                   </td>
@@ -355,14 +355,14 @@
                 </tr>
                 <!-- ODA Equity Value -->
                 <tr>
-                  <td>Equity Value (EGP)</td>
+                  <td class="name-cell">Equity Value (EGP)</td>
                   <td v-for="mi in monthIndexes" :key="mi" class="tc">
                     <span class="num">{{ fmtNum(odaDisbursement(mi) * (funding.oda_equity_pct[mi] || 0) / 100) }}</span>
                   </td>
                 </tr>
                 <!-- ODA Value -->
                 <tr>
-                  <td>ODA Value (EGP)</td>
+                  <td class="name-cell">ODA Value (EGP)</td>
                   <td v-for="mi in monthIndexes" :key="mi" class="tc">
                     <span class="num">{{ fmtNum(odaDisbursement(mi) * Math.max(0, 100 - (funding.oda_equity_pct[mi] || 0)) / 100) }}</span>
                   </td>
@@ -398,7 +398,7 @@
               <tbody>
                 <!-- MTL Equity % -->
                 <tr>
-                  <td>Equity Funding %</td>
+                  <td class="name-cell">Equity Funding %</td>
                   <td v-for="mi in monthIndexes" :key="mi" class="tc">
                     <CopyInput
                       v-model="funding.equity_pct[mi]"
@@ -414,7 +414,7 @@
                 </tr>
                 <!-- Bank Debt % (auto = 100 - Equity %) -->
                 <tr>
-                  <td>
+                  <td class="name-cell">
                     Bank Debt %
                     <span class="mute small">auto = 100 − Equity %</span>
                   </td>
@@ -424,7 +424,7 @@
                 </tr>
                 <!-- Bank MTL Lending Rate — read-only, derived from GA -->
                 <tr>
-                  <td>
+                  <td class="name-cell">
                     Bank MTL Lending Rate (% pa)
                     <p class="mute small rate-note">Net CBE Corridor + Consumer Finance MTLs Banks Lending Margin %</p>
                   </td>
@@ -434,14 +434,14 @@
                 </tr>
                 <!-- MTL Equity Value -->
                 <tr>
-                  <td>Equity Value (EGP)</td>
+                  <td class="name-cell">Equity Value (EGP)</td>
                   <td v-for="mi in monthIndexes" :key="mi" class="tc">
                     <span class="num">{{ fmtNum(mtlDisbursement(mi) * (funding.equity_pct[mi] || 0) / 100) }}</span>
                   </td>
                 </tr>
                 <!-- Bank Debt Value -->
                 <tr>
-                  <td>Bank Debt Value (EGP)</td>
+                  <td class="name-cell">Bank Debt Value (EGP)</td>
                   <td v-for="mi in monthIndexes" :key="mi" class="tc">
                     <span class="num">{{ fmtNum(mtlDisbursement(mi) * Math.max(0, 100 - (funding.equity_pct[mi] || 0)) / 100) }}</span>
                   </td>
@@ -474,7 +474,7 @@
               </thead>
               <tbody>
                 <tr v-for="(metric, mi) in resultMetrics" :key="mi">
-                  <td>{{ metric.label }}</td>
+                  <td class="name-cell">{{ metric.label }}</td>
                   <td v-for="(res, ri) in results" :key="ri" class="tc">
                     <span class="num">{{ fmtNum(res[metric.key]) }}</span>
                   </td>
@@ -598,7 +598,7 @@
                 <td class="tc dim">
                   <span class="report-caret" :class="{ open: expandedReportRows.has(li) }">›</span>
                 </td>
-                <td><strong>{{ loan.product_name }}</strong></td>
+                <td class="name-cell"><strong>{{ loan.product_name }}</strong></td>
                 <td class="tc">{{ loan.disb_month_label }}</td>
                 <td class="tc mute">{{ loan.tenor_months }}m</td>
                 <td class="tc num">{{ loan.flat_rate_pct }}%</td>
@@ -761,7 +761,7 @@ const statusBadgeClass = computed(() => {
   const s = props.sectionStatuses?.consumer_finance
   if (s?.is_calculated && !s.needs_recalculation) return 'badge b-green'
   if (s?.needs_recalculation)                     return 'badge b-amber'
-  return 'badge'
+  return s?.is_saved ? 'badge' : 'badge b-na'
 })
 const statusLabel = computed(() => {
   const s = props.sectionStatuses?.consumer_finance
@@ -1264,6 +1264,7 @@ function calculate() {
 .product-col {
   min-width: 170px;
   max-width: 220px;
+  white-space: normal;
 }
 
 .funding-col {
@@ -1351,6 +1352,13 @@ function calculate() {
 .rate-label-row td,
 .rate-values td {
   border-top: 1px solid var(--line);
+}
+
+/* a product's cells span several rows, so in these rows the first cell is a month, not the pinned name column */
+.month-cell:first-child {
+  position: static;
+  box-shadow: none;
+  font-weight: 400;
 }
 
 .month-cell {

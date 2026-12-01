@@ -290,7 +290,7 @@
             <div ref="introEditorEl" contenteditable="true"
               @input="form.intro_paragraph = $event.target.innerHTML"
               v-html="introInitialHtml"
-              class="pin intro-editor"
+              class="inp intro-editor"
               data-placeholder="Write a brief introduction about this study, the company's background, the purpose of the plan, and key assumptions...">
             </div>
           </div>
@@ -868,6 +868,8 @@ select.sel.is-bad {
 }
 
 .intro-editor {
+  width: 100%;
+  height: auto;
   min-height: 140px;
   padding: 12px 16px;
   line-height: 1.7;

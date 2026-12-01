@@ -13,8 +13,8 @@
         <h2>Opening Balance Sheet</h2>
         <p class="lead mb0">{{ company.name }} · {{ study.name }}</p>
         <p class="small mute mt2 mb0">
-          Total Assets: <b class="num">{{ fmt(totalAssets) }}</b>
-          · L + E: <b class="num" :class="isBalanced ? 'ok-text' : 'bad-text'">{{ fmt(totalLiabilitiesPlusEquity) }}</b>
+          <bdi>Total Assets: <b class="num">{{ fmt(totalAssets) }}</b></bdi> ·
+          <bdi>L + E: <b class="num" :class="isBalanced ? 'ok-text' : 'bad-text'">{{ fmt(totalLiabilitiesPlusEquity) }}</b></bdi>
         </p>
       </div>
     </div>
@@ -515,7 +515,7 @@
     </div>
 
     <!-- ══ SCHEDULE DIALOG ═══════════════════════════════════════════════════ -->
-    <ZvModal :open="modal.open" :title="modal.title || 'Schedule'" wide @close="modal.open = false">
+    <ZvModal :open="modal.open" :title="modal.title || 'Schedule'" wide dismiss="none" @close="modal.open = false">
       <p class="row gap2 mb3">
         <span class="badge">Opening balance: {{ fmt(modal.rowAmount) }}</span>
         <span class="badge" :class="scheduledMatchesBalance ? 'b-green' : 'b-amber'">Scheduled: {{ fmt(modalScheduledTotal) }}</span>
@@ -538,7 +538,7 @@
 </template>
 
 <script setup>
-import { ref, computed, onBeforeUnmount } from 'vue'
+import { ref, computed, onBeforeUnmount, onMounted } from 'vue'
 import { Head, Link } from '@inertiajs/vue3'
 import ZaveroLayout from '@/Layouts/ZaveroLayout.vue'
 import StudyBar from '@/Components/Zavero/StudyBar.vue'
@@ -996,6 +996,21 @@ async function save() {
   }
 }
 
+let unlockTimer = null
+function unlock() {
+  clearTimeout(unlockTimer)
+  savingAndNext.value = false
+}
+// Back can show this page again as it was left (the browser's page cache), with its buttons locked
+function onPageShow(event) {
+  if (event.persisted) unlock()
+}
+onMounted(() => window.addEventListener('pageshow', onPageShow))
+onBeforeUnmount(() => {
+  clearTimeout(unlockTimer)
+  window.removeEventListener('pageshow', onPageShow)
+})
+
 async function saveAndNext() {
   savingAndNext.value = true
   saveError.value     = ''
@@ -1005,6 +1020,8 @@ async function saveAndNext() {
     leaving = true
     window.location.href = data.redirect ||
       `/companies/${props.company.id}/financial-studies/${props.study.id}/results`
+    // a load the user stopped leaves them on this page, and nothing reports it: do not stay locked for good
+    unlockTimer = setTimeout(unlock, 10000)
   } catch (e) {
     saveError.value = e.message
   } finally {

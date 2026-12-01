@@ -116,3 +116,15 @@ describe('the sign-in screens in the ZAVERO design', () => {
     expect(w.find('a.lg-link').text()).toBe('Forgot password?')
   })
 })
+
+describe('the first field when Inertia opens the page', () => {
+  it.each([
+    ['Auth/ForgotPassword.vue', 'email'], ['Auth/Register.vue', 'name'], ['Auth/ResetPassword.vue', 'email'],
+    ['Auth/ConfirmPassword.vue', 'password'], ['Profile/Partials/UpdateProfileInformationForm.vue', 'name'],
+  ])('%s puts the cursor in %s', async (page, id) => {
+    const w = await openPage(page, { props: { token: 't', email: 'a@b.c' } })
+    if (!w.element.isConnected) document.body.appendChild(w.element)
+    const field = w.find('#' + id).element
+    expect(document.activeElement).toBe(field)
+  })
+})

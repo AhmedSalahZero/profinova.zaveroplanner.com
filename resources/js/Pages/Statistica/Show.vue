@@ -33,7 +33,7 @@
         <div class="tile" :class="popChange === null ? 'sx-none' : popChange >= 0 ? 'ok' : 'bad'">
           <span>Period Change</span>
           <b class="num">{{ popChange !== null ? (popChange >= 0 ? '+' : '') + popChange.toFixed(4) : '—' }}</b>
-          <span class="num">{{ popChangePct !== null ? (popChangePct >= 0 ? '+' : '') + popChangePct.toFixed(2) + '%' : '' }}</span>
+          <span><bdi class="num">{{ popChangePct !== null ? (popChangePct >= 0 ? '+' : '') + popChangePct.toFixed(2) + '%' : '' }}</bdi></span>
         </div>
         <div class="tile">
           <span>Data Points</span>
@@ -181,7 +181,7 @@
                     <span v-if="entryChange(i)" class="small" :class="entryChange(i) > 0 ? 'pos' : 'neg'">{{ entryChange(i) > 0 ? '+' : '' }}{{ entryChange(i).toFixed(4) }}</span>
                     <span v-else class="small mute">—</span>
                   </td>
-                  <td class="small mute sx-notes">{{ entry.notes || '' }}</td>
+                  <td class="name-cell small mute sx-notes">{{ entry.notes || '' }}</td>
                   <td class="tc">
                     <div v-if="canEdit" class="sx-row-tools">
                       <button type="button" class="sx-ic" :aria-label="'Edit ' + formatDate(entry.entry_date)" :title="'Edit ' + formatDate(entry.entry_date)" @click="openEntryModal(entry)">
@@ -226,7 +226,7 @@
     </div>
 
     <!-- add or edit an entry -->
-    <ZvModal :open="entryModal.show" :title="entryModal.editing ? 'Edit Entry' : 'Add Entry'" @close="entryModal.show = false">
+    <ZvModal :open="entryModal.show" :title="entryModal.editing ? 'Edit Entry' : 'Add Entry'" dismiss="none" @close="entryModal.show = false">
       <div class="sx-form">
         <div class="fld">
           <label class="fld-label" for="sx-entry-date">Date *</label>
@@ -257,7 +257,7 @@
     </ZvModal>
 
     <!-- import a file -->
-    <ZvModal :open="importModal.show" title="Import CSV / Excel" @close="importModal.show = false; importError = ''">
+    <ZvModal :open="importModal.show" title="Import CSV / Excel" dismiss="none" @close="importModal.show = false; importError = ''">
       <div class="sx-form">
         <div class="note info small mb0 sx-format">
           <strong>File format (CSV or Excel):</strong>

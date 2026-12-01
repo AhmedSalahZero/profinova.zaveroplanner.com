@@ -63,12 +63,12 @@
             <tbody>
               <template v-for="sec in sections[kind.key]" :key="sec.section_key">
                 <tr :class="sec.is_computed ? 'sub' : 'st-sec'">
-                  <td><span v-if="sec.is_computed" class="badge st-auto-badge">AUTO</span>{{ sec.display_name }}</td>
+                  <td class="name-cell"><span v-if="sec.is_computed" class="badge st-auto-badge">AUTO</span>{{ sec.display_name }}</td>
                   <td class="num" :class="sectionTotalClass(sec)">{{ formatNum(sec.total) }}</td>
                   <td v-if="kind.commonSize && showCommonSize" class="num">{{ sec.common_size !== null ? sec.common_size + '%' : '—' }}</td>
                 </tr>
                 <tr v-for="li in sec.line_items" :key="li.label" class="st-li">
-                  <td>→ {{ li.label }}</td>
+                  <td class="name-cell">→ {{ li.label }}</td>
                   <td class="num">{{ formatNum(li.amount) }}</td>
                   <td v-if="kind.commonSize && showCommonSize"></td>
                 </tr>
