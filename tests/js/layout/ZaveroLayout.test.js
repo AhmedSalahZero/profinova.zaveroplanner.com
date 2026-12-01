@@ -126,6 +126,27 @@ describe('the scoped ZAVERO layout', () => {
     expect(localStorage.getItem('fv_theme')).toBe('light')
   })
 
+  // every page mounts its own layout, and the server still sends the theme stored on the account
+  it.each([
+    ['light', 'dark'],
+    ['dark', 'light'],
+  ])('keeps the chosen theme on the next page when the account theme is %s', async (accountTheme, chosen) => {
+    const first = open({ userOverrides: { theme: accountTheme } })
+    expect(document.documentElement.getAttribute('data-theme')).toBe(accountTheme)
+    await first.find('.theme-btn').trigger('click')
+    mounted.pop().unmount()
+    const next = open({ userOverrides: { theme: accountTheme }, path: '/my-tasks' })
+    expect(document.documentElement.getAttribute('data-theme')).toBe(chosen)
+    // the button starts from the chosen theme, so one click goes back
+    await next.find('.theme-btn').trigger('click')
+    expect(document.documentElement.getAttribute('data-theme')).toBe(accountTheme)
+  })
+
+  it.each(['dark', 'light'])('uses the account theme (%s) before any choice in this browser', (theme) => {
+    open({ userOverrides: { theme } })
+    expect(document.documentElement.getAttribute('data-theme')).toBe(theme)
+  })
+
   it('shows top-level links according to the user role', () => {
     const admin = open({ userOverrides: { is_super_admin: true, company_id: null }, path: '/companies' })
     const top = admin.findAll('.tabbar a').map((node) => node.text().replace(/\s+/g, ' ').trim())

@@ -88,7 +88,8 @@ function menuHref(item) {
 
 onBeforeMount(() => {
   leaveScope = enterZaveroScope(props.accent)
-  const savedTheme = user.value?.theme || localStorage.getItem('fv_theme') || 'dark'
+  // the choice made with the button wins: the account theme is only a start value, nothing updates it
+  const savedTheme = localStorage.getItem('fv_theme') || user.value?.theme || 'dark'
   applyTheme(savedTheme !== 'light')
   sidebarExpanded.value = localStorage.getItem('fv_sidebar') !== 'collapsed'
   setZaveroSidebarCollapsed(!sidebarExpanded.value)
