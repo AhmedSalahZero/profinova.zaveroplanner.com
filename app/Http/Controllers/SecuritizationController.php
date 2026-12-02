@@ -8,6 +8,7 @@ use App\Services\StudySectionStatus;
 use App\Services\SecuritizationCalculator;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Carbon\Carbon;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 
@@ -21,9 +22,10 @@ use Inertia\Inertia;
  * The "tagging" is VIRTUAL — we never touch source stream tables.
  * Deleting a config row is all that's needed to fully revert.
  *
- * Eligible streams: leasing, ijara_mortgage, portfolio_mortgage,
- *                   micro_finance, consumer_finance
- * (Direct Factoring removed — short-term product, not eligible for securitization)
+ * Eligible streams: leasing, ijara_mortgage, micro_finance, consumer_finance
+ * (Direct Factoring removed — short-term product, not eligible for securitization; Portfolio Mortgage removed on
+ * 2026-12-02, the user's decision, as Vero: its sale left the cheques, the unearned discount and the bank loan on the
+ * balance sheet)
  *
  * All calculation is done by App\Services\SecuritizationCalculator (shared with the
  * stream controllers). This controller only shows the page, saves the entries and
@@ -47,7 +49,6 @@ class SecuritizationController extends Controller
     const ELIGIBLE_STREAMS = [
         'leasing',
         'ijara_mortgage',
-        'portfolio_mortgage',
         'micro_finance',
         'consumer_finance',
     ];
@@ -172,6 +173,13 @@ class SecuritizationController extends Controller
             if (!self::isDate($row['securitization_date'] ?? null)) {
                 throw ValidationException::withMessages([
                     "rows.{$i}.securitization_date" => 'Row ' . ($i + 1) . ': choose the securitization month.',
+                ]);
+            }
+            // loans are sold once they are lent (2026-12-02): the sale month may be the disbursement month, not before it
+            if (SecuritizationCalculator::soldBeforeLent($row['disbursement_date'], $row['securitization_date'])) {
+                throw ValidationException::withMessages([
+                    "rows.{$i}.securitization_date" => 'Row ' . ($i + 1) . ': the securitization month cannot be before the disbursement month ('
+                        . Carbon::parse($row['disbursement_date'] . '-01')->format('M Y') . ').',
                 ]);
             }
         }

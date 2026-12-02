@@ -5,6 +5,7 @@ namespace Tests\Feature\FinancialResults;
 use App\Services\FinancialResults\FinancialResultsAggregator;
 use Carbon\Carbon;
 use Database\Seeders\VeroNonBankingStudiesSeeder;
+use Database\Seeders\VeroNovember2026StudiesSeeder;
 use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\Group;
 use Tests\TestCase;
@@ -31,9 +32,28 @@ class VeroParityTest extends TestCase
         $seeder->studies = [140, 85, 149, 127];
         $seeder->run();
 
+        $this->assertSame([], $this->differences($seeder, $seeder->studies, 'vero_reference'));
+    }
+
+    // The 15 November 2026 studies (production copy of 1 December 2026). Eight of them sell microfinance loans with an
+    // installment paid in advance (163, 165, 168, 169, 172 to 175).
+    public function test_every_line_of_the_november_2026_studies_matches_vero_every_month(): void
+    {
+        $seeder = app(VeroNovember2026StudiesSeeder::class);
+        $seeder->run();
+
+        $this->assertSame([], $this->differences($seeder, [149, 150, 151, 155, 157, 160, 163, 165, 167, 168, 169, 172, 173, 174, 175], 'vero_reference_2026_12_01'));
+    }
+
+    /**
+     * @param  list<int>  $studies
+     * @return list<string>
+     */
+    private function differences(VeroNonBankingStudiesSeeder $seeder, array $studies, string $folder): array
+    {
         $differences = [];
-        foreach ($seeder->studies as $veroStudyId) {
-            $reference = json_decode((string) file_get_contents(base_path("tests/Fixtures/vero_reference/study_{$veroStudyId}.json")), true, 512, JSON_THROW_ON_ERROR);
+        foreach ($studies as $veroStudyId) {
+            $reference = json_decode((string) file_get_contents(base_path("tests/Fixtures/{$folder}/study_{$veroStudyId}.json")), true, 512, JSON_THROW_ON_ERROR);
             $m = $this->statements((int) $seeder->seededStudies[$veroStudyId]);
             $this->assertSame($reference['months'], array_values(array_filter(array_keys($m), fn ($k) => preg_match('/^\d{4}-\d{2}$/', (string) $k))), "study {$veroStudyId}: months");
 
@@ -54,7 +74,7 @@ class VeroParityTest extends TestCase
             }
         }
 
-        $this->assertSame([], $differences);
+        return $differences;
     }
 
     /** FinancialResultsController::buildStudyMonths and the engine, as the results page runs them */

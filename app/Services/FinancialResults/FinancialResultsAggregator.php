@@ -859,7 +859,9 @@ class FinancialResultsAggregator
                     $cPrinc    = (float) ($cohortData[$ym]['principal_collected']   ?? 0);
                     $cBkCst    = (float) ($cohortData[$ym]['bank_funding_cost']     ?? 0); // P&L slice
                     $cBkCash   = (float) ($cohortData[$ym]['bank_funding_cost_cash'] ?? $cBkCst); // CF cash (falls back to P&L slice for monthly — they are equal)
-                    $cDisb     = (float) ($cohortData[$ym]['new_disbursements']     ?? 0);
+                    // A cohort sold in the month it is lent is still lent that month, as Vero (the user's decision
+                    // 2026-12-02): its disbursement stays. (Sold before the month it is lent: unchanged.)
+                    $cDisb     = $ym === $secYm ? 0.0 : (float) ($cohortData[$ym]['new_disbursements'] ?? 0);
 
                     $cohortOutst = (float) ($cohortData[$ym]['outstanding'] ?? 0);
 

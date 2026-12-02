@@ -49,4 +49,18 @@ describe('Securitization page Save', () => {
 
     expect(useZvToast().message.value).toEqual({ message: 'Row 2: choose the disbursement month.', type: 'error' })
   })
+
+  // Loans are sold once they are lent (2026-12-02): the sale months before the row's disbursement month cannot be picked;
+  // the disbursement month itself can.
+  it('does not offer a sale month before the disbursement month', () => {
+    const w = mountPage(Securitization, { study, revenueStreams: ['leasing', 'securitization'], eligibleStreams: ['leasing'],
+      configs: [config({ disbursement_date: '2026-03', securitization_date: '2026-05-01' })] })
+
+    const options = w.findAll('option').filter(o => /^\d{4}-\d{2}-01$/.test(o.attributes('value') ?? ''))
+    const disabled = (value) => options.find(o => o.attributes('value') === value).attributes('disabled') !== undefined
+    expect(disabled('2026-02-01')).toBe(true)
+    expect(disabled('2026-03-01')).toBe(false)
+    expect(disabled('2026-04-01')).toBe(false)
+  })
 })
+

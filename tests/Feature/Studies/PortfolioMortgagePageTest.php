@@ -420,30 +420,45 @@ class PortfolioMortgagePageTest extends TestCase
         $this->assertSame(24, DB::table('portfolio_mortgage_projection_results')->where('study_id', $id)->distinct()->count('month'));
     }
 
-    /** A portfolio bought in January and calculated, and a sale of it saved and calculated on the Securitization page. */
-    private function soldStudy(): array
+    /**
+     * A portfolio bought in January and calculated, with a sale of it saved BEFORE 2026-12-02 (Portfolio Mortgage cannot be
+     * securitized since, as in Vero: the page no longer saves it), and the Securitization page's Calculate pressed.
+     */
+    private function soldStudy(string $sale = '2026-04-01'): array
     {
         [$company, $user, $study, $url] = $this->calculated([], [
             'products' => ['portfolio_mortgage', 'securitization'],
             'general_assumptions' => ['cbe_corridor' => array_fill(0, 24, 22), 'cbe_changes' => array_fill(0, 24, 0), 'margin_portfolio_mortgage' => array_fill(0, 24, 2)],
         ]);
-        $secUrl = $this->studyUrl($company, $study->id, 'sales/securitization');
-        $this->actingAs($user)->post($secUrl, ['rows' => [[
-            'revenue_stream' => 'portfolio_mortgage', 'disbursement_date' => '2026-01', 'securitization_date' => '2026-04-01',
-            'annual_discount_rate' => 10, 'collection_revenue_rate' => 1, 'mtl_early_settlement_rate' => 2, 'securitization_expense' => 5000,
-        ]]])->assertRedirect();
-        $this->actingAs($user)->post($secUrl . '/calculate')->assertRedirect();
-        $this->assertGreaterThan(0, (float) DB::table('securitization_results')->where('study_id', $study->id)->value('disbursement_amount'));
+        DB::table('securitization_configs')->insert([
+            'study_id' => $study->id, 'revenue_stream' => 'portfolio_mortgage', 'disbursement_date' => '2026-01', 'securitization_date' => $sale,
+            'annual_discount_rate' => 10, 'collection_revenue_rate' => 1, 'mtl_early_settlement_rate' => 2, 'securitization_expense' => 5000, 'row_order' => 0,
+        ]);
+        $this->actingAs($user)->post($this->studyUrl($company, $study->id, 'sales/securitization') . '/calculate')->assertRedirect();
 
         return [$user, $study, $url];
     }
 
+    // A sale of cheques saved before sells nothing: it left the cheques, the unearned discount and the bank loan on the
+    // balance sheet (out by 1,086,027 every month from a sale in January, 876,768 from April). The cheques stay the
+    // company's, and the balance sheet balances.
+    public function test_a_sale_of_cheques_saved_before_sells_nothing_and_the_balance_sheet_balances(): void
+    {
+        foreach (['2026-01-01', '2026-04-01'] as $sale) {
+            [$user, $study] = $this->soldStudy($sale);
+
+            $this->assertTheSaleSellsNothing($study->id);
+            $monthly = $this->props($this->actingAs($user)->get($this->studyUrl($study->company_id, $study->id, 'results'))->assertOk())['monthly'];
+            $this->assertEqualsWithDelta(1200000, $monthly['2026-01']['bs_portfolio'], 0.01, "sold {$sale}: the cheques are still the company's");
+            foreach ($monthly as $month => $row) {
+                $this->assertEqualsWithDelta(0, $row['bs_check'], 0.05, "sold {$sale}: balance sheet of {$month}");
+            }
+        }
+    }
+
     private function assertTheSaleSellsNothing(int $studyId): void
     {
-        $sale = DB::table('securitization_results')->where('study_id', $studyId)->first();
-        $this->assertEqualsWithDelta(0, (float) $sale->disbursement_amount, 0.001, 'the sale kept the cheques of the rows removed');
-        $this->assertEqualsWithDelta(0, (float) $sale->net_present_value, 0.001);
-        $this->assertEqualsWithDelta(0, (float) $sale->securitization_expense, 0.001);
+        $this->assertSame(0, DB::table('securitization_results')->where('study_id', $studyId)->count(), 'a sale of cheques has no result');
     }
 
     /** Every month of the results page: no revenue, no ECL, no portfolio, and the balance sheet balances. */

@@ -439,6 +439,11 @@ final class VeroToFinVeroMapper
 
     public function portfolioMortgageRows(): array
     {
+        // the stream can be on with its page never saved (Vero study 150): no purchase and no rates, nothing to post
+        if (empty($this->fixture['portfolio_mortgage_revenue_projection_by_categories'])) {
+            return [];
+        }
+
         $rows = [];
         $rates = $this->streamRates('portfolio-mortgage');
         $lendingRate = $this->lendingRates('mortgage');

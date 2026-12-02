@@ -83,17 +83,35 @@ class VeroNonBankingStudiesSeeder extends Seeder
     /** @var array<int, int> Vero study id => FinVero study id (filled by run()) */
     public array $seededStudies = [];
 
+    /** Where the frozen study files are (null: VeroFixture's own folder). */
+    protected function fixturesDirectory(): ?string
+    {
+        return null;
+    }
+
+    protected function companyName(int $veroCompanyId, ?string $veroCompanyName): string
+    {
+        return $veroCompanyName
+            ? "{$veroCompanyName} (Vero {$veroCompanyId})"
+            : "Vero Company {$veroCompanyId} (deleted in Vero)";
+    }
+
+    protected function managerEmail(int $veroCompanyId): string
+    {
+        return "vero{$veroCompanyId}.manager@finvero.local";
+    }
+
     public function run(): void
     {
         if (! app()->environment(['local', 'testing'])) {
-            throw new RuntimeException('VeroNonBankingStudiesSeeder only runs in the local or testing environment (APP_ENV is '.app()->environment().').');
+            throw new RuntimeException(class_basename(static::class).' only runs in the local or testing environment (APP_ENV is '.app()->environment().').');
         }
 
-        $masters = VeroFixture::masters();
+        $masters = VeroFixture::masters($this->fixturesDirectory());
 
         // The comparison gate (round 2) seeds every production study: the fixtures of VERO_FIXTURES_DIR, or the ones
         // listed in VERO_SEED_STUDIES (process environment); by default the four reference studies of the repository.
-        $available = getenv('VERO_FIXTURES_DIR') ? VeroFixture::studyIds() : self::VERO_STUDIES;
+        $available = getenv('VERO_FIXTURES_DIR') ? VeroFixture::studyIds() : static::VERO_STUDIES;
         if ((string) getenv('VERO_SEED_STUDIES') !== '') {
             $this->studies = array_map('intval', explode(',', (string) getenv('VERO_SEED_STUDIES')));
         } elseif (getenv('VERO_FIXTURES_DIR')) {
@@ -108,7 +126,7 @@ class VeroNonBankingStudiesSeeder extends Seeder
         // that company is seeded again with them: a study seeded earlier would otherwise point at deleted settings.
         $byCompany = [];
         foreach ($available as $veroStudyId) {
-            $fixture = VeroFixture::study($veroStudyId);
+            $fixture = VeroFixture::study($veroStudyId, $this->fixturesDirectory());
             $byCompany[(int) $fixture['studies']['company_id']][$veroStudyId] = $fixture;
         }
         $byCompany = array_filter($byCompany, fn (array $fixtures) => array_intersect(array_keys($fixtures), $this->studies) !== []);
@@ -167,10 +185,8 @@ class VeroNonBankingStudiesSeeder extends Seeder
 
     private function company(int $veroCompanyId, array $companyMasters): Company
     {
-        $marker = self::MARKER." vero_company_id={$veroCompanyId}";
-        $name = ($companyMasters['vero_company_name'] ?? null)
-            ? "{$companyMasters['vero_company_name']} (Vero {$veroCompanyId})"
-            : "Vero Company {$veroCompanyId} (deleted in Vero)";
+        $marker = static::MARKER." vero_company_id={$veroCompanyId}";
+        $name = $this->companyName($veroCompanyId, $companyMasters['vero_company_name'] ?? null);
 
         $company = Company::withTrashed()->where('notes', $marker)->first() ?? new Company();
         if ($company->trashed()) {
@@ -189,7 +205,7 @@ class VeroNonBankingStudiesSeeder extends Seeder
 
     private function manager(Company $company, int $veroCompanyId): User
     {
-        $user = User::query()->firstOrNew(['email' => "vero{$veroCompanyId}.manager@finvero.local"]);
+        $user = User::query()->firstOrNew(['email' => $this->managerEmail($veroCompanyId)]);
         $user->fill([
             'name' => "Vero {$veroCompanyId} Manager",
             'company_id' => $company->id,
@@ -316,6 +332,111 @@ class VeroNonBankingStudiesSeeder extends Seeder
         }
 
         return $ids;
+    }
+
+    /**
+     * The same settings as rebuildCompanySettings(), ADDED to a company that has its own settings and studies: nothing is
+     * deleted or changed. A setting of the company with the same name (exactly, after trimming) and the same values that
+     * change the figures is used; otherwise one is created after the company's own. A department or title whose name the
+     * company already uses with other values stops it (RuntimeException, nothing written by this method is kept by a
+     * caller's transaction): the salary pages and Financial Results find them by name, so a second one would move the
+     * salaries of the company's own studies.
+     *
+     * @param  list<array>  $fixtures  the fixture studies that use these settings
+     * @return array{titles: array<int,int>, departments: array<int,int>, expense_items: array<int,int>, expense_categories: array<string,int>}
+     */
+    public function addCompanySettings(Company $company, array $m, array $fixtures): array
+    {
+        $cid = $company->id;
+        $ids = ['titles' => [], 'departments' => [], 'expense_items' => [], 'expense_categories' => []];
+        $costCentre = fn (?string $veroType) => VeroToFinVeroMapper::COST_CENTRES[$veroType] ?? 'admin_general';
+
+        $positionsByDept = [];
+        foreach ($m['positions'] ?? [] as $p) {
+            $positionsByDept[(int) $p['department_id']][] = $p;
+        }
+        foreach ($m['departments'] ?? [] as $d) {
+            $types = array_unique(array_map(fn ($p) => $p['expense_type'], $positionsByDept[(int) $d['id']] ?? []));
+            $ids['departments'][(int) $d['id']] = $this->settingId(ManpowerDepartment::class, $cid, 'department_name', $d['name'], [
+                'cost_center' => $costCentre(count($types) === 1 ? reset($types) : null),
+            ], []);
+        }
+        $deptType = array_column($m['departments'] ?? [], 'type', 'id');
+        foreach ($m['positions'] ?? [] as $p) {
+            $isBranch = ($deptType[$p['department_id']] ?? '') === 'microfinance';
+            // HQ and branch titles are separate lists (a company may have "Admin Officer" in both)
+            $ids['titles'][(int) $p['id']] = $this->settingId(ManpowerTitle::class, $cid, 'title_name', $p['name'], [
+                'manpower_department_id' => $ids['departments'][(int) $p['department_id']] ?? null,
+                'cost_center' => $costCentre($p['expense_type']),
+            ], ['is_branch_title' => $isBranch]);
+        }
+
+        $categories = array_column($m['expense_names'] ?? [], 'expense_type');
+        foreach ($fixtures as $fixture) {
+            $categories = array_merge($categories, array_column($fixture['expenses'] ?? [], 'expense_category'));
+        }
+        foreach (array_values(array_filter(array_unique($categories))) as $type) {
+            $ids['expense_categories'][$type] = $this->settingId(ExpenseCategory::class, $cid, 'category_name',
+                VeroToFinVeroMapper::EXPENSE_CATEGORY_NAMES[$type] ?? Str::headline($type), ['cost_center' => $costCentre($type)], [], false);
+        }
+        foreach ($m['expense_names'] ?? [] as $n) {
+            $ids['expense_items'][(int) $n['id']] = $this->settingId(ExpenseItem::class, $cid, 'item_name', $n['name'], [
+                'expense_category_id' => $ids['expense_categories'][$n['expense_type']] ?? reset($ids['expense_categories']),
+                'is_employee_expense' => (bool) $n['is_employee_expense'],
+                'is_branch_expense' => (bool) $n['is_branch_expense'],
+            ], [], false, ['is_active' => true]);
+        }
+
+        foreach ($m['fixed_asset_names'] ?? [] as $a) {
+            $this->settingId(FixedAssetSetting::class, $cid, 'asset_name', $a['name'], [
+                'asset_type' => 'general',
+                'is_employee_asset' => (bool) $a['is_employee_asset'],
+                'is_branch_asset' => (bool) $a['is_branch_asset'],
+            ], [], false, ['is_active' => true]);
+        }
+        foreach ($m['microfinance_products'] ?? [] as $p) {
+            $title = $p['title'];
+            $this->settingId(MicrofinanceProduct::class, $cid, 'name', is_array($title) ? ($title['en'] ?? reset($title)) : $title,
+                [], [], false, ['is_default' => false, 'is_active' => true]);
+        }
+
+        return $ids;
+    }
+
+    /**
+     * The id of the company's setting with this exact name (trimmed) and these values, created after the company's own when there
+     * is none.
+     *
+     * @param  class-string<\Illuminate\Database\Eloquent\Model>  $model
+     * @param  array<string, mixed>  $values  values that change the figures: they must be the same to use a setting
+     * @param  array<string, mixed>  $scope  the list the name is looked for in (e.g. branch titles only)
+     * @param  bool  $uniqueName  true: a setting with this name and other values stops the import
+     * @param  array<string, mixed>  $extra  written on a new setting only
+     */
+    private function settingId(string $model, int $companyId, string $nameColumn, string $name, array $values, array $scope,
+        bool $uniqueName = true, array $extra = []): int
+    {
+        $sameName = $model::query()->where('company_id', $companyId)->where($scope)->get()
+            ->filter(fn ($s) => trim((string) $s->{$nameColumn}) === trim($name));   // exact: the database compares without case
+
+        foreach ($sameName as $setting) {
+            $same = true;
+            foreach ($values as $column => $value) {
+                $current = $setting->{$column};
+                $same = $same && (is_bool($value) ? (bool) $current === $value : (string) $current === (string) $value);
+            }
+            if ($same) {
+                return (int) $setting->id;
+            }
+        }
+        if ($uniqueName && $sameName->isNotEmpty()) {
+            throw new RuntimeException(sprintf('Company %d already has the %s "%s" with other values (%s): the Vero studies were not imported.',
+                $companyId, class_basename($model), $name, json_encode($values)));
+        }
+
+        $sortOrder = (int) $model::query()->where('company_id', $companyId)->max('sort_order') + 1;
+
+        return (int) $model::create(['company_id' => $companyId, $nameColumn => $name, 'sort_order' => $sortOrder] + $scope + $values + $extra)->id;
     }
 
     /** Saves and calculates every section through FinVero's own actions. Returns the FinVero study id. */

@@ -354,4 +354,62 @@ class SecuritizationPageTest extends TestCase
         $this->actingAs($user)->post($this->studyUrl($company, $legacy->id, 'sales/leasing') . '/calculate')->assertRedirect();
         $this->assertSame(['is_saved' => true, 'is_calculated' => true, 'needs_recalculation' => false], $this->sectionFlags($legacy->id, 'securitization'));
     }
+
+    // ── Rules of 2026-12-02 (the user's decision) ───────────────────────────────────────────────────────────────────
+    // Portfolio Mortgage cheques cannot be sold, as in Vero: the sale removed the bank installments only, so the cheques,
+    // the unearned discount and the bank loan stayed and the balance sheet was out every month after the sale (876,768 in
+    // April on a 1,200,000 portfolio sold in April).
+    public function test_portfolio_mortgage_cannot_be_securitized(): void
+    {
+        [$company, $user, $study] = $this->streamSetup('portfolio_mortgage', 'sales/portfolio-mortgage', ['products' => ['leasing', 'portfolio_mortgage', 'securitization']]);
+        $url = $this->studyUrl($company, $study->id, 'sales/securitization');
+
+        $this->assertSame(['leasing'], $this->props($this->actingAs($user)->get($url)->assertOk())['eligibleStreams']);
+
+        $this->actingAs($user)->post($url, ['rows' => [$this->entry(['revenue_stream' => 'portfolio_mortgage']), $this->entry()]])->assertRedirect();
+        $this->assertSame(['leasing'], DB::table('securitization_configs')->where('study_id', $study->id)->pluck('revenue_stream')->all());
+    }
+
+    // a sale of cheques saved before sells nothing: its result goes and the section is not left waiting for it
+    public function test_a_portfolio_mortgage_sale_saved_before_sells_nothing(): void
+    {
+        [$company, $user, $study, $url] = $this->withLeasing();
+        $this->actingAs($user)->post($url, ['rows' => [$this->entry()]])->assertRedirect();
+        DB::table('securitization_configs')->insert(['study_id' => $study->id, 'revenue_stream' => 'portfolio_mortgage', 'disbursement_date' => '2026-01',
+            'securitization_date' => '2026-04-01', 'annual_discount_rate' => 10, 'row_order' => 1]);   // as the save stored it
+
+        $this->actingAs($user)->post($url . '/calculate')->assertRedirect()->assertSessionHasNoErrors();
+
+        $this->assertSame(['leasing'], DB::table('securitization_results')->where('study_id', $study->id)->pluck('revenue_stream')->all());
+        $this->assertSame(['is_saved' => true, 'is_calculated' => true, 'needs_recalculation' => false], $this->sectionFlags($study->id, 'securitization'));
+    }
+
+    // Loans are sold once they are lent: a sale month before the disbursement month (lent in April, sold in March) is refused.
+    // The sale month may be the disbursement month itself.
+    public function test_a_sale_before_the_disbursement_month_is_refused(): void
+    {
+        [, $user, $study, $url] = $this->withLeasing();
+        $this->actingAs($user)->post($url, ['rows' => [$this->entry()]])->assertRedirect();
+
+        $this->actingAs($user)->post($url, ['rows' => [$this->entry(), $this->entry(['disbursement_date' => '2026-04', 'securitization_date' => '2026-03-01'])]])
+            ->assertSessionHasErrors(['rows.1.securitization_date' => 'Row 2: the securitization month cannot be before the disbursement month (Apr 2026).']);
+        $this->assertSame(['2026-04-01'], DB::table('securitization_configs')->where('study_id', $study->id)->pluck('securitization_date')->map(fn ($d) => substr($d, 0, 10))->all());
+
+        $this->actingAs($user)->post($url, ['rows' => [$this->entry(['disbursement_date' => '2026-04', 'securitization_date' => '2026-04-01'])]])
+            ->assertSessionHasNoErrors();
+    }
+
+    // a sale saved before with its month before the disbursement month sells nothing
+    public function test_a_sale_before_the_disbursement_month_saved_before_sells_nothing(): void
+    {
+        [, $user, $study, $url] = $this->withLeasing();
+        $this->actingAs($user)->post($url, ['rows' => [$this->entry()]])->assertRedirect();
+        DB::table('securitization_configs')->insert(['study_id' => $study->id, 'revenue_stream' => 'leasing', 'disbursement_date' => '2026-02',
+            'securitization_date' => '2026-01-01', 'annual_discount_rate' => 10, 'row_order' => 1]);   // as the save stored it
+
+        $this->actingAs($user)->post($url . '/calculate')->assertRedirect()->assertSessionHasNoErrors();
+
+        $this->assertSame(['2026-01'], DB::table('securitization_results')->where('study_id', $study->id)->pluck('disbursement_date')->all());
+        $this->assertSame(['is_saved' => true, 'is_calculated' => true, 'needs_recalculation' => false], $this->sectionFlags($study->id, 'securitization'));
+    }
 }

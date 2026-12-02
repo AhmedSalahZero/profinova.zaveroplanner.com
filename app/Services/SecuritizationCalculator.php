@@ -7,6 +7,7 @@ use App\Support\OperationStart;
 use App\Support\StudyPeriod;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
+use App\Http\Controllers\MicrofinanceProjectionController;
 use App\Services\LoanEngine;
 use App\Services\StudySectionStatus;
 
@@ -16,9 +17,10 @@ use App\Services\StudySectionStatus;
  * Extracted from SecuritizationController so that eligible stream controllers
  * can trigger an automatic recalculation after their own calculate() runs.
  *
- * Eligible streams: leasing, ijara_mortgage, portfolio_mortgage,
- *                   micro_finance, consumer_finance
- * (Direct Factoring removed — short-term product, not eligible for securitization)
+ * Eligible streams: leasing, ijara_mortgage, micro_finance, consumer_finance
+ * (Direct Factoring removed — short-term product, not eligible for securitization; Portfolio Mortgage removed on
+ * 2026-12-02, the user's decision, as Vero: its sale left the cheques, the unearned discount and the bank loan on the
+ * balance sheet)
  *
  * Usage:
  *   // From SecuritizationController (recalculate all configs):
@@ -36,7 +38,6 @@ class SecuritizationCalculator
     const ELIGIBLE_STREAMS = [
         'leasing',
         'ijara_mortgage',
-        'portfolio_mortgage',
         'micro_finance',
         'consumer_finance',
     ];
@@ -58,6 +59,24 @@ class SecuritizationCalculator
      * @param string|null $streamFilter If provided, only recalculate configs for this stream.
      *                                  If null, recalculate all configs in the study.
      */
+    /**
+     * Whether a saved sale sells anything. A row saved before a rule of the page refused it sells nothing: a month that
+     * cannot be read, a stream that cannot be sold any more (Portfolio Mortgage, 2026-12-02), a sale before the loans
+     * are lent (2026-12-02).
+     */
+    private static function sells(object $config): bool
+    {
+        return self::isDisbursementMonth($config->disbursement_date)
+            && in_array($config->revenue_stream, self::ELIGIBLE_STREAMS, true)
+            && !self::soldBeforeLent($config->disbursement_date, (string) $config->securitization_date);
+    }
+
+    /** Whether the sale month is before the month the loans are lent ('2026-04' sold on '2026-03-01'). */
+    public static function soldBeforeLent(string $disbursementMonth, string $securitizationDate): bool
+    {
+        return substr($securitizationDate, 0, 7) < $disbursementMonth;
+    }
+
     public static function recalculateForStudy(int $studyId, ?string $streamFilter = null): void
     {
         // Guard 1 — study must have securitization as an active product
@@ -92,7 +111,7 @@ class SecuritizationCalculator
             // a row saved with a month the calculation cannot read (the save refuses it now) sells nothing: its result goes
             // (an old save could store '2026-1', which the old calculation read as January), and it no longer stops the
             // calculation, nor with it the Calculate of the stream sold
-            if (!self::isDisbursementMonth($config->disbursement_date)) {
+            if (!self::sells($config)) {
                 DB::table('securitization_results')->where('config_id', $config->id)->delete();
                 continue;
             }
@@ -138,8 +157,8 @@ class SecuritizationCalculator
             ->leftJoin('securitization_results as r', 'r.config_id', '=', 'c.id')
             ->where('c.study_id', $studyId)
             ->whereNull('r.id')
-            ->pluck('c.disbursement_date')
-            ->contains(fn ($month) => self::isDisbursementMonth($month));   // a row that cannot be read sells nothing
+            ->get(['c.revenue_stream', 'c.disbursement_date', 'c.securitization_date'])
+            ->contains(fn ($c) => self::sells($c));   // a row that sells nothing has no result to wait for
         if (!$waiting && !$othersToRecalculate) {
             StudySectionStatus::markCalculated($studyId, 'securitization');
         }
@@ -152,6 +171,8 @@ class SecuritizationCalculator
     /**
      * Whether a loan schedule is paid at the beginning of each period: its first installment row falls in its
      * disbursement month (LoanEngine, payment_timing "begin"); paid at the end it falls a month or a period later.
+     * A microfinance loan with installments paid in advance has such a row too; its interest is paid as it is earned, so its
+     * accrued balance stays zero either way.
      */
     private static function paidAtBeginning(array $schedule): bool
     {
@@ -167,6 +188,17 @@ class SecuritizationCalculator
         }
 
         return false;
+    }
+
+    /**
+     * The bank interest paid on a payment row: `interest_payment`, or `interest` when that is 0 (a monthly loan paid at
+     * the beginning carries its interest there; reading only interest_payment, the sale settled January's interest again).
+     */
+    private static function bankInterestPaid(array $row): float
+    {
+        $paid = (float) ($row['interest_payment'] ?? 0);
+
+        return $paid != 0.0 ? $paid : (float) ($row['interest'] ?? 0);
     }
 
     private static function calculateOneConfig(
@@ -356,9 +388,10 @@ class SecuritizationCalculator
                 $mk      = $rowDate->format('Y-m');
 
                 if ($rowType === 'disbursement') {
-                    // Sold in the first month after the disbursement: the bank balance on the day of the sale is the
-                    // amount the bank lent (no installment has been paid yet).
-                    if ($rowDate->lt($secDate)) $lastClosingBeforeSec = (float)($row['closing_balance'] ?? 0);
+                    // Sold in the month of the disbursement or the month after: the bank balance at the sale is the
+                    // amount the bank lent (no installment has been paid yet). Vero settles the bank loan's balance at
+                    // the start of the sale month, the whole loan when it is sold the month it is lent (2026-12-02).
+                    if ($rowDate->lte($secDate)) $lastClosingBeforeSec = (float)($row['closing_balance'] ?? 0);
                     continue;
                 }
 
@@ -372,14 +405,15 @@ class SecuritizationCalculator
                 $isBankCapRow = ($rowType !== 'accrual') && !empty($row['is_grace']) && $installment == 0.0;
 
                 if ($rowDate->lt($secDate)) {
-                    if ($closing > 0) $lastClosingBeforeSec = $closing;
+                    // a loan repaid before the sale leaves nothing to settle (as Vero); every LoanEngine row has its balance
+                    $lastClosingBeforeSec = $closing;
                     if ($paidAtBeginning && $rowType !== 'accrual') {
                         // paid at the beginning (round 2): the period's bank interest is settled — paid or capitalised —
                         // in its first month and expensed over its months: negative (prepaid) until the period ends
                         $bankSlice = (float)($row['monthly_interest'] ?? 0);
                         $settled   = $isBankCapRow
                             ? $closing - (float)($row['opening_balance'] ?? $closing)
-                            : (float)($row['interest_payment'] ?? $row['interest'] ?? 0);
+                            : self::bankInterestPaid($row);
                         $bsExpRunning += $bankSlice - $settled;
                         foreach (['interest_income','accrued_revenue','principal_collected','outstanding','bank_funding_cost','bs_accrued_revenue','new_disbursements'] as $k) {
                             $cohortMonthly[$mk][$k] = $cohortMonthly[$mk][$k] ?? 0.0;
@@ -400,7 +434,7 @@ class SecuritizationCalculator
                         $bsExpRunning += $bankSlice;
                         $cohortMonthly[$mk]['bs_accrued_expense'] += $bsExpRunning;
                     } elseif ($installment > 0) {
-                        $bankCash     = (float)($row['interest_payment'] ?? $row['interest'] ?? 0);
+                        $bankCash     = self::bankInterestPaid($row);
                         $bsExpRunning = 0.0;  // payment clears accrual
                         foreach (['interest_income','accrued_revenue','principal_collected','outstanding','bank_funding_cost','bs_accrued_revenue','new_disbursements'] as $k) {
                             $cohortMonthly[$mk][$k] = $cohortMonthly[$mk][$k] ?? 0.0;
@@ -648,7 +682,8 @@ class SecuritizationCalculator
      * the company lent that month, from the existing branches AND the new branches:
      *  • disbursement = loan officers (initial + hired) x cases x product mix % x average loan amount
      *  • CLIENT loan: the flat rate all-in with the setup fee, as the pages build it (MicrofinanceLoanSchedule): monthly,
-     *    paid at the end, no grace, NO corridor changes (the client rate is locked at origination)
+     *    paid at the end, no grace, NO corridor changes (the client rate is locked at origination); the installments paid
+     *    in advance are collected in the disbursement month and the rest move earlier (they were sold again with the loan)
      *  • BANK loan (bank-funded products only): its share (mtl_loans_pct, default 80 %) at CBE of the disbursement month
      *    + the microfinance bank margin (margin_micro, default 3 %), following the CBE changes from the disbursement month on.
      */
@@ -661,7 +696,7 @@ class SecuritizationCalculator
 
         $fundingConfig = DB::table('microfinance_funding_configs')->where('study_id', $study->id)->first();
         $mtlPct        = $fundingConfig ? (json_decode($fundingConfig->mtl_loans_pct ?? '[]', true) ?? []) : [];
-        $bankMarginArr = \App\Http\Controllers\MicrofinanceProjectionController::bankMargins($ga);
+        $bankMarginArr = MicrofinanceProjectionController::bankMargins($ga);
         $disbDate      = $startDate->copy()->addMonths($disbMonthIdx)->startOfMonth();
 
         foreach (self::microfinanceCohortItems($study, $totalMonths, $disbMonthIdx) as $item) {
@@ -683,7 +718,7 @@ class SecuritizationCalculator
             if ($clientSchedule === []) {
                 continue;
             }
-            $clientSchedules[] = $clientSchedule;
+            $clientSchedules[] = MicrofinanceProjectionController::applyEarlyPaymentToSchedule($clientSchedule, $item['early_count']);
             $totalDisbursed   += $item['principal'];
 
             if (!in_array($item['funded_by'], ['by_bank', 'by_mtl'], true)) {
@@ -712,20 +747,24 @@ class SecuritizationCalculator
     /**
      * Every loan group the company disburses in one month, as the Microfinance pages work them out
      * (existing branches: loan officers of the config x the product rows; new branches: their own officers and product mix).
-     * @return array<int, array{principal:float, flat:float, setup_fee:float, setup_fee_months:int, tenor:int, funded_by:string}>
+     * The Microfinance funding page and its loan report show the same loans (2026-12-02).
+     * @return array<int, array{product_name:string, loans:float, principal:float, flat:float, setup_fee:float, setup_fee_months:int, tenor:int, early_count:int, funded_by:string}>
      */
-    private static function microfinanceCohortItems(object $study, int $totalMonths, int $disbMonthIdx): array
+    public static function microfinanceCohortItems(object $study, int $totalMonths, int $disbMonthIdx): array
     {
         $items = [];
         $mi    = $disbMonthIdx;
 
         // ── Existing branches ────────────────────────────────────────────────
+        // before the operation start nobody is hired: a hire stored there is ignored, as the Microfinance pages do
+        $operationStart = OperationStart::index($study);
+
         $config = DB::table('microfinance_projection_configs')->where('study_id', $study->id)->first();
         if ($config) {
             $totalLoans = 0;
             foreach ((json_decode($config->loan_officers_hiring ?? '[]', true) ?? []) as $lo) {
                 $cum = (int)($lo['initial_count'] ?? 0);
-                for ($k = 0; $k <= $mi; $k++) {
+                for ($k = $operationStart; $k <= $mi; $k++) {
                     $cum += (int)(($lo['hiring'] ?? [])[$k] ?? 0);
                 }
                 $totalLoans += $cum * (int)(($lo['cases'] ?? [])[$mi] ?? 0);
@@ -739,13 +778,16 @@ class SecuritizationCalculator
                 $flat  = json_decode($row->flat_rate_monthly ?? '[]', true) ?? [];
                 $fee   = json_decode($row->setup_fee_rate_monthly ?? 'null', true) ?? [];
                 $feeMo = json_decode($row->setup_fee_duration_monthly ?? 'null', true) ?? [];
-                $loans = round($totalLoans * (float)($mix[$mi] ?? 0) / 100);
+                // no rounding of the loans, as the page (MicrofinanceProjectionController::productLoans)
+                $loans = MicrofinanceProjectionController::productLoans($totalLoans, (float)($mix[$mi] ?? 0) / 100);
                 $avgL  = (float)($avg[$mi] ?? 0);
-                if ($loans < 1 || $avgL <= 0) continue;
+                if ($loans <= 0 || $avgL <= 0) continue;
                 $items[] = [
+                    'product_name' => (string) $row->product_name, 'loans' => $loans,
                     'principal' => $loans * $avgL, 'flat' => (float)($flat[$mi] ?? 30),
                     'setup_fee' => (float)($fee[$mi] ?? 1), 'setup_fee_months' => (int) round((float)($feeMo[$mi] ?? 12)),
-                    'tenor' => (int)$row->tenor_months, 'funded_by' => (string)$row->funded_by,
+                    'tenor' => (int)$row->tenor_months, 'early_count' => (int)$row->early_payment_installments_count,
+                    'funded_by' => (string)$row->funded_by,
                 ];
             }
         }
@@ -759,7 +801,7 @@ class SecuritizationCalculator
             $totalLoans = 0;
             foreach ($hiringList as $idx => $entry) {
                 $cum = (int)($entry['initial_count'] ?? 0);
-                for ($k = 0; $k <= $mi; $k++) {
+                for ($k = $operationStart; $k <= $mi; $k++) {
                     $cum += (int)(($entry['hiring_by_month'] ?? [])[$k] ?? 0);
                 }
                 $totalLoans += $cum * (int)((($casesList[$idx] ?? [])['cases_by_month'] ?? [])[$mi] ?? 0);
@@ -768,14 +810,17 @@ class SecuritizationCalculator
                 $avg   = $r['avg_amount_monthly'] ?? array_fill(0, $totalMonths, (float)($r['avg_loan_amount'] ?? 0));
                 $mix   = $r['product_mix_monthly'] ?? [];
                 $flat  = $r['flat_rate_monthly'] ?? [];
-                $loans = round($totalLoans * (float)($mix[$mi] ?? 0) / 100);
+                // no rounding of the loans, as the page (MicrofinanceProjectionController::productLoans)
+                $loans = MicrofinanceProjectionController::productLoans($totalLoans, (float)($mix[$mi] ?? 0) / 100);
                 $avgL  = (float)($avg[$mi] ?? 0);
-                if ($loans < 1 || $avgL <= 0) continue;
+                if ($loans <= 0 || $avgL <= 0) continue;
                 $items[] = [
+                    'product_name' => (string) ($r['product_name'] ?? ''), 'loans' => $loans,
                     'principal' => $loans * $avgL, 'flat' => (float)($flat[$mi] ?? 30),
                     'setup_fee' => (float)(($r['setup_fee_rate_monthly'] ?? [])[$mi] ?? 1),
                     'setup_fee_months' => (int) round((float)(($r['setup_fee_duration_monthly'] ?? [])[$mi] ?? 12)),
-                    'tenor' => (int)($r['tenor_months'] ?? 12), 'funded_by' => (string)($r['funded_by'] ?? 'by_odas'),
+                    'tenor' => (int)($r['tenor_months'] ?? 12), 'early_count' => (int)($r['early_payment_installments_count'] ?? 0),
+                    'funded_by' => (string)($r['funded_by'] ?? 'by_odas'),
                 ];
             }
         }
@@ -931,10 +976,11 @@ class SecuritizationCalculator
 
             if ($bankPrincipal > 0) {
                 $bankCorridorChanges = self::buildCorridorChanges($cbeRates, $disbMonthIdx, $totalMonths, $startDate, $bankMargin);
+                // the bank's share is lent with the client loan's payment timing, as the Leasing and Ijara pages lend it
+                // (a loan paid at the beginning was rebuilt paid at the end: the last month was out by one installment)
                 $bankParams = array_merge($params, [
                     'principal'        => $bankPrincipal,
                     'annual_rate'      => $bankRate,
-                    'payment_timing'   => 'end',
                     'corridor_changes' => $bankCorridorChanges,
                     'margin'           => $bankMargin,
                 ]);

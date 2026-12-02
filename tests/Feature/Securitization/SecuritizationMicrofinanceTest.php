@@ -5,6 +5,7 @@ namespace Tests\Feature\Securitization;
 use App\Http\Controllers\MicrofinanceProjectionController;
 use App\Services\FinancialResults\FinancialResultsAggregator;
 use App\Services\LoanEngine;
+use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
 use Tests\Concerns\BuildsMicrofinanceLoans;
 use Tests\Concerns\BuildsFinancialResults;
@@ -45,6 +46,7 @@ class SecuritizationMicrofinanceTest extends TestCase
             'company_id'          => $companyId,
             'name'                => 'MF Sec Study',
             'study_start_date'    => '2026-01-01',
+            'operation_start_date' => $o['operation_start'] ?? null,
             'duration_years'      => 3,
             'corporate_tax_rate'  => 0,
             'general_assumptions' => json_encode($ga),
@@ -54,8 +56,12 @@ class SecuritizationMicrofinanceTest extends TestCase
         ]);
 
         $cases    = array_fill(0, $totalMonths, 0);
-        $cases[0] = 40;      // January: 40 x 25,000 = 1,000,000
+        $cases[0] = $o['january_cases'] ?? 40;      // January: 40 x 25,000 = 1,000,000
         $cases[1] = 20;      // February: 20 x 25,000 = 500,000
+        $hiring   = array_fill(0, $totalMonths, 0);
+        foreach ($o['hiring'] ?? [] as $month => $count) {
+            $hiring[$month] = $count;
+        }
         DB::table('microfinance_projection_configs')->insert([
             'study_id'                => $studyId,
             'planning_mode'           => 'all_branches',
@@ -63,7 +69,7 @@ class SecuritizationMicrofinanceTest extends TestCase
             'admin_fee_monthly'       => json_encode(array_fill(0, $totalMonths, 0)),
             'ecl_rate_monthly'        => json_encode(array_fill(0, $totalMonths, 0)),
             'manpower_hiring'         => json_encode([]),
-            'loan_officers_hiring'    => json_encode([['title' => 'Loan Officer', 'net_salary' => 0, 'initial_count' => 1, 'hiring' => array_fill(0, $totalMonths, 0), 'cases' => $cases]]),
+            'loan_officers_hiring'    => json_encode([['title' => 'Loan Officer', 'net_salary' => 0, 'initial_count' => 1, 'hiring' => $hiring, 'cases' => $cases]]),
             'created_at'              => now(),
             'updated_at'              => now(),
         ]);
@@ -72,13 +78,13 @@ class SecuritizationMicrofinanceTest extends TestCase
             'scope_type'                       => 'all_branches',
             'row_order'                        => 0,
             'product_name'                     => 'Micro Loan',
-            'tenor_months'                     => 24,
+            'tenor_months'                     => $o['tenor'] ?? 24,
             'grace_months'                     => 0,
-            'early_payment_installments_count' => 0,
-            'funded_by'                        => 'by_bank',
+            'early_payment_installments_count' => $o['early'] ?? 0,
+            'funded_by'                        => $o['funded_by'] ?? 'by_bank',
             'flat_rate_monthly'                => json_encode(array_fill(0, $totalMonths, 24)),
             'portfolio_by_year'                => json_encode([]),
-            'product_mix_monthly'              => json_encode(array_fill(0, $totalMonths, 100)),
+            'product_mix_monthly'              => json_encode(array_fill(0, $totalMonths, $o['mix'] ?? 100)),
             'avg_amount_monthly'               => json_encode(array_fill(0, $totalMonths, 25000)),
             'setup_fee_rate_monthly'           => json_encode(array_fill(0, $totalMonths, 0)),
             'setup_fee_duration_monthly'       => json_encode(array_fill(0, $totalMonths, 12)),
@@ -101,7 +107,7 @@ class SecuritizationMicrofinanceTest extends TestCase
                     'avg_amount_monthly' => array_fill(0, $totalMonths, 20000), 'product_mix_monthly' => array_fill(0, $totalMonths, 100),
                     'flat_rate_monthly' => array_fill(0, $totalMonths, 24),
                     'setup_fee_rate_monthly' => array_fill(0, $totalMonths, 0), 'setup_fee_duration_monthly' => array_fill(0, $totalMonths, 12),
-                ]]),
+                ] + (isset($o['new_branches_early']) ? ['early_payment_installments_count' => $o['new_branches_early']] : [])]),
                 'created_at'               => now(),
                 'updated_at'               => now(),
             ]);
@@ -117,8 +123,8 @@ class SecuritizationMicrofinanceTest extends TestCase
         DB::table('securitization_configs')->insert([
             'study_id'                  => $studyId,
             'revenue_stream'            => 'micro_finance',
-            'disbursement_date'         => '2026-01',
-            'securitization_date'       => '2026-04-01',
+            'disbursement_date'         => $o['disbursed'] ?? '2026-01',
+            'securitization_date'       => $o['sale'] ?? '2026-04-01',
             'annual_discount_rate'      => 10,
             'collection_revenue_rate'   => 1,
             'mtl_early_settlement_rate' => 1,
@@ -157,6 +163,33 @@ class SecuritizationMicrofinanceTest extends TestCase
             'schedule_type' => 'normal', 'payment_timing' => 'end', 'installment_interval' => 'monthly', 'step_pct' => 0, 'step_interval' => 'annual',
             'corridor_changes' => [['date' => $disbursement, 'corridor_rate' => 0.22, 'margin' => $margin]],
         ])['schedule'];
+    }
+
+    /**
+     * The client loan when the first $count installments are paid in advance on the day of the disbursement: they fall in
+     * the disbursement month and every later installment is paid $count months earlier (as Vero).
+     */
+    private function paidInAdvance(array $schedule, int $count): array
+    {
+        $disbursed = $schedule[0]['date'];
+        $paid      = 0;
+
+        return array_map(function (array $row) use ($disbursed, $count, &$paid): array {
+            if ($row['row_type'] === 'payment') {
+                $row['date'] = ++$paid <= $count ? $disbursed : Carbon::parse($row['date'])->subMonthsNoOverflow($count)->format('Y-m-d');
+            }
+
+            return $row;
+        }, $schedule);
+    }
+
+    private function assertSale(array $expected, object $result, float $delta = 0.05): void
+    {
+        $this->assertMoney($expected['amounts'], $result->schedule_amounts, 'installments sold', $delta);
+        $this->assertMoney($expected['interest'], $result->interest_in_schedule, 'interest sold', $delta);
+        $this->assertMoney($expected['npv'], $result->net_present_value, 'npv', $delta);
+        $this->assertMoney($expected['npv'] - $expected['principal'], $result->profit_or_loss, 'gain', $delta);
+        $this->assertMoney(array_sum($expected['collection']), $result->collection_revenue_total, 'collection fee', $delta);
     }
 
     private function interestByMonth(array $schedule): array
@@ -281,5 +314,132 @@ class SecuritizationMicrofinanceTest extends TestCase
     public function test_the_balance_sheet_balances_when_the_cohort_includes_new_branches(): void
     {
         $this->assertBalanced($this->sold(['new_branches' => true])['m']);
+    }
+
+    // ── Installments paid in advance: the client paid them on the day of the disbursement, so they are not sold, and the
+    //    rest is sold on the dates the Microfinance pages collect it (Vero study 163: FinVero sold 12 installments of 192
+    //    million, Vero 11).
+    public function test_an_installment_paid_in_advance_is_not_sold(): void
+    {
+        $x      = $this->sold(['early' => 1]);
+        $client = $this->paidInAdvance($this->mfClient(1000000, '2026-01-01'), 1);
+
+        $this->assertMoney(1000000, $x['result']->disbursement_amount);
+        $this->assertSale($this->expectedSale($client, '2026-04-01', 10, 1), $x['result']);
+        $this->assertBalanced($x['m']);
+    }
+
+    public function test_two_installments_paid_in_advance_are_not_sold(): void
+    {
+        $x      = $this->sold(['early' => 2]);
+        $client = $this->paidInAdvance($this->mfClient(1000000, '2026-01-01'), 2);
+
+        $this->assertSale($this->expectedSale($client, '2026-04-01', 10, 1), $x['result']);
+        $this->assertBalanced($x['m']);
+    }
+
+    public function test_after_the_sale_only_the_february_cohort_is_left_when_an_installment_is_paid_in_advance(): void
+    {
+        $m        = $this->sold(['early' => 1])['m'];
+        $january  = $this->interestByMonth($this->paidInAdvance($this->mfClient(1000000, '2026-01-01'), 1));
+        $schedule = $this->paidInAdvance($this->mfClient(500000, '2026-02-01'), 1);
+        $february = $this->interestByMonth($schedule);
+
+        foreach ($this->months(36) as $month) {
+            $expected = ($month < '2026-04' ? ($january[$month] ?? 0.0) : 0.0) + ($february[$month] ?? 0.0);
+            $this->assertMoney($expected, $this->at($m, $month, 'interest_income'), $month, 0.05);
+            if ($month >= '2026-04') {
+                $this->assertMoney($month < '2028-01' ? $this->balanceBefore($schedule, Carbon::parse($month . '-01')->addMonth()->format('Y-m')) : 0.0,
+                    $this->at($m, $month, 'micro_finance_outstanding_portfolio'), "portfolio {$month}", 0.05);
+            }
+        }
+    }
+
+    public function test_the_bank_loan_is_not_moved_by_the_installments_paid_in_advance(): void
+    {
+        $r        = $this->sold(['early' => 1])['result'];
+        $expected = $this->balanceBefore($this->mfBank(800000, '2026-01-01'), '2026-04');
+
+        $this->assertMoney($expected, $r->bank_facility_balance_at_sec, '', 0.05);
+    }
+
+    // the new branches have their own product rows, with their own count (none on the existing branches here)
+    public function test_an_installment_paid_in_advance_in_the_new_branches_is_not_sold(): void
+    {
+        $x        = $this->sold(['new_branches' => true, 'new_branches_early' => 1]);
+        $existing = $this->expectedSale($this->mfClient(1000000, '2026-01-01'), '2026-04-01', 10, 1);
+        $new      = $this->expectedSale($this->paidInAdvance($this->mfClient(200000, '2026-01-01'), 1), '2026-04-01', 10, 1);
+
+        $expected = ['collection' => array_merge(array_values($existing['collection']), array_values($new['collection']))];
+        foreach (['amounts', 'interest', 'npv', 'principal'] as $key) {
+            $expected[$key] = $existing[$key] + $new[$key];
+        }
+        $this->assertSale($expected, $x['result'], 0.1);
+        $this->assertBalanced($x['m']);
+    }
+
+    public function test_a_product_funded_by_odas_sells_no_installment_paid_in_advance_either(): void
+    {
+        $x      = $this->sold(['early' => 1, 'funded_by' => 'by_odas']);
+        $client = $this->paidInAdvance($this->mfClient(1000000, '2026-01-01'), 1);
+
+        $this->assertSale($this->expectedSale($client, '2026-04-01', 10, 1), $x['result']);
+        $this->assertBalanced($x['m']);
+    }
+
+    public function test_a_loan_whose_installments_are_all_paid_in_advance_has_nothing_to_sell(): void
+    {
+        $x = $this->sold(['early' => 30, 'tenor' => 24]);
+
+        $this->assertMoney(0, $x['result']->schedule_amounts);
+        $this->assertMoney(0, $x['result']->net_present_value);
+        $this->assertBalanced($x['m']);
+    }
+
+    // ── Sale timing and the size of the cohort (the user's decision, 2026-12-02: fixed as Vero calculates them) ──────
+
+    // Sold in the month it is lent: Vero settles the whole bank loan (its opening balance in the sale month) and keeps the
+    // disbursement in the cash flow. The bank loan was never read (the balance sheet was out by the cohort every month).
+    public function test_a_cohort_sold_in_the_month_it_is_lent_settles_the_whole_bank_loan(): void
+    {
+        $x = $this->sold(['sale' => '2026-01-01']);
+
+        $this->assertMoney(800000, $x['result']->bank_facility_balance_at_sec);
+        $this->assertMoney(8000, $x['result']->settlement_expense);
+        $this->assertMoney(1000000, $this->at($x['m'], '2026-01', 'micro_finance_new_disbursements'), 'the January cohort is still lent');
+        $this->assertMoney(1000000, $this->at($x['m'], '2026-01', 'new_disbursements'));
+        $this->assertBalanced($x['m']);
+    }
+
+    // A cohort lent in January is sold in April, after its two-month bank loan was repaid in March: nothing is left to
+    // settle. The last balance above zero (February) was settled again (404,677 on 1,000,000, the balance sheet out by it).
+    public function test_a_cohort_sold_after_its_bank_loan_ended_settles_nothing(): void
+    {
+        $x = $this->sold(['tenor' => 2]);
+
+        $this->assertMoney(0, $x['result']->bank_facility_balance_at_sec);
+        $this->assertMoney(0, $x['result']->settlement_expense);
+        $this->assertBalanced($x['m']);
+    }
+
+    // 45 cases × 33 % = 14.85 loans × 25,000: the page lends 371,250 (no rounding, as Vero); the sale sold 15 loans, 375,000.
+    public function test_the_cohort_sold_is_what_the_page_lends_with_a_fraction_of_a_loan(): void
+    {
+        $x = $this->sold(['january_cases' => 45, 'mix' => 33]);
+
+        $this->assertMoney(371250, $this->at($x['m'], '2026-01', 'micro_finance_new_disbursements'), 'the page');
+        $this->assertMoney(371250, $x['result']->disbursement_amount, 'the sale');
+        $this->assertBalanced($x['m']);
+    }
+
+    // A hire stored in January, before the operation starts in February, is not counted by the page (nobody is hired
+    // before the start): February lends 20 cases × 25,000. The sale counted him, and sold 2 officers × 20 = 1,000,000.
+    public function test_a_hire_stored_before_the_operation_start_is_not_sold(): void
+    {
+        $x = $this->sold(['operation_start' => '2026-02-01', 'hiring' => [0 => 1], 'disbursed' => '2026-02']);
+
+        $this->assertMoney(500000, $this->at($x['m'], '2026-02', 'micro_finance_new_disbursements'), 'the page');
+        $this->assertMoney(500000, $x['result']->disbursement_amount, 'the sale');
+        $this->assertBalanced($x['m']);
     }
 }

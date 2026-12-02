@@ -4,6 +4,7 @@ namespace Tests\Unit\Seeders;
 
 use Database\Seeders\Support\VeroNonBanking\VeroFixture;
 use Database\Seeders\VeroNonBankingStudiesSeeder;
+use Database\Seeders\VeroNovember2026StudiesSeeder;
 use PHPUnit\Framework\TestCase;
 
 // ══════════════════════════════════════════════════════════════════
@@ -136,5 +137,28 @@ class VeroNonBankingFixturesTest extends TestCase
         $this->assertNull($company['vero_company_name']);
         $this->assertStringContainsString('no longer exists', $company['vero_company_note']);
         $this->assertSame('Misr Finance For Financial Service', VeroFixture::masters()['companies']['140']['vero_company_name']);
+    }
+
+    public function test_the_november_2026_files_hold_the_inputs_of_every_study_and_say_where_they_came_from(): void
+    {
+        $directory = dirname(__DIR__, 3).'/database/seeders/data/vero_2026_11';
+        $this->assertSame(VeroNovember2026StudiesSeeder::VERO_STUDIES, VeroFixture::studyIds($directory));
+
+        $masters = VeroFixture::masters($directory)['companies'];
+        $this->assertSame([140, 144], array_keys($masters));
+        foreach (VeroNovember2026StudiesSeeder::VERO_STUDIES as $id) {
+            $fixture = VeroFixture::study($id, $directory);
+            $this->assertSame('veroanalysisb_non_banking_services_2026-12-01.sql', $fixture['_meta']['source_dump']);
+            $this->assertMatchesRegularExpression('/^[0-9a-f]{64}$/', $fixture['_meta']['source_dump_sha256']);
+            foreach (self::OUTPUT_TABLES as $table) {
+                $this->assertArrayNotHasKey($table, $fixture, "study {$id} must not carry Vero results ({$table})");
+            }
+            $company = $masters[(string) $fixture['studies']['company_id']];
+            foreach (['manpowers' => ['position_id', 'positions'], 'expenses' => ['expense_name_id', 'expense_names']] as $table => [$column, $list]) {
+                foreach ($fixture[$table] ?? [] as $row) {
+                    $this->assertContains((int) $row[$column], array_map('intval', array_column($company[$list], 'id')), "study {$id} {$table}");
+                }
+            }
+        }
     }
 }

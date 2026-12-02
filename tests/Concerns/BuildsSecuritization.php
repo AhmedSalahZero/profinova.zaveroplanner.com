@@ -31,6 +31,7 @@ use Illuminate\Support\Facades\DB;
 //                    collection_revenue_rate, mtl_early_settlement_rate, securitization_expense]
 //                    — an empty list means "no securitization at all"   (default none)
 //    with_product    switch the Securitization product on even with no entries (default false)
+//    loan_nature     fixed_at_end | fixed_at_beginning                  (default fixed_at_end)
 //  Fixed: CBE corridor 20 %, bank margin 2 %, no tax, no expenses, no admin fee, no interest on cash.
 // ══════════════════════════════════════════════════════════════════
 trait BuildsSecuritization
@@ -76,7 +77,7 @@ trait BuildsSecuritization
         $row = [
             'study_id'                  => $studyId,
             'row_order'                 => 0,
-            'loan_nature'               => 'fixed_at_end',
+            'loan_nature'               => $o['loan_nature'] ?? 'fixed_at_end',
             'loan_type'                 => $o['loan_type'] ?? 'normal',
             'installment_interval'      => $o['interval'] ?? 'monthly',
             'tenor_months'              => $o['tenor'] ?? 24,

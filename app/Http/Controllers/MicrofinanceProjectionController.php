@@ -21,9 +21,10 @@ class MicrofinanceProjectionController extends Controller
     /**
      * The loans of a product in a month: the loan officers' cases × the product's share, with no rounding (round 2, the
      * user's decision, as Vero: 2,740 cases × 8 % = 219.2 loans, so 219.2 × 16,782 = 3,678,614 lent; rounded to 219 it
-     * was 3,675,258). The contract counts by product keep the fraction too, as Vero's (cost per contract).
+     * was 3,675,258). The contract counts by product keep the fraction too, as Vero's (cost per contract). The sale of a
+     * cohort (SecuritizationCalculator) counts its loans with it too.
      */
-    private static function productLoans(float $cases, float $mixPct): float
+    public static function productLoans(float $cases, float $mixPct): float
     {
         return $cases * $mixPct;
     }
@@ -152,9 +153,9 @@ class MicrofinanceProjectionController extends Controller
      * a single "Early" row placed right after the disbursement row, and the
      * remaining rows are re-numbered from 1 and dated N months earlier, as calculate() books them (fix H3; they used
      * to keep their original dates). The funding/bank schedule is NEVER passed through this method — it is always
-     * unmodified.
+     * unmodified. The securitization rebuild uses it too.
      */
-    private function applyEarlyPaymentToSchedule(array $rawSchedule, int $earlyCount): array
+    public static function applyEarlyPaymentToSchedule(array $rawSchedule, int $earlyCount): array
     {
         if ($earlyCount <= 0) return $rawSchedule;
 
@@ -1785,110 +1786,29 @@ class MicrofinanceProjectionController extends Controller
             ];
         }
 
-        // Aggregate total monthly disbursements from existing + new branches
+        // What the calculation lends each month, existing and new branches (two result rows a month: one per source)
         $aggregated = DB::table('microfinance_projection_results')
             ->where('study_id', $studyId)
-            ->orderBy('month_index')
-            ->pluck('new_disbursements', 'month_index')
+            ->groupBy('month_index')
+            ->selectRaw('month_index, SUM(new_disbursements) AS lent')
+            ->pluck('lent', 'month_index')
             ->toArray();
 
-        $aggregatedDisbursements = array_map(fn($mi) => $aggregated[$mi] ?? 0, range(0, $totalMonths - 1));
+        $aggregatedDisbursements = array_map(fn($mi) => (float) ($aggregated[$mi] ?? 0), range(0, $totalMonths - 1));
 
         // ── Split disbursements by funding type (ODA vs MTL/Bank) ─────────────
-        // Read existing-branch product rows to determine funded_by per product
-        $existingConfig = DB::table('microfinance_projection_configs')
-            ->where('study_id', $studyId)->first();
-
-        $odaDisbursements  = array_fill(0, $totalMonths, 0.0);
-        $mtlDisbursements  = array_fill(0, $totalMonths, 0.0);
-
-        if ($existingConfig) {
-            // Build monthly total loan count from existing branches
-            $loanOfficers      = json_decode($existingConfig->loan_officers_hiring ?? '[]', true) ?? [];
-            $monthlyTotalLoans = array_fill(0, $totalMonths, 0);
-            foreach ($loanOfficers as $lo) {
-                $initialCount = (int)($lo['initial_count'] ?? 0);
-                $hiring       = $lo['hiring'] ?? [];
-                $cases        = $lo['cases'] ?? [];
-                $cumCount     = $initialCount;
-                for ($mi = 0; $mi < $totalMonths; $mi++) {
-                    $cumCount += (int)($hiring[$mi] ?? 0);
-                    $monthlyTotalLoans[$mi] += $cumCount * (int)($cases[$mi] ?? 0);
-                }
-            }
-
-            $existingRows = DB::table('microfinance_projection_rows')
-                ->where('study_id', $studyId)
-                ->orderBy('row_order')
-                ->get();
-
-            foreach ($existingRows as $row) {
-                $mixRates = json_decode($row->product_mix_monthly ?? '[]', true) ?? [];
-                $avgAmts  = json_decode($row->avg_amount_monthly ?? '[]', true) ?? [];
-                $fundedBy = $row->funded_by;
-
-                for ($mi = 0; $mi < $totalMonths; $mi++) {
-                    $mixPct       = (float)($mixRates[$mi] ?? 0) / 100;
-                    $productLoans = self::productLoans($monthlyTotalLoans[$mi], $mixPct);
-                    if ($productLoans <= 0) continue;
-                    $avgLoan     = (float)($avgAmts[$mi] ?? 0);
-                    if ($avgLoan <= 0) continue;
-                    $disbAmt     = $productLoans * $avgLoan;
-
-                    if ($fundedBy === 'by_odas') {
-                        $odaDisbursements[$mi] += $disbAmt;
-                    } else {
-                        $mtlDisbursements[$mi] += $disbAmt;
-                    }
-                }
-            }
-        }
-
-        // Read new-branch product rows and their monthly disbursement amounts
-        $newBranchConfig = DB::table('microfinance_new_branch_configs')
-            ->where('study_id', $studyId)->first();
-
-        if ($newBranchConfig) {
-            $newBranchRows = json_decode($newBranchConfig->product_mix_config ?? '[]', true) ?? [];
-
-            foreach ($newBranchRows as $nbRow) {
-                $fundedBy    = $nbRow['funded_by'] ?? 'by_odas';
-                $avgAmounts  = $nbRow['avg_amount_monthly'] ?? [];
-
-                // New branches: disbursement = num_loans × avg_amount per month
-                // num_loans comes from branch hiring × cases, already aggregated in projection_rows
-                // We approximate using the monthly_disbursements if stored, or use avg_amount × branch loan count.
-                // The most reliable source: the projection_results already include new branch disbursements
-                // in the totals. To split them, we use the product mix % from the nb config.
-                $mixRates = $nbRow['product_mix_monthly'] ?? [];
-
-                // Build new-branch loan count similarly
-                $nbHiringData = json_decode($newBranchConfig->hiring_data ?? '[]', true) ?? [];
-                $nbMonthlyLoans = array_fill(0, $totalMonths, 0);
-                foreach ($nbHiringData as $lo) {
-                    $initialCount = (int)($lo['initial_count'] ?? 0);
-                    $hiring       = $lo['hiring'] ?? [];
-                    $cases        = $lo['cases'] ?? [];
-                    $cumCount     = $initialCount;
-                    for ($mi = 0; $mi < $totalMonths; $mi++) {
-                        $cumCount += (int)($hiring[$mi] ?? 0);
-                        $nbMonthlyLoans[$mi] += $cumCount * (int)($cases[$mi] ?? 0);
-                    }
-                }
-
-                for ($mi = 0; $mi < $totalMonths; $mi++) {
-                    $mixPct       = (float)($mixRates[$mi] ?? 0) / 100;
-                    $productLoans = self::productLoans($nbMonthlyLoans[$mi], $mixPct);
-                    if ($productLoans <= 0) continue;
-                    $avgLoan = (float)($avgAmounts[$mi] ?? 25000);
-                    if ($avgLoan <= 0) $avgLoan = 25000;
-                    $disbAmt = $productLoans * $avgLoan;
-
-                    if ($fundedBy === 'by_odas') {
-                        $odaDisbursements[$mi] += $disbAmt;
-                    } else {
-                        $mtlDisbursements[$mi] += $disbAmt;
-                    }
+        // The loans the calculation lends, existing AND new branches, as the sale of a cohort counts them
+        // (SecuritizationCalculator::microfinanceCohortItems). Vero sums every product by its funding the same way
+        // (MicrofinanceLoanController::store). The new branches were missing (2026-12-02): they were read from a column
+        // that does not exist.
+        $odaDisbursements = array_fill(0, $totalMonths, 0.0);
+        $mtlDisbursements = array_fill(0, $totalMonths, 0.0);
+        for ($mi = 0; $mi < $totalMonths; $mi++) {
+            foreach (SecuritizationCalculator::microfinanceCohortItems($study, $totalMonths, $mi) as $item) {
+                if ($item['funded_by'] === 'by_odas') {
+                    $odaDisbursements[$mi] += $item['principal'];
+                } else {
+                    $mtlDisbursements[$mi] += $item['principal'];
                 }
             }
         }
@@ -1979,82 +1899,24 @@ public function fundingLoanReport($companyId, $studyId)
     $odaDebtPct = $fundingConfig ? json_decode($fundingConfig->oda_oda_pct   ?? '[]', true) : array_fill(0, $totalMonths, 80);
     $mtlDebtPct = $fundingConfig ? json_decode($fundingConfig->mtl_loans_pct ?? '[]', true) : array_fill(0, $totalMonths, 80);
 
-    // Load all product rows across all scopes
-    $rows = DB::table('microfinance_projection_rows')
-        ->where('study_id', $studyId)
-        ->orderBy('row_order')
-        ->get();
-
-    // Load config for loan officer data
-    $config = DB::table('microfinance_projection_configs')
-        ->where('study_id', $studyId)
-        ->first();
-
-    // Build monthly total loans (loan officers × cases) — same as calculate()
-    $monthlyTotalLoans = array_fill(0, $totalMonths, 0);
-
-    $loOfficers = $config ? json_decode($config->loan_officers_hiring ?? '[]', true) : [];
-    foreach ($loOfficers as $lo) {
-        $hiring   = $lo['hiring'] ?? [];
-        $initCount = (int)($lo['initial_count'] ?? 0);
-        $cases    = $lo['cases'] ?? [];
-        $cumCount = $initCount;
-        for ($mi = 0; $mi < $totalMonths; $mi++) {
-            $cumCount += (int)($hiring[$mi] ?? 0);
-            $monthlyTotalLoans[$mi] += $cumCount * (int)($cases[$mi] ?? 0);
-        }
-    }
-
-    // Also include new branch loan officers if present
-    $newBranchConfig = DB::table('microfinance_new_branch_configs')
-        ->where('study_id', $studyId)
-        ->where('scope_type', 'all_branches')
-        ->first();
-
-    if ($newBranchConfig) {
-        $nbLo = json_decode($newBranchConfig->new_loan_officers_hiring ?? '[]', true);
-        $nbCases = json_decode($newBranchConfig->new_loan_officers_cases ?? '[]', true);
-        $branchOpenings = json_decode($newBranchConfig->branch_openings ?? '[]', true);
-
-        // Accumulate new branch loan officers per month
-        foreach ($nbLo as $loKey => $hiringArr) {
-            $cumNb = 0;
-            for ($mi = 0; $mi < $totalMonths; $mi++) {
-                $cumNb += (int)($hiringArr[$mi] ?? 0);
-                $monthlyTotalLoans[$mi] += $cumNb * (int)(($nbCases[$loKey][$mi] ?? 0));
-            }
-        }
-    }
-
+    // The loans the calculation lends each month, existing AND new branches, each with its own product, as the sale of a
+    // cohort counts them (SecuritizationCalculator::microfinanceCohortItems). The new branches were missing (2026-12-02):
+    // their officers were read in a shape they are not saved in, and they were put on the existing branches' products.
     $loans = [];
 
-    foreach ($rows as $row) {
-        $flatRates  = json_decode($row->flat_rate_monthly, true) ?? [];
-        $mixRates   = json_decode($row->product_mix_monthly ?? '[]', true) ?? [];
-        $avgAmts    = json_decode($row->avg_amount_monthly, true) ?? [];
-        $tenor      = (int) $row->tenor_months;
-        // no grace on a microfinance loan (phase 4); the setup fee is part of the flat rate (MicrofinanceLoanSchedule)
-        $setupFeeRates     = json_decode($row->setup_fee_rate_monthly ?? 'null', true) ?? [];
-        $setupFeeDurations = json_decode($row->setup_fee_duration_monthly ?? 'null', true) ?? [];
-        $earlyCount = (int)($row->early_payment_installments_count ?? 0);
-        $fundedBy   = $row->funded_by;
-
-        for ($disbMi = 0; $disbMi < $totalMonths; $disbMi++) {
-            $mixPct       = (float)($mixRates[$disbMi] ?? 0) / 100;
-            $totalLoans   = $monthlyTotalLoans[$disbMi];
-            $productLoans = self::productLoans($totalLoans, $mixPct);
-            if ($productLoans <= 0) continue;
-
-            $avgLoan     = (float)($avgAmts[$disbMi] ?? 25000);
-            if ($avgLoan <= 0) $avgLoan = 25000;
-
-            $totalDisbAmt     = $productLoans * $avgLoan;
+    for ($disbMi = 0; $disbMi < $totalMonths; $disbMi++) {
+        foreach (SecuritizationCalculator::microfinanceCohortItems($study, $totalMonths, $disbMi) as $item) {
+            $tenor        = $item['tenor'];
+            $earlyCount   = $item['early_count'];
+            $fundedBy     = $item['funded_by'];
+            $productLoans = $item['loans'];
+            $totalDisbAmt = $item['principal'];
             $debtPct          = ($fundedBy === 'by_odas')
                 ? (float)($odaDebtPct[$disbMi] ?? 80) / 100
                 : (float)($mtlDebtPct[$disbMi] ?? 80) / 100;
             $fundingPrincipal = $totalDisbAmt * $debtPct;
 
-            $flatPct          = (float)($flatRates[$disbMi] ?? 30);
+            $flatPct          = $item['flat'];
 
             $disbDate = $studyStart->copy()->addMonths($disbMi)->startOfMonth();
 
@@ -2065,7 +1927,7 @@ public function fundingLoanReport($companyId, $studyId)
             // Client loan — apply early-payment bundling to match calculate() logic
             $clientSchedule = [];
             $clientSummary  = ['total_interest' => 0, 'total_paid' => 0];
-            $rawSchedule    = MicrofinanceLoanSchedule::client($totalDisbAmt, $flatPct, (float)($setupFeeRates[$disbMi] ?? 1), (int) round((float)($setupFeeDurations[$disbMi] ?? 12)), $tenor, $disbDate);
+            $rawSchedule    = MicrofinanceLoanSchedule::client($totalDisbAmt, $flatPct, $item['setup_fee'], $item['setup_fee_months'], $tenor, $disbDate);
             $clientSchedule = $this->applyEarlyPaymentToSchedule($rawSchedule, $earlyCount);
             foreach ($clientSchedule as $p) {
                 if (($p['row_type'] ?? '') === 'disbursement') continue;
@@ -2130,7 +1992,7 @@ public function fundingLoanReport($companyId, $studyId)
             }
 
             $loans[] = [
-                'product_name'      => $row->product_name,
+                'product_name'      => $item['product_name'],
                 'disb_month_label'  => $disbDate->format('M Y'),
                 'funded_by'         => $fundedBy,
                 'tenor_months'      => $tenor,

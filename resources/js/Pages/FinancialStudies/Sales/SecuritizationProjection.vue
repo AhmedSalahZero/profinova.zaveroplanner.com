@@ -78,7 +78,7 @@
                     <td>
                       <select v-model="row.securitization_date" class="sel wide-select">
                         <option value="">— Select month —</option>
-                        <option v-for="m in studyMonths" :key="m.value" :value="m.value + '-01'" :disabled="m.beforeOperation" :title="m.beforeOperation ? beforeOperationTitle(study) : undefined">{{ m.label }}</option>
+                        <option v-for="m in studyMonths" :key="m.value" :value="m.value + '-01'" :disabled="m.beforeOperation || soldBeforeLent(row, m)" :title="m.beforeOperation ? beforeOperationTitle(study) : (soldBeforeLent(row, m) ? 'Loans are sold once they are lent: choose the disbursement month or a later one.' : undefined)">{{ m.label }}</option>
                       </select>
                     </td>
 
@@ -315,6 +315,9 @@ const studyMonths = computed(() => {
   }
   return months
 })
+
+// loans are sold once they are lent (2026-12-02): a sale month before the row's disbursement month cannot be picked
+const soldBeforeLent = (row, m) => Boolean(row.disbursement_date) && m.value < row.disbursement_date
 
 // ── Rows (input state) ────────────────────────────────────────────────────────
 const defaultFirstStream = computed(() => props.eligibleStreams[0] ?? '')
