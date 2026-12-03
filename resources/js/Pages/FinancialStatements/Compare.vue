@@ -1,54 +1,54 @@
 <template>
-  <Head :title="`Multi-Period View — ${company.name}`" />
+  <Head :title="tx('Multi-Period View — {name}', { name: company.name })" />
   <ZaveroLayout accent="blue">
 
     <div class="pagehead">
       <div>
-        <Link :href="`/companies/${company.id}/financial-statements`" class="backlink">← Back to Statements</Link>
-        <p class="eyebrow mt2">Financial Statements</p>
-        <h2>📊 Multi-Period Financial View</h2>
+        <Link :href="`/companies/${company.id}/financial-statements`" class="backlink">{{ tx('← Back to Statements') }}</Link>
+        <p class="eyebrow mt2">{{ tx('Financial Statements') }}</p>
+        <h2>{{ tx('📊 Multi-Period Financial View') }}</h2>
         <p class="lead mb0">{{ company.name }}</p>
       </div>
     </div>
 
     <!-- the mode, the years and the view switches -->
     <div class="row cmp-bar">
-      <div class="seg cmp-modes" role="group" aria-label="Mode">
-        <button v-for="m in modes" :key="m.key" type="button" class="btn sm" :class="{ 'btn-line': currentMode !== m.key }" :aria-pressed="String(currentMode === m.key)" @click="switchMode(m.key)">{{ m.label }}</button>
+      <div class="seg cmp-modes" role="group" :aria-label="tx('Mode')">
+        <button v-for="m in modes" :key="m.key" type="button" class="btn sm" :class="{ 'btn-line': currentMode !== m.key }" :aria-pressed="String(currentMode === m.key)" @click="switchMode(m.key)">{{ tx(m.label) }}</button>
       </div>
 
       <template v-if="currentMode === 'monthly' || currentMode === 'yoy'">
-        <select v-model="selectedYearA" class="sel" aria-label="Year" @change="reloadData">
+        <select v-model="selectedYearA" class="sel" :aria-label="tx('Year')" @change="reloadData">
           <option v-for="y in availableYears" :key="y" :value="y">{{ y }}</option>
         </select>
         <template v-if="currentMode === 'yoy'">
-          <span class="mute small">vs</span>
-          <select v-model="selectedYearB" class="sel" aria-label="Compare with" @change="reloadData">
+          <span class="mute small">{{ tx('vs') }}</span>
+          <select v-model="selectedYearB" class="sel" :aria-label="tx('Compare with')" @change="reloadData">
             <option v-for="y in availableYears" :key="y" :value="y">{{ y }}</option>
           </select>
         </template>
       </template>
 
-      <button type="button" class="btn btn-line sm" @click="toggleAllSections">{{ allExpanded ? 'Collapse All' : 'Expand All' }}</button>
+      <button type="button" class="btn btn-line sm" @click="toggleAllSections">{{ allExpanded ? tx('Collapse All') : tx('Expand All') }}</button>
 
       <label v-if="currentMode !== 'yoy'" class="row gap2 cmp-switch-label">
-        <span class="small">Common-Size %</span>
+        <span class="small">{{ tx('Common-Size %') }}</span>
         <input v-model="showCommonSize" type="checkbox" role="switch" class="cmp-switch" />
       </label>
       <label v-if="currentMode === 'yoy'" class="row gap2 cmp-switch-label">
-        <span class="small">Show Δ%</span>
+        <span class="small">{{ tx('Show Δ%') }}</span>
         <input v-model="showPctChange" type="checkbox" role="switch" class="cmp-switch" />
       </label>
     </div>
 
     <!-- the statements -->
-    <nav class="subtabs" aria-label="Statements">
+    <nav class="subtabs" :aria-label="tx('Statements')">
       <button v-for="tab in statementTabs" :key="tab.key" type="button" :class="{ on: activeTab === tab.key }" :aria-pressed="String(activeTab === tab.key)" @click="setTab(tab.key)">
-        {{ tab.icon }} {{ tab.label }}
+        {{ tab.icon }} {{ tx(tab.label) }}
       </button>
     </nav>
 
-    <div v-if="activeTab !== 'ratios' && !filteredRows.length" class="empty">No data available for the selected period and statement type.</div>
+    <div v-if="activeTab !== 'ratios' && !filteredRows.length" class="empty">{{ tx('No data available for the selected period and statement type.') }}</div>
 
     <!-- ── MONTHLY MODE ── -->
     <template v-else-if="currentMode === 'monthly' && activeTab !== 'ratios'">
@@ -56,11 +56,11 @@
         <table>
           <thead>
             <tr>
-              <th>Description</th>
+              <th>{{ tx('Description') }}</th>
               <th v-for="col in columnsA" :key="col.label" class="num" :class="colTypeClass(col)">
-                <div>{{ col.label }}</div>
-                <div v-if="col.col_type === 'quarter'" class="cmp-sub">Quarterly</div>
-                <div v-if="col.col_type === 'ytd'" class="cmp-sub">Year-to-Date</div>
+                <div>{{ tx(col.label) }}</div>
+                <div v-if="col.col_type === 'quarter'" class="cmp-sub">{{ tx('Quarterly') }}</div>
+                <div v-if="col.col_type === 'ytd'" class="cmp-sub">{{ tx('Year-to-Date') }}</div>
               </th>
             </tr>
           </thead>
@@ -69,9 +69,9 @@
               <tr :class="row.is_computed ? 'sub' : 'cmp-sec'" @click="!row.is_computed && toggleSection(row.key)">
                 <td class="name-cell">
                   <button v-if="!row.is_computed && (row.line_item_labels?.length ?? 0) > 0" type="button" class="cmp-toggle" :aria-expanded="String(expandedSections.has(row.key))" @click.stop="toggleSection(row.key)">
-                    <span class="cmp-chev" :class="{ 'cmp-open': expandedSections.has(row.key) }" aria-hidden="true">›</span>{{ row.label }}<span class="mute small cmp-count">({{ row.line_item_labels.length }})</span>
+                    <span class="cmp-chev" :class="{ 'cmp-open': expandedSections.has(row.key) }" aria-hidden="true">›</span>{{ tx(row.label) }}<span class="mute small cmp-count">({{ row.line_item_labels.length }})</span>
                   </button>
-                  <span v-else class="cmp-label"><span v-if="row.is_computed" class="badge cmp-auto">AUTO</span>{{ row.label }}</span>
+                  <span v-else class="cmp-label"><span v-if="row.is_computed" class="badge cmp-auto">{{ tx('AUTO') }}</span>{{ tx(row.label) }}</span>
                 </td>
                 <td v-for="col in columnsA" :key="col.label" class="num" :class="colTypeClass(col)">
                   <div class="cmp-v" :class="totalClass(getVal(col, row.key), col, row)">{{ formatNum(getVal(col, row.key)) }}</div>
@@ -93,22 +93,22 @@
       </div>
 
       <div class="chart-leg cmp-leg">
-        <span><i class="sq cmp-k-m"></i>Monthly</span>
-        <span><i class="sq cmp-k-q"></i>Quarterly total</span>
-        <span><i class="sq cmp-k-y"></i>Year-to-Date</span>
-        <span class="mute">› Click a section row to expand/collapse sub-items</span>
+        <span><i class="sq cmp-k-m"></i>{{ tx('Monthly') }}</span>
+        <span><i class="sq cmp-k-q"></i>{{ tx('Quarterly total') }}</span>
+        <span><i class="sq cmp-k-y"></i>{{ tx('Year-to-Date') }}</span>
+        <span class="mute">{{ tx('› Click a section row to expand/collapse sub-items') }}</span>
       </div>
     </template>
 
     <!-- ── YEAR-ON-YEAR MODE ── -->
     <template v-else-if="currentMode === 'yoy' && activeTab !== 'ratios'">
 
-      <p v-if="yoyYtd?.months === 'none'" class="note">{{ yearA }} and {{ yearB }} have no month in common, so there is no year to date to compare.</p>
+      <p v-if="yoyYtd?.months === 'none'" class="note">{{ tx('{yearA} and {yearB} have no month in common, so there is no year to date to compare.', { yearA: yearA, yearB: yearB }) }}</p>
       <div v-if="yoySummaryKpis.length" class="tiles">
         <div v-for="kpi in yoySummaryKpis" :key="kpi.label" class="tile">
-          <span>{{ kpi.label }}</span>
+          <span>{{ tx(kpi.label) }}</span>
           <b>{{ kpi.valueA }}</b>
-          <span>{{ kpi.valueB }} <span v-if="kpi.valueB !== '—'" class="badge cmp-chg" :class="kpi.positive ? 'b-green' : 'b-red'">{{ kpi.positive ? '▲' : '▼' }} {{ kpi.pct }}% vs {{ yearB }}</span></span>
+          <span>{{ kpi.valueB }} <span v-if="kpi.valueB !== '—'" class="badge cmp-chg" :class="kpi.positive ? 'b-green' : 'b-red'">{{ tx('{v} {pct}% vs {yearB}', { v: kpi.positive ? '▲' : '▼', pct: kpi.pct, yearB: yearB }) }}</span></span>
         </div>
       </div>
 
@@ -121,7 +121,7 @@
               <th :colspan="showPctChange ? 3 : 2" class="tc cmp-month cmp-ytd">{{ ytdTitle }}</th>
             </tr>
             <tr>
-              <th>Description</th>
+              <th>{{ tx('Description') }}</th>
               <template v-for="monthNum in yoyMonths" :key="'mh'+monthNum">
                 <th class="num cmp-month">{{ yearA }}</th>
                 <th class="num cmp-b">{{ yearB }}</th>
@@ -137,9 +137,9 @@
               <tr :class="row.is_computed ? 'sub' : 'cmp-sec'" @click="!row.is_computed && toggleSection(row.key)">
                 <td class="name-cell">
                   <button v-if="!row.is_computed && (row.line_item_labels?.length ?? 0) > 0" type="button" class="cmp-toggle" :aria-expanded="String(expandedSections.has(row.key))" @click.stop="toggleSection(row.key)">
-                    <span class="cmp-chev" :class="{ 'cmp-open': expandedSections.has(row.key) }" aria-hidden="true">›</span>{{ row.label }}<span class="mute small cmp-count">({{ row.line_item_labels.length }})</span>
+                    <span class="cmp-chev" :class="{ 'cmp-open': expandedSections.has(row.key) }" aria-hidden="true">›</span>{{ tx(row.label) }}<span class="mute small cmp-count">({{ row.line_item_labels.length }})</span>
                   </button>
-                  <span v-else class="cmp-label"><span v-if="row.is_computed" class="badge cmp-auto">AUTO</span>{{ row.label }}</span>
+                  <span v-else class="cmp-label"><span v-if="row.is_computed" class="badge cmp-auto">{{ tx('AUTO') }}</span>{{ tx(row.label) }}</span>
                 </td>
 
                 <template v-for="monthNum in yoyMonths" :key="'mv'+monthNum">
@@ -186,25 +186,25 @@
       </div>
 
       <div class="chart-leg cmp-leg">
-        <span><i class="sq cmp-k-m"></i><b>{{ yearA }}</b>(current)</span>
-        <span><i class="sq cmp-k-b"></i>{{ yearB }} (comparison)</span>
-        <span v-if="showPctChange"><i class="sq cmp-k-d"></i>% Change</span>
-        <span><span class="pos">▲ green</span> = improvement · <span class="neg">▼ red</span> = decline</span>
+        <span><i class="sq cmp-k-m"></i><b>{{ yearA }}</b>{{ tx('(current)') }}</span>
+        <span><i class="sq cmp-k-b"></i>{{ tx('{yearB} (comparison)', { yearB: yearB }) }}</span>
+        <span v-if="showPctChange"><i class="sq cmp-k-d"></i>{{ tx('% Change') }}</span>
+        <span><span class="pos">{{ tx('▲ green') }}</span> {{ tx('= improvement ·') }} <span class="neg">{{ tx('▼ red') }}</span> {{ tx('= decline') }}</span>
       </div>
     </template>
 
     <!-- ── CUSTOM MODE (with chosen periods) ── -->
     <template v-else-if="currentMode === 'custom' && customColumns.length > 0 && activeTab !== 'ratios'">
       <div class="row cmp-custom-head">
-        <p class="mb0">Comparing <strong>{{ customColumns.length }}</strong> selected period(s)</p>
-        <Link :href="`/companies/${company.id}/financial-statements`" class="btn btn-line sm">Change periods</Link>
+        <p class="mb0">{{ tx('Comparing') }} <strong>{{ customColumns.length }}</strong> {{ tx('selected period(s)') }}</p>
+        <Link :href="`/companies/${company.id}/financial-statements`" class="btn btn-line sm">{{ tx('Change periods') }}</Link>
       </div>
       <div class="tw nomax cmp-table">
         <table>
           <thead>
             <tr>
-              <th>Description</th>
-              <th v-for="col in customColumns" :key="col.id || col.label" class="num">{{ col.label }}</th>
+              <th>{{ tx('Description') }}</th>
+              <th v-for="col in customColumns" :key="col.id || col.label" class="num">{{ tx(col.label) }}</th>
             </tr>
           </thead>
           <tbody>
@@ -212,9 +212,9 @@
               <tr :class="row.is_computed ? 'sub' : 'cmp-sec'" @click="!row.is_computed && toggleSection(row.key)">
                 <td class="name-cell">
                   <button v-if="!row.is_computed && (row.line_item_labels?.length ?? 0) > 0" type="button" class="cmp-toggle" :aria-expanded="String(expandedSections.has(row.key))" @click.stop="toggleSection(row.key)">
-                    <span class="cmp-chev" :class="{ 'cmp-open': expandedSections.has(row.key) }" aria-hidden="true">›</span>{{ row.label }}<span class="mute small cmp-count">({{ row.line_item_labels.length }})</span>
+                    <span class="cmp-chev" :class="{ 'cmp-open': expandedSections.has(row.key) }" aria-hidden="true">›</span>{{ tx(row.label) }}<span class="mute small cmp-count">({{ row.line_item_labels.length }})</span>
                   </button>
-                  <span v-else class="cmp-label"><span v-if="row.is_computed" class="badge cmp-auto">AUTO</span>{{ row.label }}</span>
+                  <span v-else class="cmp-label"><span v-if="row.is_computed" class="badge cmp-auto">{{ tx('AUTO') }}</span>{{ tx(row.label) }}</span>
                 </td>
                 <td v-for="col in customColumns" :key="col.id || col.label" class="num">
                   <div class="cmp-v" :class="rowTotalClass(getVal(col, row.key), row)">{{ formatNum(getVal(col, row.key)) }}</div>
@@ -236,33 +236,33 @@
       </div>
 
       <div class="chart-leg cmp-leg">
-        <span><i class="sq cmp-k-c"></i>Custom periods</span>
-        <span class="mute">› Click a section row to expand/collapse line items</span>
-        <Link :href="`/companies/${company.id}/financial-statements`">← Back to Statements</Link>
+        <span><i class="sq cmp-k-c"></i>{{ tx('Custom periods') }}</span>
+        <span class="mute">{{ tx('› Click a section row to expand/collapse line items') }}</span>
+        <Link :href="`/companies/${company.id}/financial-statements`">{{ tx('← Back to Statements') }}</Link>
       </div>
     </template>
 
     <!-- ── RATIOS (monthly and custom) ── -->
     <template v-else-if="activeTab === 'ratios' && (currentMode === 'monthly' || currentMode === 'custom')">
       <div class="note info">
-        <strong>📐 Ratio Analysis — Computed from Statement Totals</strong>
-        <p class="mb0 mt1 small">Ratios are derived from the P&amp;L and Balance Sheet figures in each period column. Color thresholds are indicative benchmarks.</p>
+        <strong>{{ tx('📐 Ratio Analysis — Computed from Statement Totals') }}</strong>
+        <p class="mb0 mt1 small">{{ tx('Ratios are derived from the P&L and Balance Sheet figures in each period column. Color thresholds are indicative benchmarks.') }}</p>
       </div>
 
       <div v-for="group in ratioGroups" :key="group.key" class="tw nomax cmp-ratio">
         <table>
           <thead>
             <tr>
-              <th :class="groupColorClass(group.color, 'header')">{{ group.label }}</th>
-              <th v-for="col in ratioColumns" :key="col.label ?? col.id" class="num" :class="colTypeClass(col)">{{ col.label }}</th>
+              <th :class="groupColorClass(group.color, 'header')">{{ tx(group.label) }}</th>
+              <th v-for="col in ratioColumns" :key="col.label ?? col.id" class="num" :class="colTypeClass(col)">{{ tx(col.label) }}</th>
             </tr>
           </thead>
           <tbody>
             <tr v-for="ratio in group.ratios" :key="ratio.key">
               <td class="name-cell">
-                <span class="badge cmp-fmt" :class="groupColorClass(group.color, 'badge')">{{ ratio.format === 'pct' ? '%' : ratio.format === 'x' ? '×' : ratio.format === 'days' ? 'd' : '#' }}</span>
-                {{ ratio.label }}
-                <span class="mute small">({{ ratio.higherBetter ? '↑ better' : '↓ better' }})</span>
+                <span class="badge cmp-fmt" :class="groupColorClass(group.color, 'badge')">{{ ratio.format === 'pct' ? '%' : ratio.format === 'x' ? '×' : ratio.format === 'days' ? tx('d') : '#' }}</span>
+                {{ tx(ratio.label) }}
+                <span class="mute small">({{ ratio.higherBetter ? tx('↑ better') : tx('↓ better') }})</span>
               </td>
               <td v-for="col in ratioColumns" :key="col.label ?? col.id" class="num" :class="colTypeClass(col)">
                 <span class="num" :class="ratioColor(calcRatio(ratio.fn, col), ratio.higherBetter, ratio.format)">{{ formatRatioVal(calcRatio(ratio.fn, col), ratio.format) }}</span>
@@ -273,25 +273,25 @@
       </div>
 
       <div class="chart-leg cmp-leg">
-        <span><i class="sq cmp-k-good"></i>Strong</span>
-        <span><i class="sq cmp-k-mid"></i>Moderate</span>
-        <span><i class="sq cmp-k-bad"></i>Weak</span>
-        <span><span class="mute">—</span> Insufficient data for this period</span>
-        <span class="mute cmp-leg-note"><em>Ratios requiring Balance Sheet data (liquidity, leverage) will show — for periods without BS entries.</em></span>
+        <span><i class="sq cmp-k-good"></i>{{ tx('Strong') }}</span>
+        <span><i class="sq cmp-k-mid"></i>{{ tx('Moderate') }}</span>
+        <span><i class="sq cmp-k-bad"></i>{{ tx('Weak') }}</span>
+        <span><span class="mute">—</span> {{ tx('Insufficient data for this period') }}</span>
+        <span class="mute cmp-leg-note"><em>{{ tx('Ratios requiring Balance Sheet data (liquidity, leverage) will show — for periods without BS entries.') }}</em></span>
       </div>
     </template>
 
     <!-- ── RATIOS — not in year against year ── -->
     <div v-else-if="activeTab === 'ratios' && currentMode === 'yoy'" class="empty">
-      <strong>📐 Ratio Analysis</strong>
-      <p class="mute small mb0">Switch to <strong>Monthly</strong> or <strong>Custom</strong> mode to view ratio trends across periods.</p>
+      <strong>{{ tx('📐 Ratio Analysis') }}</strong>
+      <p class="mute small mb0">{{ tx('Switch to') }} <strong>{{ tx('Monthly') }}</strong> {{ tx('or') }} <strong>{{ tx('Custom') }}</strong> {{ tx('mode to view ratio trends across periods.') }}</p>
     </div>
 
     <!-- ── CUSTOM MODE with no periods ── -->
     <div v-else-if="currentMode === 'custom'" class="empty">
-      <strong>Custom Period Comparison</strong>
-      <p class="mute small mb0">Go back to the statements list, tick the checkboxes on the periods you want, then click "Compare".</p>
-      <Link :href="`/companies/${company.id}/financial-statements`" class="btn">← Back to Statements</Link>
+      <strong>{{ tx('Custom Period Comparison') }}</strong>
+      <p class="mute small mb0">{{ tx('Go back to the statements list, tick the checkboxes on the periods you want, then click "Compare".') }}</p>
+      <Link :href="`/companies/${company.id}/financial-statements`" class="btn">{{ tx('← Back to Statements') }}</Link>
     </div>
 
   </ZaveroLayout>
@@ -301,6 +301,7 @@
 import { ref, computed } from 'vue'
 import { Head, Link, router } from '@inertiajs/vue3'
 import ZaveroLayout from '@/Layouts/ZaveroLayout.vue'
+import { tx } from '@/i18n/tx'
 
 const props = defineProps({
   company:        Object,
@@ -328,15 +329,15 @@ const showPctChange   = ref(true)
 const expandedSections = ref(new Set())
 
 const modes = [
-  { key: 'monthly', label: '📅 Monthly' },
-  { key: 'yoy',     label: '🔁 Year vs Year' },
-  { key: 'custom',  label: '⚙️ Custom' },
+  { key: 'monthly', label: tx('📅 Monthly') },
+  { key: 'yoy',     label: tx('🔁 Year vs Year') },
+  { key: 'custom',  label: tx('⚙️ Custom') },
 ]
 const statementTabs = [
-  { key: 'income',        label: 'Income Statement', icon: '📊' },
-  { key: 'balance_sheet', label: 'Balance Sheet',    icon: '⚖️' },
-  { key: 'cashflow',      label: 'Cash Flow',        icon: '💧' },
-  { key: 'ratios',        label: 'Ratio Analysis',   icon: '📐' },
+  { key: 'income',        label: tx('Income Statement'), icon: '📊' },
+  { key: 'balance_sheet', label: tx('Balance Sheet'),    icon: '⚖️' },
+  { key: 'cashflow',      label: tx('Cash Flow'),        icon: '💧' },
+  { key: 'ratios',        label: tx('Ratio Analysis'),   icon: '📐' },
 ]
 
 const filteredRows = computed(() => {
@@ -430,7 +431,7 @@ const yoyMapB = computed(() => {
 })
 const ytdColA = computed(() => (props.yoyYtd ? props.yoyYtd.a : (props.columnsA ?? []).find(c => c.col_type === 'ytd')))
 const ytdColB = computed(() => (props.yoyYtd ? props.yoyYtd.b : (props.columnsB ?? []).find(c => c.col_type === 'ytd')))
-const ytdTitle = computed(() => ({ some: 'YTD (same months)', none: 'YTD' })[props.yoyYtd?.months] ?? 'Full YTD')
+const ytdTitle = computed(() => ({ some: tx('YTD (same months)'), none: 'YTD' })[props.yoyYtd?.months] ?? tx('Full YTD'))
 
 const yoyMonths = computed(() => {
   const keys = new Set([...Object.keys(yoyMapA.value), ...Object.keys(yoyMapB.value)])
@@ -527,10 +528,10 @@ function lineClass(value) {
 // KPI summary cards
 const yoySummaryKpis = computed(() => {
   return [
-    { key: 'sales_revenue', label: 'Revenue' },
-    { key: 'gross_profit',  label: 'Gross Profit' },
-    { key: 'ebitda',        label: 'EBITDA' },
-    { key: 'net_profit',    label: 'Net Profit' },
+    { key: 'sales_revenue', label: tx('Revenue') },
+    { key: 'gross_profit',  label: tx('Gross Profit') },
+    { key: 'ebitda',        label: tx('EBITDA') },
+    { key: 'net_profit',    label: tx('Net Profit') },
   ].map(k => {
     const va = ytdVal('A', k.key)
     const vb = ytdVal('B', k.key)
@@ -544,76 +545,76 @@ const yoySummaryKpis = computed(() => {
 const ratioGroups = [
   {
     key: 'profitability',
-    label: 'Profitability',
+    label: tx('Profitability'),
     color: 'blue',
     ratios: [
-      { key: 'gross_margin_pct',  label: 'Gross Profit Margin',   format: 'pct', higherBetter: true,
+      { key: 'gross_margin_pct',  label: tx('Gross Profit Margin'),   format: 'pct', higherBetter: true,
         fn: t => safeDiv(t.gross_profit, t.sales_revenue) * 100 },
-      { key: 'ebitda_margin_pct', label: 'EBITDA Margin',         format: 'pct', higherBetter: true,
+      { key: 'ebitda_margin_pct', label: tx('EBITDA Margin'),         format: 'pct', higherBetter: true,
         fn: t => safeDiv(t.ebitda, t.sales_revenue) * 100 },
-      { key: 'net_margin_pct',    label: 'Net Profit Margin',     format: 'pct', higherBetter: true,
+      { key: 'net_margin_pct',    label: tx('Net Profit Margin'),     format: 'pct', higherBetter: true,
         fn: t => safeDiv(t.net_profit, t.sales_revenue) * 100 },
-      { key: 'roa',               label: 'Return on Assets (ROA)',format: 'pct', higherBetter: true,
+      { key: 'roa',               label: tx('Return on Assets (ROA)'),format: 'pct', higherBetter: true,
         fn: t => safeDiv(t.net_profit, t.total_assets) * 100 },
-      { key: 'roe',               label: 'Return on Equity (ROE)',format: 'pct', higherBetter: true,
+      { key: 'roe',               label: tx('Return on Equity (ROE)'),format: 'pct', higherBetter: true,
         fn: t => safeDiv(t.net_profit, t.total_equity) * 100 },
     ],
   },
   {
     key: 'portfolio',
-    label: 'Portfolio Quality',
+    label: tx('Portfolio Quality'),
     color: 'emerald',
     ratios: [
-      { key: 'portfolio_yield',   label: 'Portfolio Yield %',           format: 'pct', higherBetter: true,
+      { key: 'portfolio_yield',   label: tx('Portfolio Yield %'),           format: 'pct', higherBetter: true,
         fn: t => safeDiv(t.sales_revenue, (t.portfolio_performing ?? 0) + (t.portfolio_non_performing ?? 0)) * 100 },
-      { key: 'nim',               label: 'Net Interest Margin (NIM) %', format: 'pct', higherBetter: true,
+      { key: 'nim',               label: tx('Net Interest Margin (NIM) %'), format: 'pct', higherBetter: true,
         fn: t => safeDiv(t.gross_profit, (t.portfolio_performing ?? 0) + (t.portfolio_non_performing ?? 0)) * 100 },
-      { key: 'funding_cost_ratio',label: 'Funding Cost / Revenue %',    format: 'pct', higherBetter: false,
+      { key: 'funding_cost_ratio',label: tx('Funding Cost / Revenue %'),    format: 'pct', higherBetter: false,
         fn: t => safeDiv(Math.abs(t.finance_income_expense ?? 0), t.sales_revenue) * 100 },
-      { key: 'ecl_coverage',      label: 'ECL Reserve Coverage %',      format: 'pct', higherBetter: false,
+      { key: 'ecl_coverage',      label: tx('ECL Reserve Coverage %'),      format: 'pct', higherBetter: false,
         fn: t => safeDiv(t.ecl_reserve ?? 0, (t.portfolio_performing ?? 0) + (t.portfolio_non_performing ?? 0)) * 100 },
-      { key: 'portfolio_to_equity',label: 'Portfolio-to-Equity',        format: 'x',   higherBetter: false,
+      { key: 'portfolio_to_equity',label: tx('Portfolio-to-Equity'),        format: 'x',   higherBetter: false,
         fn: t => safeDiv((t.portfolio_performing ?? 0) + (t.portfolio_non_performing ?? 0), t.total_equity) },
-      { key: 'funding_ratio',     label: 'Funding Loans / Portfolio %', format: 'pct', higherBetter: false,
+      { key: 'funding_ratio',     label: tx('Funding Loans / Portfolio %'), format: 'pct', higherBetter: false,
         fn: t => safeDiv(t.funding_loans ?? 0, (t.portfolio_performing ?? 0) + (t.portfolio_non_performing ?? 0)) * 100 },
     ],
   },
   {
     key: 'efficiency',
-    label: 'Efficiency',
+    label: tx('Efficiency'),
     color: 'orange',
     ratios: [
-      { key: 'cost_income_ratio', label: 'Cost-to-Income Ratio %',   format: 'pct', higherBetter: false,
+      { key: 'cost_income_ratio', label: tx('Cost-to-Income Ratio %'),   format: 'pct', higherBetter: false,
         fn: t => safeDiv((t.marketing_expenses ?? 0) + (t.ga_expenses ?? 0) + (t.depreciation ?? 0), t.sales_revenue) * 100 },
-      { key: 'opex_ratio',        label: 'OpEx / Revenue %',          format: 'pct', higherBetter: false,
+      { key: 'opex_ratio',        label: tx('OpEx / Revenue %'),          format: 'pct', higherBetter: false,
         fn: t => safeDiv((t.marketing_expenses ?? 0) + (t.ga_expenses ?? 0), t.sales_revenue) * 100 },
-      { key: 'dep_revenue_ratio', label: 'Depreciation / Revenue %',  format: 'pct', higherBetter: false,
+      { key: 'dep_revenue_ratio', label: tx('Depreciation / Revenue %'),  format: 'pct', higherBetter: false,
         fn: t => safeDiv(t.depreciation ?? 0, t.sales_revenue) * 100 },
     ],
   },
   {
     key: 'liquidity',
-    label: 'Liquidity',
+    label: tx('Liquidity'),
     color: 'purple',
     ratios: [
-      { key: 'cash_to_st_liab',    label: 'Cash / Short-Term Liabilities', format: 'x',   higherBetter: true,
+      { key: 'cash_to_st_liab',    label: tx('Cash / Short-Term Liabilities'), format: 'x',   higherBetter: true,
         fn: t => safeDiv(t.cash_banks ?? 0, t.other_creditors ?? 0) },
-      { key: 'liquid_assets_ratio',label: 'Liquid Assets / Total Assets %',format: 'pct', higherBetter: true,
+      { key: 'liquid_assets_ratio',label: tx('Liquid Assets / Total Assets %'),format: 'pct', higherBetter: true,
         fn: t => safeDiv(t.cash_banks ?? 0, t.total_assets) * 100 },
     ],
   },
   {
     key: 'leverage',
-    label: 'Leverage & Capital',
+    label: tx('Leverage & Capital'),
     color: 'red',
     ratios: [
-      { key: 'debt_to_equity',    label: 'Debt-to-Equity',                 format: 'x',   higherBetter: false,
+      { key: 'debt_to_equity',    label: tx('Debt-to-Equity'),                 format: 'x',   higherBetter: false,
         fn: t => safeDiv(t.total_liabilities, t.total_equity) },
-      { key: 'equity_ratio',      label: 'Equity Ratio %',                 format: 'pct', higherBetter: true,
+      { key: 'equity_ratio',      label: tx('Equity Ratio %'),                 format: 'pct', higherBetter: true,
         fn: t => safeDiv(t.total_equity, t.total_assets) * 100 },
-      { key: 'interest_coverage', label: 'Interest Coverage',              format: 'x',   higherBetter: true,
+      { key: 'interest_coverage', label: tx('Interest Coverage'),              format: 'x',   higherBetter: true,
         fn: t => safeDiv(t.ebit ?? 0, Math.abs(t.finance_income_expense ?? 0)) },
-      { key: 'capital_adequacy',  label: 'Capital Adequacy (Equity/Portfolio) %', format: 'pct', higherBetter: true,
+      { key: 'capital_adequacy',  label: tx('Capital Adequacy (Equity/Portfolio) %'), format: 'pct', higherBetter: true,
         fn: t => safeDiv(t.total_equity ?? 0, (t.portfolio_performing ?? 0) + (t.portfolio_non_performing ?? 0)) * 100 },
     ],
   },

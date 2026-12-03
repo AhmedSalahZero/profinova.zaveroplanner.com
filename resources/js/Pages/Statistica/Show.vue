@@ -1,24 +1,24 @@
 <template>
-  <Head :title="`${series.name} — Statistica`" />
+  <Head :title="tx('{name} — Statistica', { name: series.name })" />
   <ZaveroLayout accent="blue">
     <!-- the series keeps the colour it was saved with: the page reads it as --series -->
     <div class="sx-page" :style="{ '--series': series.color }">
       <div class="pagehead">
         <div class="sx-title">
-          <Link :href="`/companies/${props.company.id}/statistica`" class="small sx-back">← Statistica</Link>
+          <Link :href="`/companies/${props.company.id}/statistica`" class="small sx-back">{{ tx('← Statistica') }}</Link>
           <div class="row gap2 sx-name">
             <h2 class="mb0">{{ series.name }}</h2>
             <span class="badge sx-cat">{{ series.category.replace('_', ' ') }}</span>
           </div>
-          <p class="lead mb0">{{ series.frequency }}<span v-if="series.unit"> · Unit: {{ series.unit }}</span><span v-if="series.source"> · Source: {{ series.source }}</span></p>
+          <p class="lead mb0">{{ series.frequency }}<span v-if="series.unit">{{ ' ' }}{{ tx('· Unit: {unit}', { unit: series.unit }) }}</span><span v-if="series.source">{{ ' ' }}{{ tx('· Source: {source}', { source: series.source }) }}</span></p>
         </div>
         <div class="actions">
           <template v-if="canEdit">
-            <button type="button" class="btn btn-line" @click="importModal.show = true">Import CSV / Excel</button>
-            <a :href="`/companies/${props.company.id}/statistica/template`" class="btn btn-line">Template</a>
-            <button type="button" class="btn" @click="openEntryModal(null)">+ Add Entry</button>
+            <button type="button" class="btn btn-line" @click="importModal.show = true">{{ tx('Import CSV / Excel') }}</button>
+            <a :href="`/companies/${props.company.id}/statistica/template`" class="btn btn-line">{{ tx('Template') }}</a>
+            <button type="button" class="btn" @click="openEntryModal(null)">{{ tx('+ Add Entry') }}</button>
           </template>
-          <span v-else class="badge sx-viewonly">View Only</span>
+          <span v-else class="badge sx-viewonly">{{ tx('View Only') }}</span>
         </div>
       </div>
 
@@ -26,51 +26,51 @@
 
       <div class="tiles sx-tiles">
         <div class="tile">
-          <span>Latest Value</span>
+          <span>{{ tx('Latest Value') }}</span>
           <b class="num">{{ latestEntry ? formatValue(latestEntry.value) : '—' }}</b>
-          <span>{{ latestEntry ? [series.unit, formatDate(latestEntry.entry_date)].filter(Boolean).join(' · ') : 'No data' }}</span>
+          <span>{{ latestEntry ? [series.unit, formatDate(latestEntry.entry_date)].filter(Boolean).join(' · ') : tx('No data') }}</span>
         </div>
         <div class="tile" :class="popChange === null ? 'sx-none' : popChange >= 0 ? 'ok' : 'bad'">
-          <span>Period Change</span>
+          <span>{{ tx('Period Change') }}</span>
           <b class="num">{{ popChange !== null ? (popChange >= 0 ? '+' : '') + popChange.toFixed(4) : '—' }}</b>
           <span><bdi class="num">{{ popChangePct !== null ? (popChangePct >= 0 ? '+' : '') + popChangePct.toFixed(2) + '%' : '' }}</bdi></span>
         </div>
         <div class="tile">
-          <span>Data Points</span>
+          <span>{{ tx('Data Points') }}</span>
           <b class="num">{{ entries.length }}</b>
-          <span>{{ entries.length > 0 ? formatDate(entries[0].entry_date) + ' → ' + formatDate(entries[entries.length - 1].entry_date) : 'No range' }}</span>
+          <span>{{ entries.length > 0 ? formatDate(entries[0].entry_date) + ' → ' + formatDate(entries[entries.length - 1].entry_date) : tx('No range') }}</span>
         </div>
         <div class="tile" :class="!lastYoy ? 'sx-none' : lastYoy >= 0 ? 'ok' : 'bad'">
-          <span>YoY Change</span>
+          <span>{{ tx('YoY Change') }}</span>
           <b class="num">{{ lastYoy ? (lastYoy >= 0 ? '+' : '') + lastYoy.toFixed(1) + '%' : '—' }}</b>
-          <span>vs same period last year</span>
+          <span>{{ tx('vs same period last year') }}</span>
         </div>
       </div>
 
       <!-- the chart and the forecast -->
       <section class="card">
         <div class="row sx-head">
-          <h3 class="mb0">Historical Chart</h3>
+          <h3 class="mb0">{{ tx('Historical Chart') }}</h3>
           <div class="row sx-controls">
-            <div class="seg" role="group" aria-label="Date range">
-              <button v-for="r in quickRanges" :key="r.key" type="button" class="btn sm" :class="{ 'btn-line': activeQuickRange !== r.key }" :aria-pressed="String(activeQuickRange === r.key)" @click="applyQuickRange(r.key)">{{ r.label }}</button>
+            <div class="seg" role="group" :aria-label="tx('Date range')">
+              <button v-for="r in quickRanges" :key="r.key" type="button" class="btn sm" :class="{ 'btn-line': activeQuickRange !== r.key }" :aria-pressed="String(activeQuickRange === r.key)" @click="applyQuickRange(r.key)">{{ tx(r.label) }}</button>
             </div>
             <div class="row gap2 sx-dates">
-              <label for="sx-from" class="small mute">From</label>
+              <label for="sx-from" class="small mute">{{ tx('From') }}</label>
               <input id="sx-from" v-model="customStart" type="date" class="inp" />
-              <label for="sx-to" class="small mute">To</label>
+              <label for="sx-to" class="small mute">{{ tx('To') }}</label>
               <input id="sx-to" v-model="customEnd" type="date" class="inp" />
-              <button type="button" class="btn btn-line sm" @click="applyCustomRange">Apply</button>
+              <button type="button" class="btn btn-line sm" @click="applyCustomRange">{{ tx('Apply') }}</button>
             </div>
             <span class="row gap2">
               <input id="sx-forecast" v-model="showForecast" type="checkbox" role="switch" class="sx-switch" />
-              <label for="sx-forecast" class="small">Show Forecast</label>
+              <label for="sx-forecast" class="small">{{ tx('Show Forecast') }}</label>
             </span>
           </div>
         </div>
 
         <div class="sx-chart">
-          <svg v-if="chartData.points.length > 0" ref="chartSvgRef" width="100%" height="100%" :viewBox="`0 0 ${chartW} ${chartH}`" preserveAspectRatio="none" class="sx-chart-svg" role="img" :aria-label="series.name + ' history' + (showForecast && forecast.length ? ' and forecast' : '')" @mousemove="onChartMouseMove" @mouseleave="onChartMouseLeave">
+          <svg v-if="chartData.points.length > 0" ref="chartSvgRef" width="100%" height="100%" :viewBox="`0 0 ${chartW} ${chartH}`" preserveAspectRatio="none" class="sx-chart-svg" role="img" :aria-label="tx('{name} history{v}', { name: series.name, v: showForecast && forecast.length ? ' and forecast' : '' })" @mousemove="onChartMouseMove" @mouseleave="onChartMouseLeave">
             <defs>
               <linearGradient id="chartGrad" x1="0" y1="0" x2="0" y2="1">
                 <stop offset="0%" class="sx-stop" stop-opacity="0.25" />
@@ -95,7 +95,7 @@
             <path v-if="showForecast && forecastLowerPath" :d="forecastLowerPath" class="sx-fc-limit" />
 
             <template v-for="(tick, i) in chartData.xTicks" :key="i">
-              <text :x="tick.x" :y="chartH - 4" font-size="9" text-anchor="middle" class="sx-axis">{{ tick.label }}</text>
+              <text :x="tick.x" :y="chartH - 4" font-size="9" text-anchor="middle" class="sx-axis">{{ tx(tick.label) }}</text>
             </template>
 
             <template v-if="tooltip.visible">
@@ -111,33 +111,33 @@
             <div v-if="tooltip.visible && chartSvgRef" class="sx-tip" :class="{ 'sx-is-fc': tooltip.isForecast }" :style="{ ...tooltipStyle, '--series': series.color }">
               <p class="small mute mb0 sx-mono">{{ formatDate(tooltip.date) }}</p>
               <p class="mb0"><b class="num">{{ formatValue(tooltip.value) }}</b> <span class="small mute">{{ series.unit }}</span></p>
-              <p v-if="tooltip.isForecast" class="small mb0 sx-fc-text">✨ Forecast</p>
-              <p v-if="tooltip.isForecast && tooltip.upper !== null" class="small mute mb0">Range: {{ formatValue(tooltip.lower) }} – {{ formatValue(tooltip.upper) }}</p>
+              <p v-if="tooltip.isForecast" class="small mb0 sx-fc-text">{{ tx('✨ Forecast') }}</p>
+              <p v-if="tooltip.isForecast && tooltip.upper !== null" class="small mute mb0">{{ tx('Range: {formatValue} – {formatValue2}', { formatValue: formatValue(tooltip.lower), formatValue2: formatValue(tooltip.upper) }) }}</p>
             </div>
           </Teleport>
 
-          <p v-if="chartData.points.length === 0" class="mute small mb0 sx-chart-empty">Not enough data to display chart. Add at least 2 entries.</p>
+          <p v-if="chartData.points.length === 0" class="mute small mb0 sx-chart-empty">{{ tx('Not enough data to display chart. Add at least 2 entries.') }}</p>
         </div>
 
         <div v-if="showForecast && forecast.length > 0" class="chart-leg sx-legend">
-          <span class="sx-leg-hist"><i aria-hidden="true"></i>Historical</span>
-          <span class="sx-leg-fc"><i aria-hidden="true"></i>Forecast (Holt-Winters)</span>
-          <span class="sx-leg-band"><i aria-hidden="true"></i>95% Confidence Band</span>
-          <span class="sx-leg-note">Projecting {{ forecast.length }} {{ series.frequency === 'daily' ? 'days' : series.frequency === 'weekly' ? 'weeks' : series.frequency === 'monthly' ? 'months' : 'quarters' }} ahead</span>
+          <span class="sx-leg-hist"><i aria-hidden="true"></i>{{ tx('Historical') }}</span>
+          <span class="sx-leg-fc"><i aria-hidden="true"></i>{{ tx('Forecast (Holt-Winters)') }}</span>
+          <span class="sx-leg-band"><i aria-hidden="true"></i>{{ tx('95% Confidence Band') }}</span>
+          <span class="sx-leg-note">{{ tx('Projecting {n} {v} ahead', { n: forecast.length, v: series.frequency === 'daily' ? 'days' : series.frequency === 'weekly' ? 'weeks' : series.frequency === 'monthly' ? 'months' : 'quarters' }) }}</span>
         </div>
       </section>
 
       <!-- the growth from period to period -->
       <section v-if="growth.pop && growth.pop.length > 1" class="card">
-        <h3>Period-on-Period Growth Rate</h3>
+        <h3>{{ tx('Period-on-Period Growth Rate') }}</h3>
         <div class="sx-growth">
-          <svg width="100%" height="100%" :viewBox="`0 0 ${chartW} 120`" preserveAspectRatio="none" role="img" aria-label="Growth from one period to the next">
+          <svg width="100%" height="100%" :viewBox="`0 0 ${chartW} 120`" preserveAspectRatio="none" role="img" :aria-label="tx('Growth from one period to the next')">
             <line :x1="chartPad.l" :x2="chartW - chartPad.r" :y1="60" :y2="60" class="sx-zero" />
             <template v-for="(p, i) in growthBars" :key="i">
               <rect :x="p.x - p.w / 2" :y="p.y" :width="p.w" :height="p.h" rx="1" :class="p.positive ? 'sx-up' : 'sx-down'" />
             </template>
             <template v-for="(tick, i) in growthXTicks" :key="i">
-              <text :x="tick.x" y="118" font-size="8" text-anchor="middle" class="sx-axis">{{ tick.label }}</text>
+              <text :x="tick.x" y="118" font-size="8" text-anchor="middle" class="sx-axis">{{ tx(tick.label) }}</text>
             </template>
           </svg>
         </div>
@@ -147,34 +147,34 @@
         <!-- the entries -->
         <section class="card sx-entries">
           <div class="row sx-head">
-            <h3 class="mb0">Historical Data</h3>
+            <h3 class="mb0">{{ tx('Historical Data') }}</h3>
             <div class="row gap2">
               <template v-if="selectedIds.size > 0 && canEdit">
-                <span class="small sx-selected">{{ selectedIds.size }} selected</span>
-                <button type="button" class="btn btn-line sm dng" @click="confirmBulkDelete">Delete Selected</button>
-                <button type="button" class="btn btn-line sm" @click="selectedIds.clear()">Clear</button>
+                <span class="small sx-selected">{{ tx('{size} selected', { size: selectedIds.size }) }}</span>
+                <button type="button" class="btn btn-line sm dng" @click="confirmBulkDelete">{{ tx('Delete Selected') }}</button>
+                <button type="button" class="btn btn-line sm" @click="selectedIds.clear()">{{ tx('Clear') }}</button>
               </template>
-              <span class="small mute">{{ entries.length }} entries · newest first</span>
+              <span class="small mute">{{ tx('{n} entries · newest first', { n: entries.length }) }}</span>
             </div>
           </div>
           <div class="tw sx-table">
             <table>
               <thead>
                 <tr>
-                  <th v-if="canEdit" class="sx-check"><input type="checkbox" aria-label="Select all entries" :checked="allSelected" :indeterminate="someSelected" @change="toggleSelectAll" /></th>
-                  <th>Date</th>
-                  <th class="num">Value</th>
-                  <th class="num">Change</th>
-                  <th>Notes</th>
-                  <th class="tc">Actions</th>
+                  <th v-if="canEdit" class="sx-check"><input type="checkbox" :aria-label="tx('Select all entries')" :checked="allSelected" :indeterminate="someSelected" @change="toggleSelectAll" /></th>
+                  <th>{{ tx('Date') }}</th>
+                  <th class="num">{{ tx('Value') }}</th>
+                  <th class="num">{{ tx('Change') }}</th>
+                  <th>{{ tx('Notes') }}</th>
+                  <th class="tc">{{ tx('Actions') }}</th>
                 </tr>
               </thead>
               <tbody>
                 <tr v-if="entries.length === 0">
-                  <td :colspan="canEdit ? 6 : 5" class="tc mute">No entries yet. Click "Add Entry" to start recording data.</td>
+                  <td :colspan="canEdit ? 6 : 5" class="tc mute">{{ tx('No entries yet. Click "Add Entry" to start recording data.') }}</td>
                 </tr>
                 <tr v-for="(entry, i) in reversedEntries" :key="entry.id" :class="{ 'sx-row-on': selectedIds.has(entry.id) }">
-                  <td v-if="canEdit" class="sx-check"><input type="checkbox" :aria-label="'Select ' + formatDate(entry.entry_date)" :checked="selectedIds.has(entry.id)" @change="toggleSelect(entry.id)" /></td>
+                  <td v-if="canEdit" class="sx-check"><input type="checkbox" :aria-label="tx('Select {formatDate}', { formatDate: formatDate(entry.entry_date) })" :checked="selectedIds.has(entry.id)" @change="toggleSelect(entry.id)" /></td>
                   <td class="small sx-mono">{{ formatDate(entry.entry_date) }}</td>
                   <td class="num"><strong>{{ formatValue(entry.value) }}</strong> <span class="small mute">{{ series.unit }}</span></td>
                   <td class="num">
@@ -184,10 +184,10 @@
                   <td class="name-cell small mute sx-notes">{{ entry.notes || '' }}</td>
                   <td class="tc">
                     <div v-if="canEdit" class="sx-row-tools">
-                      <button type="button" class="sx-ic" :aria-label="'Edit ' + formatDate(entry.entry_date)" :title="'Edit ' + formatDate(entry.entry_date)" @click="openEntryModal(entry)">
+                      <button type="button" class="sx-ic" :aria-label="tx('Edit {formatDate}', { formatDate: formatDate(entry.entry_date) })" :title="tx('Edit {formatDate}', { formatDate: formatDate(entry.entry_date) })" @click="openEntryModal(entry)">
                         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" /></svg>
                       </button>
-                      <button type="button" class="sx-ic dng" :aria-label="'Delete ' + formatDate(entry.entry_date)" :title="'Delete ' + formatDate(entry.entry_date)" @click="confirmDeleteEntry(entry)">
+                      <button type="button" class="sx-ic dng" :aria-label="tx('Delete {formatDate}', { formatDate: formatDate(entry.entry_date) })" :title="tx('Delete {formatDate}', { formatDate: formatDate(entry.entry_date) })" @click="confirmDeleteEntry(entry)">
                         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg>
                       </button>
                     </div>
@@ -200,16 +200,16 @@
 
         <!-- the forecast -->
         <section class="card">
-          <h3 class="mb0"><span aria-hidden="true">✨</span> AI Forecast</h3>
-          <p class="mute small">Holt-Winters exponential smoothing</p>
-          <p v-if="forecast.length === 0" class="mute small tc mb0">Add at least 4 data points to generate a forecast.</p>
+          <h3 class="mb0"><span aria-hidden="true">✨</span> {{ tx('AI Forecast') }}</h3>
+          <p class="mute small">{{ tx('Holt-Winters exponential smoothing') }}</p>
+          <p v-if="forecast.length === 0" class="mute small tc mb0">{{ tx('Add at least 4 data points to generate a forecast.') }}</p>
           <div v-else class="tw sx-table">
             <table>
               <thead>
                 <tr>
-                  <th>Date</th>
-                  <th class="num">Forecast</th>
-                  <th class="num">Range</th>
+                  <th>{{ tx('Date') }}</th>
+                  <th class="num">{{ tx('Forecast') }}</th>
+                  <th class="num">{{ tx('Range') }}</th>
                 </tr>
               </thead>
               <tbody>
@@ -226,64 +226,64 @@
     </div>
 
     <!-- add or edit an entry -->
-    <ZvModal :open="entryModal.show" :title="entryModal.editing ? 'Edit Entry' : 'Add Entry'" dismiss="none" @close="entryModal.show = false">
+    <ZvModal :open="entryModal.show" :title="entryModal.editing ? tx('Edit Entry') : tx('Add Entry')" dismiss="none" @close="entryModal.show = false">
       <div class="sx-form">
         <div class="fld">
-          <label class="fld-label" for="sx-entry-date">Date *</label>
+          <label class="fld-label" for="sx-entry-date">{{ tx('Date *') }}</label>
           <input id="sx-entry-date" v-model="entryForm.entry_date" type="date" class="inp" />
         </div>
         <div class="fld">
-          <label class="fld-label" for="sx-entry-value">Value <span class="mute">({{ series.unit || 'number' }})</span></label>
-          <input id="sx-entry-value" v-model="entryForm.value" type="number" step="any" placeholder="e.g. 30.55" class="inp" />
+          <label class="fld-label" for="sx-entry-value">{{ tx('Value') }} <span class="mute">({{ series.unit || tx('number') }})</span></label>
+          <input id="sx-entry-value" v-model="entryForm.value" type="number" step="any" :placeholder="tx('e.g. 30.55')" class="inp" />
         </div>
         <div class="fld">
-          <label class="fld-label" for="sx-entry-notes">Notes (optional)</label>
-          <input id="sx-entry-notes" v-model="entryForm.notes" type="text" placeholder="Optional note..." class="inp" />
+          <label class="fld-label" for="sx-entry-notes">{{ tx('Notes (optional)') }}</label>
+          <input id="sx-entry-notes" v-model="entryForm.notes" type="text" :placeholder="tx('Optional note...')" class="inp" />
         </div>
       </div>
       <template #footer>
-        <button type="button" class="btn btn-line" @click="entryModal.show = false">Cancel</button>
-        <button type="button" class="btn" :disabled="!entryForm.entry_date || entryForm.value === ''" @click="saveEntry">{{ entryModal.editing ? 'Save Changes' : 'Add Entry' }}</button>
+        <button type="button" class="btn btn-line" @click="entryModal.show = false">{{ tx('Cancel') }}</button>
+        <button type="button" class="btn" :disabled="!entryForm.entry_date || entryForm.value === ''" @click="saveEntry">{{ entryModal.editing ? tx('Save Changes') : tx('Add Entry') }}</button>
       </template>
     </ZvModal>
 
     <!-- delete one entry -->
-    <ZvModal :open="deleteEntryModal.show" title="Delete Entry" @close="deleteEntryModal.show = false">
-      <p class="mb0">Remove the entry for <strong>{{ deleteEntryModal.entry ? formatDate(deleteEntryModal.entry.entry_date) : '' }}</strong>?</p>
+    <ZvModal :open="deleteEntryModal.show" :title="tx('Delete Entry')" @close="deleteEntryModal.show = false">
+      <p class="mb0">{{ tx('Remove the entry for') }} <strong>{{ deleteEntryModal.entry ? formatDate(deleteEntryModal.entry.entry_date) : '' }}</strong>?</p>
       <template #footer>
-        <button type="button" class="btn btn-line" @click="deleteEntryModal.show = false">Cancel</button>
-        <button type="button" class="btn btn-red" @click="executeDeleteEntry">Delete</button>
+        <button type="button" class="btn btn-line" @click="deleteEntryModal.show = false">{{ tx('Cancel') }}</button>
+        <button type="button" class="btn btn-red" @click="executeDeleteEntry">{{ tx('Delete') }}</button>
       </template>
     </ZvModal>
 
     <!-- import a file -->
-    <ZvModal :open="importModal.show" title="Import CSV / Excel" dismiss="none" @close="importModal.show = false; importError = ''">
+    <ZvModal :open="importModal.show" :title="tx('Import CSV / Excel')" dismiss="none" @close="importModal.show = false; importError = ''">
       <div class="sx-form">
         <div class="note info small mb0 sx-format">
-          <strong>File format (CSV or Excel):</strong>
-          <span>Column A: Date (any recognizable format, e.g. 2026-01-15)</span>
-          <span>Column B: Value (numeric)</span>
-          <span>Column C: Notes (optional)</span>
-          <span>First row is treated as a header and skipped. Duplicate dates will be updated.</span>
+          <strong>{{ tx('File format (CSV or Excel):') }}</strong>
+          <span>{{ tx('Column A: Date (any recognizable format, e.g. 2026-01-15)') }}</span>
+          <span>{{ tx('Column B: Value (numeric)') }}</span>
+          <span>{{ tx('Column C: Notes (optional)') }}</span>
+          <span>{{ tx('First row is treated as a header and skipped. Duplicate dates will be updated.') }}</span>
         </div>
         <p v-if="importError" class="note bad mb0">{{ importError }}</p>
         <div class="fld">
-          <label class="fld-label" for="sx-import-file">Select File</label>
+          <label class="fld-label" for="sx-import-file">{{ tx('Select File') }}</label>
           <input id="sx-import-file" ref="fileInput" type="file" accept=".csv,.xlsx,.xls" class="inp sx-file" @change="importForm.file = $event.target.files[0]; importError = ''" />
         </div>
       </div>
       <template #footer>
-        <a :href="`/companies/${props.company.id}/statistica/template`" class="btn btn-line">📥 Download Template</a>
-        <button type="button" class="btn" :disabled="!importForm.file || importLoading" @click="submitImport">{{ importLoading ? 'Importing…' : 'Import' }}</button>
+        <a :href="`/companies/${props.company.id}/statistica/template`" class="btn btn-line">{{ tx('📥 Download Template') }}</a>
+        <button type="button" class="btn" :disabled="!importForm.file || importLoading" @click="submitImport">{{ importLoading ? tx('Importing…') : tx('Import') }}</button>
       </template>
     </ZvModal>
 
     <!-- delete the chosen entries -->
-    <ZvModal :open="bulkDeleteModal.show" :title="`Delete ${selectedIds.size} ${selectedIds.size === 1 ? 'Entry' : 'Entries'}`" @close="bulkDeleteModal.show = false">
-      <p class="mb0">This will permanently delete <strong>{{ selectedIds.size }} {{ selectedIds.size === 1 ? 'entry' : 'entries' }}</strong>. This cannot be undone.</p>
+    <ZvModal :open="bulkDeleteModal.show" :title="tx('Delete {size} {v}', { size: selectedIds.size, v: selectedIds.size === 1 ? 'Entry' : 'Entries' })" @close="bulkDeleteModal.show = false">
+      <p class="mb0">{{ tx('This will permanently delete') }} <strong>{{ selectedIds.size }} {{ selectedIds.size === 1 ? tx('entry') : tx('entries') }}</strong>{{ tx('. This cannot be undone.') }}</p>
       <template #footer>
-        <button type="button" class="btn btn-line" @click="bulkDeleteModal.show = false">Cancel</button>
-        <button type="button" class="btn btn-red" @click="executeBulkDelete">Delete {{ selectedIds.size }} {{ selectedIds.size === 1 ? 'Entry' : 'Entries' }}</button>
+        <button type="button" class="btn btn-line" @click="bulkDeleteModal.show = false">{{ tx('Cancel') }}</button>
+        <button type="button" class="btn btn-red" @click="executeBulkDelete">{{ tx('Delete {size} {v}', { size: selectedIds.size, v: selectedIds.size === 1 ? 'Entry' : 'Entries' }) }}</button>
       </template>
     </ZvModal>
   </ZaveroLayout>
@@ -294,6 +294,7 @@ import { ref, computed, reactive } from 'vue'
 import { Head, Link, router, usePage } from '@inertiajs/vue3'
 import ZaveroLayout from '@/Layouts/ZaveroLayout.vue'
 import ZvModal from '@/Components/Zavero/ZvModal.vue'
+import { tx } from '@/i18n/tx'
 
 const props = defineProps({
   company:  Object,
@@ -355,11 +356,11 @@ const onChartMouseMove = (e) => {
 const onChartMouseLeave = () => { tooltip.visible = false }
 
 const quickRanges = [
-  { key: '1m',   label: '1M'  },
-  { key: '3m',   label: '3M'  },
-  { key: '6m',   label: '6M'  },
-  { key: '1y',   label: '1Y'  },
-  { key: 'all',  label: 'All' },
+  { key: '1m',   label: tx('1M')  },
+  { key: '3m',   label: tx('3M')  },
+  { key: '6m',   label: tx('6M')  },
+  { key: '1y',   label: tx('1Y')  },
+  { key: 'all',  label: tx('All') },
 ]
 const showForecast = ref(true)
 
@@ -687,7 +688,7 @@ const submitImport = () => {
         if (fileInput.value) fileInput.value.value = ''
       },
       onError: (errors) => {
-        importError.value   = errors.file ?? 'Import failed. Please check your file and try again.'
+        importError.value   = errors.file ?? tx('Import failed. Please check your file and try again.')
         importLoading.value = false
       },
     }

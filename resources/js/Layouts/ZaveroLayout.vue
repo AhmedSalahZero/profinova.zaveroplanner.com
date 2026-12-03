@@ -9,6 +9,7 @@ import ZvToast from '@/Components/Zavero/ZvToast.vue'
 import { visibleAppMenuGroups } from '@/Utils/appMenu.js'
 import { provideZvToast } from '@/Utils/zvToast.js'
 import { enterZaveroScope, setZaveroSidebarCollapsed } from '@/Utils/zvScope.js'
+import { tx } from '@/i18n/tx'
 
 const props = defineProps({
   accent: { type: String, default: 'violet' },
@@ -28,9 +29,20 @@ const canSeeSettings = computed(() =>
 
 const activeCompanyId = computed(() => {
   if (!isSuperAdmin.value) return companyId.value
-  const match = window.location.pathname.match(/\/companies\/(\d+)\//)
-  return match ? Number(match[1]) : null
+  // the super admin is "inside" a company when the address is one of that company's pages,
+  // or the Dashboard opened for one company (/dashboard?company_id=5)
+  const url = new URL(page.url || window.location.href, window.location.origin)
+  const match = url.pathname.match(/\/companies\/(\d+)\//)
+  if (match) return Number(match[1])
+  const fromDashboard = Number(url.searchParams.get('company_id'))
+  return url.pathname === '/dashboard' && fromDashboard > 0 ? fromDashboard : null
 })
+// the Dashboard tab: inside a company it opens that company's dashboard, not the super admin's one
+const dashboardHref = computed(() =>
+  isSuperAdmin.value && activeCompanyId.value
+    ? route('dashboard', { company_id: activeCompanyId.value })
+    : route('dashboard'),
+)
 const hasSidebar = computed(() => activeCompanyId.value !== null)
 const menuGroups = computed(() =>
   visibleAppMenuGroups({
@@ -125,13 +137,13 @@ onBeforeUnmount(() => {
   <div class="zv-shell">
     <header class="top">
       <div class="wrap">
-        <Link :href="route('dashboard')" class="brand" aria-label="ProFinova NBFS">
+        <Link :href="route('dashboard')" class="brand" :aria-label="tx('ProFinova NBFS')">
           <span class="logo-pill"><img src="/images/pf-mark.png" alt="" /></span>
-          <span class="brand-t">ProFinova<small>NBFS</small></span>
+          <span class="brand-t">{{ tx('ProFinova') }}<small>{{ tx('NBFS') }}</small></span>
         </Link>
 
         <nav class="tabbar" :aria-label="t('shell.mainNav')">
-          <Link :href="route('dashboard')" :class="{ on: route().current('dashboard') }">
+          <Link :href="dashboardHref" :class="{ on: route().current('dashboard') }">
             <ZvIcon name="home" :size="15" />{{ t('nav.dashboard') }}
           </Link>
           <Link
@@ -159,7 +171,7 @@ onBeforeUnmount(() => {
           <LangThemeSwitch :dark="dark" @toggle-theme="toggleTheme" />
           <details ref="userMenu" class="user-menu">
             <summary class="user-trigger" :aria-label="t('shell.account')">
-              <span class="user-avatar">{{ user.name?.charAt(0)?.toUpperCase() || 'U' }}</span>
+              <span class="user-avatar">{{ user.name?.charAt(0)?.toUpperCase() || tx('U') }}</span>
               <ZvIcon name="chevronDown" :size="14" />
             </summary>
             <div class="user-pop">
@@ -201,7 +213,7 @@ onBeforeUnmount(() => {
             </button>
 
             <template v-for="group in menuGroups" :key="group.key">
-              <p class="sn-group" :class="group.tone">{{ group.label }}</p>
+              <p class="sn-group" :class="group.tone">{{ tx(group.label) }}</p>
               <Link
                 v-for="item in group.items"
                 :key="item.route"
@@ -210,7 +222,7 @@ onBeforeUnmount(() => {
                 :title="sidebarExpanded ? '' : item.label"
               >
                 <span class="sn-ico"><ZvIcon :name="item.icon" /></span>
-                <span class="sn-t">{{ item.label }}</span>
+                <span class="sn-t">{{ tx(item.label) }}</span>
               </Link>
             </template>
           </div>

@@ -1,32 +1,32 @@
 <template>
-  <Head title="Statistica" />
+  <Head :title="tx('Statistica')" />
   <ZaveroLayout accent="blue">
     <div class="pagehead">
       <div>
-        <Link href="/companies" class="small sx-back">← Portfolio Companies</Link>
-        <h2><span aria-hidden="true">📊</span> Statistica</h2>
-        <p class="lead mb0">{{ company.name }} · Macro market data tracker</p>
+        <Link href="/companies" class="small sx-back">{{ tx('← Portfolio Companies') }}</Link>
+        <h2><span aria-hidden="true">📊</span> {{ tx('Statistica') }}</h2>
+        <p class="lead mb0">{{ tx('{name} · Macro market data tracker', { name: company.name }) }}</p>
       </div>
       <div class="actions">
-        <Link :href="`/companies/${props.company.id}/statistica/compare`" class="btn btn-line">Compare Series</Link>
-        <Link :href="route('company.statistica.multivariate-forecast', { company: company.id })" class="btn btn-line">Multivariate Forecast</Link>
-        <button v-if="canEdit" type="button" class="btn" @click="openCreate">+ New Series</button>
-        <span v-else class="badge sx-viewonly">View Only</span>
+        <Link :href="`/companies/${props.company.id}/statistica/compare`" class="btn btn-line">{{ tx('Compare Series') }}</Link>
+        <Link :href="route('company.statistica.multivariate-forecast', { company: company.id })" class="btn btn-line">{{ tx('Multivariate Forecast') }}</Link>
+        <button v-if="canEdit" type="button" class="btn" @click="openCreate">{{ tx('+ New Series') }}</button>
+        <span v-else class="badge sx-viewonly">{{ tx('View Only') }}</span>
       </div>
     </div>
 
-    <nav class="subtabs" aria-label="Categories">
+    <nav class="subtabs" :aria-label="tx('Categories')">
       <button v-for="cat in categories" :key="cat.key" type="button" :class="{ on: activeCategory === cat.key }" :aria-pressed="String(activeCategory === cat.key)" @click="activeCategory = cat.key">
-        <span aria-hidden="true">{{ cat.icon }}</span> {{ cat.label }} <span class="sx-count">{{ countByCategory(cat.key) }}</span>
+        <span aria-hidden="true">{{ cat.icon }}</span> {{ tx(cat.label) }} <span class="sx-count">{{ countByCategory(cat.key) }}</span>
       </button>
     </nav>
 
     <p v-if="$page.props.flash?.success" class="note ok">{{ $page.props.flash.success }}</p>
 
     <div v-if="filteredSeries.length === 0" class="empty sx-empty">
-      <strong>No data series yet</strong>
-      <p class="mute small mb0">Create your first series to start tracking FX rates, commodity prices, or any market metric.</p>
-      <button v-if="canEdit" type="button" class="btn" @click="openCreate">+ Create First Series</button>
+      <strong>{{ tx('No data series yet') }}</strong>
+      <p class="mute small mb0">{{ tx('Create your first series to start tracking FX rates, commodity prices, or any market metric.') }}</p>
+      <button v-if="canEdit" type="button" class="btn" @click="openCreate">{{ tx('+ Create First Series') }}</button>
     </div>
 
     <!-- each series in its own colour, the one it was saved with -->
@@ -39,13 +39,13 @@
               <span class="badge sx-freq">{{ s.frequency }}</span>
             </div>
             <h3 class="mb0">{{ s.name }}</h3>
-            <p v-if="s.source" class="mute small mb0">Source: {{ s.source }}</p>
+            <p v-if="s.source" class="mute small mb0">{{ tx('Source: {source}', { source: s.source }) }}</p>
           </div>
           <div v-if="canEdit" class="sx-tools">
-            <button type="button" class="sx-ic" :aria-label="'Edit ' + s.name" :title="'Edit ' + s.name" @click="openEdit(s)">
+            <button type="button" class="sx-ic" :aria-label="tx('Edit {name}', { name: s.name })" :title="tx('Edit {name}', { name: s.name })" @click="openEdit(s)">
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" /></svg>
             </button>
-            <button type="button" class="sx-ic dng" :aria-label="'Delete ' + s.name" :title="'Delete ' + s.name" @click="confirmDelete(s)">
+            <button type="button" class="sx-ic dng" :aria-label="tx('Delete {name}', { name: s.name })" :title="tx('Delete {name}', { name: s.name })" @click="confirmDelete(s)">
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg>
             </button>
           </div>
@@ -54,8 +54,8 @@
         <div class="sx-value-row">
           <div>
             <p v-if="s.latest_value !== null" class="mb0"><b class="num sx-value">{{ formatValue(s.latest_value) }}</b> <span class="mute small">{{ s.unit }}</span></p>
-            <p v-else class="mute small mb0"><em>No data yet</em></p>
-            <p v-if="s.latest_date" class="mute small mb0">{{ formatDate(s.latest_date) }} · {{ s.entry_count }} entries</p>
+            <p v-else class="mute small mb0"><em>{{ tx('No data yet') }}</em></p>
+            <p v-if="s.latest_date" class="mute small mb0">{{ tx('{formatDate} · {entry_count} entries', { formatDate: formatDate(s.latest_date), entry_count: s.entry_count }) }}</p>
           </div>
           <span v-if="s.change_pct !== null" class="badge num" :class="s.change_pct > 0 ? 'b-green' : s.change_pct < 0 ? 'b-red' : 'sx-flat'">{{ s.change_pct > 0 ? '▲' : s.change_pct < 0 ? '▼' : '–' }} {{ Math.abs(s.change_pct) }}%</span>
         </div>
@@ -72,22 +72,22 @@
         </svg>
         <div v-else class="sx-spark sx-spark-none"><span></span></div>
 
-        <Link :href="`/companies/${props.company.id}/statistica/${s.id}`" class="btn btn-line sx-open">View Detail &amp; Forecast</Link>
+        <Link :href="`/companies/${props.company.id}/statistica/${s.id}`" class="btn btn-line sx-open">{{ tx('View Detail & Forecast') }}</Link>
       </article>
     </div>
 
     <!-- the series form -->
-    <ZvModal :open="modal.show" :title="modal.editing ? 'Edit Series' : 'New Data Series'" dismiss="none" @close="modal.show = false">
+    <ZvModal :open="modal.show" :title="modal.editing ? tx('Edit Series') : tx('New Data Series')" dismiss="none" @close="modal.show = false">
       <div class="sx-form">
         <div class="fld">
-          <span id="sx-category-label" class="fld-label">Category</span>
+          <span id="sx-category-label" class="fld-label">{{ tx('Category') }}</span>
           <div class="sx-cats" role="group" aria-labelledby="sx-category-label">
-            <button v-for="cat in categories.filter(c => c.key !== 'all')" :key="cat.key" type="button" class="btn sm" :class="{ 'btn-line': form.category !== cat.key }" :aria-pressed="String(form.category === cat.key)" @click="form.category = cat.key"><span aria-hidden="true">{{ cat.icon }}</span> {{ cat.label }}</button>
+            <button v-for="cat in categories.filter(c => c.key !== 'all')" :key="cat.key" type="button" class="btn sm" :class="{ 'btn-line': form.category !== cat.key }" :aria-pressed="String(form.category === cat.key)" @click="form.category = cat.key"><span aria-hidden="true">{{ cat.icon }}</span> {{ tx(cat.label) }}</button>
           </div>
         </div>
 
         <div v-if="presets[form.category] && presets[form.category].length > 0" class="fld">
-          <span id="sx-presets-label" class="fld-label">Quick Presets</span>
+          <span id="sx-presets-label" class="fld-label">{{ tx('Quick Presets') }}</span>
           <div class="row gap2 sx-presets" role="group" aria-labelledby="sx-presets-label">
             <button v-for="p in presets[form.category]" :key="p.name" type="button" class="btn btn-line sm" @click="applyPreset(p)">{{ p.name }}</button>
           </div>
@@ -95,53 +95,53 @@
 
         <div class="sx-fields">
           <div class="fld sx-wide">
-            <label class="fld-label" for="sx-name">Series Name *</label>
-            <input id="sx-name" v-model="form.name" type="text" placeholder="e.g. USD / EGP Daily Rate" class="inp" />
+            <label class="fld-label" for="sx-name">{{ tx('Series Name *') }}</label>
+            <input id="sx-name" v-model="form.name" type="text" :placeholder="tx('e.g. USD / EGP Daily Rate')" class="inp" />
           </div>
           <div class="fld">
-            <label class="fld-label" for="sx-unit">Unit</label>
-            <input id="sx-unit" v-model="form.unit" type="text" placeholder="e.g. EGP, USD/bbl, %" class="inp" />
+            <label class="fld-label" for="sx-unit">{{ tx('Unit') }}</label>
+            <input id="sx-unit" v-model="form.unit" type="text" :placeholder="tx('e.g. EGP, USD/bbl, %')" class="inp" />
           </div>
           <div class="fld">
-            <label class="fld-label" for="sx-frequency">Frequency *</label>
+            <label class="fld-label" for="sx-frequency">{{ tx('Frequency *') }}</label>
             <select id="sx-frequency" v-model="form.frequency" class="sel">
-              <option value="daily">Daily</option>
-              <option value="weekly">Weekly</option>
-              <option value="monthly">Monthly</option>
-              <option value="quarterly">Quarterly</option>
+              <option value="daily">{{ tx('Daily') }}</option>
+              <option value="weekly">{{ tx('Weekly') }}</option>
+              <option value="monthly">{{ tx('Monthly') }}</option>
+              <option value="quarterly">{{ tx('Quarterly') }}</option>
             </select>
           </div>
           <div class="fld">
-            <label class="fld-label" for="sx-source">Source</label>
-            <input id="sx-source" v-model="form.source" type="text" placeholder="e.g. CBE, Bloomberg" class="inp" />
+            <label class="fld-label" for="sx-source">{{ tx('Source') }}</label>
+            <input id="sx-source" v-model="form.source" type="text" :placeholder="tx('e.g. CBE, Bloomberg')" class="inp" />
           </div>
           <div class="fld">
-            <label class="fld-label" for="sx-colour">Chart Color</label>
+            <label class="fld-label" for="sx-colour">{{ tx('Chart Color') }}</label>
             <div class="row gap2 sx-colours">
               <input id="sx-colour" v-model="form.color" type="color" class="inp sx-colour" />
-              <button v-for="c in colorPalette" :key="c" type="button" class="sx-sw" :class="{ on: form.color === c }" :style="{ '--sw': c }" :aria-label="'Colour ' + c" :aria-pressed="String(form.color === c)" @click="form.color = c"></button>
+              <button v-for="c in colorPalette" :key="c" type="button" class="sx-sw" :class="{ on: form.color === c }" :style="{ '--sw': c }" :aria-label="tx('Colour {c}', { c: c })" :aria-pressed="String(form.color === c)" @click="form.color = c"></button>
             </div>
           </div>
         </div>
 
         <div class="fld">
-          <label class="fld-label" for="sx-description">Description</label>
-          <textarea id="sx-description" v-model="form.description" rows="2" placeholder="Optional notes about this series..." class="inp"></textarea>
+          <label class="fld-label" for="sx-description">{{ tx('Description') }}</label>
+          <textarea id="sx-description" v-model="form.description" rows="2" :placeholder="tx('Optional notes about this series...')" class="inp"></textarea>
         </div>
       </div>
       <template #footer>
-        <button type="button" class="btn btn-line" @click="modal.show = false">Cancel</button>
-        <button type="button" class="btn" :disabled="!form.name || !form.category" @click="saveForm">{{ modal.editing ? 'Save Changes' : 'Create Series' }}</button>
+        <button type="button" class="btn btn-line" @click="modal.show = false">{{ tx('Cancel') }}</button>
+        <button type="button" class="btn" :disabled="!form.name || !form.category" @click="saveForm">{{ modal.editing ? tx('Save Changes') : tx('Create Series') }}</button>
       </template>
     </ZvModal>
 
     <!-- the delete question -->
-    <ZvModal :open="deleteModal.show" title="Delete Series" @close="deleteModal.show = false">
-      <p class="mb0">This will permanently delete <strong>{{ deleteModal.series?.name }}</strong> and all its historical entries.</p>
-      <p class="neg small mb0"><strong>This action cannot be undone.</strong></p>
+    <ZvModal :open="deleteModal.show" :title="tx('Delete Series')" @close="deleteModal.show = false">
+      <p class="mb0">{{ tx('This will permanently delete') }} <strong>{{ deleteModal.series?.name }}</strong> {{ tx('and all its historical entries.') }}</p>
+      <p class="neg small mb0"><strong>{{ tx('This action cannot be undone.') }}</strong></p>
       <template #footer>
-        <button type="button" class="btn btn-line" @click="deleteModal.show = false">Cancel</button>
-        <button type="button" class="btn btn-red" @click="executeDelete">Delete Series</button>
+        <button type="button" class="btn btn-line" @click="deleteModal.show = false">{{ tx('Cancel') }}</button>
+        <button type="button" class="btn btn-red" @click="executeDelete">{{ tx('Delete Series') }}</button>
       </template>
     </ZvModal>
   </ZaveroLayout>
@@ -153,6 +153,7 @@ import { Head, Link, useForm, router, usePage } from '@inertiajs/vue3'
 import ZaveroLayout from '@/Layouts/ZaveroLayout.vue'
 import ZvModal from '@/Components/Zavero/ZvModal.vue'
 import { SERIES_PALETTE, DEFAULT_SERIES_COLOUR } from '@/Utils/seriesColours.js'
+import { tx } from '@/i18n/tx'
 
 const props = defineProps({
   company: Object,
@@ -169,12 +170,12 @@ const canEdit = computed(() => {
 const activeCategory = ref('all')
 
 const categories = [
-  { key: 'all',           label: 'All',             icon: '📊' },
-  { key: 'fx_rates',      label: 'FX Rates',        icon: '💱' },
-  { key: 'oil_energy',    label: 'Oil & Energy',     icon: '🛢️' },
-  { key: 'commodities',   label: 'Commodities',      icon: '🌾' },
-  { key: 'interest_rates',label: 'Interest Rates',   icon: '🏦' },
-  { key: 'custom',        label: 'Custom',           icon: '⚙️' },
+  { key: 'all',           label: tx('All'),             icon: '📊' },
+  { key: 'fx_rates',      label: tx('FX Rates'),        icon: '💱' },
+  { key: 'oil_energy',    label: tx('Oil & Energy'),     icon: '🛢️' },
+  { key: 'commodities',   label: tx('Commodities'),      icon: '🌾' },
+  { key: 'interest_rates',label: tx('Interest Rates'),   icon: '🏦' },
+  { key: 'custom',        label: tx('Custom'),           icon: '⚙️' },
 ]
 
 const presets = {
@@ -186,23 +187,23 @@ const presets = {
     { name: 'SAR / EGP', unit: 'EGP', frequency: 'daily', source: 'CBE' },
   ],
   oil_energy: [
-    { name: 'Brent Crude Oil', unit: 'USD/bbl', frequency: 'daily', source: 'ICE' },
-    { name: 'WTI Crude Oil',   unit: 'USD/bbl', frequency: 'daily', source: 'NYMEX' },
-    { name: 'Natural Gas',     unit: 'USD/MMBtu', frequency: 'daily', source: 'NYMEX' },
-    { name: 'Gasoline Egypt',  unit: 'EGP/L',   frequency: 'monthly', source: 'EGPC' },
+    { name: tx('Brent Crude Oil'), unit: 'USD/bbl', frequency: 'daily', source: 'ICE' },
+    { name: tx('WTI Crude Oil'),   unit: 'USD/bbl', frequency: 'daily', source: 'NYMEX' },
+    { name: tx('Natural Gas'),     unit: 'USD/MMBtu', frequency: 'daily', source: 'NYMEX' },
+    { name: tx('Gasoline Egypt'),  unit: 'EGP/L',   frequency: 'monthly', source: 'EGPC' },
   ],
   commodities: [
-    { name: 'Steel (HRC)',   unit: 'USD/ton', frequency: 'weekly', source: 'LME' },
-    { name: 'Wheat',         unit: 'USD/bu',  frequency: 'weekly', source: 'CBOT' },
-    { name: 'Cotton',        unit: 'USD/lb',  frequency: 'weekly', source: 'ICE' },
-    { name: 'Copper',        unit: 'USD/ton', frequency: 'daily',  source: 'LME' },
-    { name: 'Aluminum',      unit: 'USD/ton', frequency: 'daily',  source: 'LME' },
-    { name: 'Gold',          unit: 'USD/oz',  frequency: 'daily',  source: 'COMEX' },
+    { name: tx('Steel (HRC)'),   unit: 'USD/ton', frequency: 'weekly', source: 'LME' },
+    { name: tx('Wheat'),         unit: 'USD/bu',  frequency: 'weekly', source: 'CBOT' },
+    { name: tx('Cotton'),        unit: 'USD/lb',  frequency: 'weekly', source: 'ICE' },
+    { name: tx('Copper'),        unit: 'USD/ton', frequency: 'daily',  source: 'LME' },
+    { name: tx('Aluminum'),      unit: 'USD/ton', frequency: 'daily',  source: 'LME' },
+    { name: tx('Gold'),          unit: 'USD/oz',  frequency: 'daily',  source: 'COMEX' },
   ],
   interest_rates: [
-    { name: 'CBE Overnight Deposit',  unit: '%', frequency: 'monthly', source: 'CBE' },
-    { name: 'CBE Overnight Lending',  unit: '%', frequency: 'monthly', source: 'CBE' },
-    { name: 'Egypt T-Bill 91D',       unit: '%', frequency: 'weekly',  source: 'CBE' },
+    { name: tx('CBE Overnight Deposit'),  unit: '%', frequency: 'monthly', source: 'CBE' },
+    { name: tx('CBE Overnight Lending'),  unit: '%', frequency: 'monthly', source: 'CBE' },
+    { name: tx('Egypt T-Bill 91D'),       unit: '%', frequency: 'weekly',  source: 'CBE' },
     { name: 'SOFR',                   unit: '%', frequency: 'daily',   source: 'Fed' },
     { name: 'EURIBOR 3M',             unit: '%', frequency: 'daily',   source: 'ECB' },
   ],

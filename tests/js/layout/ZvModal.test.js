@@ -1,12 +1,11 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import { mount } from '@vue/test-utils'
 import { nextTick } from 'vue'
-import i18n from '@/i18n/index.js'
 import ZvModal from '@/Components/Zavero/ZvModal.vue'
 
 let wrapper
 const open = async (props = {}, slots = { default: '<input type="file" /><input id="name" /><textarea></textarea>' }) => {
-  wrapper = mount(ZvModal, { props: { open: true, title: 'Dialog', ...props }, slots, global: { plugins: [i18n] }, attachTo: document.body })
+  wrapper = mount(ZvModal, { props: { open: true, title: 'Dialog', ...props }, slots, global: {}, attachTo: document.body })
   await nextTick()
   await nextTick()
 }

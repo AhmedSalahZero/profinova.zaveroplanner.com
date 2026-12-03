@@ -4,6 +4,9 @@ namespace App\Http\Middleware;
 
 use Illuminate\Http\Request;
 use Inertia\Middleware;
+use App\Support\ArabicMessages;
+use Closure;
+use Illuminate\Support\Facades\App;
 
 class HandleInertiaRequests extends Middleware
 {
@@ -12,6 +15,17 @@ class HandleInertiaRequests extends Middleware
     public function version(Request $request): ?string
     {
         return parent::version($request);
+    }
+
+    /**
+     * Use the language chosen with the EN/AR switch (stored in the fv_locale cookie) so that
+     * validation messages, password-reset texts and flash messages come back in Arabic.
+     */
+    public function handle(Request $request, Closure $next)
+    {
+        App::setLocale(ArabicMessages::isArabic() ? 'ar' : 'en');
+
+        return parent::handle($request, $next);
     }
 
     public function share(Request $request): array
@@ -65,8 +79,10 @@ class HandleInertiaRequests extends Middleware
     {
         $flash = (array) $request->session()->get('flash', []);
 
-        return $request->session()->get($type)
+        $message = $request->session()->get($type)
             ?? $flash[$type]
             ?? (($flash['type'] ?? null) === $type ? ($flash['message'] ?? null) : null);
+
+        return is_string($message) ? ArabicMessages::translate($message) : $message;
     }
 }

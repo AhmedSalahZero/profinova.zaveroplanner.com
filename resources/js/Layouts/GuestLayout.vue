@@ -1,5 +1,6 @@
 <script setup>
 import { Link } from '@inertiajs/vue3';
+import { tx } from '@/i18n/tx'
 </script>
 
 <template>
@@ -8,7 +9,7 @@ import { Link } from '@inertiajs/vue3';
     >
         <div>
             <Link href="/">
-                <img src="/images/finvero-logo12.png" alt="ProFinova" class="h-20 w-auto" />
+                <img src="/images/finvero-logo12.png" :alt="tx('ProFinova')" class="h-20 w-auto" />
             </Link>
         </div>
 

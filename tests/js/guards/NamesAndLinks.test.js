@@ -56,11 +56,10 @@ describe('links and libraries', () => {
   })
 
   it('no page loads chart.js from the internet', () => {
-    // Cash Forecast has no address yet and waits for its own task
-    expect(linesWith(front.filter((f) => !f.includes('Pages/CashForecast/')), /https?:\/\/[^'"]*chart/i)).toEqual([])
+    expect(linesWith(front, /https?:\/\/[^'"]*chart/i)).toEqual([])
   })
 
   it('the Dashboard button of Breakeven opens the expense dashboard', () => {
-    expect(code('resources/js/Pages/ExpenseAnalysis/Breakeven.vue')).toMatch(/\/expenses\/dashboard`"[^>]*>Dashboard</)
+    expect(code('resources/js/Pages/ExpenseAnalysis/Breakeven.vue')).toMatch(/\/expenses\/dashboard`"[^>]*>(\{\{ tx\('Dashboard'\) \}\}|Dashboard)</)
   })
 })

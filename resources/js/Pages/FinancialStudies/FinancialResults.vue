@@ -1,28 +1,28 @@
 <template>
-  <Head :title="`Financial Results — ${study.name}`" />
-  <ZaveroLayout accent="violet">
+  <Head :title="tx('Financial Results — {name}', { name: study.name })" />
+  <ZaveroLayout accent="green">
     <template #subnav><StudyBar :company-id="company.id" :study-id="study.id" :study-name="study.name" current-page="results" :streams="revenueStreams" :statuses="sectionStatuses" /></template>
 
     <div class="pagehead">
       <div>
-        <a :href="`/companies/${company.id}/financial-studies/${study.id}/opening-balance`" class="backlink">← Back to Opening Balance</a>
-        <h2 class="mt2">📊 Financial Results</h2>
+        <a :href="`/companies/${company.id}/financial-studies/${study.id}/opening-balance`" class="backlink">{{ tx('← Back to Opening Balance') }}</a>
+        <h2 class="mt2">{{ tx('📊 Financial Results') }}</h2>
         <p class="lead mb0">
-          {{ company.name }} · {{ study.name }} · {{ study.duration_years }}-Year Projection · {{ study.study_currency }}
+          {{ tx('{name} · {name2} · {duration_years}-Year Projection · {study_currency}', { name: company.name, name2: study.name, duration_years: study.duration_years, study_currency: study.study_currency }) }}
         </p>
         <div class="row gap2 mt3">
           <!-- Granularity toggle -->
-          <div class="seg" role="group" aria-label="Columns">
+          <div class="seg" role="group" :aria-label="tx('Columns')">
             <button v-for="g in ['Monthly','Annual']" :key="g" type="button" class="btn sm" :class="{ 'btn-line': granularity !== g }"
               :aria-pressed="granularity === g" @click="granularity = g">{{ g }}</button>
           </div>
-          <a :href="`/companies/${company.id}/financial-studies/${study.id}/actuals`" class="btn sm">✏️ Enter Actuals</a>
-          <a :href="`/companies/${company.id}/financial-studies/${study.id}/variance`" class="btn btn-line sm">📊 Actual vs Budget</a>
+          <a :href="`/companies/${company.id}/financial-studies/${study.id}/actuals`" class="btn sm">{{ tx('✏️ Enter Actuals') }}</a>
+          <a :href="`/companies/${company.id}/financial-studies/${study.id}/variance`" class="btn btn-line sm">{{ tx('📊 Actual vs Budget') }}</a>
           <a :href="`/companies/${company.id}/financial-studies/${study.id}/results/export`" class="btn btn-line sm">
-            <ZvIcon name="download" :size="15" /> Export
+            <ZvIcon name="download" :size="15" /> {{ tx('Export') }}
           </a>
           <!-- Valuation — only for 3+ year studies -->
-          <a v-if="study.duration_years >= 3" :href="`/companies/${company.id}/financial-studies/${study.id}/valuation`" class="btn btn-line sm">💎 Valuation</a>
+          <a v-if="study.duration_years >= 3" :href="`/companies/${company.id}/financial-studies/${study.id}/valuation`" class="btn btn-line sm">{{ tx('💎 Valuation') }}</a>
         </div>
       </div>
     </div>
@@ -33,31 +33,31 @@
         <section class="card">
           <div class="fr-head">
             <div>
-              <h3 class="mb0">Executive Summary</h3>
-              <p class="mute small mb0">All figures in {{ study.study_currency }} · {{ study.duration_years }}-Year Projection</p>
+              <h3 class="mb0">{{ tx('Executive Summary') }}</h3>
+              <p class="mute small mb0">{{ tx('All figures in {study_currency} · {duration_years}-Year Projection', { study_currency: study.study_currency, duration_years: study.duration_years }) }}</p>
             </div>
-            <span class="badge b-na">{{ studyYearColumns.length }} {{ studyYearColumns.length === 1 ? 'year' : 'years' }}</span>
+            <span class="badge b-na">{{ studyYearColumns.length }} {{ studyYearColumns.length === 1 ? tx('year') : tx('years') }}</span>
           </div>
           <div class="tw nomax">
             <table class="fr-table fr-exec">
               <thead>
                 <tr>
-                  <th class="label-col">Metric</th>
-                  <th v-for="yc in studyYearColumns" :key="yc.key" class="num col-head">{{ yc.label }}</th>
-                  <th class="num total-col">{{ studyYearColumns.length === 1 ? 'Total' : 'Total / Avg' }}</th>
+                  <th class="label-col">{{ tx('Metric') }}</th>
+                  <th v-for="yc in studyYearColumns" :key="yc.key" class="num col-head">{{ tx(yc.label) }}</th>
+                  <th class="num total-col">{{ studyYearColumns.length === 1 ? tx('Total') : tx('Total / Avg') }}</th>
                 </tr>
               </thead>
               <tbody>
                 <template v-for="row in execSummaryRows" :key="row.key ?? row.section ?? row.spacerKey">
                   <!-- Band header -->
                   <tr v-if="row.isBand" class="sub">
-                    <td :colspan="2 + studyYearColumns.length" class="wide-cell">{{ row.label }}</td>
+                    <td :colspan="2 + studyYearColumns.length" class="wide-cell">{{ tx(row.label) }}</td>
                   </tr>
                   <!-- Spacer -->
                   <tr v-else-if="row.isSpacer" class="fr-spacer"><td :colspan="2 + studyYearColumns.length"></td></tr>
                   <!-- Data row -->
                   <tr v-else :class="{ tot: row.isTotal }">
-                    <td class="label-col" :class="{ mute: !row.isTotal }">{{ row.label }}</td>
+                    <td class="label-col" :class="{ mute: !row.isTotal }">{{ tx(row.label) }}</td>
                     <!-- Per-year cells -->
                     <td v-for="(yc, yi) in studyYearColumns" :key="yc.key" class="num">
                       <span :class="execCellColor(yc.key, row)">{{ fmtCell(getExecVal(yc.key, row)) }}</span>
@@ -76,29 +76,29 @@
         </section>
 
         <!-- ── STATEMENT TABS ── -->
-        <div class="subtabs" role="tablist" aria-label="Statements">
+        <div class="subtabs" role="tablist" :aria-label="tx('Statements')">
           <button v-for="tab in statementTabs" :key="tab.key" type="button" role="tab"
             :class="{ on: activeStatement === tab.key }" :aria-selected="activeStatement === tab.key"
-            @click="activeStatement = tab.key">{{ tab.label }}</button>
+            @click="activeStatement = tab.key">{{ tx(tab.label) }}</button>
         </div>
 
         <!-- ══ INCOME STATEMENT ══ -->
         <section v-show="activeStatement==='income'" class="card">
           <div class="fr-head">
             <div>
-              <h3 class="mb0">Income Statement (P&amp;L)</h3>
-              <p class="mute small mb0">All figures in {{ study.study_currency }} — {{ granularity }} view</p>
+              <h3 class="mb0">{{ tx('Income Statement (P&L)') }}</h3>
+              <p class="mute small mb0">{{ tx('All figures in {study_currency} — {granularity} view', { study_currency: study.study_currency, granularity: granularity }) }}</p>
             </div>
             <button type="button" class="btn btn-line sm" @click="expandAllStreams = !expandAllStreams">
-              {{ expandAllStreams ? '▲ Collapse All' : '▼ Expand All' }}
+              {{ expandAllStreams ? tx('▲ Collapse All') : tx('▼ Expand All') }}
             </button>
           </div>
           <div class="tw nomax">
             <table class="fr-table" :class="{ 'fr-wide': granularity === 'Monthly' }">
               <thead>
                 <tr>
-                  <th class="label-col">Line Item</th>
-                  <th v-for="col in displayColumns" :key="col.key" class="num col-head">{{ col.label }}</th>
+                  <th class="label-col">{{ tx('Line Item') }}</th>
+                  <th v-for="col in displayColumns" :key="col.key" class="num col-head">{{ tx(col.label) }}</th>
                 </tr>
               </thead>
               <tbody>
@@ -111,20 +111,20 @@
                   <tr v-else-if="row.groupHeader" class="fr-group" @click="toggleGroup(row.groupKey)">
                     <td class="label-col">
                       <span class="fr-caret" aria-hidden="true">{{ expandedGroups[row.groupKey] ? '▼' : '▶' }}</span>
-                      {{ row.label }}
+                      {{ tx(row.label) }}
                     </td>
                     <td v-for="col in displayColumns" :key="col.key" class="num c-info">
                       {{ fmtCell(getVal(col.key, row.totalKey)) }}
                     </td>
                   </tr>
                   <tr v-else-if="row.streamDetail" v-show="expandedGroups[row.groupKey]" class="fr-detail">
-                    <td class="label-col fr-indent c-info">· {{ row.label }}</td>
+                    <td class="label-col fr-indent c-info">· {{ tx(row.label) }}</td>
                     <td v-for="col in displayColumns" :key="col.key" class="num">
                       {{ fmtCell(getVal(col.key, row.key)) }}
                     </td>
                   </tr>
                   <tr v-else :class="{ tot: row.isTotal, 'fr-small': row.isSubTotal }">
-                    <td class="label-col">{{ row.label }}</td>
+                    <td class="label-col">{{ tx(row.label) }}</td>
                     <td v-for="col in displayColumns" :key="col.key" class="num" :class="cellColor(col.key, row.key, row.isTotal)">
                       {{ fmtCell(getVal(col.key, row.key)) }}
                     </td>
@@ -139,16 +139,16 @@
         <section v-show="activeStatement==='balance'" class="card">
           <div class="fr-head">
             <div>
-              <h3 class="mb0">Balance Sheet</h3>
-              <p class="mute small mb0">End-of-month positions in {{ study.study_currency }}</p>
+              <h3 class="mb0">{{ tx('Balance Sheet') }}</h3>
+              <p class="mute small mb0">{{ tx('End-of-month positions in {study_currency}', { study_currency: study.study_currency }) }}</p>
             </div>
           </div>
           <div class="tw nomax">
             <table class="fr-table" :class="{ 'fr-wide': granularity === 'Monthly' }">
               <thead>
                 <tr>
-                  <th class="label-col">Line Item</th>
-                  <th v-for="col in displayColumns" :key="col.key" class="num col-head">{{ col.label }}</th>
+                  <th class="label-col">{{ tx('Line Item') }}</th>
+                  <th v-for="col in displayColumns" :key="col.key" class="num col-head">{{ tx(col.label) }}</th>
                 </tr>
               </thead>
               <tbody>
@@ -163,7 +163,7 @@
                   <tr v-else-if="row.isBsGroup" class="fr-group" @click="toggleGroup(row.groupKey)">
                     <td class="label-col">
                       <span class="fr-caret" aria-hidden="true">{{ expandedGroups[row.groupKey] ? '▼' : '▶' }}</span>
-                      {{ row.label }}
+                      {{ tx(row.label) }}
                     </td>
                     <td v-for="col in displayColumns" :key="col.key" class="num" :class="bsCellColor(col.key, row.key, false)">
                       {{ fmtCell(getVal(col.key, row.key)) }}
@@ -173,7 +173,7 @@
                   <!-- Regular / sub-stream / total rows -->
                   <tr v-else-if="row.isTotal || row.isSubStream || row.key === 'bs_check' || !allZero(row.key)"
                     :class="{ tot: row.isTotal }">
-                    <td class="label-col" :class="{ 'fr-indent c-info fr-small-label': row.isSubStream }">{{ row.label }}</td>
+                    <td class="label-col" :class="{ 'fr-indent c-info fr-small-label': row.isSubStream }">{{ tx(row.label) }}</td>
                     <td v-for="col in displayColumns" :key="col.key" class="num"
                       :class="row.isSubStream ? 'c-info' : bsCellColor(col.key, row.key, row.isTotal)">
                       {{ fmtCell(getVal(col.key, row.key)) }}
@@ -189,20 +189,20 @@
         <section v-show="activeStatement==='cashflow'" class="card">
           <div class="fr-head">
             <div>
-              <h3 class="mb0">Cash Flow Statement</h3>
-              <p class="mute small mb0">Monthly cash movements in {{ study.study_currency }}</p>
+              <h3 class="mb0">{{ tx('Cash Flow Statement') }}</h3>
+              <p class="mute small mb0">{{ tx('Monthly cash movements in {study_currency}', { study_currency: study.study_currency }) }}</p>
             </div>
             <button type="button" class="btn btn-line sm"
               @click="Object.keys(cfSectionOpen).forEach(k => { cfSectionOpen[k] = !Object.values(cfSectionOpen).every(v => v) })">
-              {{ Object.values(cfSectionOpen).every(v => v) ? '▲ Collapse All' : '▼ Expand All' }}
+              {{ Object.values(cfSectionOpen).every(v => v) ? tx('▲ Collapse All') : tx('▼ Expand All') }}
             </button>
           </div>
           <div class="tw nomax">
             <table class="fr-table" :class="{ 'fr-wide': granularity === 'Monthly' }">
               <thead>
                 <tr>
-                  <th class="label-col">Line Item</th>
-                  <th v-for="col in displayColumns" :key="col.key" class="num col-head">{{ col.label }}</th>
+                  <th class="label-col">{{ tx('Line Item') }}</th>
+                  <th v-for="col in displayColumns" :key="col.key" class="num col-head">{{ tx(col.label) }}</th>
                 </tr>
               </thead>
               <tbody>
@@ -216,7 +216,7 @@
                   <tr v-else-if="row.cfSectionHeader" class="sub fr-group" @click="cfSectionOpen[row.cfSectionKey] = !cfSectionOpen[row.cfSectionKey]">
                     <td class="label-col sec-cell">
                       <span class="fr-caret" aria-hidden="true">{{ cfSectionOpen[row.cfSectionKey] ? '▼' : '▶' }}</span>
-                      {{ row.label }}
+                      {{ tx(row.label) }}
                     </td>
                     <td :colspan="displayColumns.length"></td>
                   </tr>
@@ -224,8 +224,8 @@
                   <!-- Editable row: Extra Equity Injection — only shown when section open + Monthly view -->
                   <tr v-else-if="row.isEditable && granularity === 'Monthly' && cfSectionOpen[row.cfSection ?? 'policy']" class="fr-edit">
                     <td class="label-col c-info">
-                      {{ row.label }}
-                      <span class="small mute fr-edit-tag">✏️ editable</span>
+                      {{ tx(row.label) }}
+                      <span class="small mute fr-edit-tag">{{ tx('✏️ editable') }}</span>
                     </td>
                     <td v-for="col in displayColumns" :key="col.key" class="num">
                       <input
@@ -242,7 +242,7 @@
 
                   <!-- Editable row in Annual view: show as read-only summed value -->
                   <tr v-else-if="row.isEditable && granularity === 'Annual' && cfSectionOpen[row.cfSection ?? 'policy']">
-                    <td class="label-col c-info">{{ row.label }}</td>
+                    <td class="label-col c-info">{{ tx(row.label) }}</td>
                     <td v-for="col in displayColumns" :key="col.key" class="num c-info">
                       {{ fmtCell(getEquityAnnual(col)) }}
                     </td>
@@ -252,7 +252,7 @@
                   <tr v-else-if="!row.spacer && !row.cfSectionHeader && (!row.cfSection || cfSectionOpen[row.cfSection]) && (row.isTotal || row.isPolicyBlock || row.isLiveODA || row.isLiveNet || row.isLiveCum || row.isLiveBegin || !allZero(row.key))"
                     :class="{ tot: row.isTotal, 'fr-policy': row.isPolicyBlock }">
                     <td class="label-col" :class="{ 'c-warn': row.isTotal, mute: row.isPolicyBlock, 'fr-indent': row.isIndented }">
-                      {{ row.label }}
+                      {{ tx(row.label) }}
                     </td>
                     <!-- Live Extra ODA Withdrawal: recalculates as user types equity injection -->
                     <template v-if="row.isLiveODA">
@@ -293,7 +293,7 @@
           <!-- Save Extra Equity button (only meaningful in Monthly view) -->
           <div v-if="granularity === 'Monthly'" class="row gap2 mt3">
             <button type="button" class="btn btn-line" :disabled="equitySaving" @click="saveEquityInjections">
-              {{ equitySaving ? 'Saving…' : '💾 Save Equity Injections' }}
+              {{ equitySaving ? tx('Saving…') : tx('💾 Save Equity Injections') }}
             </button>
             <span v-if="equitySaveMsg" class="small" :class="equitySaveMsg.startsWith('✓') ? 'c-pos' : 'c-neg'" data-test="equity-msg">{{ equitySaveMsg }}</span>
           </div>
@@ -303,23 +303,23 @@
         <section v-show="activeStatement==='oda'" class="card">
           <div class="fr-head">
             <div>
-              <h3 class="mb0">ODAs Statement</h3>
-              <p class="mute small mb0">ODA facility movements in {{ study.study_currency }}</p>
+              <h3 class="mb0">{{ tx('ODAs Statement') }}</h3>
+              <p class="mute small mb0">{{ tx('ODA facility movements in {study_currency}', { study_currency: study.study_currency }) }}</p>
             </div>
           </div>
           <div class="tw nomax">
             <table class="fr-table" :class="{ 'fr-wide': granularity === 'Monthly' }">
               <thead>
                 <tr>
-                  <th class="label-col">Line Item</th>
-                  <th v-for="col in displayColumns" :key="col.key" class="num col-head">{{ col.label }}</th>
+                  <th class="label-col">{{ tx('Line Item') }}</th>
+                  <th v-for="col in displayColumns" :key="col.key" class="num col-head">{{ tx(col.label) }}</th>
                 </tr>
               </thead>
               <tbody>
                 <template v-for="(row, ri) in odaStatementRows" :key="ri">
                   <tr v-if="row.spacer" class="fr-spacer"><td :colspan="1+displayColumns.length"></td></tr>
                   <tr v-else :class="{ tot: row.isTotal }">
-                    <td class="label-col">{{ row.label }}</td>
+                    <td class="label-col">{{ tx(row.label) }}</td>
                     <td v-for="col in displayColumns" :key="col.key" class="num" :class="cfCellColor(cfDisplayVal(col.key, row.key, row.isOutflow))">
                       {{ fmtCell(cfDisplayVal(col.key, row.key, row.isOutflow)) }}
                     </td>
@@ -339,9 +339,9 @@
               <div class="fr-head">
                 <div>
                   <p class="eyebrow mb0">{{ rc.category }}</p>
-                  <p class="small mb0">{{ rc.label }}</p>
+                  <p class="small mb0">{{ tx(rc.label) }}</p>
                 </div>
-                <span class="badge" :class="rc.badgeTone">{{ rc.badge }}</span>
+                <span class="badge" :class="rc.badgeTone">{{ tx(rc.badge) }}</span>
               </div>
               <p class="fr-ratio-val num" :class="rc.valueTone">{{ rc.displayVal }}</p>
               <!-- Sparkline — only for multi-year studies -->
@@ -349,7 +349,7 @@
                 <div v-for="yc in studyYearColumns" :key="yc.key" class="fr-spark-bar" :class="rc.sparkTone"
                   :style="{ height: `${ratioSparkHeight(rc.key, yc.key)}%` }"></div>
               </div>
-              <p v-if="rc.hint" class="small mute mt2 mb0">{{ rc.hint }}</p>
+              <p v-if="rc.hint" class="small mute mt2 mb0">{{ tx(rc.hint) }}</p>
             </div>
           </div>
 
@@ -357,29 +357,29 @@
           <section class="card">
             <div class="fr-head">
               <div>
-                <h3 class="mb0">Year-by-Year Ratio Detail</h3>
-                <p class="mute small mb0">All percentages are annualised · % figures shown to 1 decimal</p>
+                <h3 class="mb0">{{ tx('Year-by-Year Ratio Detail') }}</h3>
+                <p class="mute small mb0">{{ tx('All percentages are annualised · % figures shown to 1 decimal') }}</p>
               </div>
             </div>
             <div class="tw nomax">
               <table class="fr-table">
                 <thead>
                   <tr>
-                    <th class="label-col">Ratio</th>
-                    <th v-for="yc in studyYearColumns" :key="yc.key" class="num col-head">{{ yc.label }}</th>
-                    <th class="num total-col">Benchmark</th>
+                    <th class="label-col">{{ tx('Ratio') }}</th>
+                    <th v-for="yc in studyYearColumns" :key="yc.key" class="num col-head">{{ tx(yc.label) }}</th>
+                    <th class="num total-col">{{ tx('Benchmark') }}</th>
                   </tr>
                 </thead>
                 <tbody>
                   <template v-for="row in ratioTableRows" :key="row.key ?? row.band ?? row.spacerKey">
                     <tr v-if="row.isBand" class="sub">
-                      <td :colspan="2 + studyYearColumns.length" class="wide-cell">{{ row.label }}</td>
+                      <td :colspan="2 + studyYearColumns.length" class="wide-cell">{{ tx(row.label) }}</td>
                     </tr>
                     <tr v-else-if="row.isSpacer" class="fr-spacer">
                       <td :colspan="2 + studyYearColumns.length"></td>
                     </tr>
                     <tr v-else>
-                      <td class="label-col">{{ row.label }}</td>
+                      <td class="label-col">{{ tx(row.label) }}</td>
                       <td v-for="yc in studyYearColumns" :key="yc.key" class="num" :class="ratioDetailColor(row, yc.key)">
                         {{ fmtRatio(getRatioVal(row, yc.key), row.fmt) }}
                       </td>
@@ -403,6 +403,7 @@ import { Head, router } from '@inertiajs/vue3'
 import ZaveroLayout from '@/Layouts/ZaveroLayout.vue'
 import StudyBar from '@/Components/Zavero/StudyBar.vue'
 import ZvIcon from '@/Components/Zavero/ZvIcon.vue'
+import { tx } from '@/i18n/tx'
 
 const props = defineProps({
   company:                { type: Object, required: true },
@@ -444,11 +445,11 @@ watch(expandAllStreams, (val) => {
 })
 
 const statementTabs = [
-  { key: 'income',   label: '📊 Income Statement' },
-  { key: 'balance',  label: '🏦 Balance Sheet' },
-  { key: 'cashflow', label: '💸 Cash Flow' },
-  { key: 'oda',      label: '🏦 ODAs Statement' },
-  { key: 'ratios',   label: '📐 Ratio Analysis' },
+  { key: 'income',   label: tx('📊 Income Statement') },
+  { key: 'balance',  label: tx('🏦 Balance Sheet') },
+  { key: 'cashflow', label: tx('💸 Cash Flow') },
+  { key: 'oda',      label: tx('🏦 ODAs Statement') },
+  { key: 'ratios',   label: tx('📐 Ratio Analysis') },
 ]
 
 // ── Display columns ─────────────────────────────────────────────────────────
@@ -462,7 +463,7 @@ const displayColumns = computed(() => {
     years[year] = ym
   }
   return Object.entries(years).map(([year, lastYm]) => ({
-    key: 'year_' + year, label: 'FY ' + year, year, lastYm,
+    key: 'year_' + year, label: tx('FY {year}', { year: year }), year, lastYm,
   }))
 })
 
@@ -632,11 +633,11 @@ function saveEquityInjections() {
       preserveScroll: false,
       preserveState:  false,
       onSuccess: () => {
-        equitySaveMsg.value = '✓ Saved'
+        equitySaveMsg.value = tx('✓ Saved')
         equitySaving.value  = false
       },
       onError: (errors) => {
-        equitySaveMsg.value = '✗ Save failed — check console'
+        equitySaveMsg.value = tx('✗ Save failed — check console')
         console.error('saveEquityInjections errors:', errors)
         equitySaving.value  = false
       },
@@ -708,7 +709,7 @@ const studyYearColumns = computed(() => {
   }
   return Object.entries(years).map(([year, months]) => ({
     key:    'year_' + year,
-    label:  'FY ' + year,
+    label:  tx('FY {year}', { year: year }),
     year,
     months,
     lastYm: months.at(-1),
@@ -755,23 +756,23 @@ function yearAvgAssets(yearKey) {
 
 // ── Executive Summary Table ───────────────────────────────────────────────────
 const execSummaryRows = [
-  { isBand: true, label: 'Profitability  (EGP)' },
-  { label: 'Total Revenue',    key: 'total_revenue',    sumKey: 'total_revenue',    isTotal: false },
-  { label: 'Gross Profit',     key: 'gross_profit',     sumKey: 'gross_profit',     isTotal: false, signColor: true },
-  { label: 'EBITDA',           key: 'ebitda',           sumKey: 'ebitda',           isTotal: false, signColor: true },
-  { label: 'Net Profit',       key: 'net_profit',       sumKey: 'net_profit',       isTotal: true,  signColor: true },
+  { isBand: true, label: tx('Profitability (EGP)') },
+  { label: tx('Total Revenue'),    key: 'total_revenue',    sumKey: 'total_revenue',    isTotal: false },
+  { label: tx('Gross Profit'),     key: 'gross_profit',     sumKey: 'gross_profit',     isTotal: false, signColor: true },
+  { label: tx('EBITDA'),           key: 'ebitda',           sumKey: 'ebitda',           isTotal: false, signColor: true },
+  { label: tx('Net Profit'),       key: 'net_profit',       sumKey: 'net_profit',       isTotal: true,  signColor: true },
   { isSpacer: true, spacerKey: 'sp1' },
-  { isBand: true, label: 'Portfolio & Risk  (EGP)' },
-  { label: 'Peak Portfolio',   key: 'peak_portfolio',   bsKey: 'bs_portfolio',      isStock: true,  noYoY: false },
-  { label: 'ECL Charge',       key: 'ecl_provision',    sumKey: 'ecl_provision',    isNegative: true },
-  { label: 'Bank Funding Cost',key: 'bank_funding_cost',sumKey: 'bank_funding_cost',isNegative: true },
-  { label: 'New Disbursements',key: 'new_disb',         sumKey: 'new_disbursements' },
+  { isBand: true, label: tx('Portfolio & Risk (EGP)') },
+  { label: tx('Peak Portfolio'),   key: 'peak_portfolio',   bsKey: 'bs_portfolio',      isStock: true,  noYoY: false },
+  { label: tx('ECL Charge'),       key: 'ecl_provision',    sumKey: 'ecl_provision',    isNegative: true },
+  { label: tx('Bank Funding Cost'),key: 'bank_funding_cost',sumKey: 'bank_funding_cost',isNegative: true },
+  { label: tx('New Disbursements'),key: 'new_disb',         sumKey: 'new_disbursements' },
   { isSpacer: true, spacerKey: 'sp2' },
-  { isBand: true, label: 'Returns  (%)' },
-  { label: 'Net Margin',       key: 'net_margin_pct',   isRatio: true, fmt: 'pct1', signColor: true, noYoY: true },
-  { label: 'EBITDA Margin',    key: 'ebitda_margin_pct',isRatio: true, fmt: 'pct1', signColor: true, noYoY: true },
-  { label: 'ROE',              key: 'roe_pct',          isRatio: true, fmt: 'pct1', signColor: true, noYoY: true },
-  { label: 'ROA',              key: 'roa_pct',          isRatio: true, fmt: 'pct1', signColor: true, noYoY: true },
+  { isBand: true, label: tx('Returns (%)') },
+  { label: tx('Net Margin'),       key: 'net_margin_pct',   isRatio: true, fmt: 'pct1', signColor: true, noYoY: true },
+  { label: tx('EBITDA Margin'),    key: 'ebitda_margin_pct',isRatio: true, fmt: 'pct1', signColor: true, noYoY: true },
+  { label: tx('ROE'),              key: 'roe_pct',          isRatio: true, fmt: 'pct1', signColor: true, noYoY: true },
+  { label: tx('ROA'),              key: 'roa_pct',          isRatio: true, fmt: 'pct1', signColor: true, noYoY: true },
 ]
 
 function getExecVal(yearKey, row) {
@@ -937,34 +938,34 @@ function ratioCardVal(ratioKey) {
 }
 
 const ratioTableRows = [
-  { isBand: true, label: 'Profitability', band: 'b1' },
-  { key: 'nim',           label: 'Net Interest Margin (NIM)',     fmt: 'pct1', benchmark: '> 4%',   goodUp: true  },
-  { key: 'gross_margin',  label: 'Gross Profit Margin',           fmt: 'pct1', benchmark: '> 30%',  goodUp: true  },
-  { key: 'ebitda_margin', label: 'EBITDA Margin',                 fmt: 'pct1', benchmark: '> 20%',  goodUp: true  },
-  { key: 'net_margin',    label: 'Net Profit Margin',             fmt: 'pct1', benchmark: '> 10%',  goodUp: true  },
-  { key: 'roe',           label: 'Return on Equity (ROE)',        fmt: 'pct1', benchmark: '> 12%',  goodUp: true  },
-  { key: 'roa',           label: 'Return on Assets (ROA)',        fmt: 'pct1', benchmark: '> 2%',   goodUp: true  },
+  { isBand: true, label: tx('Profitability'), band: 'b1' },
+  { key: 'nim',           label: tx('Net Interest Margin (NIM)'),     fmt: 'pct1', benchmark: '> 4%',   goodUp: true  },
+  { key: 'gross_margin',  label: tx('Gross Profit Margin'),           fmt: 'pct1', benchmark: '> 30%',  goodUp: true  },
+  { key: 'ebitda_margin', label: tx('EBITDA Margin'),                 fmt: 'pct1', benchmark: '> 20%',  goodUp: true  },
+  { key: 'net_margin',    label: tx('Net Profit Margin'),             fmt: 'pct1', benchmark: '> 10%',  goodUp: true  },
+  { key: 'roe',           label: tx('Return on Equity (ROE)'),        fmt: 'pct1', benchmark: '> 12%',  goodUp: true  },
+  { key: 'roa',           label: tx('Return on Assets (ROA)'),        fmt: 'pct1', benchmark: '> 2%',   goodUp: true  },
   { isSpacer: true, spacerKey: 'rs1' },
-  { isBand: true, label: 'Portfolio Quality', band: 'b2' },
-  { key: 'yield_portfolio',label: 'Yield on Portfolio',           fmt: 'pct1', benchmark: '> 12%',  goodUp: true  },
-  { key: 'ecl_coverage',  label: 'ECL Reserve Coverage',         fmt: 'pct1', benchmark: '1–3%',              },
-  { key: 'ecl_to_revenue',label: 'ECL Cost / Revenue',           fmt: 'pct1', benchmark: '< 8%',   goodDown: true, goodThreshold: 8 },
-  { key: 'funding_spread',label: 'Interest Spread (NIM − Fund)', fmt: 'pct1', benchmark: '> 3%',   goodUp: true  },
+  { isBand: true, label: tx('Portfolio Quality'), band: 'b2' },
+  { key: 'yield_portfolio',label: tx('Yield on Portfolio'),           fmt: 'pct1', benchmark: '> 12%',  goodUp: true  },
+  { key: 'ecl_coverage',  label: tx('ECL Reserve Coverage'),         fmt: 'pct1', benchmark: '1–3%',              },
+  { key: 'ecl_to_revenue',label: tx('ECL Cost / Revenue'),           fmt: 'pct1', benchmark: '< 8%',   goodDown: true, goodThreshold: 8 },
+  { key: 'funding_spread',label: tx('Interest Spread (NIM − Fund)'), fmt: 'pct1', benchmark: '> 3%',   goodUp: true  },
   { isSpacer: true, spacerKey: 'rs2' },
-  { isBand: true, label: 'Efficiency', band: 'b3' },
-  { key: 'cost_income',   label: 'Cost-to-Income Ratio',         fmt: 'pct1', benchmark: '< 60%',  goodDown: true, goodThreshold: 60 },
-  { key: 'mp_to_revenue', label: 'Manpower Cost / Revenue',      fmt: 'pct1', benchmark: '< 25%',  goodDown: true, goodThreshold: 25 },
-  { key: 'dep_to_revenue',label: 'Depreciation / Revenue',       fmt: 'pct1', benchmark: '< 5%',   goodDown: true, goodThreshold: 5  },
+  { isBand: true, label: tx('Efficiency'), band: 'b3' },
+  { key: 'cost_income',   label: tx('Cost-to-Income Ratio'),         fmt: 'pct1', benchmark: '< 60%',  goodDown: true, goodThreshold: 60 },
+  { key: 'mp_to_revenue', label: tx('Manpower Cost / Revenue'),      fmt: 'pct1', benchmark: '< 25%',  goodDown: true, goodThreshold: 25 },
+  { key: 'dep_to_revenue',label: tx('Depreciation / Revenue'),       fmt: 'pct1', benchmark: '< 5%',   goodDown: true, goodThreshold: 5  },
   { isSpacer: true, spacerKey: 'rs3' },
-  { isBand: true, label: 'Liquidity', band: 'b4' },
-  { key: 'cash_ratio',    label: 'Cash Ratio (Cash / ST Liab)',  fmt: 'x2',   benchmark: '> 1.0x', goodUp: true  },
-  { key: 'oda_utilisation',label: 'ODA Utilisation / Portfolio', fmt: 'pct1', benchmark: '< 30%',  goodDown: true, goodThreshold: 30 },
-  { key: 'cash_to_disb',  label: 'Cash Cover (months disb.)',    fmt: 'mo',   benchmark: '> 1 mo', goodUp: true  },
+  { isBand: true, label: tx('Liquidity'), band: 'b4' },
+  { key: 'cash_ratio',    label: tx('Cash Ratio (Cash / ST Liab)'),  fmt: 'x2',   benchmark: '> 1.0x', goodUp: true  },
+  { key: 'oda_utilisation',label: tx('ODA Utilisation / Portfolio'), fmt: 'pct1', benchmark: '< 30%',  goodDown: true, goodThreshold: 30 },
+  { key: 'cash_to_disb',  label: tx('Cash Cover (months disb.)'),    fmt: 'mo',   benchmark: '> 1 mo', goodUp: true  },
   { isSpacer: true, spacerKey: 'rs4' },
-  { isBand: true, label: 'Leverage & Capital', band: 'b5' },
-  { key: 'debt_equity',   label: 'Debt-to-Equity',               fmt: 'x1',   benchmark: '< 4x'               },
-  { key: 'equity_mult',   label: 'Equity Multiplier',            fmt: 'x1',   benchmark: '< 5x'               },
-  { key: 'portf_equity',  label: 'Portfolio-to-Equity',          fmt: 'x1',   benchmark: '< 6x'               },
+  { isBand: true, label: tx('Leverage & Capital'), band: 'b5' },
+  { key: 'debt_equity',   label: tx('Debt-to-Equity'),               fmt: 'x1',   benchmark: '< 4x'               },
+  { key: 'equity_mult',   label: tx('Equity Multiplier'),            fmt: 'x1',   benchmark: '< 5x'               },
+  { key: 'portf_equity',  label: tx('Portfolio-to-Equity'),          fmt: 'x1',   benchmark: '< 6x'               },
 ]
 
 // Ratio summary cards (shown as header cards above the detail table)
@@ -997,12 +998,12 @@ const ratioCards = computed(() => {
   }
 
   return [
-    mk('nim',           'Net Interest Margin',    'Profitability',      'spark-k1', true, true),
+    mk('nim',           tx('Net Interest Margin'),    'Profitability',      'spark-k1', true, true),
     mk('cost_income',   'Cost-to-Income',         'Efficiency',         'spark-k2', true, false),
-    mk('ecl_coverage',  'ECL Coverage',           'Portfolio Quality',  'spark-red', false, false),
+    mk('ecl_coverage',  tx('ECL Coverage'),           tx('Portfolio Quality'),  'spark-red', false, false),
     mk('debt_equity',   'Debt-to-Equity',         'Leverage',          'spark-k4', false, false),
-    mk('yield_portfolio','Yield on Portfolio',    'Portfolio Quality',  'spark-k3', true, true),
-    mk('cash_ratio',    'Cash Ratio',             'Liquidity',          'spark-k6', true, true),
+    mk('yield_portfolio',tx('Yield on Portfolio'),    tx('Portfolio Quality'),  'spark-k3', true, true),
+    mk('cash_ratio',    tx('Cash Ratio'),             'Liquidity',          'spark-k6', true, true),
   ].filter(Boolean)
 })
 
@@ -1013,10 +1014,10 @@ function ccKey(cc) {
 
 // ── Stream label map ─────────────────────────────────────────────────────────
 const STREAM_LABELS = {
-  leasing: 'Leasing', ijara_mortgage: 'Ijara Mortgage',
-  direct_factoring: 'Direct Factoring', reverse_factoring: 'Reverse Factoring',
-  portfolio_mortgage: 'Portfolio Mortgage', micro_finance: 'Microfinance',
-  consumer_finance: 'Consumer Finance', sukuk: 'Sukuk',
+  leasing: 'Leasing', ijara_mortgage: tx('Ijara Mortgage'),
+  direct_factoring: tx('Direct Factoring'), reverse_factoring: tx('Reverse Factoring'),
+  portfolio_mortgage: tx('Portfolio Mortgage'), micro_finance: 'Microfinance',
+  consumer_finance: tx('Consumer Finance'), sukuk: 'Sukuk',
 }
 
 // ── Income Statement rows ────────────────────────────────────────────────────
@@ -1034,25 +1035,25 @@ const incomeStatementRows = computed(() => {
     rows.push({ spacer: true })
   }
 
-  rows.push({ section: 'Revenue' })
-  streamGroup('interest_income',  'accrued_revenue',  'Interest / Discount Income', sk => `${sk}_accrued_revenue`)
-  rows.push({ label: '  Opening Balance — Portfolio Interest Income', key: 'ob_portfolio_interest_income' })
-  rows.push({ label: '  Opening Balance — Corridor Change Gain / (Loss)', key: 'ob_corridor_change_gain_loss' })
-  streamGroup('admin_fee_income', 'admin_fee_income', 'Administration Fee Income',  sk => `${sk}_admin_fee_income`)
+  rows.push({ section: tx('Revenue') })
+  streamGroup('interest_income',  'accrued_revenue',  tx('Interest / Discount Income'), sk => `${sk}_accrued_revenue`)
+  rows.push({ label: tx('Opening Balance — Portfolio Interest Income'), key: 'ob_portfolio_interest_income' })
+  rows.push({ label: tx('Opening Balance — Corridor Change Gain / (Loss)'), key: 'ob_corridor_change_gain_loss' })
+  streamGroup('admin_fee_income', 'admin_fee_income', tx('Administration Fee Income'),  sk => `${sk}_admin_fee_income`)
   if ((props.revenueStreams ?? []).includes('micro_finance')) {
-    rows.push({ label: '  Microfinance Setup Fees', key: 'micro_finance_setup_fee_income' })
+    rows.push({ label: tx('Microfinance Setup Fees'), key: 'micro_finance_setup_fee_income' })
   }
-  rows.push({ label: '  Collection Revenue',           key: 'collection_revenue' })
+  rows.push({ label: tx('Collection Revenue'),           key: 'collection_revenue' })
   if (hasSec) {
-    rows.push({ label: '  Securitization Gain / (Loss)', key: 'securitization_profit_loss' })
+    rows.push({ label: tx('Securitization Gain / (Loss)'), key: 'securitization_profit_loss' })
   }
-  rows.push({ label: 'Total Revenue',                  key: 'total_revenue', isTotal: true })
+  rows.push({ label: tx('Total Revenue'),                  key: 'total_revenue', isTotal: true })
   rows.push({ spacer: true })
 
-  rows.push({ section: 'Cost of Service' })
-  streamGroup('bank_funding_cost', 'bank_funding_cost', 'Bank MTL Funding Cost', sk => `${sk}_bank_funding_cost`)
-  rows.push({ label: '  Opening Balance — Portfolio Loan Interest',  key: 'ob_portfolio_loan_interest' })
-  rows.push({ label: '  Opening Balance — Portfolio Loans Corridor Change (Gain) / Loss', key: 'ob_portfolio_loan_corridor_change' })
+  rows.push({ section: tx('Cost of Service') })
+  streamGroup('bank_funding_cost', 'bank_funding_cost', tx('Bank MTL Funding Cost'), sk => `${sk}_bank_funding_cost`)
+  rows.push({ label: tx('Opening Balance — Portfolio Loan Interest'),  key: 'ob_portfolio_loan_interest' })
+  rows.push({ label: tx('Opening Balance — Portfolio Loans Corridor Change (Gain) / Loss'), key: 'ob_portfolio_loan_corridor_change' })
 
   // ODA cost: the group shows whenever a stream draws on the study's ODA (consumer finance and sukuk too), but only
   // direct factoring and microfinance have a line of their own. Round 3: consumer finance's line showed a schedule at
@@ -1060,7 +1061,7 @@ const incomeStatementRows = computed(() => {
   const odaStreams = streams.filter(s => ['direct_factoring','micro_finance','consumer_finance','sukuk'].includes(s))
   if (odaStreams.length > 0) {
     if (!('oda_funding_cost' in expandedGroups)) expandedGroups['oda_funding_cost'] = false
-    rows.push({ groupHeader: true, groupKey: 'oda_funding_cost', label: 'ODA Funding Cost', totalKey: 'oda_funding_cost' })
+    rows.push({ groupHeader: true, groupKey: 'oda_funding_cost', label: tx('ODA Funding Cost'), totalKey: 'oda_funding_cost' })
     for (const sk of odaStreams.filter(s => ['direct_factoring','micro_finance'].includes(s))) {
       rows.push({ streamDetail: true, groupKey: 'oda_funding_cost', label: STREAM_LABELS[sk] ?? sk, key: `${sk}_oda_funding_cost` })
     }
@@ -1068,11 +1069,11 @@ const incomeStatementRows = computed(() => {
   }
 
   if (hasSec) {
-    rows.push({ label: '  Securitization Expense',     key: 'securitization_expense' })
-    rows.push({ label: '  MTL Early Settlement Exp.',  key: 'settlement_expense' })
+    rows.push({ label: tx('Securitization Expense'),     key: 'securitization_expense' })
+    rows.push({ label: tx('MTL Early Settlement Exp.'),  key: 'settlement_expense' })
   }
   if (streams.includes('sukuk')) {
-    rows.push({ label: '  Sukuk Custody Fee',          key: 'sukuk_custody_fee' })   // round 3: it was not booked
+    rows.push({ label: tx('Sukuk Custody Fee'),          key: 'sukuk_custody_fee' })   // round 3: it was not booked
   }
 
   const cosMpLines = (props.manpowerDeptLines ?? []).filter(l => ccKey(l.cost_center) === 'cost_of_service')
@@ -1084,10 +1085,10 @@ const incomeStatementRows = computed(() => {
     rows.push({ label: '  ' + el.label, key: el.key })
   }
 
-  rows.push({ label: 'Gross Profit', key: 'gross_profit', isTotal: true })
+  rows.push({ label: tx('Gross Profit'), key: 'gross_profit', isTotal: true })
   rows.push({ spacer: true })
 
-  rows.push({ section: 'Operating Expenses' })
+  rows.push({ section: tx('Operating Expenses') })
   const opexMpLines = (props.manpowerDeptLines ?? []).filter(l => ccKey(l.cost_center) !== 'cost_of_service')
   for (const ml of opexMpLines) {
     rows.push({ label: '  Salaries — ' + ml.dept_name, key: ml.key })
@@ -1096,32 +1097,32 @@ const incomeStatementRows = computed(() => {
     rows.push({ label: '  ' + el.label, key: el.key })
   }
 
-  rows.push({ label: 'EBITDA', key: 'ebitda', isTotal: true })
+  rows.push({ label: tx('EBITDA'), key: 'ebitda', isTotal: true })
   rows.push({ spacer: true })
 
   // ECL, depreciation and amortisation come after EBITDA (phase 8, the presentation both systems share)
-  rows.push({ section: 'ECL, Depreciation & Amortisation' })
-  streamGroup('ecl_provision', 'ecl_provision', 'ECL Provision', sk => `${sk}_ecl_provision`)
+  rows.push({ section: tx('ECL, Depreciation & Amortisation') })
+  streamGroup('ecl_provision', 'ecl_provision', tx('ECL Provision'), sk => `${sk}_ecl_provision`)
   if (hasSec) {
-    rows.push({ label: '  ECL Release — Securitization', key: 'ecl_release_securitization' })
+    rows.push({ label: tx('ECL Release — Securitization'), key: 'ecl_release_securitization' })
   }
-  rows.push({ label: '  Opening Balance FA Dep.', key: 'dep_existing_fa' })
-  rows.push({ label: '  New Assets Dep.',          key: 'dep_new_fa' })
-  rows.push({ label: '  Total Depreciation',       key: 'total_depreciation' })
-  rows.push({ label: '  Opening Balance — ROU Amortisation', key: 'ob_rou_amortisation' })
-  rows.push({ label: 'EBIT',                       key: 'ebit', isTotal: true })
+  rows.push({ label: tx('Opening Balance FA Dep.'), key: 'dep_existing_fa' })
+  rows.push({ label: tx('New Assets Dep.'),          key: 'dep_new_fa' })
+  rows.push({ label: tx('Total Depreciation'),       key: 'total_depreciation' })
+  rows.push({ label: tx('Opening Balance — ROU Amortisation'), key: 'ob_rou_amortisation' })
+  rows.push({ label: tx('EBIT'),                       key: 'ebit', isTotal: true })
   rows.push({ spacer: true })
 
-  rows.push({ section: 'Other Items' })
-  rows.push({ label: '  Surplus Cash Interest Income',               key: 'surplus_cash_interest_income' })
-  rows.push({ label: '  Opening Balance — Dividend from Investment', key: 'ob_lt_invest_dividends' })
-  rows.push({ label: '  FA Bank Loan Interest',                      key: 'fa_loan_interest_expense' })
-  rows.push({ label: '  Opening Balance — Lease / ROU Interest',     key: 'ob_lease_rent_interest' })
-  rows.push({ label: '  Sukuk Issuance Financing Cost',              key: 'sukuk_issuance_net_financing_cost' })
-  rows.push({ label: 'EBT (Pre-Tax Profit)',         key: 'ebt', isTotal: true })
+  rows.push({ section: tx('Other Items') })
+  rows.push({ label: tx('Surplus Cash Interest Income'),               key: 'surplus_cash_interest_income' })
+  rows.push({ label: tx('Opening Balance — Dividend from Investment'), key: 'ob_lt_invest_dividends' })
+  rows.push({ label: tx('FA Bank Loan Interest'),                      key: 'fa_loan_interest_expense' })
+  rows.push({ label: tx('Opening Balance — Lease / ROU Interest'),     key: 'ob_lease_rent_interest' })
+  rows.push({ label: tx('Sukuk Issuance Financing Cost'),              key: 'sukuk_issuance_net_financing_cost' })
+  rows.push({ label: tx('EBT (Pre-Tax Profit)'),         key: 'ebt', isTotal: true })
   rows.push({ spacer: true })
-  rows.push({ label: '  Income Tax',   key: 'income_tax' })
-  rows.push({ label: 'NET PROFIT',     key: 'net_profit', isTotal: true })
+  rows.push({ label: tx('Income Tax'),   key: 'income_tax' })
+  rows.push({ label: tx('NET PROFIT'),     key: 'net_profit', isTotal: true })
 
   return rows
 })
@@ -1131,11 +1132,11 @@ const incomeStatementRows = computed(() => {
 // breakdown of outstanding portfolio (only for active streams).
 const BS_STREAM_LABELS = {
   leasing:            'Leasing',
-  ijara_mortgage:     'Ijara Mortgage',
-  direct_factoring:   'Direct Factoring',
-  reverse_factoring:  'Reverse Factoring',
-  portfolio_mortgage: 'Portfolio Mortgage',
-  consumer_finance:   'Consumer Finance',
+  ijara_mortgage:     tx('Ijara Mortgage'),
+  direct_factoring:   tx('Direct Factoring'),
+  reverse_factoring:  tx('Reverse Factoring'),
+  portfolio_mortgage: tx('Portfolio Mortgage'),
+  consumer_finance:   tx('Consumer Finance'),
   sukuk:              'Sukuk',
   micro_finance:      'Microfinance',
 }
@@ -1164,13 +1165,13 @@ const balanceSheetRows = computed(() => {
 
   const otherDebtorRows = [
     {
-      label:       '  Other Debtors (Prepaid Expenses)',
+      label:       tx('Other Debtors (Prepaid Expenses)'),
       key:         'bs_other_debtors',
       isBsGroup:   true,
       groupKey:    'bs_other_debtors',
     },
     ...( expandedGroups['bs_other_debtors'] ? [
-      { label: '    ↳ Opening Balance Other Debtors', key: 'bs_ob_other_debtors', isSubStream: true },
+      { label: tx('↳ Opening Balance Other Debtors'), key: 'bs_ob_other_debtors', isSubStream: true },
       ...otherDebtorSubRows,
     ] : [] ),
   ]
@@ -1187,80 +1188,80 @@ const balanceSheetRows = computed(() => {
 
   const otherCreditorRows = [
     {
-      label:       '  Other Creditors (Accrued Expenses)',
+      label:       tx('Other Creditors (Accrued Expenses)'),
       key:         'bs_other_creditors',
       isBsGroup:   true,
       groupKey:    'bs_other_creditors',
     },
     ...( expandedGroups['bs_other_creditors'] ? [
-      { label: '    ↳ Opening Balance Other Creditors', key: 'bs_ob_other_creditors', isSubStream: true },
+      { label: tx('↳ Opening Balance Other Creditors'), key: 'bs_ob_other_creditors', isSubStream: true },
       ...otherCreditorSubRows,
     ] : [] ),
   ]
 
   return [
-    { section: 'Non-Current Assets' },
-    { label: '  Gross Fixed Assets',        key: 'bs_gross_fa' },
-    { label: '  Accumulated Depreciation',  key: 'bs_accum_dep' },
-    { label: '  Net Fixed Assets',          key: 'bs_net_fa' },
-    { label: '  Long-Term Investments',     key: 'bs_lt_investments' },
-    { label: '  Other Long-Term Assets',    key: 'bs_other_lt_assets' },
-    { label: '  Right-of-Use Assets',       key: 'bs_rou_assets' },
+    { section: tx('Non-Current Assets') },
+    { label: tx('Gross Fixed Assets'),        key: 'bs_gross_fa' },
+    { label: tx('Accumulated Depreciation'),  key: 'bs_accum_dep' },
+    { label: tx('Net Fixed Assets'),          key: 'bs_net_fa' },
+    { label: tx('Long-Term Investments'),     key: 'bs_lt_investments' },
+    { label: tx('Other Long-Term Assets'),    key: 'bs_other_lt_assets' },
+    { label: tx('Right-of-Use Assets'),       key: 'bs_rou_assets' },
     { spacer: true },
-    { section: 'Loan Portfolio' },
-    { label: '  Outstanding Portfolio',                      key: 'bs_portfolio' },
-    { label: '    ↳ Opening Balance — Portfolio Outstanding', key: 'bs_ob_portfolio', isSubStream: true },
+    { section: tx('Loan Portfolio') },
+    { label: tx('Outstanding Portfolio'),                      key: 'bs_portfolio' },
+    { label: tx('↳ Opening Balance — Portfolio Outstanding'), key: 'bs_ob_portfolio', isSubStream: true },
     // Per-stream breakdown (indented sub-rows, shown only when streams are active)
     ...streamPortfolioRows,
-    { label: '  (ECL Reserve)',             key: 'bs_ecl_reserve' },
-    { label: '  Accrued Revenue (Non-Monthly Streams)',  key: 'bs_accrued_revenue' },
+    { label: tx('(ECL Reserve)'),             key: 'bs_ecl_reserve' },
+    { label: tx('Accrued Revenue (Non-Monthly Streams)'),  key: 'bs_accrued_revenue' },
     { spacer: true },
-    { section: 'Current Assets' },
-    { label: '  Cash & Banks',              key: 'bs_cash' },
+    { section: tx('Current Assets') },
+    { label: tx('Cash & Banks'),              key: 'bs_cash' },
     // Other Debtors — collapsible with per-expense sub-rows
     ...otherDebtorRows,
-    { label: '  Recoverable VAT (Expenses)',  key: 'bs_vat_recoverable' },
+    { label: tx('Recoverable VAT (Expenses)'),  key: 'bs_vat_recoverable' },
     { spacer: true },
-    { label: 'TOTAL ASSETS',               key: 'bs_total_assets',      isTotal: true },
+    { label: tx('TOTAL ASSETS'),               key: 'bs_total_assets',      isTotal: true },
     { spacer: true },
-    { section: 'Liabilities' },
-    { label: '  Portfolio Funding Loans',   key: 'bs_portfolio_loans' },
-    { label: '  ODA Facilities',            key: 'bs_oda' },
-    { label: '  Deferred Revenue (DF+PM)',     key: 'bs_deferred_revenue' },
-    { label: '  Sukuk Issuance Liability',  key: 'bs_sukuk_liability' },
-    { label: '  Accrued Sukuk Distribution', key: 'bs_accrued_sukuk_dist' },
-    { label: '  FA Bank Loan',              key: 'bs_fa_bank_loan' },
-    { label: '  FA Supplier Payable',       key: 'bs_fa_supplier_payable' },
-    { label: '  LT Bank Loans (Opening)',   key: 'bs_lt_bank_loans' },
-    { label: '  Lease Rent Liabilities',    key: 'bs_lease_rent_liabilities' },
-    { label: '  Other LT Liabilities',     key: 'bs_other_lt_liabilities' },
-    { label: '  Corporate Tax Payable',     key: 'bs_tax_payable' },
-    { label: '  Salary Tax Payable',        key: 'bs_salary_tax_payable' },
-    { label: '  Social Ins. Payable',       key: 'bs_social_ins_payable' },
-    { label: '  Withholding Tax Payable (Expenses)', key: 'bs_withhold_tax_payable' },
-    { label: '  Employee Profit Share Payable',           key: 'bs_employee_profit_share_payable' },
-    { label: '  Shareholders First Dividend Payable',     key: 'bs_shareholders_first_div_payable' },
-    { label: '  Board of Directors Profit Share Payable', key: 'bs_board_profit_share_payable' },
-    { label: '  Shareholders Dividend Payable',           key: 'bs_shareholders_div_payable' },
-    { label: '  Accrued Bank Interest Payable',  key: 'bs_accrued_expense' },
+    { section: tx('Liabilities') },
+    { label: tx('Portfolio Funding Loans'),   key: 'bs_portfolio_loans' },
+    { label: tx('ODA Facilities'),            key: 'bs_oda' },
+    { label: tx('Deferred Revenue (DF+PM)'),     key: 'bs_deferred_revenue' },
+    { label: tx('Sukuk Issuance Liability'),  key: 'bs_sukuk_liability' },
+    { label: tx('Accrued Sukuk Distribution'), key: 'bs_accrued_sukuk_dist' },
+    { label: tx('FA Bank Loan'),              key: 'bs_fa_bank_loan' },
+    { label: tx('FA Supplier Payable'),       key: 'bs_fa_supplier_payable' },
+    { label: tx('LT Bank Loans (Opening)'),   key: 'bs_lt_bank_loans' },
+    { label: tx('Lease Rent Liabilities'),    key: 'bs_lease_rent_liabilities' },
+    { label: tx('Other LT Liabilities'),     key: 'bs_other_lt_liabilities' },
+    { label: tx('Corporate Tax Payable'),     key: 'bs_tax_payable' },
+    { label: tx('Salary Tax Payable'),        key: 'bs_salary_tax_payable' },
+    { label: tx('Social Ins. Payable'),       key: 'bs_social_ins_payable' },
+    { label: tx('Withholding Tax Payable (Expenses)'), key: 'bs_withhold_tax_payable' },
+    { label: tx('Employee Profit Share Payable'),           key: 'bs_employee_profit_share_payable' },
+    { label: tx('Shareholders First Dividend Payable'),     key: 'bs_shareholders_first_div_payable' },
+    { label: tx('Board of Directors Profit Share Payable'), key: 'bs_board_profit_share_payable' },
+    { label: tx('Shareholders Dividend Payable'),           key: 'bs_shareholders_div_payable' },
+    { label: tx('Accrued Bank Interest Payable'),  key: 'bs_accrued_expense' },
    
     // Other Creditors — collapsible with per-expense sub-rows
     ...otherCreditorRows,
-    { label: 'Total Liabilities',           key: 'bs_total_liabilities', isTotal: true },
+    { label: tx('Total Liabilities'),           key: 'bs_total_liabilities', isTotal: true },
     { spacer: true },
-    { section: 'Shareholders Equity' },
-    { label: '  Paid-up Capital',           key: 'bs_paid_up_capital' },
-    { label: '  Extra Equity Injections',   key: 'bs_extra_equity_injections' },
-    { label: '  Legal Reserve',             key: 'bs_legal_reserve' },
-    { label: '  FRA Reserve',               key: 'bs_fra_reserve' },
-    { label: '  General Reserve',           key: 'bs_general_reserve' },
-    { label: '  Retained Earnings (B/F)',   key: 'bs_retained_earnings' },
-    { label: '  Net Profit (Period)',        key: 'bs_net_profit_period' },
-    { label: 'Total Equity',                key: 'bs_total_equity',      isTotal: true },
+    { section: tx('Shareholders Equity') },
+    { label: tx('Paid-up Capital'),           key: 'bs_paid_up_capital' },
+    { label: tx('Extra Equity Injections'),   key: 'bs_extra_equity_injections' },
+    { label: tx('Legal Reserve'),             key: 'bs_legal_reserve' },
+    { label: tx('FRA Reserve'),               key: 'bs_fra_reserve' },
+    { label: tx('General Reserve'),           key: 'bs_general_reserve' },
+    { label: tx('Retained Earnings (B/F)'),   key: 'bs_retained_earnings' },
+    { label: tx('Net Profit (Period)'),        key: 'bs_net_profit_period' },
+    { label: tx('Total Equity'),                key: 'bs_total_equity',      isTotal: true },
     { spacer: true },
-    { label: 'TOTAL LIABILITIES & EQUITY',  key: 'bs_total_liab_equity', isTotal: true },
+    { label: tx('TOTAL LIABILITIES & EQUITY'),  key: 'bs_total_liab_equity', isTotal: true },
     { spacer: true },
-    { label: '✓ Balance Check (should = 0)', key: 'bs_check' },
+    { label: tx('✓ Balance Check (should = 0)'), key: 'bs_check' },
   ]
 })
 
@@ -1274,14 +1275,14 @@ const cashFlowRows = computed(() => {
   const rows = []
 
   // ── Cash Beginning Balance ────────────────────────────────────────────
-  rows.push({ label: 'Cash & Bank — Beginning Balance', key: 'cf_cash_beginning_balance', isLiveBegin: true })
+  rows.push({ label: tx('Cash & Bank — Beginning Balance'), key: 'cf_cash_beginning_balance', isLiveBegin: true })
   rows.push({ spacer: true })
 
   // ── OPERATING ACTIVITIES ─────────────────────────────────────────────
-  rows.push({ cfSectionHeader: true, cfSectionKey: 'operating', label: 'Operating Activities' })
+  rows.push({ cfSectionHeader: true, cfSectionKey: 'operating', label: tx('Operating Activities') })
 
   // Surplus cash interest income — cash inflow
-  rows.push({ label: '  Surplus Cash Interest Income', key: 'cf_surplus_cash_interest', cfSection: 'operating' })
+  rows.push({ label: tx('Surplus Cash Interest Income'), key: 'cf_surplus_cash_interest', cfSection: 'operating' })
   rows.push({ spacer: true, cfSection: 'operating' })
 
   // Collections — principal + interest per stream (admin fees split into a separate row below)
@@ -1296,10 +1297,10 @@ const cashFlowRows = computed(() => {
     rows.push({ label, key: `cf_collection_${sk}`, cfSection: 'operating' })
   }
   if (hasSec) {
-    rows.push({ label: '  Securitization Collections', key: 'collection_revenue', cfSection: 'operating' })
+    rows.push({ label: tx('Securitization Collections'), key: 'collection_revenue', cfSection: 'operating' })
   }
   // Admin fees — all products combined into one summary row
-  rows.push({ label: '  ↳ Admin Fee Collections (All Products)', key: 'cf_admin_fee_collection', cfSection: 'operating', isIndented: true })
+  rows.push({ label: tx('↳ Admin Fee Collections (All Products)'), key: 'cf_admin_fee_collection', cfSection: 'operating', isIndented: true })
   rows.push({ spacer: true, cfSection: 'operating' })
 
   // Disbursements (stored negative)
@@ -1315,110 +1316,110 @@ const cashFlowRows = computed(() => {
 
   // Bank funding received
   for (const sk of loanStreams) {
-    rows.push({ label: `  ${STREAM_LABELS[sk] ?? sk} Bank Loan Received`, key: `cf_bank_received_${sk}`, cfSection: 'operating' })
+    rows.push({ label: tx('{v} Bank Loan Received', { v: STREAM_LABELS[sk] ?? sk }), key: `cf_bank_received_${sk}`, cfSection: 'operating' })
   }
 
   // ODA drawdowns received (stream)
   if (odaStreams.length > 0) {
     for (const sk of odaStreams) {
-      rows.push({ label: `  ${STREAM_LABELS[sk] ?? sk} ODA Received`, key: `cf_oda_received_${sk}`, cfSection: 'operating' })
+      rows.push({ label: tx('{v} ODA Received', { v: STREAM_LABELS[sk] ?? sk }), key: `cf_oda_received_${sk}`, cfSection: 'operating' })
     }
   }
   rows.push({ spacer: true, cfSection: 'operating' })
 
   if (hasSec) {
-    rows.push({ label: '  Securitization NPV Proceeds',              key: 'cf_securitization_npv',           cfSection: 'operating' })
-    rows.push({ label: '  MTL Early Settlement Payment',             key: 'cf_securitization_mtl_principal', cfSection: 'operating' })
-    rows.push({ label: '  MTL Early Settlement Expense Payment',     key: 'cf_securitization_settlement',    cfSection: 'operating' })
-    rows.push({ label: '  Securitization Expense Paid',              key: 'cf_securitization_expense',       cfSection: 'operating' })
+    rows.push({ label: tx('Securitization NPV Proceeds'),              key: 'cf_securitization_npv',           cfSection: 'operating' })
+    rows.push({ label: tx('MTL Early Settlement Payment'),             key: 'cf_securitization_mtl_principal', cfSection: 'operating' })
+    rows.push({ label: tx('MTL Early Settlement Expense Payment'),     key: 'cf_securitization_settlement',    cfSection: 'operating' })
+    rows.push({ label: tx('Securitization Expense Paid'),              key: 'cf_securitization_expense',       cfSection: 'operating' })
   }
   if (hasSukuk) {
-    rows.push({ label: '  Sukuk Custody Fee Paid',                   key: 'cf_sukuk_custody_fee_paid',       cfSection: 'operating' })
+    rows.push({ label: tx('Sukuk Custody Fee Paid'),                   key: 'cf_sukuk_custody_fee_paid',       cfSection: 'operating' })
   }
 
   // Bank funding payment (stored negative)
-  rows.push({ label: '  Bank Funding Payment (Principal + Interest)', key: 'cf_bank_funding_payment', cfSection: 'operating' })
+  rows.push({ label: tx('Bank Funding Payment (Principal + Interest)'), key: 'cf_bank_funding_payment', cfSection: 'operating' })
 
   // ODA Withdrawal — inflow (cash received from ODA facility drawdown)
-  rows.push({ label: '  ODA Withdrawal', key: 'cf_extra_oda_withdrawal', cfSection: 'operating' })
+  rows.push({ label: tx('ODA Withdrawal'), key: 'cf_extra_oda_withdrawal', cfSection: 'operating' })
 
   // ODA Settlements — outflow (stored negative)
-  rows.push({ label: '  ODA Settlements', key: 'cf_oda_settlements', cfSection: 'operating' })
+  rows.push({ label: tx('ODA Settlements'), key: 'cf_oda_settlements', cfSection: 'operating' })
 
-  rows.push({ label: '  Manpower — Net Salary Paid',          key: 'cf_manpower_paid',   cfSection: 'operating' })
-  rows.push({ label: '  Salary Tax Paid (Prior Month)',       key: 'cf_salary_tax_paid', cfSection: 'operating' })
-  rows.push({ label: '  Social Insurance Paid (Prior Month)', key: 'cf_social_ins_paid', cfSection: 'operating' })
+  rows.push({ label: tx('Manpower — Net Salary Paid'),          key: 'cf_manpower_paid',   cfSection: 'operating' })
+  rows.push({ label: tx('Salary Tax Paid (Prior Month)'),       key: 'cf_salary_tax_paid', cfSection: 'operating' })
+  rows.push({ label: tx('Social Insurance Paid (Prior Month)'), key: 'cf_social_ins_paid', cfSection: 'operating' })
 
   for (const el of (props.expenseLines ?? [])) {
     rows.push({ label: '  ' + el.label + ' (paid)', key: el.cf_key, cfSection: 'operating' })
   }
-  rows.push({ label: '  Withholding Tax Paid (Expenses)', key: 'cf_withhold_tax_paid', cfSection: 'operating' })
+  rows.push({ label: tx('Withholding Tax Paid (Expenses)'), key: 'cf_withhold_tax_paid', cfSection: 'operating' })
 
-  rows.push({ label: '  Tax Paid', key: 'cf_tax_paid', cfSection: 'operating' })
-  rows.push({ label: '  OB Other Debtors Collected',          key: 'cf_ob_other_deb_settled',              cfSection: 'operating' })
-  rows.push({ label: '  OB Other Creditors Paid',             key: 'cf_ob_other_cred_paid',    isOutflow: true, cfSection: 'operating' })
-  rows.push({ label: '  Opening Balance — Portfolio Principal Collected', key: 'cf_ob_portfolio_principal_collected', cfSection: 'operating' })
-  rows.push({ label: '  Opening Balance — Portfolio Interest Collected',  key: 'cf_ob_portfolio_interest_collected',  cfSection: 'operating' })
-  rows.push({ label: '  Opening Balance — Corridor Change Gain / (Loss)', key: 'cf_ob_corridor_change',              cfSection: 'operating' })
+  rows.push({ label: tx('Tax Paid'), key: 'cf_tax_paid', cfSection: 'operating' })
+  rows.push({ label: tx('OB Other Debtors Collected'),          key: 'cf_ob_other_deb_settled',              cfSection: 'operating' })
+  rows.push({ label: tx('OB Other Creditors Paid'),             key: 'cf_ob_other_cred_paid',    isOutflow: true, cfSection: 'operating' })
+  rows.push({ label: tx('Opening Balance — Portfolio Principal Collected'), key: 'cf_ob_portfolio_principal_collected', cfSection: 'operating' })
+  rows.push({ label: tx('Opening Balance — Portfolio Interest Collected'),  key: 'cf_ob_portfolio_interest_collected',  cfSection: 'operating' })
+  rows.push({ label: tx('Opening Balance — Corridor Change Gain / (Loss)'), key: 'cf_ob_corridor_change',              cfSection: 'operating' })
   if ((props.revenueStreams ?? []).includes('micro_finance')) {
-    rows.push({ label: '  Microfinance Setup Fees Collected', key: 'cf_micro_finance_setup_fee', cfSection: 'operating' })
+    rows.push({ label: tx('Microfinance Setup Fees Collected'), key: 'cf_micro_finance_setup_fee', cfSection: 'operating' })
   }
-  rows.push({ label: 'Net Operating Cash Flow', key: 'cf_net_operating', isTotal: true })
+  rows.push({ label: tx('Net Operating Cash Flow'), key: 'cf_net_operating', isTotal: true })
   rows.push({ spacer: true })
 
   // ── INVESTING ACTIVITIES ─────────────────────────────────────────────
-  rows.push({ cfSectionHeader: true, cfSectionKey: 'investing', label: 'Investing Activities' })
-  rows.push({ label: '  CAPEX — FA Supplier Pmts',            key: 'cf_capex',                  cfSection: 'investing' })
+  rows.push({ cfSectionHeader: true, cfSectionKey: 'investing', label: tx('Investing Activities') })
+  rows.push({ label: tx('CAPEX — FA Supplier Pmts'),            key: 'cf_capex',                  cfSection: 'investing' })
   if (hasSukuk) {
     // round 3 (the user's decision): the sukuk bought and repaid are investing cash flows
-    rows.push({ label: '  Sukuk Purchased',                     key: 'cf_sukuk_purchase',         cfSection: 'investing' })
-    rows.push({ label: '  Sukuk Matured (Face Value)',          key: 'cf_sukuk_matured',          cfSection: 'investing' })
+    rows.push({ label: tx('Sukuk Purchased'),                     key: 'cf_sukuk_purchase',         cfSection: 'investing' })
+    rows.push({ label: tx('Sukuk Matured (Face Value)'),          key: 'cf_sukuk_matured',          cfSection: 'investing' })
   }
-  rows.push({ label: '  OB LT Investments Settled',           key: 'cf_ob_lt_invest_settled',   cfSection: 'investing' })
-  rows.push({ label: '  Opening Balance — LT Investment Dividends', key: 'cf_ob_lt_invest_dividends', cfSection: 'investing' })
-  rows.push({ label: '  OB Other LT Assets Settled',          key: 'cf_ob_other_lt_settled',    cfSection: 'investing' })
-  rows.push({ label: '  OB ROU Assets Settled',               key: 'cf_ob_rou_settled',         cfSection: 'investing' })
-  rows.push({ label: 'Net Investing Cash Flow',               key: 'cf_net_investing',           isTotal: true })
+  rows.push({ label: tx('OB LT Investments Settled'),           key: 'cf_ob_lt_invest_settled',   cfSection: 'investing' })
+  rows.push({ label: tx('Opening Balance — LT Investment Dividends'), key: 'cf_ob_lt_invest_dividends', cfSection: 'investing' })
+  rows.push({ label: tx('OB Other LT Assets Settled'),          key: 'cf_ob_other_lt_settled',    cfSection: 'investing' })
+  rows.push({ label: tx('OB ROU Assets Settled'),               key: 'cf_ob_rou_settled',         cfSection: 'investing' })
+  rows.push({ label: tx('Net Investing Cash Flow'),               key: 'cf_net_investing',           isTotal: true })
   rows.push({ spacer: true })
 
   // ── FINANCING ACTIVITIES ─────────────────────────────────────────────
-  rows.push({ cfSectionHeader: true, cfSectionKey: 'financing', label: 'Financing Activities' })
-  rows.push({ label: '  FA Bank Loan Drawdown',      key: 'cf_fa_loan_drawdown',   cfSection: 'financing' })
-  rows.push({ label: '  FA Bank Loan Repayment',     key: 'cf_fa_loan_repayment',  isOutflow: true, cfSection: 'financing' })
-  rows.push({ label: '  FA Bank Loan Interest Paid', key: 'cf_fa_loan_interest',   isOutflow: true, cfSection: 'financing' })
-  rows.push({ label: '  Equity Injection (FA)',       key: 'cf_fa_equity_injection', cfSection: 'financing' })
+  rows.push({ cfSectionHeader: true, cfSectionKey: 'financing', label: tx('Financing Activities') })
+  rows.push({ label: tx('FA Bank Loan Drawdown'),      key: 'cf_fa_loan_drawdown',   cfSection: 'financing' })
+  rows.push({ label: tx('FA Bank Loan Repayment'),     key: 'cf_fa_loan_repayment',  isOutflow: true, cfSection: 'financing' })
+  rows.push({ label: tx('FA Bank Loan Interest Paid'), key: 'cf_fa_loan_interest',   isOutflow: true, cfSection: 'financing' })
+  rows.push({ label: tx('Equity Injection (FA)'),       key: 'cf_fa_equity_injection', cfSection: 'financing' })
   // Portfolio equity injections — one line per active stream (equity-funded share of disbursements)
   loanStreams.forEach(sk => {
-    rows.push({ label: `  ${STREAM_LABELS[sk] ?? sk} Equity Injection`, key: `cf_equity_injection_${sk}`, cfSection: 'financing' })
+    rows.push({ label: tx('{v} Equity Injection', { v: STREAM_LABELS[sk] ?? sk }), key: `cf_equity_injection_${sk}`, cfSection: 'financing' })
   })
-  rows.push({ label: '  Total Portfolio Equity Injection', key: 'cf_total_portfolio_equity_injection', cfSection: 'financing' })
-  rows.push({ label: '  OB LT Bank Loan Principal Repaid', key: 'cf_ob_lt_bank_loan_paid',    isOutflow: true, cfSection: 'financing' })
-  rows.push({ label: '  OB LT Bank Loan Interest Paid',    key: 'cf_ob_lt_bank_interest_paid', isOutflow: true, cfSection: 'financing' })
-  rows.push({ label: '  OB Lease Rent Paid',               key: 'cf_ob_lease_rent_paid',       isOutflow: true, cfSection: 'financing' })
-  rows.push({ label: '  OB Other LT Liabilities Paid',    key: 'cf_ob_other_lt_liab_paid', isOutflow: true, cfSection: 'financing' })
-  rows.push({ label: '  OB Dividends Paid',               key: 'cf_ob_dividends_paid',     isOutflow: true, cfSection: 'financing' })
-  rows.push({ label: '  Employee Profit Share Paid',              key: 'cf_employee_profit_share_paid',  isOutflow: true, cfSection: 'financing' })
-  rows.push({ label: '  Shareholders First Dividend Paid',        key: 'cf_shareholders_first_div_paid', isOutflow: true, cfSection: 'financing' })
-  rows.push({ label: '  Board of Directors Profit Share Paid',    key: 'cf_board_profit_share_paid',     isOutflow: true, cfSection: 'financing' })
-  rows.push({ label: '  Shareholders Dividend Paid',              key: 'cf_shareholders_div_paid',       isOutflow: true, cfSection: 'financing' })
+  rows.push({ label: tx('Total Portfolio Equity Injection'), key: 'cf_total_portfolio_equity_injection', cfSection: 'financing' })
+  rows.push({ label: tx('OB LT Bank Loan Principal Repaid'), key: 'cf_ob_lt_bank_loan_paid',    isOutflow: true, cfSection: 'financing' })
+  rows.push({ label: tx('OB LT Bank Loan Interest Paid'),    key: 'cf_ob_lt_bank_interest_paid', isOutflow: true, cfSection: 'financing' })
+  rows.push({ label: tx('OB Lease Rent Paid'),               key: 'cf_ob_lease_rent_paid',       isOutflow: true, cfSection: 'financing' })
+  rows.push({ label: tx('OB Other LT Liabilities Paid'),    key: 'cf_ob_other_lt_liab_paid', isOutflow: true, cfSection: 'financing' })
+  rows.push({ label: tx('OB Dividends Paid'),               key: 'cf_ob_dividends_paid',     isOutflow: true, cfSection: 'financing' })
+  rows.push({ label: tx('Employee Profit Share Paid'),              key: 'cf_employee_profit_share_paid',  isOutflow: true, cfSection: 'financing' })
+  rows.push({ label: tx('Shareholders First Dividend Paid'),        key: 'cf_shareholders_first_div_paid', isOutflow: true, cfSection: 'financing' })
+  rows.push({ label: tx('Board of Directors Profit Share Paid'),    key: 'cf_board_profit_share_paid',     isOutflow: true, cfSection: 'financing' })
+  rows.push({ label: tx('Shareholders Dividend Paid'),              key: 'cf_shareholders_div_paid',       isOutflow: true, cfSection: 'financing' })
   // ── Sukuk Issuance CF ──────────────────────────────────────────────────
-  rows.push({ label: '  Sukuk Issuance — Proceeds Received',      key: 'cf_sukuk_proceeds_received',  cfSection: 'financing' })
-  rows.push({ label: '  Sukuk Issuance — Distribution Paid',      key: 'cf_sukuk_distribution_paid',  isOutflow: true, cfSection: 'financing' })
-  rows.push({ label: '  Sukuk Issuance — Principal Repaid',       key: 'cf_sukuk_principal_repaid',   isOutflow: true, cfSection: 'financing' })
-  rows.push({ label: '  Sukuk Issuance — Issuance Cost (Cash)',   key: 'cf_sukuk_issuance_cost_cash', isOutflow: true, cfSection: 'financing' })
-  rows.push({ label: 'Net Financing Cash Flow',       key: 'cf_net_financing', isTotal: true })
+  rows.push({ label: tx('Sukuk Issuance — Proceeds Received'),      key: 'cf_sukuk_proceeds_received',  cfSection: 'financing' })
+  rows.push({ label: tx('Sukuk Issuance — Distribution Paid'),      key: 'cf_sukuk_distribution_paid',  isOutflow: true, cfSection: 'financing' })
+  rows.push({ label: tx('Sukuk Issuance — Principal Repaid'),       key: 'cf_sukuk_principal_repaid',   isOutflow: true, cfSection: 'financing' })
+  rows.push({ label: tx('Sukuk Issuance — Issuance Cost (Cash)'),   key: 'cf_sukuk_issuance_cost_cash', isOutflow: true, cfSection: 'financing' })
+  rows.push({ label: tx('Net Financing Cash Flow'),       key: 'cf_net_financing', isTotal: true })
   rows.push({ spacer: true })
 
   // ── Net Cash & Policy ────────────────────────────────────────────────
-  rows.push({ label: 'Net Cash Before Minimum Cash Balance Policy', key: 'cf_net_change', isTotal: true })
+  rows.push({ label: tx('Net Cash Before Minimum Cash Balance Policy'), key: 'cf_net_change', isTotal: true })
   rows.push({ spacer: true })
 
-  rows.push({ cfSectionHeader: true, cfSectionKey: 'policy', label: 'Minimum Cash Balance Policy' })
-  rows.push({ label: '  Minimum Cash Balance Required', key: 'cf_min_cash_balance', isPolicyBlock: true, cfSection: 'policy' })
+  rows.push({ cfSectionHeader: true, cfSectionKey: 'policy', label: tx('Minimum Cash Balance Policy') })
+  rows.push({ label: tx('Minimum Cash Balance Required'), key: 'cf_min_cash_balance', isPolicyBlock: true, cfSection: 'policy' })
   rows.push({ spacer: true, cfSection: 'policy' })
-  rows.push({ label: '  Extra Cash Injections Required', key: null, isPolicyBlock: true, cfSection: 'policy' })  // header label only
+  rows.push({ label: tx('Extra Cash Injections Required'), key: null, isPolicyBlock: true, cfSection: 'policy' })  // header label only
   rows.push({
-    label: '    Extra Equity Injection',
+    label: tx('Extra Equity Injection'),
     key: 'cf_extra_equity_injection',
     isPolicyBlock: true,
     isIndented: true,
@@ -1426,7 +1427,7 @@ const cashFlowRows = computed(() => {
     cfSection: 'policy',
   })
   rows.push({
-    label: '    Extra ODA Withdrawal',
+    label: tx('Extra ODA Withdrawal'),
     key: 'cf_extra_oda_withdrawal',
     isPolicyBlock: true,
     isIndented: true,
@@ -1435,25 +1436,25 @@ const cashFlowRows = computed(() => {
   })
   rows.push({ spacer: true, cfSection: 'policy' })
 
-  rows.push({ label: 'Net Cash After Minimum Cash Balance Policy', key: 'cf_net_after_policy', isTotal: true, isLiveNet: true })
+  rows.push({ label: tx('Net Cash After Minimum Cash Balance Policy'), key: 'cf_net_after_policy', isTotal: true, isLiveNet: true })
   rows.push({ spacer: true })
-  rows.push({ label: 'Cumulative Cash Balance (Ending)', key: 'cf_cumulative_cash', isTotal: true, isLiveCum: true })
+  rows.push({ label: tx('Cumulative Cash Balance (Ending)'), key: 'cf_cumulative_cash', isTotal: true, isLiveCum: true })
 
   return rows
 })
 
 // ── ODA Statement rows ───────────────────────────────────────────────────────
 const odaStatementRows = [
-  { label: 'ODAs Beginning Balance',  key: 'oda_beginning_balance' },
-  { label: 'ODAs Withdrawals',        key: 'oda_withdrawals' },
-  { label: 'ODAs Settlements',        key: 'oda_settlements', isOutflow: true },
-  { label: 'ODAs Total Dues',         key: 'oda_total_dues',  isTotal: true },
+  { label: tx('ODAs Beginning Balance'),  key: 'oda_beginning_balance' },
+  { label: tx('ODAs Withdrawals'),        key: 'oda_withdrawals' },
+  { label: tx('ODAs Settlements'),        key: 'oda_settlements', isOutflow: true },
+  { label: tx('ODAs Total Dues'),         key: 'oda_total_dues',  isTotal: true },
   { spacer: true },
-  { label: 'ODAs Interest Expenses',  key: 'oda_interest_expense' },
+  { label: tx('ODAs Interest Expenses'),  key: 'oda_interest_expense' },
   { spacer: true },
-  { label: 'Extra ODA Withdrawal',    key: 'oda_extra_withdrawal' },
+  { label: tx('Extra ODA Withdrawal'),    key: 'oda_extra_withdrawal' },
   { spacer: true },
-  { label: 'ODAs End Balance',        key: 'oda_end_balance', isTotal: true },
+  { label: tx('ODAs End Balance'),        key: 'oda_end_balance', isTotal: true },
 ]
 </script>
 

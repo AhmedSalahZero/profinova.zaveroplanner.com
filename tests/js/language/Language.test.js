@@ -41,7 +41,7 @@ afterEach(() => {
 // the ZAVERO shell, as every page inside the app shows it
 function mountShell() {
   return mount(ZaveroLayout, {
-    global: { plugins: [i18n, createPinia()], stubs: { SubscriptionNote: true }, config: { warnHandler: () => {} } },
+    global: { plugins: [createPinia()], stubs: { SubscriptionNote: true }, config: { warnHandler: () => {} } },
     slots: { default: () => h('div', 'body') },
     attachTo: document.body,
   })

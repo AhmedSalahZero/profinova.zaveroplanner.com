@@ -1,15 +1,15 @@
 <template>
-  <Head :title="`Revenues Field Mapping — ${company.name}`" />
+  <Head :title="tx('Revenues Field Mapping — {name}', { name: company.name })" />
   <ZaveroLayout accent="blue">
 
     <div class="pagehead">
       <div>
-        <Link :href="`/companies/${company.id}`" class="backlink">← Back to {{ company.name }}</Link>
-        <p class="eyebrow mt2">Revenues Analysis</p>
-        <h2>Revenues Field Mapping</h2>
-        <p class="lead mb0">Select the fields that match your company's revenue data structure</p>
+        <Link :href="`/companies/${company.id}`" class="backlink">{{ tx('← Back to {name}', { name: company.name }) }}</Link>
+        <p class="eyebrow mt2">{{ tx('Revenues Analysis') }}</p>
+        <h2>{{ tx('Revenues Field Mapping') }}</h2>
+        <p class="lead mb0">{{ tx('Select the fields that match your company\'s revenue data structure') }}</p>
       </div>
-      <FlowSteps :steps="[{ label: 'Field Mapping', current: true }, { label: 'Upload Data' }, { label: 'Reports' }]" />
+      <FlowSteps :steps="[{ label: tx('Field Mapping'), current: true }, { label: tx('Upload Data') }, { label: tx('Reports') }]" />
     </div>
 
     <!-- what the server said -->
@@ -17,17 +17,17 @@
     <div v-if="$page.props.flash?.error" class="note bad">{{ $page.props.flash.error }}</div>
 
     <div class="note info">
-      <strong>Revenues Analysis Module</strong><br>
-      Select the revenue fields your company tracks. Download the Excel template with only those columns, fill it with your revenues data, and upload it back. The 4 amount fields are the key metrics.
+      <strong>{{ tx('Revenues Analysis Module') }}</strong><br>
+      {{ tx('Select the revenue fields your company tracks. Download the Excel template with only those columns, fill it with your revenues data, and upload it back. The 4 amount fields are the key metrics.') }}
     </div>
 
     <!-- the fields -->
     <section class="card">
       <div class="row fm-head">
-        <p class="eyebrow mb0">Available Fields <span class="badge fm-count">{{ activeCount }} selected</span></p>
+        <p class="eyebrow mb0">{{ tx('Available Fields') }} <span class="badge fm-count">{{ tx('{activeCount} selected', { activeCount: activeCount }) }}</span></p>
         <div class="row gap2">
-          <button type="button" class="btn btn-line sm" @click="selectAll">Select All</button>
-          <button type="button" class="btn btn-line sm" @click="deselectAll">Deselect All</button>
+          <button type="button" class="btn btn-line sm" @click="selectAll">{{ tx('Select All') }}</button>
+          <button type="button" class="btn btn-line sm" @click="deselectAll">{{ tx('Deselect All') }}</button>
         </div>
       </div>
 
@@ -35,22 +35,22 @@
         <button v-for="field in localFields" :key="field.key" type="button" class="fm-field" :class="{ on: field.is_active }"
           :aria-pressed="String(!!field.is_active)" @click="toggleField(field.key)">
           <span class="fm-box" aria-hidden="true">{{ field.is_active ? '✓' : '' }}</span>
-          <span class="fm-label">{{ field.label }}</span>
-          <span v-if="isMetricField(field.key)" class="badge">Metric</span>
-          <span v-else-if="isKeyField(field.key)" class="badge b-violet">Dimension</span>
+          <span class="fm-label">{{ tx(field.label) }}</span>
+          <span v-if="isMetricField(field.key)" class="badge">{{ tx('Metric') }}</span>
+          <span v-else-if="isKeyField(field.key)" class="badge b-violet">{{ tx('Dimension') }}</span>
         </button>
       </div>
     </section>
 
     <div class="toolbar fm-bar">
       <button type="button" class="btn" :disabled="saving" @click="saveMapping">
-        {{ saving ? 'Saving...' : 'Save Field Mapping' }}
+        {{ saving ? tx('Saving...') : tx('Save Field Mapping') }}
       </button>
       <a :href="`/companies/${company.id}/revenues/download-template`" class="btn btn-line">
         <ZvIcon name="download" :size="16" />
-        Download Excel Template
+        {{ tx('Download Excel Template') }}
       </a>
-      <Link :href="`/companies/${company.id}/revenues/upload`" class="btn btn-line">Next: Upload Data →</Link>
+      <Link :href="`/companies/${company.id}/revenues/upload`" class="btn btn-line">{{ tx('Next: Upload Data →') }}</Link>
     </div>
 
   </ZaveroLayout>
@@ -62,6 +62,7 @@ import { Head, Link, router } from '@inertiajs/vue3'
 import ZaveroLayout from '@/Layouts/ZaveroLayout.vue'
 import FlowSteps from '@/Components/Zavero/FlowSteps.vue'
 import ZvIcon from '@/Components/Zavero/ZvIcon.vue'
+import { tx } from '@/i18n/tx'
 
 const props = defineProps({
   company: Object,
@@ -92,7 +93,7 @@ function saveMapping() {
   router.post(`/companies/${props.company.id}/revenues/field-mappings`, {
     fields: localFields.map(f => ({ key: f.key, active: f.is_active })),
   }, {
-    onError:  () => alert('The field selection could not be saved. Please try again.'),
+    onError:  () => alert(tx('The field selection could not be saved. Please try again.')),
     onFinish: () => { saving.value = false },
   })
 }

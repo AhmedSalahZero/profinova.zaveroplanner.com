@@ -3,7 +3,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { mount } from '@vue/test-utils'
 import { createPinia } from 'pinia'
 import { h } from 'vue'
-import i18n from '@/i18n/index.js'
 import { inertia } from '../helpers/inertia.js'
 import ZaveroLayout from '@/Layouts/ZaveroLayout.vue'
 
@@ -40,7 +39,7 @@ function open({ enabledFeatures = null, userOverrides = {}, path = '/companies/7
   const wrapper = mount(ZaveroLayout, {
     props,
     global: {
-      plugins: [i18n, createPinia()],
+      plugins: [createPinia()],
       stubs: { SubscriptionNote: true },
       config: { warnHandler: () => {} },
     },

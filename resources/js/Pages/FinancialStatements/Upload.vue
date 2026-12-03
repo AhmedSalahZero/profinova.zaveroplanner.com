@@ -1,12 +1,12 @@
 <template>
-  <Head :title="`Upload Statement — ${company.name}`" />
+  <Head :title="tx('Upload Statement — {name}', { name: company.name })" />
   <ZaveroLayout accent="blue">
 
     <div class="pagehead">
       <div>
-        <Link :href="`/companies/${company.id}/financial-statements`" class="backlink">← Back to Statements</Link>
-        <h2 class="mt2">📤 Upload Financial Statement</h2>
-        <p class="lead mb0">{{ company.name }} · Import a new period from Excel</p>
+        <Link :href="`/companies/${company.id}/financial-statements`" class="backlink">{{ tx('← Back to Statements') }}</Link>
+        <h2 class="mt2">{{ tx('📤 Upload Financial Statement') }}</h2>
+        <p class="lead mb0">{{ tx('{name} · Import a new period from Excel', { name: company.name }) }}</p>
       </div>
     </div>
 
@@ -14,103 +14,101 @@
 
       <!-- no statement yet: the first one is made by hand -->
       <div v-if="!hasData" class="empty">
-        <h3 class="mb0">⚠️ No Statements Found</h3>
+        <h3 class="mb0">{{ tx('⚠️ No Statements Found') }}</h3>
         <p class="mute mb0">
-          You need to create at least one financial statement manually first.
-          That statement becomes the structure template for all future Excel uploads.
+          {{ tx('You need to create at least one financial statement manually first. That statement becomes the structure template for all future Excel uploads.') }}
         </p>
-        <Link :href="`/companies/${company.id}/financial-statements/create`" class="btn">Create First Statement Manually</Link>
+        <Link :href="`/companies/${company.id}/financial-statements/create`" class="btn">{{ tx('Create First Statement Manually') }}</Link>
       </div>
 
       <template v-else>
 
         <!-- how it works -->
         <section class="card">
-          <p class="eyebrow">How It Works</p>
+          <p class="eyebrow">{{ tx('How It Works') }}</p>
           <ol class="how">
             <li>
               <span class="how-no" aria-hidden="true">1</span>
-              <strong>Pick a Template</strong>
-              <span class="mute small">Choose an existing statement whose structure you want to reuse</span>
+              <strong>{{ tx('Pick a Template') }}</strong>
+              <span class="mute small">{{ tx('Choose an existing statement whose structure you want to reuse') }}</span>
             </li>
             <li>
               <span class="how-no" aria-hidden="true">2</span>
-              <strong>Download &amp; Fill</strong>
-              <span class="mute small">Download the Excel template and fill in the numbers for the new period</span>
+              <strong>{{ tx('Download & Fill') }}</strong>
+              <span class="mute small">{{ tx('Download the Excel template and fill in the numbers for the new period') }}</span>
             </li>
             <li>
               <span class="how-no" aria-hidden="true">3</span>
-              <strong>Upload</strong>
-              <span class="mute small">Upload the filled file and set the period dates — done!</span>
+              <strong>{{ tx('Upload') }}</strong>
+              <span class="mute small">{{ tx('Upload the filled file and set the period dates — done!') }}</span>
             </li>
           </ol>
         </section>
 
         <!-- step 1: the template -->
         <section class="card">
-          <p class="eyebrow">Step 1 — Select Template Statement</p>
+          <p class="eyebrow">{{ tx('Step 1 — Select Template Statement') }}</p>
           <p class="mute small">
-            The template defines which line items your Excel must contain.
-            Pick the statement whose structure matches what you want to upload.
+            {{ tx('The template defines which line items your Excel must contain. Pick the statement whose structure matches what you want to upload.') }}
           </p>
-          <select v-model="selectedStatementId" class="sel fs-wide" aria-label="Template statement">
-            <option value="" disabled>— Select a statement —</option>
-            <option v-for="stmt in statements" :key="stmt.id" :value="stmt.id">{{ stmt.label }}</option>
+          <select v-model="selectedStatementId" class="sel fs-wide" :aria-label="tx('Template statement')">
+            <option value="" disabled>{{ tx('— Select a statement —') }}</option>
+            <option v-for="stmt in statements" :key="stmt.id" :value="stmt.id">{{ tx(stmt.label) }}</option>
           </select>
 
           <div v-if="selectedStatementId" class="mt3">
             <a :href="downloadUrl" class="btn">
               <ZvIcon name="download" :size="16" />
-              Download Excel Template
+              {{ tx('Download Excel Template') }}
             </a>
             <p class="mute small mt2 mb0">
-              Fill in column B on each sheet (Income Statement, Balance Sheet, Cash Flow) then upload below.
+              {{ tx('Fill in column B on each sheet (Income Statement, Balance Sheet, Cash Flow) then upload below.') }}
             </p>
           </div>
         </section>
 
         <!-- step 2: the period -->
         <section class="card">
-          <p class="eyebrow">Step 2 — New Statement Period</p>
+          <p class="eyebrow">{{ tx('Step 2 — New Statement Period') }}</p>
           <div class="up-grid">
             <label class="fld">
-              <span class="fld-label">From <span class="neg">*</span></span>
+              <span class="fld-label">{{ tx('From') }} <span class="neg">*</span></span>
               <input v-model="form.period_from" type="date" class="inp" :class="{ 'is-bad': errors.period_from }" />
               <small v-if="errors.period_from" class="neg">{{ errors.period_from }}</small>
             </label>
             <label class="fld">
-              <span class="fld-label">To <span class="neg">*</span></span>
+              <span class="fld-label">{{ tx('To') }} <span class="neg">*</span></span>
               <input v-model="form.period_to" type="date" class="inp" :class="{ 'is-bad': errors.period_to }" />
               <small v-if="errors.period_to" class="neg">{{ errors.period_to }}</small>
             </label>
             <label class="fld">
-              <span class="fld-label">Status</span>
+              <span class="fld-label">{{ tx('Status') }}</span>
               <select v-model="form.status" class="sel">
-                <option value="draft">Draft</option>
-                <option value="final">Final</option>
+                <option value="draft">{{ tx('Draft') }}</option>
+                <option value="final">{{ tx('Final') }}</option>
               </select>
             </label>
           </div>
           <label class="fld mt3">
-            <span class="fld-label">Notes (optional)</span>
-            <input v-model="form.notes" type="text" placeholder="e.g. Audited, Preliminary..." class="inp" />
+            <span class="fld-label">{{ tx('Notes (optional)') }}</span>
+            <input v-model="form.notes" type="text" :placeholder="tx('e.g. Audited, Preliminary...')" class="inp" />
           </label>
         </section>
 
         <!-- step 3: the file -->
         <section class="card">
-          <p class="eyebrow">Step 3 — Upload Filled Excel File</p>
+          <p class="eyebrow">{{ tx('Step 3 — Upload Filled Excel File') }}</p>
 
           <div class="drop" :class="{ over: dragging, 'is-set': !dragging && !!selectedFile }"
             @dragover.prevent="dragging = true" @dragleave="dragging = false" @drop.prevent="onDrop" @click="$refs.fileInput.click()">
             <input ref="fileInput" type="file" accept=".xlsx,.xls" hidden @change="onFileSelect" />
             <template v-if="!selectedFile">
-              <h3>Drop your Excel file here</h3>
-              <p class="mute small mb0">or click to browse · .xlsx / .xls · max 10MB</p>
+              <h3>{{ tx('Drop your Excel file here') }}</h3>
+              <p class="mute small mb0">{{ tx('or click to browse · .xlsx / .xls · max 10MB') }}</p>
             </template>
             <template v-else>
               <h3>✓ {{ selectedFile.name }}</h3>
-              <p class="mute small mb0">{{ formatBytes(selectedFile.size) }} · Click to change</p>
+              <p class="mute small mb0">{{ tx('{formatBytes} · Click to change', { formatBytes: formatBytes(selectedFile.size) }) }}</p>
             </template>
           </div>
 
@@ -119,9 +117,9 @@
 
         <!-- send -->
         <div class="toolbar fs-bar">
-          <Link :href="`/companies/${company.id}/financial-statements`" class="btn btn-line">Cancel</Link>
+          <Link :href="`/companies/${company.id}/financial-statements`" class="btn btn-line">{{ tx('Cancel') }}</Link>
           <button type="button" class="btn" :disabled="uploading || !selectedFile || !selectedStatementId" @click="submitUpload">
-            {{ uploading ? 'Validating & Importing...' : 'Upload & Import' }}
+            {{ uploading ? tx('Validating & Importing...') : tx('Upload & Import') }}
           </button>
         </div>
 
@@ -135,6 +133,7 @@ import { ref, computed } from 'vue'
 import { Head, Link, router } from '@inertiajs/vue3'
 import ZaveroLayout from '@/Layouts/ZaveroLayout.vue'
 import ZvIcon from '@/Components/Zavero/ZvIcon.vue'
+import { tx } from '@/i18n/tx'
 
 const props = defineProps({
   company:    Object,
@@ -182,10 +181,10 @@ function formatBytes(bytes) {
 function submitUpload() {
   errors.value = {}
 
-  if (!selectedStatementId.value) { errors.value.file = 'Please select a template statement first.'; return }
+  if (!selectedStatementId.value) { errors.value.file = tx('Please select a template statement first.'); return }
   if (!form.value.period_from)    { errors.value.period_from = 'Required'; return }
   if (!form.value.period_to)      { errors.value.period_to   = 'Required'; return }
-  if (!selectedFile.value)        { errors.value.file = 'Please select a file to upload.'; return }
+  if (!selectedFile.value)        { errors.value.file = tx('Please select a file to upload.'); return }
 
   uploading.value = true
 

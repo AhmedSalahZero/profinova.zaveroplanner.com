@@ -1,14 +1,14 @@
 <template>
-  <Head :title="study?.id ? `Edit Study — ${form.name}` : `New Financial Study — ${company.name}`" />
-  <ZaveroLayout accent="violet">
+  <Head :title="study?.id ? tx('Edit Study — {name}', { name: form.name }) : tx('New Financial Study — {name}', { name: company.name })" />
+  <ZaveroLayout accent="green">
     <template #subnav>
       <StudyBar v-if="study?.id" :company-id="company.id" :study-id="study.id" :study-name="study.name" current-page="setup" :streams="revenueStreams" :statuses="sectionStatuses" />
     </template>
 
     <div class="pagehead">
       <div>
-        <Link :href="`/companies/${company.id}/financial-studies`" class="backlink">← Back to Studies</Link>
-        <h2 class="mt2">{{ study?.id ? 'Edit Study Setup' : 'New Study — Setup & Revenue Streams' }}</h2>
+        <Link :href="`/companies/${company.id}/financial-studies`" class="backlink">{{ tx('← Back to Studies') }}</Link>
+        <h2 class="mt2">{{ study?.id ? tx('Edit Study Setup') : tx('New Study — Setup & Revenue Streams') }}</h2>
         <p class="lead mb0">{{ company.name }}</p>
       </div>
     </div>
@@ -17,46 +17,46 @@
 
         <!-- ══ SECTION 1 — STUDY INFO ══ -->
         <section class="card">
-          <p class="eyebrow">Study Info</p>
+          <p class="eyebrow">{{ tx('Study Info') }}</p>
           <div class="cr-grid mt2">
             <label class="fld span2">
-              <span class="fld-label">Study Name <span class="c-neg">*</span></span>
-              <input v-model="form.name" type="text" placeholder="e.g. 5-Year Leasing Plan 2026–2030" class="inp" :class="inputClass(errors.name)" />
+              <span class="fld-label">{{ tx('Study Name') }} <span class="c-neg">*</span></span>
+              <input v-model="form.name" type="text" :placeholder="tx('e.g. 5-Year Leasing Plan 2026–2030')" class="inp" :class="inputClass(errors.name)" />
               <small v-if="errors.name" class="c-neg">{{ errors.name }}</small>
             </label>
             <label class="fld">
-              <span class="fld-label">Study Currency <span class="c-neg">*</span></span>
+              <span class="fld-label">{{ tx('Study Currency') }} <span class="c-neg">*</span></span>
               <select v-model="form.study_currency" class="sel" :class="inputClass(errors.study_currency)">
                 <option v-for="(label, code) in currencies" :key="code" :value="code">{{ label }}</option>
               </select>
               <small v-if="errors.study_currency" class="c-neg">{{ errors.study_currency }}</small>
             </label>
             <label class="fld">
-              <span class="fld-label">Study Start Date <span class="c-neg">*</span></span>
-              <input type="month" v-model="form.start_date" @change="recalcEndDate" class="inp" :class="inputClass(errors.start_date)" />
-              <small v-if="errors.start_date" class="c-neg">{{ errors.start_date }}</small>
+              <span class="fld-label">{{ tx('Study Start Date') }} <span class="c-neg">*</span></span>
+              <input type="month" v-model="form.start_date" min="2000-01" max="2100-12" @change="recalcEndDate" class="inp" :class="inputClass(errors.start_date)" />
+              <small v-if="errors.start_date || startDateProblem" class="c-neg">{{ errors.start_date || startDateProblem }}</small>
             </label>
             <div class="fld">
-              <span class="fld-label">Duration (Years) <span class="c-neg">*</span></span>
+              <span class="fld-label">{{ tx('Duration (Years)') }} <span class="c-neg">*</span></span>
               <!-- Annual plan: locked to 1 year -->
-              <span v-if="isAnnual" class="locked-box">🔒 1 year <span class="small">(Annual Plan)</span></span>
+              <span v-if="isAnnual" class="locked-box">{{ tx('🔒 1 year') }} <span class="small">{{ tx('(Annual Plan)') }}</span></span>
               <!-- Multi-year plan: full dropdown 2–20 -->
-              <select v-else v-model="form.duration_years" @change="recalcEndDate" class="sel" :class="inputClass(errors.duration_years)" aria-label="Duration (Years)">
-                <option value="">Select</option>
-                <option v-for="v in 19" :key="v+1" :value="v+1">{{ v+1 }} years</option>
+              <select v-else v-model="form.duration_years" @change="recalcEndDate" class="sel" :class="inputClass(errors.duration_years)" :aria-label="tx('Duration (Years)')">
+                <option value="">{{ tx('Select') }}</option>
+                <option v-for="v in 19" :key="v+1" :value="v+1">{{ tx('{v} years', { v: v+1 }) }}</option>
               </select>
               <small v-if="errors.duration_years" class="c-neg">{{ errors.duration_years }}</small>
             </div>
             <!-- Operation Start (phase 6, as Vero): optional, inside the study -->
             <label class="fld">
-              <span class="fld-label">Operation Start <span class="unit">(optional — empty = study start)</span></span>
+              <span class="fld-label">{{ tx('Operation Start') }} <span class="unit">{{ tx('(optional — empty = study start)') }}</span></span>
               <input type="month" v-model="form.operation_start_date" data-test="operation-start"
-                :min="form.start_date || undefined" class="inp" :class="inputClass(errors.operation_start_date)" />
-              <small class="mute">Before it there is no minimum cash to hold, and assets bought before it depreciate from it.</small>
+                :min="form.start_date || undefined" max="2100-12" class="inp" :class="inputClass(errors.operation_start_date)" />
+              <small class="mute">{{ tx('Before it there is no minimum cash to hold, and assets bought before it depreciate from it.') }}</small>
               <small v-if="errors.operation_start_date" class="c-neg">{{ errors.operation_start_date }}</small>
             </label>
             <label class="fld">
-              <span class="fld-label">Study End Date <span class="unit">(auto-calculated)</span></span>
+              <span class="fld-label">{{ tx('Study End Date') }} <span class="unit">{{ tx('(auto-calculated)') }}</span></span>
               <input type="text" :value="computedEndDate || '—'" readonly class="inp" />
             </label>
           </div>
@@ -64,38 +64,38 @@
 
         <!-- ══ SECTION 2 — TAX & PAYROLL RATES ══ -->
         <section class="card">
-          <p class="eyebrow">Tax &amp; Payroll Rates</p>
-          <p class="mute small">These rates apply globally across all projections in this study.</p>
+          <p class="eyebrow">{{ tx('Tax & Payroll Rates') }}</p>
+          <p class="mute small">{{ tx('These rates apply globally across all projections in this study.') }}</p>
           <div class="cr-grid">
             <label class="fld">
-                <span class="fld-label">Corporate Tax Rate % <span class="c-neg">*</span></span>
+                <span class="fld-label">{{ tx('Corporate Tax Rate %') }} <span class="c-neg">*</span></span>
                 <span class="cin">
                   <input type="number" step="0.01" min="0" max="100" v-model="form.corporate_tax_rate" placeholder="22.5"
                     class="inp" :class="inputClass(errors.corporate_tax_rate)" />
                   <span class="cin-suffix">%</span>
                 </span>
                 <small v-if="errors.corporate_tax_rate" class="c-neg">{{ errors.corporate_tax_rate }}</small>
-                <small class="mute">Egypt standard: 22.5%</small>
+                <small class="mute">{{ tx('Egypt standard: 22.5%') }}</small>
               </label>
             <label class="fld">
-                <span class="fld-label">Salary Tax Rate % <span class="c-neg">*</span></span>
+                <span class="fld-label">{{ tx('Salary Tax Rate %') }} <span class="c-neg">*</span></span>
                 <span class="cin">
                   <input type="number" step="0.01" min="0" max="100" v-model="form.salary_tax_rate" placeholder="10"
                     class="inp" :class="inputClass(errors.salary_tax_rate)" />
                   <span class="cin-suffix">%</span>
                 </span>
                 <small v-if="errors.salary_tax_rate" class="c-neg">{{ errors.salary_tax_rate }}</small>
-                <small class="mute">Avg effective payroll tax</small>
+                <small class="mute">{{ tx('Avg effective payroll tax') }}</small>
               </label>
             <label class="fld">
-                <span class="fld-label">Social Insurance Rate % <span class="c-neg">*</span></span>
+                <span class="fld-label">{{ tx('Social Insurance Rate %') }} <span class="c-neg">*</span></span>
                 <span class="cin">
                   <input type="number" step="0.01" min="0" max="100" v-model="form.social_insurance_rate" placeholder="26"
                     class="inp" :class="inputClass(errors.social_insurance_rate)" />
                   <span class="cin-suffix">%</span>
                 </span>
                 <small v-if="errors.social_insurance_rate" class="c-neg">{{ errors.social_insurance_rate }}</small>
-                <small class="mute">Employer contribution (Egypt ~26%)</small>
+                <small class="mute">{{ tx('Employer contribution (Egypt ~26%)') }}</small>
               </label>
           </div>
         </section>
@@ -104,32 +104,32 @@
         <section v-if="form.duration_years > 2" class="card">
           <div class="section-head">
             <div>
-              <p class="eyebrow mb0">Valuation Multipliers &amp; Discount Rate</p>
-              <p class="mute small mb0">Used to calculate terminal value and weighted valuation. Weights must sum to 100%.</p>
+              <p class="eyebrow mb0">{{ tx('Valuation Multipliers & Discount Rate') }}</p>
+              <p class="mute small mb0">{{ tx('Used to calculate terminal value and weighted valuation. Weights must sum to 100%.') }}</p>
             </div>
             <!-- Weight sum indicator -->
             <span class="badge weights" :class="weightsValid ? 'b-green' : 'b-amber'">
-              Weights: {{ totalWeight + dcfWeight }}% / 100% · DCF auto: {{ dcfWeight }}%
+              {{ tx('Weights: {v}% / 100% · DCF auto: {dcfWeight}%', { v: totalWeight + dcfWeight, dcfWeight: dcfWeight }) }}
             </span>
           </div>
 
           <!-- Three multiplier rows -->
           <div v-for="m in multipliers" :key="m.key" class="mult-row">
             <div class="row gap2 span-all">
-              <strong>{{ m.label }}</strong>
-              <span class="badge" :class="m.badgeTone">{{ m.badge }}</span>
+              <strong>{{ tx(m.label) }}</strong>
+              <span class="badge" :class="m.badgeTone">{{ tx(m.badge) }}</span>
             </div>
             <label class="fld">
                 <span class="fld-label">{{ m.multiplierLabel }} <span class="c-neg">*</span></span>
                 <span class="cin">
-                  <input type="number" step="0.1" min="0" v-model="form[m.key]" :placeholder="m.placeholder"
+                  <input type="number" step="0.1" min="0" v-model="form[m.key]" :placeholder="tx(m.placeholder)"
                     class="inp" :class="inputClass(errors[m.key])" />
-                  <span class="cin-suffix">x</span>
+                  <span class="cin-suffix">{{ tx('x') }}</span>
                 </span>
                 <small v-if="errors[m.key]" class="c-neg">{{ errors[m.key] }}</small>
               </label>
             <label class="fld">
-                <span class="fld-label">Weight % <span class="c-neg">*</span></span>
+                <span class="fld-label">{{ tx('Weight %') }} <span class="c-neg">*</span></span>
                 <span class="cin">
                   <input type="number" step="1" min="0" max="100" v-model="form[m.weightKey]" placeholder="33"
                     class="inp" :class="inputClass(errors[m.weightKey])" />
@@ -137,58 +137,57 @@
                 </span>
                 <small v-if="errors[m.weightKey]" class="c-neg">{{ errors[m.weightKey] }}</small>
               </label>
-            <p class="small mute mb0">{{ m.hint }}</p>
+            <p class="small mute mb0">{{ tx(m.hint) }}</p>
           </div>
 
           <!-- Weights > 100 warning -->
           <div v-if="!weightsValid && totalWeight > 0" class="note">
-            ⚠️ Multiplier weights exceed 100%. Reduce them so DCF gets at least 0%.
+            {{ tx('⚠️ Multiplier weights exceed 100%. Reduce them so DCF gets at least 0%.') }}
           </div>
 
           <!-- Discount rate row -->
           <div class="cr-grid">
             <label class="fld">
-                <span class="fld-label">Cost of Equity % <span class="c-neg">*</span></span>
+                <span class="fld-label">{{ tx('Cost of Equity %') }} <span class="c-neg">*</span></span>
                 <span class="cin">
-                  <input type="number" step="0.1" min="0" max="100" v-model="form.cost_of_equity_pct" placeholder="e.g. 20"
+                  <input type="number" step="0.1" min="0" max="100" v-model="form.cost_of_equity_pct" :placeholder="tx('e.g. 20')"
                     class="inp" :class="inputClass(errors.cost_of_equity_pct)" />
                   <span class="cin-suffix">%</span>
                 </span>
                 <small v-if="errors.cost_of_equity_pct" class="c-neg">{{ errors.cost_of_equity_pct }}</small>
-                <small class="mute">Required return on equity (CAPM or investor hurdle rate)</small>
+                <small class="mute">{{ tx('Required return on equity (CAPM or investor hurdle rate)') }}</small>
               </label>
             <!-- DCF Weight — auto-calculated -->
             <div class="fld">
-              <span class="fld-label">DCF Weight % <span class="badge">auto</span></span>
+              <span class="fld-label">{{ tx('DCF Weight %') }} <span class="badge">{{ tx('auto') }}</span></span>
               <span class="dcf-box" :class="{ 'is-zero': dcfWeight === 0 }">
                 <b class="num">{{ dcfWeight }}%</b>
                 <span class="small">= 100 − {{ totalWeight }}</span>
               </span>
-              <small class="mute">Remainder after multiplier weights — used in Valuation Dashboard</small>
+              <small class="mute">{{ tx('Remainder after multiplier weights — used in Valuation Dashboard') }}</small>
             </div>
             <label class="fld">
-                <span class="fld-label">Perpetual Growth Rate % <span class="c-neg">*</span></span>
+                <span class="fld-label">{{ tx('Perpetual Growth Rate %') }} <span class="c-neg">*</span></span>
                 <span class="cin">
-                  <input type="number" step="0.1" min="0" max="15" v-model="form.perpetual_growth_rate_pct" placeholder="e.g. 4"
+                  <input type="number" step="0.1" min="0" max="15" v-model="form.perpetual_growth_rate_pct" :placeholder="tx('e.g. 4')"
                     class="inp" :class="inputClass(errors.perpetual_growth_rate_pct)" />
                   <span class="cin-suffix">%</span>
                 </span>
                 <small v-if="errors.perpetual_growth_rate_pct" class="c-neg">{{ errors.perpetual_growth_rate_pct }}</small>
-                <small class="mute">Recommended 2.5% – 5% (terminal growth assumption)</small>
+                <small class="mute">{{ tx('Recommended 2.5% – 5% (terminal growth assumption)') }}</small>
               </label>
           </div>
         </section>
 
         <!-- Info note when duration ≤ 2 years -->
         <div v-if="form.duration_years && form.duration_years <= 2" class="note">
-          ℹ️ <strong>Valuation Multipliers &amp; Discount Rate</strong> are not applicable for studies of 1–2 years.
-          Terminal Value and Weighted Valuation will be hidden in Results.
+          ℹ️ <strong>{{ tx('Valuation Multipliers & Discount Rate') }}</strong> {{ tx('are not applicable for studies of 1–2 years. Terminal Value and Weighted Valuation will be hidden in Results.') }}
         </div>
 
         <!-- ══ SECTION 4 — REVENUE STREAMS ══ -->
         <section class="card">
-          <p class="eyebrow">Revenue Streams <span class="c-neg">*</span></p>
-          <p class="mute small">Select all NBFS product types this study will project. At least one required.</p>
+          <p class="eyebrow">{{ tx('Revenue Streams') }} <span class="c-neg">*</span></p>
+          <p class="mute small">{{ tx('Select all NBFS product types this study will project. At least one required.') }}</p>
           <p v-if="errors.revenue_streams" class="small c-neg">{{ errors.revenue_streams }}</p>
 
           <!-- Non-microfinance streams -->
@@ -197,8 +196,8 @@
               <input type="checkbox" v-model="form.revenue_streams" :value="stream.key" />
               <span class="stream-icon" aria-hidden="true">{{ stream.icon }}</span>
               <span>
-                <strong>{{ stream.label }}</strong>
-                <span class="small mute stream-desc">{{ stream.desc }}</span>
+                <strong>{{ tx(stream.label) }}</strong>
+                <span class="small mute stream-desc">{{ tx(stream.desc) }}</span>
               </span>
             </label>
           </div>
@@ -209,41 +208,39 @@
               <input type="checkbox" v-model="form.revenue_streams" value="micro_finance" />
               <span class="stream-icon" aria-hidden="true">🏘️</span>
               <span>
-                <strong>Microfinance</strong>
-                <span class="small mute stream-desc">Small loan products delivered through branch network</span>
+                <strong>{{ tx('Microfinance') }}</strong>
+                <span class="small mute stream-desc">{{ tx('Small loan products delivered through branch network') }}</span>
               </span>
-              <span v-if="form.revenue_streams.includes('micro_finance')" class="badge b-violet micro-selected">Selected</span>
+              <span v-if="form.revenue_streams.includes('micro_finance')" class="badge b-violet micro-selected">{{ tx('Selected') }}</span>
             </label>
 
             <!-- Microfinance options — show only when selected -->
             <div v-if="form.revenue_streams.includes('micro_finance')" class="micro-body">
-              <p class="eyebrow">How to project Microfinance revenue?</p>
+              <p class="eyebrow">{{ tx('How to project Microfinance revenue?') }}</p>
 
               <!-- Mode selection cards -->
               <div class="mode-grid">
                 <label v-for="mode in microModes" :key="mode.value" class="mode-card" :class="{ on: form.micro_mode === mode.value }">
                   <input type="radio" v-model="form.micro_mode" :value="mode.value" class="sr-only" />
-                  <strong>{{ mode.icon }} {{ mode.label }}</strong>
-                  <span class="small mute">{{ mode.desc }}</span>
+                  <strong>{{ mode.icon }} {{ tx(mode.label) }}</strong>
+                  <span class="small mute">{{ tx(mode.desc) }}</span>
                 </label>
               </div>
 
               <!-- By Branches — branch selector -->
               <div v-if="form.micro_mode === 'by_branch'">
                 <div class="section-head">
-                  <p class="eyebrow mb0">Select Branches for this Study</p>
+                  <p class="eyebrow mb0">{{ tx('Select Branches for this Study') }}</p>
                   <div class="row gap2">
-                    <button type="button" class="btn btn-line sm" @click="selectAllBranches">All</button>
-                    <button type="button" class="btn btn-line sm" @click="form.micro_branches = []">None</button>
+                    <button type="button" class="btn btn-line sm" @click="selectAllBranches">{{ tx('All') }}</button>
+                    <button type="button" class="btn btn-line sm" @click="form.micro_branches = []">{{ tx('None') }}</button>
                   </div>
                 </div>
 
                 <!-- No branches available message -->
                 <div v-if="eligibleBranches.length === 0" class="note">
-                  ⚠️ No branches found that opened before the study start date
-                  <strong>({{ form.start_date || 'not set yet' }})</strong>.
-                  Please add branches in Company Settings → Microfinance Branches first,
-                  with a start date before the study period begins.
+                  {{ tx('⚠️ No branches found that opened before the study start date') }}
+                  <strong>({{ form.start_date || tx('not set yet') }})</strong>{{ tx('. Please add branches in Company Settings → Microfinance Branches first, with a start date before the study period begins.') }}
                 </div>
 
                 <!-- Branch checkboxes -->
@@ -252,7 +249,7 @@
                     <input type="checkbox" v-model="form.micro_branches" :value="branch.id" />
                     <span>
                       <strong>{{ branch.name }}</strong>
-                      <span class="small mute stream-desc">Opened: {{ formatBranchDate(branch.start_date) }}</span>
+                      <span class="small mute stream-desc">{{ tx('Opened: {formatBranchDate}', { formatBranchDate: formatBranchDate(branch.start_date) }) }}</span>
                     </span>
                   </label>
                 </div>
@@ -262,16 +259,13 @@
 
               <!-- By Category info note -->
               <div v-if="form.micro_mode === 'by_category'" class="note info">
-                ℹ️ Revenue will be projected by <strong>microfinance product category</strong>
-                (e.g. Nano, Micro, Small). Categories are pulled from your company's Microfinance Products settings.
-                You'll configure amounts in the next step.
+                {{ tx('ℹ️ Revenue will be projected by') }} <strong>{{ tx('microfinance product category') }}</strong>
+                {{ tx('(e.g. Nano, Micro, Small). Categories are pulled from your company\'s Microfinance Products settings. You\'ll configure amounts in the next step.') }}
               </div>
 
               <!-- All Branches info note -->
               <div v-if="form.micro_mode === 'all_branches'" class="note info">
-                ℹ️ Revenue will be projected as a <strong>single consolidated portfolio</strong> across all
-                {{ eligibleBranches.length > 0 ? eligibleBranches.length : '' }} branches that were open
-                before the study start date. No branch-level breakdown in results.
+                {{ tx('ℹ️ Revenue will be projected as a') }} <strong>{{ tx('single consolidated portfolio') }}</strong> {{ tx('across {v} open before the study start date. No branch-level breakdown in results.', { v: eligibleBranches.length === 1 ? 'the 1 branch that was' : (eligibleBranches.length > 1 ? eligibleBranches.length + ' branches that were' : 'branches that were') }) }}
               </div>
             </div>
           </div>
@@ -281,8 +275,8 @@
         <section class="card">
           <button type="button" class="intro-head" :aria-expanded="showIntro" @click="showIntro = !showIntro">
             <span>
-              <span class="eyebrow">Study Introduction <span class="unit">(optional)</span></span>
-              <span v-if="!showIntro" class="small mute intro-hint">Add a background paragraph about this study — appears on the cover page of the report.</span>
+              <span class="eyebrow">{{ tx('Study Introduction') }} <span class="unit">{{ tx('(optional)') }}</span></span>
+              <span v-if="!showIntro" class="small mute intro-hint">{{ tx('Add a background paragraph about this study — appears on the cover page of the report.') }}</span>
             </span>
             <span class="intro-caret" :class="{ open: showIntro }" aria-hidden="true">▾</span>
           </button>
@@ -298,10 +292,10 @@
 
         <!-- ── BOTTOM ACTION BAR ── -->
         <div class="toolbar">
-          <p v-if="hasErrors" class="small c-neg mb0 toolbar-note">⚠ {{ errors._general || 'Please fix the errors highlighted above.' }}</p>
-          <p v-else class="small mute mb0 toolbar-note">All fields marked <span class="c-neg">*</span> are required</p>
-          <button type="button" class="btn btn-line" :disabled="processing" @click="submitForm('save')">Save &amp; Exit</button>
-          <button type="button" class="btn" :disabled="processing" @click="submitForm('next')">{{ processing ? 'Saving…' : 'Save & Next →' }}</button>
+          <p v-if="hasErrors" class="small c-neg mb0 toolbar-note">⚠ {{ errors._general || tx('Please fix the errors highlighted above.') }}</p>
+          <p v-else class="small mute mb0 toolbar-note">{{ tx('All fields marked') }} <span class="c-neg">*</span> {{ tx('are required') }}</p>
+          <button type="button" class="btn btn-line" :disabled="processing" @click="submitForm('save')">{{ tx('Save & Exit') }}</button>
+          <button type="button" class="btn" :disabled="processing" @click="submitForm('next')">{{ processing ? tx('Saving…') : tx('Save & Next →') }}</button>
         </div>
 
     </form>
@@ -315,6 +309,7 @@ import { ref, computed, watch } from 'vue'
 import { Head, Link, useForm } from '@inertiajs/vue3'
 import ZaveroLayout from '@/Layouts/ZaveroLayout.vue'
 import StudyBar from '@/Components/Zavero/StudyBar.vue'
+import { tx } from '@/i18n/tx'
 
 // ── Props ──────────────────────────────────────────────
 const props = defineProps({
@@ -335,50 +330,50 @@ const nonMicroStreams = [
   {
     key:  'leasing',
     icon: '🏗️',
-    label: 'Leasing',
-    desc:  'Equipment & asset finance via lease contracts',
+    label: tx('Leasing'),
+    desc:  tx('Equipment & asset finance via lease contracts'),
   },
   {
     key:  'direct_factoring',
     icon: '📄',
-    label: 'Direct Factoring',
-    desc:  'Purchase of receivables from the seller',
+    label: tx('Direct Factoring'),
+    desc:  tx('Purchase of receivables from the seller'),
   },
   {
     key:  'reverse_factoring',
     icon: '🔄',
-    label: 'Reverse Factoring',
-    desc:  'Supplier finance initiated by the buyer',
+    label: tx('Reverse Factoring'),
+    desc:  tx('Supplier finance initiated by the buyer'),
   },
   {
     key:  'ijara_mortgage',
     icon: '🕌',
-    label: 'Ijara Mortgage',
-    desc:  'Sharia-compliant lease-to-own real estate',
+    label: tx('Ijara Mortgage'),
+    desc:  tx('Sharia-compliant lease-to-own real estate'),
   },
   {
     key:  'portfolio_mortgage',
     icon: '🏠',
-    label: 'Portfolio Mortgage',
-    desc:  'Conventional mortgage loan portfolio',
+    label: tx('Portfolio Mortgage'),
+    desc:  tx('Conventional mortgage loan portfolio'),
   },
   {
     key:  'consumer_finance',
     icon: '💳',
-    label: 'Consumer Finance',
-    desc:  'Retail loans for durable goods & personal use',
+    label: tx('Consumer Finance'),
+    desc:  tx('Retail loans for durable goods & personal use'),
   },
   {
     key:  'sukuk',
     icon: '📜',
-    label: 'Sukuk',
-    desc:  'Islamic bonds / Sharia-compliant securities',
+    label: tx('Sukuk'),
+    desc:  tx('Islamic bonds / Sharia-compliant securities'),
   },
   {
     key:  'securitization',
     icon: '📦',
-    label: 'Securitization',
-    desc:  'Asset-backed securities from receivables pool',
+    label: tx('Securitization'),
+    desc:  tx('Asset-backed securities from receivables pool'),
   },
 ]
 
@@ -387,20 +382,20 @@ const microModes = [
   {
     value: 'all_branches',
     icon:  '🏢',
-    label: 'All Branches',
-    desc:  'Consolidated projection — all branches treated as one portfolio',
+    label: tx('All Branches'),
+    desc:  tx('Consolidated projection — all branches treated as one portfolio'),
   },
   {
     value: 'by_branch',
     icon:  '📍',
-    label: 'By Branch',
-    desc:  'Each branch gets its own projection (select which branches below)',
+    label: tx('By Branch'),
+    desc:  tx('Each branch gets its own projection (select which branches below)'),
   },
   {
     value: 'by_category',
     icon:  '🗂️',
-    label: 'By Category',
-    desc:  'Projection by product category regardless of branch',
+    label: tx('By Category'),
+    desc:  tx('Projection by product category regardless of branch'),
   },
 ]
 
@@ -409,32 +404,32 @@ const multipliers = [
   {
     key:             'revenues_multiplier',
     weightKey:       'revenues_multiplier_weight',
-    label:           'Revenue Multiplier',
-    badge:           'EV / Revenue',
+    label:           tx('Revenue Multiplier'),
+    badge:           tx('EV / Revenue'),
     badgeTone:       'b-green',
-    multiplierLabel: 'Revenue Multiple (x)',
+    multiplierLabel: tx('Revenue Multiple (x)'),
     placeholder:     '3.0',
-    hint:            'Typical NBFS range: 2x – 5x annual revenues',
+    hint:            tx('Typical NBFS range: 2x – 5x annual revenues'),
   },
   {
     key:             'ebitda_multiplier',
     weightKey:       'ebitda_multiplier_weight',
-    label:           'EBITDA Multiplier',
-    badge:           'EV / EBITDA',
+    label:           tx('EBITDA Multiplier'),
+    badge:           tx('EV / EBITDA'),
     badgeTone:       '',
-    multiplierLabel: 'EBITDA Multiple (x)',
+    multiplierLabel: tx('EBITDA Multiple (x)'),
     placeholder:     '7.0',
-    hint:            'Typical NBFS range: 5x – 10x EBITDA',
+    hint:            tx('Typical NBFS range: 5x – 10x EBITDA'),
   },
   {
     key:             'equity_multiplier',
     weightKey:       'equity_multiplier_weight',
-    label:           'Shareholders Equity Multiplier',
-    badge:           'P / BV',
+    label:           tx('Shareholders Equity Multiplier'),
+    badge:           tx('P / BV'),
     badgeTone:       'b-violet',
-    multiplierLabel: 'P/BV Multiple (x)',
+    multiplierLabel: tx('P/BV Multiple (x)'),
     placeholder:     '1.5',
-    hint:            'Price-to-Book Value — common for financial institutions',
+    hint:            tx('Price-to-Book Value — common for financial institutions'),
   },
 ]
 
@@ -592,7 +587,18 @@ function ic(hasError) {
 }
 
 // ── Form submission ────────────────────────────────────
+// The browser's month box lets a year like 12027 through: catch it before it reaches the server.
+const startDateProblem = computed(() => {
+  const v = form.start_date
+  if (!v) return ''
+  const m = /^(\d{4,6})-(\d{2})$/.exec(v)
+  if (!m) return tx('Enter a valid month and year.')
+  const y = parseInt(m[1], 10)
+  return y < 2000 || y > 2100 ? tx('The year must be between 2000 and 2100.') : ''
+})
+
 function submitForm(button) {
+  if (startDateProblem.value) { errors.value = { start_date: startDateProblem.value }; return }
   form.submit_button = button
   form.dcf_weight    = dcfWeight.value   // always sync auto-computed value
   processing.value   = true
@@ -614,12 +620,12 @@ function submitForm(button) {
 
 // ── Currencies ─────────────────────────────────────────
 const currencies = {
-  EGP: 'EGP — Egyptian Pound',
-  USD: 'USD — US Dollar',
-  EUR: 'EUR — Euro',
-  GBP: 'GBP — British Pound',
-  SAR: 'SAR — Saudi Riyal',
-  AED: 'AED — UAE Dirham',
+  EGP: tx('EGP — Egyptian Pound'),
+  USD: tx('USD — US Dollar'),
+  EUR: tx('EUR — Euro'),
+  GBP: tx('GBP — British Pound'),
+  SAR: tx('SAR — Saudi Riyal'),
+  AED: tx('AED — UAE Dirham'),
 }
 </script>
 

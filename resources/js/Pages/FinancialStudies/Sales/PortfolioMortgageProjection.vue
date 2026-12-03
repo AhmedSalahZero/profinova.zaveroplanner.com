@@ -1,19 +1,19 @@
 <template>
-  <Head :title="`Portfolio Mortgage — ${study.name}`" />
-  <ZaveroLayout accent="violet">
+  <Head :title="tx('Portfolio Mortgage — {name}', { name: study.name })" />
+  <ZaveroLayout accent="green">
     <template #subnav><StudyBar :company-id="company.id" :study-id="study.id" :study-name="study.name" current-page="portfolio_mortgage" :streams="revenueStreams" :statuses="sectionStatuses" /></template>
 
     <div class="pagehead">
       <div>
-        <Link :href="`/companies/${company.id}/financial-studies`" class="backlink">← Back to Studies</Link>
+        <Link :href="`/companies/${company.id}/financial-studies`" class="backlink">{{ tx('← Back to Studies') }}</Link>
         <div class="row gap2 mt2">
-          <p class="eyebrow">Portfolio Mortgage Revenue Stream</p>
+          <p class="eyebrow">{{ tx('Portfolio Mortgage Revenue Stream') }}</p>
           <span :class="statusBadgeClass">{{ statusLabel }}</span>
         </div>
-        <h2>Portfolio Mortgage Sales Projection</h2>
+        <h2>{{ tx('Portfolio Mortgage Sales Projection') }}</h2>
         <p class="lead mb0">{{ company.name }} · {{ study.name }}</p>
         <button type="button" class="btn btn-line sm mt2" @click="writeupOpen = true">
-          <ZvIcon name="report" :size="15" /> Write-up
+          <ZvIcon name="report" :size="15" /> {{ tx('Write-up') }}
         </button>
       </div>
     </div>
@@ -24,10 +24,10 @@
              SECTION 1 — PORTFOLIO MORTGAGE REVENUE STREAMS (row config)
         ═══════════════════════════════════════════════════════════════════ -->
         <section class="card">
-          <h3>Portfolio Mortgage Revenue Streams</h3>
+          <h3>{{ tx('Portfolio Mortgage Revenue Streams') }}</h3>
           <p class="mute small">
-            Each row = one purchased check portfolio. The monthly check grid (Section 2) is auto-calculated as
-            <strong>Total Face Value ÷ Tenor Months</strong>.
+            {{ tx('Each row = one purchased check portfolio. The monthly check grid (Section 2) is auto-calculated as') }}
+            <strong>{{ tx('Total Face Value ÷ Tenor Months') }}</strong>.
           </p>
 
           <div class="tw nomax mt3">
@@ -35,13 +35,13 @@
               <thead>
                 <tr>
                   <th class="index-col">#</th>
-                  <th class="name-col">Portfolio Name</th>
-                  <th class="tc">Total Face Value (EGP)</th>
-                  <th class="tc">Tenor (Months)</th>
-                  <th class="tc">Spread Rate (%)</th>
-                  <th class="tc">Purchase Month</th>
-                  <th class="num">Check / Month (auto)</th>
-                  <th class="right"><span class="vh">Remove</span></th>
+                  <th class="name-col">{{ tx('Portfolio Name') }}</th>
+                  <th class="tc">{{ tx('Total Face Value (EGP)') }}</th>
+                  <th class="tc">{{ tx('Tenor (Months)') }}</th>
+                  <th class="tc">{{ tx('Spread Rate (%)') }}</th>
+                  <th class="tc">{{ tx('Purchase Month') }}</th>
+                  <th class="num">{{ tx('Check / Month (auto)') }}</th>
+                  <th class="right"><span class="vh">{{ tx('Remove') }}</span></th>
                 </tr>
               </thead>
               <tbody>
@@ -53,7 +53,7 @@
                   <td>
                     <input type="text" v-model="row.portfolio_name"
                       class="inp name-input"
-                      placeholder="e.g. Residential Portfolio A"
+                      :placeholder="tx('e.g. Residential Portfolio A')"
                       @focus="$event.target.select()" />
                   </td>
 
@@ -92,50 +92,48 @@
                   </td>
 
                   <td class="right">
-                    <button type="button" class="xbtn" title="Remove row" @click="askRemoveRow(ri)">✕</button>
+                    <button type="button" class="xbtn" :title="tx('Remove row')" @click="askRemoveRow(ri)">✕</button>
                   </td>
                 </tr>
 
                 <tr v-if="rows.length === 0">
                   <td colspan="8" class="empty-state">
-                    No portfolios added yet. Click <strong>Add Portfolio</strong> to begin.
+                    {{ tx('No portfolios added yet. Click') }} <strong>{{ tx('Add Portfolio') }}</strong> {{ tx('to begin.') }}
                   </td>
                 </tr>
               </tbody>
             </table>
           </div>
-          <button type="button" class="btn btn-line sm mt3" @click="addRow">+ Add Portfolio</button>
+          <button type="button" class="btn btn-line sm mt3" @click="addRow">{{ tx('+ Add Portfolio') }}</button>
         </section>
 
         <!-- ══════════════════════════════════════════════════════════════════
              SECTION 2 — MONTHLY CHECK SCHEDULE (read-only, auto-calculated)
         ═══════════════════════════════════════════════════════════════════ -->
         <section id="monthly-schedule" class="card">
-          <h3>Portfolio Mortgage — Monthly Check Maturity Schedule</h3>
+          <h3>{{ tx('Portfolio Mortgage — Monthly Check Maturity Schedule') }}</h3>
           <p class="mute small">
-            Auto-calculated: each cell = <strong>Total Face Value ÷ Tenor</strong>.
-            Checks are distributed starting from the month after purchase.
-            Read-only — edit in Section 1.
+            {{ tx('Auto-calculated: each cell =') }} <strong>{{ tx('Total Face Value ÷ Tenor') }}</strong>{{ tx('. Checks are distributed starting from the month after purchase. Read-only — edit in Section 1.') }}
           </p>
           <button type="button" class="btn btn-line sm mt2" @click="sections.schedule = !sections.schedule">
-            {{ sections.schedule ? 'Hide' : 'Show' }}
+            {{ sections.schedule ? tx('Hide') : tx('Show') }}
           </button>
 
           <div v-show="sections.schedule" class="tw nomax mt3">
             <table class="grid-table">
               <thead>
                 <tr>
-                  <th class="product-col">Portfolio</th>
+                  <th class="product-col">{{ tx('Portfolio') }}</th>
                   <template v-for="yr in studyYears" :key="yr">
                     <th v-for="{ mn } in monthsOf(yr)" :key="`h-${yr}-${mn}`" class="tc month-col">
                       {{ calMonth(yr, mn).name }}<br><span class="mute">{{ calMonth(yr, mn).year }}</span>
                     </th>
                     <th class="tc yt total-col">
-                      {{ yr }}<br><span>Total</span>
+                      {{ yr }}<br><span>{{ tx('Total') }}</span>
                     </th>
                   </template>
                   <th class="tc gt total-col">
-                    Grand<br><span>Total</span>
+                    {{ tx('Grand') }}<br><span>{{ tx('Total') }}</span>
                   </th>
                 </tr>
               </thead>
@@ -145,9 +143,9 @@
                     <div class="row product-label">
                       <span class="chip row-chip">{{ ri + 1 }}</span>
                       <div class="small">
-                        <p><strong>{{ row.portfolio_name || 'Portfolio ' + (ri + 1) }}</strong></p>
-                        <p class="mute">{{ row.tenor_months }}M · {{ row.spread_rate }}% spread</p>
-                        <p class="dim">Purchased: {{ monthLabels[row.purchase_month] || '—' }}</p>
+                        <p><strong>{{ row.portfolio_name || tx('Portfolio {ri}{v}', { ri: ri, v: 1 }) }}</strong></p>
+                        <p class="mute">{{ tx('{tenor_months}M · {spread_rate}% spread', { tenor_months: row.tenor_months, spread_rate: row.spread_rate }) }}</p>
+                        <p class="dim">{{ tx('Purchased: {v}', { v: monthLabels[row.purchase_month] || '—' }) }}</p>
                       </div>
                     </div>
                   </td>
@@ -169,7 +167,7 @@
 
                 <tr v-if="rows.length === 0">
                   <td :colspan="2 + totalMonths + studyYears.length" class="empty-state">
-                    Add a portfolio in Section 1 to see the check schedule.
+                    {{ tx('Add a portfolio in Section 1 to see the check schedule.') }}
                   </td>
                 </tr>
               </tbody>
@@ -181,17 +179,17 @@
              SECTION 3 — ADMINISTRATION FEE RATE & ECL RATE
         ═══════════════════════════════════════════════════════════════════ -->
         <section class="card">
-          <h3>Administration Fee Rate &amp; ECL Rate</h3>
-          <p class="mute small">Applied monthly across all portfolios. Use <strong>⋯</strong> to repeat to the end of the study.</p>
+          <h3>{{ tx('Administration Fee Rate & ECL Rate') }}</h3>
+          <p class="mute small">{{ tx('Applied monthly across all portfolios. Use') }} <strong>⋯</strong> {{ tx('to repeat to the end of the study.') }}</p>
           <button type="button" class="btn btn-line sm mt2" @click="sections.adminFee = !sections.adminFee">
-            {{ sections.adminFee ? 'Hide' : 'Show' }}
+            {{ sections.adminFee ? tx('Hide') : tx('Show') }}
           </button>
 
           <div v-show="sections.adminFee" class="tw nomax mt3">
             <table class="grid-table">
               <thead>
                 <tr>
-                  <th class="item-col">Item</th>
+                  <th class="item-col">{{ tx('Item') }}</th>
                   <template v-for="yr in studyYears" :key="yr">
                     <th v-for="{ mn } in monthsOf(yr)" :key="`ra-${yr}-${mn}`" class="tc rate-col">
                       {{ calMonth(yr, mn).name }}<br><span class="mute">{{ calMonth(yr, mn).year }}</span>
@@ -201,7 +199,7 @@
               </thead>
               <tbody>
                 <tr v-for="(gRow, ri) in globalRateRows" :key="ri">
-                  <td class="name-cell">{{ gRow.label }}</td>
+                  <td class="name-cell">{{ tx(gRow.label) }}</td>
                   <td v-for="mi in monthIndexes" :key="mi" class="tc">
                     <CopyInput
                       v-model="globalRates[gRow.key][mi]"
@@ -224,17 +222,17 @@
              3 rows: Equity % | Bank Debt % | Bank MTL Lending Rate %
         ═══════════════════════════════════════════════════════════════════ -->
         <section class="card">
-          <h3>Portfolio New Funding Structure</h3>
-          <p class="mute small">Equity vs. bank debt split for each disbursement month. Use <strong>⋯</strong> to repeat to the end of the study.</p>
+          <h3>{{ tx('Portfolio New Funding Structure') }}</h3>
+          <p class="mute small">{{ tx('Equity vs. bank debt split for each disbursement month. Use') }} <strong>⋯</strong> {{ tx('to repeat to the end of the study.') }}</p>
           <button type="button" class="btn btn-line sm mt2" @click="sections.funding = !sections.funding">
-            {{ sections.funding ? 'Hide' : 'Show' }}
+            {{ sections.funding ? tx('Hide') : tx('Show') }}
           </button>
 
           <div v-show="sections.funding" class="tw nomax mt3">
             <table class="grid-table">
               <thead>
                 <tr>
-                  <th class="item-col">Item</th>
+                  <th class="item-col">{{ tx('Item') }}</th>
                   <template v-for="yr in studyYears" :key="yr">
                     <th v-for="{ mn } in monthsOf(yr)" :key="`rf-${yr}-${mn}`" class="tc rate-col">
                       {{ calMonth(yr, mn).name }}<br><span class="mute">{{ calMonth(yr, mn).year }}</span>
@@ -245,7 +243,7 @@
               <tbody>
                 <!-- ROW 1: Equity Funding % -->
                 <tr>
-                  <td class="name-cell">Equity Funding (%)</td>
+                  <td class="name-cell">{{ tx('Equity Funding (%)') }}</td>
                   <td v-for="mi in monthIndexes" :key="mi" class="tc">
                     <CopyInput
                       v-model="funding.equity_pct[mi]"
@@ -262,8 +260,8 @@
                 <!-- ROW 2: Bank Debt % — auto = 100 − Equity % -->
                 <tr>
                   <td class="name-cell">
-                    Bank Debt Funding (%)
-                    <span class="mute small">(auto = 100 − Equity %)</span>
+                    {{ tx('Bank Debt Funding (%)') }}
+                    <span class="mute small">{{ tx('(auto = 100 − Equity %)') }}</span>
                   </td>
                   <td v-for="mi in monthIndexes" :key="mi" class="tc">
                     <span class="num output-value">{{ (100 - (funding.equity_pct[mi] || 0)).toFixed(1) }}%</span>
@@ -273,8 +271,8 @@
                 <!-- ROW 3: Bank MTL Lending Rate % — auto = Net Corridor + PM Margin (from GA) -->
                 <tr>
                   <td class="name-cell">
-                    Portfolio Bank MTL Lending Rate (% pa)
-                    <span class="mute small">(Net Corridor Rate + PM Margin)</span>
+                    {{ tx('Portfolio Bank MTL Lending Rate (% pa)') }}
+                    <span class="mute small">{{ tx('(Net Corridor Rate + PM Margin)') }}</span>
                   </td>
                   <td v-for="mi in monthIndexes" :key="mi" class="tc">
                     <div class="output-stack">
@@ -291,13 +289,13 @@
 
                 <!-- Auto-calculated EGP value rows -->
                 <tr>
-                  <td class="name-cell">Equity Funding Value (auto)</td>
+                  <td class="name-cell">{{ tx('Equity Funding Value (auto)') }}</td>
                   <td v-for="mi in monthIndexes" :key="mi" class="tc">
                     <span class="num">{{ fmtNum(totalDisbursement(mi) * (funding.equity_pct[mi] || 0) / 100) }}</span>
                   </td>
                 </tr>
                 <tr>
-                  <td class="name-cell">Bank Debt Funding Value (auto)</td>
+                  <td class="name-cell">{{ tx('Bank Debt Funding Value (auto)') }}</td>
                   <td v-for="mi in monthIndexes" :key="mi" class="tc">
                     <span class="num">{{ fmtNum(totalDisbursement(mi) * (funding.loans_pct[mi] || 0) / 100) }}</span>
                   </td>
@@ -311,28 +309,28 @@
              SECTION 5 — RESULTS (shown only after calculation)
         ═══════════════════════════════════════════════════════════════════ -->
         <section v-if="results.length > 0" class="card">
-          <h3>Portfolio Mortgage Revenue Projection By Category</h3>
-          <p class="mute small">Monthly results across all portfolios combined. Deferred Revenue is a B/S liability; Bank Interest Expense is a monthly P&amp;L charge.</p>
+          <h3>{{ tx('Portfolio Mortgage Revenue Projection By Category') }}</h3>
+          <p class="mute small">{{ tx('Monthly results across all portfolios combined. Deferred Revenue is a B/S liability; Bank Interest Expense is a monthly P&L charge.') }}</p>
           <button type="button" class="btn btn-line sm mt2" @click="sections.results = !sections.results">
-            {{ sections.results ? 'Hide' : 'Show' }}
+            {{ sections.results ? tx('Hide') : tx('Show') }}
           </button>
 
           <div v-show="sections.results" class="tw nomax mt3">
             <table class="results-table">
               <thead>
                 <tr>
-                  <th class="metric-col">Metric</th>
+                  <th class="metric-col">{{ tx('Metric') }}</th>
                   <th v-for="(result, ri) in results" :key="ri" class="tc result-col">
                     {{ formatResultMonth(result.month) }}
                   </th>
-                  <th class="tc total-col">Total</th>
+                  <th class="tc total-col">{{ tx('Total') }}</th>
                 </tr>
               </thead>
               <tbody>
                 <tr v-for="(metric, mi) in resultMetrics" :key="mi" :class="{ 'cost-row': metric.isNegativeHighlight }">
                   <td class="metric-col">
-                    <span v-if="metric.badge">{{ metric.badge }} </span>{{ metric.label }}
-                    <p v-if="metric.note" class="mute small metric-note">{{ metric.note }}</p>
+                    <span v-if="metric.badge">{{ tx(metric.badge) }}{{ ' ' }}</span>{{ tx(metric.label) }}
+                    <p v-if="metric.note" class="mute small metric-note">{{ tx(metric.note) }}</p>
                   </td>
                   <td v-for="(result, ri) in results" :key="ri" class="tc">
                     <span class="num" :class="metricValueClass(metric, result[metric.key])">
@@ -357,10 +355,10 @@
 
         <div class="toolbar">
           <button type="button" class="btn btn-line" :disabled="busy" @click="saveRows">
-            {{ saving ? 'Saving…' : 'Save' }}
+            {{ saving ? tx('Saving…') : tx('Save') }}
           </button>
           <button type="button" class="btn" :disabled="busy || rows.length === 0" @click="calculate">
-            <ZvIcon name="calculator" :size="15" /> {{ calculating ? 'Calculating…' : 'Calculate' }}
+            <ZvIcon name="calculator" :size="15" /> {{ calculating ? tx('Calculating…') : tx('Calculate') }}
           </button>
           <button
             v-if="nextStream"
@@ -369,44 +367,44 @@
             :disabled="busy"
             @click="saveAndNext"
           >
-            Save &amp; Next
-            <span class="small">{{ nextStream.label }}</span>
+            {{ tx('Save & Next') }}
+            <span class="small">{{ tx(nextStream.label) }}</span>
           </button>
         </div>
 
     </div><!-- /body -->
 
-    <ZvModal :open="removeIndex !== null" title="Remove portfolio" @close="removeIndex = null">
-      <p class="mute">Remove this portfolio row?</p>
+    <ZvModal :open="removeIndex !== null" :title="tx('Remove portfolio')" @close="removeIndex = null">
+      <p class="mute">{{ tx('Remove this portfolio row?') }}</p>
       <template #footer>
-        <button type="button" class="btn btn-line" @click="removeIndex = null">Cancel</button>
-        <button type="button" class="btn" @click="confirmRemoveRow">Remove</button>
+        <button type="button" class="btn btn-line" @click="removeIndex = null">{{ tx('Cancel') }}</button>
+        <button type="button" class="btn" @click="confirmRemoveRow">{{ tx('Remove') }}</button>
       </template>
     </ZvModal>
 
     <!-- ══ WRITE-UP DRAWER ══════════════════════════════════════════════════ -->
     <ZvDrawer
       :open="writeupOpen"
-      title="Portfolio Mortgage — Projection Notes"
-      eyebrow="Write-up"
+      :title="tx('Portfolio Mortgage — Projection Notes')"
+      :eyebrow="tx('Write-up')"
       @close="writeupOpen = false"
     >
-      <h4>Portfolio Summary</h4>
+      <h4>{{ tx('Portfolio Summary') }}</h4>
       <div class="tw nomax mb3">
         <table class="writeup-table">
           <thead>
             <tr>
-              <th>Portfolio</th>
-              <th class="tc">Tenor</th>
-              <th class="tc">Spread</th>
-              <th class="tc">Purchase</th>
-              <th class="num">Face Value</th>
+              <th>{{ tx('Portfolio') }}</th>
+              <th class="tc">{{ tx('Tenor') }}</th>
+              <th class="tc">{{ tx('Spread') }}</th>
+              <th class="tc">{{ tx('Purchase') }}</th>
+              <th class="num">{{ tx('Face Value') }}</th>
             </tr>
           </thead>
           <tbody>
             <tr v-for="(row, ri) in rows" :key="ri">
-              <td>{{ row.portfolio_name || 'Portfolio ' + (ri+1) }}</td>
-              <td class="tc">{{ row.tenor_months }}m</td>
+              <td>{{ row.portfolio_name || tx('Portfolio {ri}{v}', { ri: ri, v: 1 }) }}</td>
+              <td class="tc">{{ tx('{tenor_months}m', { tenor_months: row.tenor_months }) }}</td>
               <td class="tc">{{ row.spread_rate }}%</td>
               <td class="tc">{{ monthLabels[row.purchase_month] || '—' }}</td>
               <td class="num output-value">{{ fmtNum(row.total_face_value) }}</td>
@@ -416,25 +414,25 @@
       </div>
 
       <div v-if="results.length > 0" class="mb3">
-        <h4>Key Totals</h4>
+        <h4>{{ tx('Key Totals') }}</h4>
         <div class="tiles writeup-tiles">
           <div v-for="m in resultMetrics.filter(x => !x.isCount)" :key="m.key" class="tile">
-            <span>{{ m.label }}</span>
+            <span>{{ tx(m.label) }}</span>
             <b class="num">{{ fmtNum(results.reduce((s, r) => s + (parseFloat(r[m.key]) || 0), 0)) }}</b>
           </div>
         </div>
       </div>
 
-      <h4>Narrative Notes</h4>
+      <h4>{{ tx('Narrative Notes') }}</h4>
       <textarea
         v-model="writeupText"
         rows="8"
-        placeholder="Add commentary about the portfolio composition, discount rate assumptions, CBE corridor sensitivity and expected cash collections…"
+        :placeholder="tx('Add commentary about the portfolio composition, discount rate assumptions, CBE corridor sensitivity and expected cash collections…')"
         class="pin writeup-notes"
       ></textarea>
 
       <template #footer>
-        <button type="button" class="btn" @click="writeupOpen = false">Done</button>
+        <button type="button" class="btn" @click="writeupOpen = false">{{ tx('Done') }}</button>
       </template>
     </ZvDrawer>
 
@@ -454,6 +452,7 @@ import { useZvToast } from '@/Utils/zvToast.js'
 import { nextStepAfter } from '@/Utils/streamOrder.js'
 import { restoreSeries } from '@/Utils/restoreSeries.js'
 import { studyMonthAt, operationStartIndex, beforeOperationTitle, studyTotalMonths, studyCalendarYears, studyMonthIndex, studyMonthsOfYear } from '@/Utils/studyCalendar.js'
+import { tx } from '@/i18n/tx'
 
 // ── Props ─────────────────────────────────────────────────────────────────────
 const props = defineProps({
@@ -487,7 +486,7 @@ const statusBadgeClass = computed(() => {
 })
 const statusLabel = computed(() => {
   const s = props.sectionStatuses?.portfolio_mortgage
-  if (!s)                                        return 'Not Started'
+  if (!s)                                        return tx('Not Started')
   if (s.is_calculated && !s.needs_recalculation) return '● Calculated'
   if (s.needs_recalculation)                     return '● Stale – Recalculate'
   if (s.is_saved)                                return '● Saved'
@@ -523,8 +522,8 @@ const sections = reactive({ schedule: true, adminFee: true, funding: true, resul
 
 // ── Global rates (Section 3) ──────────────────────────────────────────────────
 const globalRateRows = [
-  { key: 'admin_fee', label: 'Administration Fee Rate (% pa)' },
-  { key: 'ecl_rate',  label: 'Expected Credit Loss Rate (% pa)' },
+  { key: 'admin_fee', label: tx('Administration Fee Rate (% pa)') },
+  { key: 'ecl_rate',  label: tx('Expected Credit Loss Rate (% pa)') },
 ]
 const globalRates = reactive({
   admin_fee: Array.from({ length: totalMonths.value }, () => 1),
@@ -690,49 +689,49 @@ const results = ref(props.savedResults ?? [])
 const resultMetrics = [
   {
     key:   'new_face_value',
-    label: 'New Portfolio Face Value',
-    note:  'Total face value of checks purchased this month',
+    label: tx('New Portfolio Face Value'),
+    note:  tx('Total face value of checks purchased this month'),
   },
   {
     key:   'new_disbursements',
-    label: 'New Disbursements (Net)',
-    note:  'Cash paid out after discounting',
+    label: tx('New Disbursements (Net)'),
+    note:  tx('Cash paid out after discounting'),
   },
   {
     key:   'outstanding_portfolio',
-    label: 'Outstanding Portfolio (Face)',
-    note:  'Total face value of open checks',
+    label: tx('Outstanding Portfolio (Face)'),
+    note:  tx('Total face value of open checks'),
   },
   {
     key:   'discount_fee_recognised',
-    label: 'Discount Fee Income (P&L)',
-    note:  'Deferred revenue amortised into P&L this month',
+    label: tx('Discount Fee Income (P&L)'),
+    note:  tx('Deferred revenue amortised into P&L this month'),
   },
   {
     key:   'deferred_revenue',
-    label: 'Deferred Revenue (B/S)',
+    label: tx('Deferred Revenue (B/S)'),
     badge: '📋',
-    note:  'Running unamortised discount fee — liability on B/S',
+    note:  tx('Running unamortised discount fee — liability on B/S'),
     isPositiveHighlight: false,
   },
   {
     key:   'bank_interest_expense',
-    label: 'Bank Interest Expense',
+    label: tx('Bank Interest Expense'),
     badge: '⬇',
-    note:  'Monthly MTL bank interest cost — P&L charge',
+    note:  tx('Monthly MTL bank interest cost — P&L charge'),
     isNegativeHighlight: true,
   },
   {
     key:   'admin_fee_income',
-    label: 'Administration Fee Income',
+    label: tx('Administration Fee Income'),
   },
   {
     key:   'ecl_provision',
-    label: 'ECL Provision',
+    label: tx('ECL Provision'),
   },
   {
     key:      'active_contracts',
-    label:    'Active Contracts (Open Checks)',
+    label:    tx('Active Contracts (Open Checks)'),
     isCount:  true,
   },
 ]
@@ -792,8 +791,8 @@ function saveRows() {
     { rows: buildPayload() },
     {
       preserveScroll: true,
-      onSuccess: () => { saving.value = false; showFlash('Portfolio Mortgage rows saved successfully.') },
-      onError:   () => { saving.value = false; showFlash('Save failed. Please try again.', 'error') },
+      onSuccess: () => { saving.value = false; showFlash(tx('Portfolio Mortgage rows saved successfully.')) },
+      onError:   () => { saving.value = false; showFlash(tx('Save failed. Please try again.'), 'error') },
       onFinish:  () => { saving.value = false },
     }
   )
@@ -820,7 +819,7 @@ function saveAndNext() {
       },
       onError: () => {
         savingAndNext.value = false
-        showFlash('Save failed — please try again.', 'error')
+        showFlash(tx('Save failed — please try again.'), 'error')
       },
       onFinish: () => { if (!leaving) savingAndNext.value = false },
     }
@@ -841,11 +840,11 @@ function calculate() {
       preserveState:  false,
       onSuccess: () => {
         calculating.value = false
-        showFlash('Portfolio Mortgage projection calculated successfully.')
+        showFlash(tx('Portfolio Mortgage projection calculated successfully.'))
       },
       onError: () => {
         calculating.value = false
-        showFlash('Calculation failed. Save rows first, then try again.', 'error')
+        showFlash(tx('Calculation failed. Save rows first, then try again.'), 'error')
       },
       onFinish: () => { calculating.value = false },
     }

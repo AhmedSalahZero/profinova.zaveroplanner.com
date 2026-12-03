@@ -3,7 +3,7 @@
   <ZaveroLayout accent="blue">
     <div class="pagehead">
       <div>
-        <Link :href="route('users.index')" class="small uf-back">← {{ t('users.title') }}</Link>
+        <Link :href="backHref" class="small uf-back">← {{ lockedCompanyId ? companies[0]?.name : t('users.title') }}</Link>
         <p class="eyebrow">{{ t('users.title') }} · {{ t('common.new') }}</p>
         <h2>{{ t('users.addUser') }}</h2>
       </div>
@@ -15,6 +15,8 @@
       :companies="companies"
       :roles="roles"
       :auth-role="authRole"
+      :company-locked="!!lockedCompanyId"
+      :cancel-href="backHref"
       :is-edit="false"
       :submit-label="t('users.createUser')"
       :processing="form.processing"
@@ -40,6 +42,7 @@ const props = defineProps({
   roles:       Array,
   authRole:    String,
   myCompanyId: Number,
+  lockedCompanyId: { type: Number, default: null },   // set when the super admin adds a user from a company page
   userLimit:   { type: Number, default: null },   // ← from controller
   userCount:   { type: Number, default: 0 },      // ← from controller
 })
@@ -49,7 +52,8 @@ const form = useForm({
   email:                 '',
   password:              '',
   password_confirmation: '',
-  company_id:            props.myCompanyId ?? null,
+  company_id:            props.myCompanyId ?? props.lockedCompanyId ?? null,
+  return_to_company:     props.lockedCompanyId,
   role:                  null,
   job_title:             '',
   phone:                 '',
@@ -58,6 +62,11 @@ const form = useForm({
 })
 
 const adminCount = computed(() => 0)
+
+// back / Cancel: to the company page when the user is being added from there
+const backHref = computed(() =>
+  props.lockedCompanyId ? route('companies.show', props.lockedCompanyId) : route('users.index'),
+)
 
 function submit() {
   form.post(route('users.store'))

@@ -2,28 +2,28 @@
   <!-- ── Trigger Button ─────────────────────────────────────────────────────── -->
   <button type="button" class="btn btn-line sm" :class="{ 'has-text': hasText }" @click="open = true">
     <ZvIcon name="report" :size="15" />
-    Write-up
-    <span v-if="hasText" class="writeup-dot" aria-label="has text"></span>
+    {{ tx('Write-up') }}
+    <span v-if="hasText" class="writeup-dot" :aria-label="tx('has text')"></span>
   </button>
 
   <!-- ── Drawer ─────────────────────────────────────────────────────────────── -->
-  <ZvDrawer :open="open" :title="`${stepLabel} — Write-up`" :subtitle="studyName" :eyebrow="stepIcon" @close="open = false">
+  <ZvDrawer :open="open" :title="tx('{stepLabel} — Write-up', { stepLabel: stepLabel })" :subtitle="studyName" :eyebrow="stepIcon" @close="open = false">
     <template #actions>
       <!-- EN / AR toggle -->
-      <div class="seg" role="group" aria-label="Write-up language">
-        <button type="button" class="btn sm" :class="{ 'btn-line': lang !== 'en' }" :aria-pressed="lang === 'en'" @click="lang = 'en'">EN</button>
-        <button type="button" class="btn sm" :class="{ 'btn-line': lang !== 'ar' }" :aria-pressed="lang === 'ar'" @click="lang = 'ar'">AR</button>
+      <div class="seg" role="group" :aria-label="tx('Write-up language')">
+        <button type="button" class="btn sm" :class="{ 'btn-line': lang !== 'en' }" :aria-pressed="lang === 'en'" @click="lang = 'en'">{{ tx('EN') }}</button>
+        <button type="button" class="btn sm" :class="{ 'btn-line': lang !== 'ar' }" :aria-pressed="lang === 'ar'" @click="lang = 'ar'">{{ tx('AR') }}</button>
       </div>
     </template>
 
     <!-- ── AUTO SUMMARY TABLE ────────────────────────────────────────── -->
     <template v-if="summaryRows && summaryRows.length">
-      <p class="eyebrow">📊 Auto Summary — {{ stepLabel }}</p>
+      <p class="eyebrow">{{ tx('📊 Auto Summary — {stepLabel}', { stepLabel: stepLabel }) }}</p>
       <div class="tw nomax mb3">
         <table class="summary-table">
           <thead>
             <tr>
-              <th v-for="col in summaryColumns" :key="col.key">{{ col.label }}</th>
+              <th v-for="col in summaryColumns" :key="col.key">{{ tx(col.label) }}</th>
             </tr>
           </thead>
           <tbody>
@@ -45,25 +45,25 @@
     <!-- ── PILLS (optional tags) ─────────────────────────────────────── -->
     <div v-if="summaryPills && summaryPills.length" class="pills mb3">
       <span v-for="pill in summaryPills" :key="pill.label" class="badge pill" :class="`pill-${pill.tone || 'k1'}`">
-        {{ pill.label }}
+        {{ tx(pill.label) }}
       </span>
     </div>
 
     <!-- ── YOUR ANALYSIS ─────────────────────────────────────────────── -->
-    <p class="eyebrow">✍️ Your Analysis</p>
+    <p class="eyebrow">{{ tx('✍️ Your Analysis') }}</p>
     <textarea
       v-model="localText"
       :dir="lang === 'ar' ? 'rtl' : 'ltr'"
       :placeholder="lang === 'ar'
         ? `اكتب تحليلك لقسم ${stepLabel} هنا…\n\nتلميح: اذكر الملاحظات الرئيسية والمخاطر والافتراضات والتوصيات.`
-        : `Write your analysis for the ${stepLabel} section here…\n\nTip: Mention key observations, risks, assumptions, and recommendations.`"
+        : tx('Write your analysis for the {stepLabel} section here… Tip: Mention key observations, risks, assumptions, and recommendations.', { stepLabel: stepLabel })"
       rows="10"
       class="pin writeup-text"
     />
 
     <template #footer>
-      <span class="small dim">Auto-saved as you type</span>
-      <button type="button" class="btn" @click="done">Done</button>
+      <span class="small dim">{{ tx('Auto-saved as you type') }}</span>
+      <button type="button" class="btn" @click="done">{{ tx('Done') }}</button>
     </template>
   </ZvDrawer>
 </template>
@@ -72,6 +72,7 @@
 import { ref, computed, watch } from 'vue'
 import ZvDrawer from '@/Components/Zavero/ZvDrawer.vue'
 import ZvIcon from '@/Components/Zavero/ZvIcon.vue'
+import { tx } from '@/i18n/tx'
 
 const props = defineProps({
   studyName:      { type: String, default: '' },

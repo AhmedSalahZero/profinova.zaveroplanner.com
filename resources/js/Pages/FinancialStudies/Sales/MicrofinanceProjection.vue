@@ -1,6 +1,6 @@
 <template>
-  <Head :title="`Microfinance — ${branch ? branch.name : 'Existing Branches'}`" />
-  <ZaveroLayout accent="violet">
+  <Head :title="tx('Microfinance — {v}', { v: branch ? branch.name : 'Existing Branches' })" />
+  <ZaveroLayout accent="green">
     <template #subnav>
       <StudyBar
         :company-id="company.id"
@@ -22,19 +22,19 @@
               : `/companies/${company.id}/financial-studies`"
             class="backlink">
             <span class="flip" aria-hidden="true">←</span>
-            {{ branch ? 'Back to Branch Status' : 'Back to Studies' }}
+            {{ branch ? tx('Back to Branch Status') : tx('Back to Studies') }}
           </Link>
 
           <div class="row page-title-row">
-            <p class="eyebrow">Microfinance — Existing Branches</p>
+            <p class="eyebrow">{{ tx('Microfinance — Existing Branches') }}</p>
             <span :class="statusBadgeClass">{{ statusLabel }}</span>
           </div>
-          <h2>{{ branch ? branch.name : 'All Branches' }} — Existing Branch Planning</h2>
+          <h2>{{ tx('{v} — Existing Branch Planning', { v: branch ? branch.name : 'All Branches' }) }}</h2>
           <p class="lead mb0">{{ company.name }} · {{ study.name }}</p>
           <Link
             :href="`/companies/${company.id}/financial-studies/${study.id}/sales/microfinance/new-branches`"
             class="btn btn-line sm mt2">
-            New Branches →
+            {{ tx('New Branches →') }}
           </Link>
         </div>
       </header>
@@ -46,19 +46,19 @@
              SECTION 1 — PRODUCT MIX CONFIG
         ═══════════════════════════════════════════════════════════════════ -->
         <section class="card product-card">
-          <h3>Section 1 — Branches Product Mix Configuration</h3>
+          <h3>{{ tx('Section 1 — Branches Product Mix Configuration') }}</h3>
           <p class="mute small">
-            One row per microfinance product. Select product from settings. Contribution rates per column must total 100%.
+            {{ tx('One row per microfinance product. Select product from settings. Contribution rates per column must total 100%.') }}
           </p>
           <div class="actions mt2 mb3">
             <label v-if="!branch" class="fld branch-count">
-              <span>Existing Branches Count</span>
+              <span>{{ tx('Existing Branches Count') }}</span>
               <input type="number" min="0" v-model.number="existingBranchesCount"
                 class="inp" @focus="$event.target.select()" />
-              <span class="mute small">(auto-filled from settings, editable)</span>
+              <span class="mute small">{{ tx('(auto-filled from settings, editable)') }}</span>
             </label>
             <button type="button" class="btn btn-line sm" @click="addRow">
-              + Add Product Row
+              {{ tx('+ Add Product Row') }}
             </button>
           </div>
 
@@ -67,11 +67,11 @@
               <thead>
                 <tr>
                   <th class="idx">#</th>
-                  <th class="product-col">Product</th>
-                  <th class="num tenor-col">Tenor<br>(Months)</th>
-                  <th class="num early-col">Early Pmnt<br>Installments</th>
-                  <th class="num amount-col">Avg Loan<br>Amount</th>
-                  <th class="funding-col">Funded By</th>
+                  <th class="product-col">{{ tx('Product') }}</th>
+                  <th class="num tenor-col">{{ tx('Tenor') }}<br>{{ tx('(Months)') }}</th>
+                  <th class="num early-col">{{ tx('Early Pmnt') }}<br>{{ tx('Installments') }}</th>
+                  <th class="num amount-col">{{ tx('Avg Loan') }}<br>{{ tx('Amount') }}</th>
+                  <th class="funding-col">{{ tx('Funded By') }}</th>
                   <template v-for="yr in studyYears" :key="yr">
                     <template v-for="{ mn, mni } in monthsOf(yr)" :key="`fh-${yr}-${mni}`">
                       <th class="num month-col">
@@ -79,7 +79,7 @@
                       </th>
                     </template>
                   </template>
-                  <th class="right action-col">Actions</th>
+                  <th class="right action-col">{{ tx('Actions') }}</th>
                 </tr>
               </thead>
               <tbody>
@@ -94,7 +94,7 @@
                       <!-- a long Arabic name is written right to left, so its start shows (it was cut off) -->
                       <select v-model="row.product_name" class="sel product-select"
                         :dir="textDirection(row.product_name)" :title="row.product_name || undefined">
-                        <option value="">— Select Product —</option>
+                        <option value="">{{ tx('— Select Product —') }}</option>
                         <option v-for="p in mfProducts" :key="p.id" :value="p.name">{{ p.name }}</option>
                       </select>
                     </td>
@@ -112,13 +112,13 @@
                     </td>
                     <td rowspan="3">
                       <select v-model="row.funded_by" class="sel">
-                        <option value="by_odas">By ODAs</option>
-                        <option value="by_bank">By MTLs</option>
+                        <option value="by_odas">{{ tx('By ODAs') }}</option>
+                        <option value="by_bank">{{ tx('By MTLs') }}</option>
                       </select>
                     </td>
                     <!-- Row label -->
                     <td colspan="100%" class="group-label mix-label">
-                      ▸ Mix % (product contribution per month — must total 100%)
+                      {{ tx('▸ Mix % (product contribution per month — must total 100%)') }}
                     </td>
                   </tr>
 
@@ -140,12 +140,12 @@
                             Σ {{ colMixTotal(yr, mni).toFixed(0) }}%
                           </span>
                           <button type="button" class="cin-dots"
-                            @click="repeatMixRate(ri, yr, mni)" title="Repeat to end of year">⋯</button>
+                            @click="repeatMixRate(ri, yr, mni)" :title="tx('Repeat to end of year')">⋯</button>
                         </div>
                       </td>
                     </template>
                     <td class="right">
-                      <button type="button" class="xbtn" @click="askRemoveProduct(ri)" aria-label="Remove product">
+                      <button type="button" class="xbtn" @click="askRemoveProduct(ri)" :aria-label="tx('Remove product')">
                         ✕
                       </button>
                     </td>
@@ -154,7 +154,7 @@
                   <!-- ── Row C: Flat Rate % monthly inputs ── -->
                   <tr class="rate-label-row">
                     <td colspan="100%" class="group-label rate-label">
-                      ▸ Flat Rate % (annual, hover ℹ for decreasing equivalent)
+                      {{ tx('▸ Flat Rate % (annual, hover ℹ for decreasing equivalent)') }}
                     </td>
                   </tr>
                   <tr class="product-values rate-values">
@@ -175,7 +175,7 @@
                               @mouseleave="hideDecRate">ℹ</button>
                           </div>
                           <button type="button" class="cin-dots"
-                            @click="repeatFlatRate(ri, yr, mni)" title="Repeat to end of year">⋯</button>
+                            @click="repeatFlatRate(ri, yr, mni)" :title="tx('Repeat to end of year')">⋯</button>
                         </div>
                       </td>
                     </template>
@@ -185,7 +185,7 @@
                   <!-- Setup Fees sub-rows (expanded per product) -->
                   <tr v-if="row.showSetupFees" class="setup-row">
                     <td colspan="6" class="setup-label">
-                      Setup Fee Rate % ({{ row.product_name || 'Product ' + (ri+1) }})
+                      {{ tx('Setup Fee Rate % ({v})', { v: row.product_name || 'Product ' + (ri+1) }) }}
                     </td>
                     <template v-for="yr in studyYears" :key="yr">
                       <td v-for="{ mn, mni } in monthsOf(yr)" :key="`sfr-${yr}-${mni}`" class="month-cell">
@@ -206,7 +206,7 @@
 
                   <tr v-if="row.showSetupFees" class="setup-row">
                     <td colspan="6" class="setup-label">
-                      Setup Fee Duration (Months)
+                      {{ tx('Setup Fee Duration (Months)') }}
                     </td>
                     <template v-for="yr in studyYears" :key="yr">
                       <td v-for="{ mn, mni } in monthsOf(yr)" :key="`sfd-${yr}-${mni}`" class="month-cell">
@@ -215,7 +215,7 @@
                             <input type="number" min="1" max="60"
                               v-model.number="row.setup_fee_duration_monthly[flatIdx(yr, mni)]"
                               class="inp compact" @focus="$event.target.select()" />
-                            <span class="cin-suffix">m</span>
+                            <span class="cin-suffix">{{ tx('m') }}</span>
                           </div>
                           <button type="button" class="cin-dots"
                             @click="repeatSetupFeeDur(ri, yr, mni)">⋯</button>
@@ -229,7 +229,7 @@
                   <tr class="setup-toggle-row">
                     <td colspan="100%">
                       <button type="button" class="btn btn-line sm" @click="row.showSetupFees = !row.showSetupFees">
-                        {{ row.showSetupFees ? '▲ Hide Setup Fees' : '▼ Setup Fees & Duration' }}
+                        {{ row.showSetupFees ? tx('▲ Hide Setup Fees') : tx('▼ Setup Fees & Duration') }}
                       </button>
                     </td>
                   </tr>
@@ -237,7 +237,7 @@
 
                 <tr v-if="rows.length === 0">
                   <td colspan="100%" class="empty-cell">
-                    No products added. Click "Add Product Row" to start.
+                    {{ tx('No products added. Click "Add Product Row" to start.') }}
                   </td>
                 </tr>
               </tbody>
@@ -248,7 +248,7 @@
         <Teleport to="body">
           <div v-if="decRateTooltip" class="tip rate-tip"
             :style="{ top: `${decRateTooltip.top}px`, left: `${decRateTooltip.left}px` }">
-            ≈ {{ decRateTooltip.dec }}% p.a. decreasing
+            {{ tx('≈ {dec}% p.a. decreasing', { dec: decRateTooltip.dec }) }}
           </div>
         </Teleport>
 
@@ -259,12 +259,12 @@
           @toggle="sections.manpower = $event.currentTarget.open">
           <summary>
             <div>
-              <h3>Section 2 — Existing Branch Manpower Hiring</h3>
+              <h3>{{ tx('Section 2 — Existing Branch Manpower Hiring') }}</h3>
               <p class="mute small">
-                Staff titles from Settings → Manpower. Enter initial head count and monthly hirings.
+                {{ tx('Staff titles from Settings → Manpower. Enter initial head count and monthly hirings.') }}
               </p>
             </div>
-            <span class="badge">{{ sections.manpower ? 'Hide' : 'Show' }}</span>
+            <span class="badge">{{ sections.manpower ? tx('Hide') : tx('Show') }}</span>
           </summary>
 
           <div class="fold-body">
@@ -272,14 +272,14 @@
             <table class="mf-grid wide-grid">
               <thead>
                 <tr>
-                  <th class="num initial-col">Initial<br>Count</th>
-                  <th class="num salary-col">Net Salary<br><span class="mute small">(EGP/mo)</span></th>
-                  <th class="position-col">Position Title</th>
+                  <th class="num initial-col">{{ tx('Initial') }}<br>{{ tx('Count') }}</th>
+                  <th class="num salary-col">{{ tx('Net Salary') }}<br><span class="mute small">{{ tx('(EGP/mo)') }}</span></th>
+                  <th class="position-col">{{ tx('Position Title') }}</th>
                   <template v-for="yr in studyYears" :key="yr">
                     <th v-for="{ mn, mni } in monthsOf(yr)" :key="`mph-${yr}-${mni}`"
                       class="num month-col">
                       {{ calMonth(yr, mn).name }}'{{ String(calMonth(yr, mn).year).slice(2) }}<br>
-                      <span class="mute small">Hiring #</span>
+                      <span class="mute small">{{ tx('Hiring #') }}</span>
                     </th>
                   </template>
                 </tr>
@@ -296,7 +296,7 @@
                       placeholder="0" />
                   </td>
                   <td>
-                    <span class="chip">{{ pos.title }}</span>
+                    <span class="chip">{{ tx(pos.title) }}</span>
                   </td>
                   <template v-for="yr in studyYears" :key="yr">
                     <td v-for="{ mn, mni } in monthsOf(yr)" :key="`mpc-${pi}-${yr}-${mni}`"
@@ -313,7 +313,7 @@
                 </tr>
                 <tr v-if="manpowerPositions.length === 0">
                   <td colspan="100%" class="empty-cell">
-                    No branch staff titles configured. Go to Settings → Manpower → Branch Staff Titles.
+                    {{ tx('No branch staff titles configured. Go to Settings → Manpower → Branch Staff Titles.') }}
                   </td>
                 </tr>
               </tbody>
@@ -329,12 +329,12 @@
           @toggle="sections.loanOfficers = $event.currentTarget.open">
           <summary>
             <div>
-              <h3>Section 3 — Loan Officers & Cases Projection</h3>
+              <h3>{{ tx('Section 3 — Loan Officers & Cases Projection') }}</h3>
               <p class="mute small">
-                Loan cases drive monthly disbursements: Officer Count × Cases/Officer × Product Mix → Disbursements per product.
+                {{ tx('Loan cases drive monthly disbursements: Officer Count × Cases/Officer × Product Mix → Disbursements per product.') }}
               </p>
             </div>
-            <span class="badge">{{ sections.loanOfficers ? 'Hide' : 'Show' }}</span>
+            <span class="badge">{{ sections.loanOfficers ? tx('Hide') : tx('Show') }}</span>
           </summary>
 
           <div class="fold-body loan-officer-body">
@@ -342,21 +342,21 @@
             <!-- Sub-table A: Existing Loan Officers Hiring -->
             <section class="report-group tone-green">
               <div class="report-group-head">
-                <h3>Existing Loan Officers Hiring</h3>
+                <h3>{{ tx('Existing Loan Officers Hiring') }}</h3>
               </div>
               <div class="report-group-body">
               <div class="tw nomax">
                 <table class="mf-grid wide-grid">
                   <thead>
                     <tr>
-                      <th class="num initial-col">Initial<br>Count</th>
-                      <th class="num salary-col">Net Salary<br><span class="mute small">(EGP/mo)</span></th>
-                      <th class="position-col">Position</th>
+                      <th class="num initial-col">{{ tx('Initial') }}<br>{{ tx('Count') }}</th>
+                      <th class="num salary-col">{{ tx('Net Salary') }}<br><span class="mute small">{{ tx('(EGP/mo)') }}</span></th>
+                      <th class="position-col">{{ tx('Position') }}</th>
                       <template v-for="yr in studyYears" :key="yr">
                         <th v-for="{ mn, mni } in monthsOf(yr)" :key="`loh-${yr}-${mni}`"
                           class="num month-col">
                           {{ calMonth(yr, mn).name }}'{{ String(calMonth(yr, mn).year).slice(2) }}<br>
-                          <span class="mute small">Hiring #</span>
+                          <span class="mute small">{{ tx('Hiring #') }}</span>
                         </th>
                       </template>
                     </tr>
@@ -373,7 +373,7 @@
                           placeholder="0" />
                       </td>
                       <td>
-                        <span class="chip m">{{ pos.title }}</span>
+                        <span class="chip m">{{ tx(pos.title) }}</span>
                       </td>
                       <template v-for="yr in studyYears" :key="yr">
                         <td v-for="{ mn, mni } in monthsOf(yr)" :key="`loc-${pi}-${yr}-${mni}`"
@@ -397,20 +397,20 @@
             <!-- Sub-table B: Existing Loan Officers Cases Projection -->
             <section class="report-group tone-green">
               <div class="report-group-head">
-                <h3>Existing Loan Officers Cases Projection</h3>
-                <p class="mute small">Cases per officer per month.</p>
+                <h3>{{ tx('Existing Loan Officers Cases Projection') }}</h3>
+                <p class="mute small">{{ tx('Cases per officer per month.') }}</p>
               </div>
               <div class="report-group-body">
               <div class="tw nomax">
                 <table class="mf-grid wide-grid">
                   <thead>
                     <tr>
-                      <th class="position-col">Position</th>
+                      <th class="position-col">{{ tx('Position') }}</th>
                       <template v-for="yr in studyYears" :key="yr">
                         <th v-for="{ mn, mni } in monthsOf(yr)" :key="`ecch-${yr}-${mni}`"
                           class="num month-col">
                           {{ calMonth(yr, mn).name }}'{{ String(calMonth(yr, mn).year).slice(2) }}<br>
-                          <span class="mute small">Cases #</span>
+                          <span class="mute small">{{ tx('Cases #') }}</span>
                         </th>
                       </template>
                     </tr>
@@ -418,7 +418,7 @@
                   <tbody>
                     <tr v-for="(pos, pi) in loanOfficerPositions" :key="pi">
                       <td>
-                        <span class="chip m">{{ pos.title }}</span>
+                        <span class="chip m">{{ tx(pos.title) }}</span>
                       </td>
                       <template v-for="yr in studyYears" :key="yr">
                         <td v-for="{ mn, mni } in monthsOf(yr)" :key="`ecc-${pi}-${yr}-${mni}`"
@@ -438,8 +438,8 @@
               </div>
               <!-- Computed total cases per month -->
               <div class="note info">
-                <p>Total Cases Per Month (all officers combined) — drives disbursements calculation:</p>
-                <p>Total Loans = Σ(Officer Count × Cases/Officer) → Split by Mix % per product → × Avg Loan Amount = Monthly Disbursements</p>
+                <p>{{ tx('Total Cases Per Month (all officers combined) — drives disbursements calculation:') }}</p>
+                <p>{{ tx('Total Loans = Σ(Officer Count × Cases/Officer) → Split by Mix % per product → × Avg Loan Amount = Monthly Disbursements') }}</p>
               </div>
               </div>
             </section>
@@ -447,15 +447,15 @@
             <!-- Sub-table C: Computed Total Officer Count (read-only display) -->
             <section class="report-group tone-blue">
               <div class="report-group-head">
-                <h3>Cumulative Officer Count Per Month</h3>
-                <p class="mute small">Initial + cumulative hiring.</p>
+                <h3>{{ tx('Cumulative Officer Count Per Month') }}</h3>
+                <p class="mute small">{{ tx('Initial + cumulative hiring.') }}</p>
               </div>
               <div class="report-group-body">
               <div class="tw nomax">
                 <table class="mf-grid wide-grid">
                   <thead>
                     <tr>
-                      <th class="position-col">Position</th>
+                      <th class="position-col">{{ tx('Position') }}</th>
                       <template v-for="yr in studyYears" :key="yr">
                         <th v-for="{ mn, mni } in monthsOf(yr)" :key="`coh-${yr}-${mni}`"
                           class="num month-col">
@@ -467,7 +467,7 @@
                   <tbody>
                     <tr v-for="(pos, pi) in loanOfficerPositions" :key="pi">
                       <td>
-                        <span class="chip m">{{ pos.title }}</span>
+                        <span class="chip m">{{ tx(pos.title) }}</span>
                       </td>
                       <template v-for="yr in studyYears" :key="yr">
                         <td v-for="{ mn, mni } in monthsOf(yr)" :key="`coc-${pi}-${yr}-${mni}`"
@@ -480,7 +480,7 @@
                     </tr>
                     <!-- Total cases row -->
                     <tr class="tot">
-                      <td>Total Loans/Month</td>
+                      <td>{{ tx('Total Loans/Month') }}</td>
                       <template v-for="yr in studyYears" :key="yr">
                         <td v-for="{ mn, mni } in monthsOf(yr)" :key="`tl-${yr}-${mni}`"
                           class="num">
@@ -505,17 +505,17 @@
           @toggle="sections.adminFee = $event.currentTarget.open">
           <summary>
             <div>
-              <h3>Section 4 — Administration Fee Rate &amp; ECL Rate</h3>
-              <p class="mute small">Global rates applied to the entire Microfinance book.</p>
+              <h3>{{ tx('Section 4 — Administration Fee Rate & ECL Rate') }}</h3>
+              <p class="mute small">{{ tx('Global rates applied to the entire Microfinance book.') }}</p>
             </div>
-            <span class="badge">{{ sections.adminFee ? 'Hide' : 'Show' }}</span>
+            <span class="badge">{{ sections.adminFee ? tx('Hide') : tx('Show') }}</span>
           </summary>
           <div class="fold-body">
             <div class="tw nomax">
             <table class="mf-grid rates-grid">
               <thead>
                 <tr>
-                  <th class="rate-type-col">Rate Type</th>
+                  <th class="rate-type-col">{{ tx('Rate Type') }}</th>
                   <template v-for="yr in studyYears" :key="yr">
                     <th v-for="{ mn } in monthsOf(yr)" :key="`gh-${yr}-${mn}`"
                       class="num month-col">
@@ -527,7 +527,7 @@
               <tbody>
                 <tr v-for="grRow in globalRateRows" :key="grRow.key">
                   <td>
-                    {{ grRow.label }}
+                    {{ tx(grRow.label) }}
                   </td>
                   <template v-for="yr in studyYears" :key="yr">
                     <td v-for="{ mn, mni } in monthsOf(yr)" :key="`gc-${yr}-${mni}`" class="num">
@@ -557,14 +557,14 @@
           @toggle="sections.expenses = $event.currentTarget.open">
           <summary>
             <div>
-              <h3>Section 5 — Existing Branch Expenses</h3>
-              <p class="mute small">Recurring expenses for existing branches. Salaries are handled in the manpower section.</p>
+              <h3>{{ tx('Section 5 — Existing Branch Expenses') }}</h3>
+              <p class="mute small">{{ tx('Recurring expenses for existing branches. Salaries are handled in the manpower section.') }}</p>
             </div>
             <div class="actions">
               <button type="button" class="btn btn-line sm" @click.stop.prevent="addExpense">
-                + Add Expense
+                {{ tx('+ Add Expense') }}
               </button>
-              <span class="badge">{{ sections.expenses ? 'Hide' : 'Show' }}</span>
+              <span class="badge">{{ sections.expenses ? tx('Hide') : tx('Show') }}</span>
             </div>
           </summary>
 
@@ -574,26 +574,26 @@
               <thead>
                 <tr>
                   <th class="action-col">✕</th>
-                  <th>Expense Category</th>
-                  <th>Expense Name</th>
-                  <th class="num">Start Date</th>
-                  <th class="num">End Date</th>
-                  <th class="num">Monthly Amount</th>
-                  <th>Payment Terms</th>
-                  <th class="num">VAT %</th>
-                  <th class="num">Withhold %</th>
+                  <th>{{ tx('Expense Category') }}</th>
+                  <th>{{ tx('Expense Name') }}</th>
+                  <th class="num">{{ tx('Start Date') }}</th>
+                  <th class="num">{{ tx('End Date') }}</th>
+                  <th class="num">{{ tx('Monthly Amount') }}</th>
+                  <th>{{ tx('Payment Terms') }}</th>
+                  <th class="num">{{ tx('VAT %') }}</th>
+                  <th class="num">{{ tx('Withhold %') }}</th>
                 </tr>
               </thead>
               <tbody>
                 <tr v-for="(exp, ei) in branchExpenses" :key="ei">
                   <td>
-                    <button type="button" class="xbtn" @click="askRemoveExpense(ei)" aria-label="Remove expense">✕</button>
+                    <button type="button" class="xbtn" @click="askRemoveExpense(ei)" :aria-label="tx('Remove expense')">✕</button>
                   </td>
                   <td>
                     <select v-model="exp.expense_category_id"
                       @change="onExpenseCategoryChange(exp)"
                       class="sel expense-select">
-                      <option :value="null" disabled>— Select Category —</option>
+                      <option :value="null" disabled>{{ tx('— Select Category —') }}</option>
                       <option v-for="cat in branchExpenseCategories" :key="cat.id" :value="cat.id">
                         {{ cat.name }}
                       </option>
@@ -604,7 +604,7 @@
                       @change="onExpenseItemChange(exp)"
                       class="sel expense-select"
                       :disabled="!exp.expense_category_id">
-                      <option :value="null" disabled>— Select Expense —</option>
+                      <option :value="null" disabled>{{ tx('— Select Expense —') }}</option>
                       <option v-for="item in expenseItemsForCategory(exp.expense_category_id)"
                         :key="item.id" :value="item.id">
                         {{ item.name }}
@@ -634,12 +634,12 @@
                   </td>
                 </tr>
                 <tr v-if="branchExpenses.length === 0">
-                  <td colspan="9" class="empty-cell">No expenses added yet.</td>
+                  <td colspan="9" class="empty-cell">{{ tx('No expenses added yet.') }}</td>
                 </tr>
                 <tr v-if="branchExpenseCategories.length === 0">
                   <td colspan="9">
                     <div class="note">
-                      ⚠️ No branch expense items found in Company Settings → Costs & Expenses. Tag items as "Branch Expense" to populate this selector.
+                      {{ tx('⚠️ No branch expense items found in Company Settings → Costs & Expenses. Tag items as "Branch Expense" to populate this selector.') }}
                     </div>
                   </td>
                 </tr>
@@ -656,30 +656,30 @@
           @toggle="sections.results = $event.currentTarget.open">
           <summary>
             <div>
-              <h3>Microfinance Revenue Projection By Category</h3>
-              <p class="mute small">Aggregated monthly output from calculation engine.</p>
+              <h3>{{ tx('Microfinance Revenue Projection By Category') }}</h3>
+              <p class="mute small">{{ tx('Aggregated monthly output from calculation engine.') }}</p>
             </div>
-            <span class="badge">{{ sections.results ? 'Hide' : 'Show' }}</span>
+            <span class="badge">{{ sections.results ? tx('Hide') : tx('Show') }}</span>
           </summary>
           <div class="fold-body">
             <div class="tw nomax">
             <table class="mf-grid results-grid">
               <thead>
                 <tr>
-                  <th class="result-item-col">Item</th>
+                  <th class="result-item-col">{{ tx('Item') }}</th>
                   <template v-for="yr in studyYears" :key="yr">
                     <th v-for="{ mn } in monthsOf(yr)" :key="`rh-${yr}-${mn}`"
                       class="num month-col">
                       {{ calMonth(yr, mn).name }}<br><span class="mute">{{ calMonth(yr, mn).year }}</span>
                     </th>
                   </template>
-                  <th class="num total-col">Total</th>
+                  <th class="num total-col">{{ tx('Total') }}</th>
                 </tr>
               </thead>
               <tbody>
                 <tr v-for="(metric, mi) in resultMetrics" :key="mi">
                   <td :class="metricToneClass(metric)">
-                    {{ metric.label }}
+                    {{ tx(metric.label) }}
                   </td>
                   <td v-for="(result, ri2) in results" :key="ri2" class="num">
                     <span class="num">{{ fmtNum(result[metric.key]) }}</span>
@@ -698,30 +698,30 @@
 
         <div v-if="results.length > 0" class="tiles result-tiles">
           <article class="tile">
-            <span>New Disbursements</span>
+            <span>{{ tx('New Disbursements') }}</span>
             <b class="num ltr">{{ fmtNum(resultMetricTotal('new_disbursements')) }}</b>
           </article>
           <article class="tile">
-            <span>Interest Income</span>
+            <span>{{ tx('Interest Income') }}</span>
             <b class="num ltr">{{ fmtNum(resultMetricTotal('interest_income')) }}</b>
           </article>
           <article class="tile">
-            <span>Setup Fee Income</span>
+            <span>{{ tx('Setup Fee Income') }}</span>
             <b class="num ltr">{{ fmtNum(resultMetricTotal('setup_fee_income')) }}</b>
           </article>
           <article class="tile">
-            <span>Admin Fee Income</span>
+            <span>{{ tx('Admin Fee Income') }}</span>
             <b class="num ltr">{{ fmtNum(resultMetricTotal('admin_fee_income')) }}</b>
           </article>
         </div>
 
         <div class="toolbar">
           <button type="button" class="btn btn-line" @click="saveData" :disabled="saving">
-            {{ saving ? 'Saving…' : 'Save' }}
+            {{ saving ? tx('Saving…') : tx('Save') }}
           </button>
           <button type="button" class="btn" @click="calculate" :disabled="calculating || rows.length === 0">
             <ZvIcon name="calculator" :size="16" />
-            {{ calculating ? 'Calculating…' : 'Calculate' }}
+            {{ calculating ? tx('Calculating…') : tx('Calculate') }}
           </button>
           <button
             v-if="results.length > 0"
@@ -731,68 +731,68 @@
             :disabled="reportLoading"
           >
             <ZvIcon name="report" :size="16" />
-            {{ reportLoading ? 'Loading…' : 'Loan Report' }}
+            {{ reportLoading ? tx('Loading…') : tx('Loan Report') }}
           </button>
           <Link
             v-if="branch"
             :href="`/companies/${company.id}/financial-studies/${study.id}/sales/microfinance/branches`"
             class="btn btn-line"
           >
-            ← Back to Branch Status
+            {{ tx('← Back to Branch Status') }}
           </Link>
           <Link
             :href="`/companies/${company.id}/financial-studies/${study.id}/sales/microfinance/new-branches`"
             class="btn"
           >
-            Next: New Branches →
+            {{ tx('Next: New Branches →') }}
           </Link>
         </div>
 
       </div><!-- /body -->
     </section>
 
-    <ZvModal :open="pendingRemove !== null" title="Remove row" @close="pendingRemove = null">
+    <ZvModal :open="pendingRemove !== null" :title="tx('Remove row')" @close="pendingRemove = null">
       <p class="mute">
-        {{ pendingRemove?.type === 'expense' ? 'Remove this expense row?' : 'Remove this product row and its monthly rates?' }}
+        {{ pendingRemove?.type === 'expense' ? tx('Remove this expense row?') : tx('Remove this product row and its monthly rates?') }}
       </p>
       <template #footer>
-        <button type="button" class="btn btn-line" @click="pendingRemove = null">Cancel</button>
-        <button type="button" class="btn" @click="confirmPendingRemove">Remove</button>
+        <button type="button" class="btn btn-line" @click="pendingRemove = null">{{ tx('Cancel') }}</button>
+        <button type="button" class="btn" @click="confirmPendingRemove">{{ tx('Remove') }}</button>
       </template>
     </ZvModal>
 
     <!-- ── PAYMENT POLICY MODAL ──────────────────────────────────────────────── -->
     <ZvModal
       :open="!!(policyModalRow && policyDraft)"
-      title="Payment Policy"
-      subtitle="Expense"
+      :title="tx('Payment Policy')"
+      :subtitle="tx('Expense')"
       dismiss="backdrop" @close="closePolicyModal"
     >
       <template v-if="policyDraft">
         <!-- Presets -->
         <div class="policy-section">
-          <p class="eyebrow">Select Preset</p>
+          <p class="eyebrow">{{ tx('Select Preset') }}</p>
           <div class="actions">
             <button v-for="p in ['cash','quarterly','semi_annual','annual','custom']" :key="p"
               type="button"
               class="btn sm"
               :class="{ 'btn-line': policyDraft.preset !== p }"
               @click="policyDraft.preset = p">
-              {{ p === 'cash' ? 'Cash' : p === 'quarterly' ? 'Quarterly' : p === 'semi_annual' ? 'Semi-Annual' : p === 'annual' ? 'Annual' : 'Custom' }}
+              {{ p === 'cash' ? tx('Cash') : p === 'quarterly' ? tx('Quarterly') : p === 'semi_annual' ? tx('Semi-Annual') : p === 'annual' ? tx('Annual') : tx('Custom') }}
             </button>
           </div>
         </div>
 
         <!-- Custom tranches -->
         <div v-if="policyDraft.preset === 'custom'" class="policy-section">
-          <p class="eyebrow">Custom Payment Tranches</p>
-          <p class="mute small">3 tranches must sum to 100%. Days = days after invoice date.</p>
+          <p class="eyebrow">{{ tx('Custom Payment Tranches') }}</p>
+          <p class="mute small">{{ tx('3 tranches must sum to 100%. Days = days after invoice date.') }}</p>
           <div class="tranche-list">
             <div v-for="(t, ti) in policyDraft.tranches" :key="ti" class="card tight tranche-card">
-              <p class="small"><strong>Tranche {{ ti + 1 }}</strong></p>
+              <p class="small"><strong>{{ tx('Tranche {v}', { v: ti + 1 }) }}</strong></p>
               <div class="tranche-grid">
                 <label class="fld">
-                  <span>Percentage %</span>
+                  <span>{{ tx('Percentage %') }}</span>
                   <span class="cin">
                     <input type="number" min="0" max="100" step="1"
                       v-model.number="t.pct"
@@ -801,7 +801,7 @@
                   </span>
                 </label>
                 <label class="fld">
-                  <span>Due in (days)</span>
+                  <span>{{ tx('Due in (days)') }}</span>
                   <input type="number" min="0" step="1"
                     v-model.number="t.days"
                     class="inp wide"/>
@@ -811,18 +811,18 @@
           </div>
           <!-- Validation -->
           <div class="note" :class="tranchesValid ? 'ok' : 'warn'">
-            Tranches sum to {{ trancheSum }}%
+            {{ tx('Tranches sum to {trancheSum}%', { trancheSum: trancheSum }) }}
             <span v-if="tranchesValid"> ✓</span>
-            <span v-else> (must equal 100%)</span>
+            <span v-else>{{ ' ' }}{{ tx('(must equal 100%)') }}</span>
           </div>
         </div>
       </template>
 
       <template #footer>
-        <button type="button" class="btn btn-line" @click="closePolicyModal">Cancel</button>
+        <button type="button" class="btn btn-line" @click="closePolicyModal">{{ tx('Cancel') }}</button>
         <button type="button" class="btn" @click="applyPolicy"
           :disabled="policyDraft?.preset === 'custom' && !tranchesValid">
-          Apply Policy
+          {{ tx('Apply Policy') }}
         </button>
       </template>
     </ZvModal>
@@ -831,9 +831,9 @@
     <ZvDrawer
       :open="reportOpen"
       wide
-      eyebrow="Microfinance Loan Report — Existing Branches"
-      title="All Disbursement Cohorts — Client &amp; Funding Schedule"
-      :subtitle="`${reportLoans.length} cohort(s) · Click a row to expand its full schedule`"
+      :eyebrow="tx('Microfinance Loan Report — Existing Branches')"
+      :title="tx('All Disbursement Cohorts — Client & Funding Schedule')"
+      :subtitle="tx('{n} cohort(s) · Click a row to expand its full schedule', { n: reportLoans.length })"
       @close="reportOpen = false"
     >
       <template #actions>
@@ -841,17 +841,17 @@
           target="_blank"
           class="btn btn-line sm">
           <ZvIcon name="download" :size="15" />
-          Export to Excel
+          {{ tx('Export to Excel') }}
         </a>
       </template>
 
             <!-- Legend -->
       <div class="legend report-legend">
-        <span><i class="sw k1"></i>Client Loan (Company → Borrower)</span>
-        <span><i class="sw k3"></i>ODA / Bank MTL (Funder → Company)</span>
-        <span><i class="sw report-dot report-grace"></i>Grace period</span>
-        <span><i class="sw report-dot report-disb"></i>Disbursement row</span>
-        <span><i class="sw k4"></i>Early payment bundle</span>
+        <span><i class="sw k1"></i>{{ tx('Client Loan (Company → Borrower)') }}</span>
+        <span><i class="sw k3"></i>{{ tx('ODA / Bank MTL (Funder → Company)') }}</span>
+        <span><i class="sw report-dot report-grace"></i>{{ tx('Grace period') }}</span>
+        <span><i class="sw report-dot report-disb"></i>{{ tx('Disbursement row') }}</span>
+        <span><i class="sw k4"></i>{{ tx('Early payment bundle') }}</span>
       </div>
 
             <!-- Summary table -->
@@ -860,20 +860,20 @@
                 <thead>
                   <tr>
                     <th class="action-col"></th>
-                    <th>Product</th>
-                    <th class="num">Disb. Month</th>
-                    <th class="num">Tenor</th>
-                    <th class="num">Grace</th>
-                    <th class="num"># Loans</th>
-                    <th class="num client-col">Total Disbursed</th>
-                    <th class="num interest-col">Flat Rate %</th>
-                    <th class="num interest-col">Dec. Rate %</th>
-                    <th class="num interest-col">Client Interest</th>
-                    <th class="funding-col">Funded By</th>
-                    <th class="num funding-col">Debt %</th>
-                    <th class="num funding-col">Funding Principal</th>
-                    <th class="num funding-col">Funding Rate %</th>
-                    <th class="num funding-col">Funding Interest</th>
+                    <th>{{ tx('Product') }}</th>
+                    <th class="num">{{ tx('Disb. Month') }}</th>
+                    <th class="num">{{ tx('Tenor') }}</th>
+                    <th class="num">{{ tx('Grace') }}</th>
+                    <th class="num">{{ tx('# Loans') }}</th>
+                    <th class="num client-col">{{ tx('Total Disbursed') }}</th>
+                    <th class="num interest-col">{{ tx('Flat Rate %') }}</th>
+                    <th class="num interest-col">{{ tx('Dec. Rate %') }}</th>
+                    <th class="num interest-col">{{ tx('Client Interest') }}</th>
+                    <th class="funding-col">{{ tx('Funded By') }}</th>
+                    <th class="num funding-col">{{ tx('Debt %') }}</th>
+                    <th class="num funding-col">{{ tx('Funding Principal') }}</th>
+                    <th class="num funding-col">{{ tx('Funding Rate %') }}</th>
+                    <th class="num funding-col">{{ tx('Funding Interest') }}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -888,13 +888,13 @@
                       <td class="name-cell">{{ loan.product_name }}</td>
                       <td class="num">{{ loan.disb_month_label }}</td>
                       <td class="num">
-                        {{ loan.tenor_months }}m
+                        {{ tx('{tenor_months}m', { tenor_months: loan.tenor_months }) }}
                         <span v-if="loan.early_count > 0"
                           class="badge early-badge">
-                          E{{ loan.early_count }}
+                          {{ tx('E{early_count}', { early_count: loan.early_count }) }}
                         </span>
                       </td>
-                      <td class="num">{{ loan.grace_months > 0 ? loan.grace_months + 'm' : '—' }}</td>
+                      <td class="num">{{ loan.grace_months > 0 ? tx('{grace_months}m', { grace_months: loan.grace_months }) : '—' }}</td>
                       <td class="num">{{ loan.num_loans }}</td>
                       <td class="num client-col">
                         {{ fmtNum(loan.client_principal) }}
@@ -910,7 +910,7 @@
                       </td>
                       <td class="funding-col">
                         <span class="badge" :class="loan.funded_by === 'by_odas' ? 'b-amber' : 'b-green'">
-                          {{ loan.funded_by === 'by_odas' ? 'ODA' : 'Bank MTL' }}
+                          {{ loan.funded_by === 'by_odas' ? tx('ODA') : tx('Bank MTL') }}
                         </span>
                       </td>
                       <td class="num funding-col">
@@ -935,31 +935,31 @@
                             <thead>
                               <tr>
                                 <td colspan="7" class="schedule-title client-side">
-                                  🏢 CLIENT LOAN — {{ fmtNum(loan.client_principal) }} EGP @ {{ loan.flat_rate_pct?.toFixed(2) }}% flat ({{ loan.client_rate_pct?.toFixed(2) }}% decreasing)
+                                  {{ tx('🏢 CLIENT LOAN — {fmtNum} EGP @ {v}% flat ({v2}% decreasing)', { fmtNum: fmtNum(loan.client_principal), v: loan.flat_rate_pct?.toFixed(2), v2: loan.client_rate_pct?.toFixed(2) }) }}
                                   <span v-if="loan.early_count > 0" class="badge early-badge">
-                                    ⚡ Early payment: first {{ loan.early_count }} installment{{ loan.early_count > 1 ? 's' : '' }} bundled at disbursement
+                                    {{ tx('⚡ Early payment: first {early_count} installment{v} bundled at disbursement', { early_count: loan.early_count, v: loan.early_count > 1 ? 's' : '' }) }}
                                   </span>
                                 </td>
                                 <td class="schedule-gap"></td>
                                 <td colspan="6" class="schedule-title funding-side">
-                                  {{ loan.funded_by === 'by_odas' ? '🌍 ODA LOAN' : '🏦 BANK MTL LOAN' }} — {{ fmtNum(loan.funding_principal) }} EGP @ {{ loan.funding_rate_pct?.toFixed(2) }}% · {{ loan.debt_pct?.toFixed(0) }}% of disbursement
+                                  {{ tx('{v} — {fmtNum} EGP @ {v2}% · {v3}% of disbursement', { v: loan.funded_by === 'by_odas' ? '🌍 ODA LOAN' : '🏦 BANK MTL LOAN', fmtNum: fmtNum(loan.funding_principal), v2: loan.funding_rate_pct?.toFixed(2), v3: loan.debt_pct?.toFixed(0) }) }}
                                 </td>
                               </tr>
                               <tr>
-                                <th>Period</th>
-                                <th class="num">Date</th>
-                                <th class="num">Opening Bal</th>
-                                <th class="num client-side">Interest</th>
-                                <th class="num client-side">Principal</th>
-                                <th class="num">Installment</th>
-                                <th class="num">Closing Bal</th>
+                                <th>{{ tx('Period') }}</th>
+                                <th class="num">{{ tx('Date') }}</th>
+                                <th class="num">{{ tx('Opening Bal') }}</th>
+                                <th class="num client-side">{{ tx('Interest') }}</th>
+                                <th class="num client-side">{{ tx('Principal') }}</th>
+                                <th class="num">{{ tx('Installment') }}</th>
+                                <th class="num">{{ tx('Closing Bal') }}</th>
                                 <th class="schedule-gap"></th>
-                                <th>Period</th>
-                                <th class="num">Date</th>
-                                <th class="num">Opening Bal</th>
-                                <th class="num funding-side">Interest</th>
-                                <th class="num funding-side">Principal</th>
-                                <th class="num">Installment</th>
+                                <th>{{ tx('Period') }}</th>
+                                <th class="num">{{ tx('Date') }}</th>
+                                <th class="num">{{ tx('Opening Bal') }}</th>
+                                <th class="num funding-side">{{ tx('Interest') }}</th>
+                                <th class="num funding-side">{{ tx('Principal') }}</th>
+                                <th class="num">{{ tx('Installment') }}</th>
                               </tr>
                             </thead>
                             <tbody>
@@ -973,7 +973,7 @@
                                       </span>
                                     </template>
                                     <template v-else>
-                                      {{ loan.client_schedule[si].period ?? 'D' }}
+                                      {{ loan.client_schedule[si].period ?? tx('D') }}
                                     </template>
                                   </td>
                                   <td class="num client-cell">
@@ -1002,7 +1002,7 @@
                                 <td class="schedule-gap"></td>
                                 <template v-if="loan.funding_schedule?.[si]">
                                   <td :class="rptCellStyle(loan.funding_schedule[si], 'funding')">
-                                    {{ loan.funding_schedule[si].period ?? 'D' }}
+                                    {{ loan.funding_schedule[si].period ?? tx('D') }}
                                   </td>
                                   <td class="num funding-cell">
                                     {{ (loan.funding_schedule[si].date ?? loan.funding_schedule[si].period_end ?? '').slice(0,7) }}
@@ -1052,6 +1052,7 @@ import { useZvToast } from '@/Utils/zvToast.js'
 import { textDirection } from '@/Utils/textDirection.js'
 import { restoreSeries } from '@/Utils/restoreSeries.js'
 import { studyMonthAt, operationStartIndex, beforeOperationTitle, studyTotalMonths, studyCalendarYears, studyMonthIndex, studyMonthsOfYear } from '@/Utils/studyCalendar.js'
+import { tx } from '@/i18n/tx'
 
 // ── Props ─────────────────────────────────────────────────────────────────────
 const props = defineProps({
@@ -1106,7 +1107,7 @@ const statusBadgeClass = computed(() => {
 })
 const statusLabel = computed(() => {
   const s = props.sectionStatuses?.micro_finance
-  if (!s) return 'Not Started'
+  if (!s) return tx('Not Started')
   if (s.is_calculated && !s.needs_recalculation) return '● Calculated'
   if (s.needs_recalculation) return '● Stale – Recalculate'
   if (s.is_saved) return '● Saved'
@@ -1299,10 +1300,10 @@ const manpowerPositions = reactive(
         }
       })
     : [
-        { title: 'Branch Manager',       net_salary: 0, initial_count: 0, hiring: Array.from({ length: totalMonthsComp.value }, () => 0) },
-        { title: 'Team Leader',          net_salary: 0, initial_count: 0, hiring: Array.from({ length: totalMonthsComp.value }, () => 0) },
-        { title: 'Loan Officer',         net_salary: 0, initial_count: 0, hiring: Array.from({ length: totalMonthsComp.value }, () => 0) },
-        { title: 'Senior Loan Officer',  net_salary: 0, initial_count: 0, hiring: Array.from({ length: totalMonthsComp.value }, () => 0) },
+        { title: tx('Branch Manager'),       net_salary: 0, initial_count: 0, hiring: Array.from({ length: totalMonthsComp.value }, () => 0) },
+        { title: tx('Team Leader'),          net_salary: 0, initial_count: 0, hiring: Array.from({ length: totalMonthsComp.value }, () => 0) },
+        { title: tx('Loan Officer'),         net_salary: 0, initial_count: 0, hiring: Array.from({ length: totalMonthsComp.value }, () => 0) },
+        { title: tx('Senior Loan Officer'),  net_salary: 0, initial_count: 0, hiring: Array.from({ length: totalMonthsComp.value }, () => 0) },
       ]
   )
 )
@@ -1327,8 +1328,8 @@ const loanOfficerPositions = reactive(
         }
       })
     : [
-        { title: 'Senior Loan Officer', net_salary: 0, initial_count: 0, hiring: Array.from({ length: totalMonthsComp.value }, () => 0), cases: Array.from({ length: totalMonthsComp.value }, () => 0) },
-        { title: 'Loan Officer',        net_salary: 0, initial_count: 0, hiring: Array.from({ length: totalMonthsComp.value }, () => 0), cases: Array.from({ length: totalMonthsComp.value }, () => 0) },
+        { title: tx('Senior Loan Officer'), net_salary: 0, initial_count: 0, hiring: Array.from({ length: totalMonthsComp.value }, () => 0), cases: Array.from({ length: totalMonthsComp.value }, () => 0) },
+        { title: tx('Loan Officer'),        net_salary: 0, initial_count: 0, hiring: Array.from({ length: totalMonthsComp.value }, () => 0), cases: Array.from({ length: totalMonthsComp.value }, () => 0) },
       ]
   )
 )
@@ -1359,8 +1360,8 @@ function totalLoansPerMonth(yr, mni) {
 
 // ── Global rates ──────────────────────────────────────────────────────────────
 const globalRateRows = [
-  { key: 'admin_fee', label: 'Administration Fee Rate (% pa)' },
-  { key: 'ecl_rate',  label: 'Expected Credit Loss Rate (% pa)' },
+  { key: 'admin_fee', label: tx('Administration Fee Rate (% pa)') },
+  { key: 'ecl_rate',  label: tx('Expected Credit Loss Rate (% pa)') },
 ]
 const globalRates = reactive({
   // fitted to the study's months: a month it gained takes the last saved rate, and a saved 0 % stays 0 % (round 3)
@@ -1484,18 +1485,18 @@ function policyLabel(exp) {
 
 const results = ref(props.savedResults ?? [])
 const resultMetrics = [
-  { key: 'new_disbursements',     label: 'New Disbursements' },
-  { key: 'outstanding_portfolio', label: 'Outstanding Portfolio' },
-  { key: 'interest_income',       label: 'Interest Income' },
-  { key: 'setup_fee_income',      label: 'Setup Fee Income' },
-  { key: 'admin_fee_income',      label: 'Admin Fee Income' },
-  { key: 'ecl_provision',         label: 'ECL Provision', tone: 'warn' },
-  { key: 'bank_funding_cost',     label: 'Bank Funding Cost', tone: 'bad' },
-  { key: 'oda_funding_cost',      label: 'ODA Funding Cost',  tone: 'warn' },
+  { key: 'new_disbursements',     label: tx('New Disbursements') },
+  { key: 'outstanding_portfolio', label: tx('Outstanding Portfolio') },
+  { key: 'interest_income',       label: tx('Interest Income') },
+  { key: 'setup_fee_income',      label: tx('Setup Fee Income') },
+  { key: 'admin_fee_income',      label: tx('Admin Fee Income') },
+  { key: 'ecl_provision',         label: tx('ECL Provision'), tone: 'warn' },
+  { key: 'bank_funding_cost',     label: tx('Bank Funding Cost'), tone: 'bad' },
+  { key: 'oda_funding_cost',      label: tx('ODA Funding Cost'),  tone: 'warn' },
   // { key: 'equity_funding_cost',   label: 'Equity Funding Cost', tone: 'bad' },
-  { key: 'principal_collected',   label: 'Principal Collected' },
-  { key: 'active_contracts',      label: 'Active Contracts' },
-  { key: 'new_contracts',         label: 'New Contracts' },
+  { key: 'principal_collected',   label: tx('Principal Collected') },
+  { key: 'active_contracts',      label: tx('Active Contracts') },
+  { key: 'new_contracts',         label: tx('New Contracts') },
 ]
 
 function resultMetricTotal(key) {
@@ -1560,8 +1561,8 @@ function saveData() {
   saving.value = true
   router.post(saveUrl, buildPayload(), {
     preserveScroll: true,
-    onSuccess: () => showFlash('Saved successfully.'),
-    onError: () => showFlash('Save failed — please try again.', 'error'),
+    onSuccess: () => showFlash(tx('Saved successfully.')),
+    onError: () => showFlash(tx('Save failed — please try again.'), 'error'),
     onFinish: () => { saving.value = false },
   })
 }
@@ -1571,8 +1572,8 @@ function calculate() {
   router.post(calcUrl, buildPayload(), {
     preserveScroll: false,
     preserveState:  false,
-    onSuccess: () => showFlash('Calculation complete.'),
-    onError: () => showFlash('Calculation failed — please try again.', 'error'),
+    onSuccess: () => showFlash(tx('Calculation complete.')),
+    onError: (errs) => showFlash(Object.values(errs ?? {})[0] || tx('Calculation failed — please try again.'), 'error'),
     onFinish: () => { calculating.value = false },
   })
 }
@@ -1608,7 +1609,7 @@ async function openLoanReport() {
     if (pageLeft) return   // the user left this page before the answer came
     if (json.error) throw new Error(json.error)
     if (!json.loans?.length) {
-      showFlash('No disbursement cohorts found. Save and Calculate first.', 'error')
+      showFlash(tx('No disbursement cohorts found. Save and Calculate first.'), 'error')
       return
     }
     reportData.value = json

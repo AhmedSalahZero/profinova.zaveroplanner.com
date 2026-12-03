@@ -1,78 +1,78 @@
 <template>
-  <Head :title="`Revenues Dashboard — ${company.name}`" />
+  <Head :title="tx('Revenues Dashboard — {name}', { name: company.name })" />
   <ZaveroLayout accent="blue">
 
     <div class="pagehead">
       <div>
-        <Link :href="`/companies/${company.id}`" class="backlink">← Back to {{ company.name }}</Link>
-        <p class="eyebrow mt2">Revenues</p>
-        <h2>Revenues Dashboard</h2>
-        <p class="lead mb0">{{ company.name }} — Revenue intelligence</p>
+        <Link :href="`/companies/${company.id}`" class="backlink">{{ tx('← Back to {name}', { name: company.name }) }}</Link>
+        <p class="eyebrow mt2">{{ tx('Revenues') }}</p>
+        <h2>{{ tx('Revenues Dashboard') }}</h2>
+        <p class="lead mb0">{{ tx('{name} — Revenue intelligence', { name: company.name }) }}</p>
         <div class="row mt3 db-dates">
-          <input v-model="dateFrom" type="date" class="inp" aria-label="From" @change="loadDashboard" />
+          <input v-model="dateFrom" type="date" class="inp" :aria-label="tx('From')" @change="loadDashboard" />
           <span class="mute" aria-hidden="true">→</span>
-          <input v-model="dateTo" type="date" class="inp" aria-label="To" @change="loadDashboard" />
+          <input v-model="dateTo" type="date" class="inp" :aria-label="tx('To')" @change="loadDashboard" />
         </div>
       </div>
       <div class="actions">
-        <Link :href="`/companies/${company.id}/revenues/reports`" class="btn">Full Reports</Link>
-        <Link :href="`/companies/${company.id}/sales`" class="btn btn-line">Sales Dashboard</Link>
-        <Link :href="`/companies/${company.id}/expenses`" class="btn btn-amber">Expenses</Link>
-        <Link :href="`/companies/${company.id}/revenues/upload`" class="btn btn-line">Upload Data</Link>
+        <Link :href="`/companies/${company.id}/revenues/reports`" class="btn">{{ tx('Full Reports') }}</Link>
+        <Link :href="`/companies/${company.id}/sales`" class="btn btn-line">{{ tx('Sales Dashboard') }}</Link>
+        <Link :href="`/companies/${company.id}/expenses`" class="btn btn-amber">{{ tx('Expenses') }}</Link>
+        <Link :href="`/companies/${company.id}/revenues/upload`" class="btn btn-line">{{ tx('Upload Data') }}</Link>
       </div>
     </div>
 
-    <p v-if="loading" class="note info">Loading dashboard data...</p>
+    <p v-if="loading" class="note info">{{ tx('Loading dashboard data...') }}</p>
 
     <template v-else>
 
       <!-- the four types of revenue -->
-      <p class="eyebrow">Revenue Breakdown by Type</p>
+      <p class="eyebrow">{{ tx('Revenue Breakdown by Type') }}</p>
       <div class="tiles">
-        <div class="tile db-t1"><span>Interest Revenues</span><b>{{ fmt(kpis.total_interest) }}</b><span>{{ kpis.total_revenues > 0 ? ((kpis.total_interest / kpis.total_revenues) * 100).toFixed(1) : 0 }}% of total</span></div>
-        <div class="tile db-t4"><span>Admin Fees</span><b>{{ fmt(kpis.total_admin_fees) }}</b><span>{{ kpis.total_revenues > 0 ? ((kpis.total_admin_fees / kpis.total_revenues) * 100).toFixed(1) : 0 }}% of total</span></div>
-        <div class="tile db-t5"><span>Corridor Change</span><b>{{ fmt(kpis.total_corridor) }}</b><span>{{ kpis.total_revenues > 0 ? ((kpis.total_corridor / kpis.total_revenues) * 100).toFixed(1) : 0 }}% of total</span></div>
-        <div class="tile db-t6"><span>Other Revenues</span><b>{{ fmt(kpis.total_other) }}</b><span>{{ kpis.total_revenues > 0 ? ((kpis.total_other / kpis.total_revenues) * 100).toFixed(1) : 0 }}% of total</span></div>
+        <div class="tile db-t1"><span>{{ tx('Interest Revenues') }}</span><b>{{ fmt(kpis.total_interest) }}</b><span>{{ tx('{v}% of total', { v: kpis.total_revenues > 0 ? ((kpis.total_interest / kpis.total_revenues) * 100).toFixed(1) : 0 }) }}</span></div>
+        <div class="tile db-t4"><span>{{ tx('Admin Fees') }}</span><b>{{ fmt(kpis.total_admin_fees) }}</b><span>{{ tx('{v}% of total', { v: kpis.total_revenues > 0 ? ((kpis.total_admin_fees / kpis.total_revenues) * 100).toFixed(1) : 0 }) }}</span></div>
+        <div class="tile db-t5"><span>{{ tx('Corridor Change') }}</span><b>{{ fmt(kpis.total_corridor) }}</b><span>{{ tx('{v}% of total', { v: kpis.total_revenues > 0 ? ((kpis.total_corridor / kpis.total_revenues) * 100).toFixed(1) : 0 }) }}</span></div>
+        <div class="tile db-t6"><span>{{ tx('Other Revenues') }}</span><b>{{ fmt(kpis.total_other) }}</b><span>{{ tx('{v}% of total', { v: kpis.total_revenues > 0 ? ((kpis.total_other / kpis.total_revenues) * 100).toFixed(1) : 0 }) }}</span></div>
       </div>
 
       <!-- the period -->
-      <p class="eyebrow">Period Performance</p>
+      <p class="eyebrow">{{ tx('Period Performance') }}</p>
       <div class="tiles db-kpis">
         <div class="tile">
-          <span>Last Month in Range · {{ kpis.current_month_label }}</span>
+          <span>{{ tx('Last Month in Range · {current_month_label}', { current_month_label: kpis.current_month_label }) }}</span>
           <b>{{ fmt(kpis.current_month) }}</b>
-          <span>Total Revenues
-            <span class="badge db-gr" :class="growthClass(kpis.current_month_gr)">{{ growthText(kpis.current_month_gr) }} vs prior month</span>
+          <span>{{ tx('Total Revenues') }}
+            <span class="badge db-gr" :class="growthClass(kpis.current_month_gr)">{{ tx('{growthText} vs prior month', { growthText: growthText(kpis.current_month_gr) }) }}</span>
           </span>
         </div>
         <div class="tile">
-          <span>Last 3 Months · {{ kpis.last_3_label }}</span>
+          <span>{{ tx('Last 3 Months · {last_3_label}', { last_3_label: kpis.last_3_label }) }}</span>
           <b>{{ fmt(kpis.last_3_months) }}</b>
-          <span>Total Revenues
-            <span class="badge db-gr" :class="growthClass(kpis.last_3_months_gr)">{{ growthText(kpis.last_3_months_gr) }} vs prior 3M</span>
+          <span>{{ tx('Total Revenues') }}
+            <span class="badge db-gr" :class="growthClass(kpis.last_3_months_gr)">{{ tx('{growthText} vs prior 3M', { growthText: growthText(kpis.last_3_months_gr) }) }}</span>
           </span>
         </div>
         <div class="tile">
-          <span>Year to Date · {{ kpis.ytd_label }}</span>
+          <span>{{ tx('Year to Date · {ytd_label}', { ytd_label: kpis.ytd_label }) }}</span>
           <b>{{ fmt(kpis.ytd) }}</b>
-          <span>Total Revenues
-            <span class="badge db-gr">{{ kpis.avg_monthly > 0 ? fmt(kpis.avg_monthly) + ' / mo avg' : '—' }}</span>
+          <span>{{ tx('Total Revenues') }}
+            <span class="badge db-gr">{{ kpis.avg_monthly > 0 ? tx('{amount} / mo avg', { amount: fmt(kpis.avg_monthly) }) : '—' }}</span>
           </span>
         </div>
-        <div class="tile"><span>Active Customers</span><b>{{ kpis.active_customers?.toLocaleString() ?? '—' }}</b><span>Customers in period</span></div>
-        <div class="tile"><span>Revenue Streams</span><b>{{ kpis.active_streams?.toLocaleString() ?? '—' }}</b><span>Active streams in period</span></div>
-        <div class="tile"><span>Best Revenue Month</span><b class="t-sm">{{ kpis.best_month_label ?? '—' }}</b><span>{{ fmt(kpis.best_month_value) }} · Worst: {{ kpis.worst_month_label ?? '—' }}</span></div>
+        <div class="tile"><span>{{ tx('Active Customers') }}</span><b>{{ kpis.active_customers?.toLocaleString() ?? '—' }}</b><span>{{ tx('Customers in period') }}</span></div>
+        <div class="tile"><span>{{ tx('Revenue Streams') }}</span><b>{{ kpis.active_streams?.toLocaleString() ?? '—' }}</b><span>{{ tx('Active streams in period') }}</span></div>
+        <div class="tile"><span>{{ tx('Best Revenue Month') }}</span><b class="t-sm">{{ kpis.best_month_label ?? '—' }}</b><span>{{ tx('{fmt} · Worst: {v}', { fmt: fmt(kpis.best_month_value), v: kpis.worst_month_label ?? '—' }) }}</span></div>
       </div>
 
       <!-- the monthly trend, stacked by type -->
       <section class="chart">
         <div class="chart-head">
-          <div class="chart-title">Monthly Revenue Trend</div>
+          <div class="chart-title">{{ tx('Monthly Revenue Trend') }}</div>
           <div class="chart-leg">
-            <span><i class="sq db-k1"></i>Interest</span>
-            <span><i class="sq db-k4"></i>Admin Fees</span>
-            <span><i class="sq db-k5"></i>Corridor</span>
-            <span><i class="sq db-k6"></i>Other</span>
+            <span><i class="sq db-k1"></i>{{ tx('Interest') }}</span>
+            <span><i class="sq db-k4"></i>{{ tx('Admin Fees') }}</span>
+            <span><i class="sq db-k5"></i>{{ tx('Corridor') }}</span>
+            <span><i class="sq db-k6"></i>{{ tx('Other') }}</span>
           </div>
         </div>
         <div class="db-canvas"><canvas ref="trendChartCanvas"></canvas></div>
@@ -80,14 +80,14 @@
 
       <!-- the breakdowns -->
       <template v-if="breakdowns.length > 0">
-        <p class="eyebrow">Revenue Breakdown Analysis</p>
+        <p class="eyebrow">{{ tx('Revenue Breakdown Analysis') }}</p>
         <div class="dgrid">
           <section v-for="(bd, idx) in breakdowns" :key="bd.field" class="card">
             <div class="row db-head">
-              <h3 class="mb0">{{ bd.label }} Breakdown</h3>
-              <div class="seg" role="group" :aria-label="`${bd.label} view`">
-                <button type="button" class="btn sm" :class="{ 'btn-line': bd.tab !== 'chart' }" :aria-pressed="String(bd.tab === 'chart')" @click="onTabChange(bd, idx)">Chart</button>
-                <button type="button" class="btn sm" :class="{ 'btn-line': bd.tab !== 'table' }" :aria-pressed="String(bd.tab === 'table')" @click="bd.tab = 'table'">Table</button>
+              <h3 class="mb0">{{ tx('{label} Breakdown', { label: bd.label }) }}</h3>
+              <div class="seg" role="group" :aria-label="tx('{label} view', { label: bd.label })">
+                <button type="button" class="btn sm" :class="{ 'btn-line': bd.tab !== 'chart' }" :aria-pressed="String(bd.tab === 'chart')" @click="onTabChange(bd, idx)">{{ tx('Chart') }}</button>
+                <button type="button" class="btn sm" :class="{ 'btn-line': bd.tab !== 'table' }" :aria-pressed="String(bd.tab === 'table')" @click="bd.tab = 'table'">{{ tx('Table') }}</button>
               </div>
             </div>
 
@@ -99,15 +99,15 @@
               <table>
                 <thead>
                   <tr>
-                    <th>{{ bd.label }}</th>
-                    <th class="num">Total Revenues</th>
-                    <th class="num">% Share</th>
-                    <th class="num">Accum %</th>
+                    <th>{{ tx(bd.label) }}</th>
+                    <th class="num">{{ tx('Total Revenues') }}</th>
+                    <th class="num">{{ tx('% Share') }}</th>
+                    <th class="num">{{ tx('Accum %') }}</th>
                   </tr>
                 </thead>
                 <tbody>
                   <tr v-for="(row, ri) in bd.rows" :key="ri">
-                    <td class="name-cell">{{ row.label }}</td>
+                    <td class="name-cell">{{ tx(row.label) }}</td>
                     <td class="num">{{ fmt(row.value) }}</td>
                     <td class="num">{{ row.pct }}%</td>
                     <td class="num">{{ row.accum }}%</td>
@@ -115,7 +115,7 @@
                 </tbody>
                 <tfoot>
                   <tr class="tot">
-                    <td>Total</td>
+                    <td>{{ tx('Total') }}</td>
                     <td class="num">{{ fmt(bd.rows.reduce((s,r) => s + r.value, 0)) }}</td>
                     <td class="num">100%</td>
                     <td class="num">100%</td>
@@ -129,30 +129,30 @@
 
       <!-- the top performers -->
       <template v-if="topAchievers.length > 0">
-        <p class="eyebrow">Top Revenue Performers</p>
+        <p class="eyebrow">{{ tx('Top Revenue Performers') }}</p>
         <div class="db-tops">
           <section v-for="achiever in topAchievers" :key="achiever.field" class="card">
             <div class="row db-head">
-              <p class="eyebrow mb0">Top {{ achiever.label }}</p>
-              <button type="button" class="btn btn-line sm" @click="openTakeaway(achiever)">Takeaways</button>
+              <p class="eyebrow mb0">{{ tx('Top {label}', { label: achiever.label }) }}</p>
+              <button type="button" class="btn btn-line sm" @click="openTakeaway(achiever)">{{ tx('Takeaways') }}</button>
             </div>
             <p class="db-top-name">{{ achiever.top_label }}</p>
             <p class="db-top-value">{{ fmt(achiever.top_value) }}</p>
             <span class="db-top-bar" aria-hidden="true"></span>
-            <p class="mute small mb0">{{ achiever.total_items }} total {{ achiever.label.toLowerCase() }}s</p>
+            <p class="mute small mb0">{{ tx('{total_items} total {toLowerCase}s', { total_items: achiever.total_items, toLowerCase: achiever.label.toLowerCase() }) }}</p>
           </section>
         </div>
       </template>
 
       <!-- the insights -->
       <template v-if="insights.length > 0">
-        <p class="eyebrow">Auto Insights &amp; Alerts</p>
+        <p class="eyebrow">{{ tx('Auto Insights & Alerts') }}</p>
         <div class="db-insights">
           <div v-for="(insight, i) in insights" :key="i" class="note db-insight"
             :class="{ ok: insight.type === 'positive', bad: insight.type === 'danger', info: !['positive', 'warning', 'danger'].includes(insight.type) }">
             <span class="db-icon" aria-hidden="true">{{ insight.icon }}</span>
             <div>
-              <strong>{{ insight.title }}</strong>
+              <strong>{{ tx(insight.title) }}</strong>
               <p class="mb0 mt1">{{ insight.body }}</p>
             </div>
           </div>
@@ -160,14 +160,14 @@
       </template>
 
       <!-- the analyst notes -->
-      <p class="eyebrow">Analyst Notes</p>
+      <p class="eyebrow">{{ tx('Analyst Notes') }}</p>
       <section class="card">
         <div v-for="note in notes" :key="note.id" class="db-note">
           <div class="row db-head">
             <span class="mute small">{{ note.author }} · {{ note.updated_at ? new Date(note.updated_at).toLocaleDateString() : '' }}</span>
             <div class="row gap2">
-              <button type="button" class="btn btn-line sm" @click="startEdit(note)">Edit</button>
-              <button type="button" class="btn btn-line sm dng" @click="deleteNote(note.id)">Delete</button>
+              <button type="button" class="btn btn-line sm" @click="startEdit(note)">{{ tx('Edit') }}</button>
+              <button type="button" class="btn btn-line sm dng" @click="deleteNote(note.id)">{{ tx('Delete') }}</button>
             </div>
           </div>
           <div v-if="editingNoteId !== note.id" class="prose-dark" v-html="cleanHtml(note.note)"></div>
@@ -175,19 +175,19 @@
             <div :ref="setEditorEl" contenteditable="true" class="editor-area mt2"
               @input="onEditorInput" @keydown="onEditorKeydown" data-placeholder="Edit your note..."></div>
             <div class="row gap2 mt2">
-              <button type="button" class="btn sm" :disabled="savingNote" @click="saveNote">{{ savingNote ? 'Saving...' : 'Save' }}</button>
-              <button type="button" class="btn btn-line sm" @click="cancelEdit">Cancel</button>
+              <button type="button" class="btn sm" :disabled="savingNote" @click="saveNote">{{ savingNote ? tx('Saving...') : tx('Save') }}</button>
+              <button type="button" class="btn btn-line sm" @click="cancelEdit">{{ tx('Cancel') }}</button>
             </div>
           </template>
         </div>
 
         <div v-if="editingNoteId === null" :class="{ mt3: notes.length > 0 }">
-          <p class="mute small">Add a new note for this period</p>
+          <p class="mute small">{{ tx('Add a new note for this period') }}</p>
           <div :ref="setEditorEl" contenteditable="true" class="editor-area"
             @input="onEditorInput" @keydown="onEditorKeydown" data-placeholder="Write your revenue analysis notes here..."></div>
           <div class="row mt3">
-            <button type="button" class="btn" :disabled="savingNote" @click="saveNote">{{ savingNote ? 'Saving...' : 'Save Note' }}</button>
-            <span v-if="noteSaved" class="small pos">✓ Saved</span>
+            <button type="button" class="btn" :disabled="savingNote" @click="saveNote">{{ savingNote ? tx('Saving...') : tx('Save Note') }}</button>
+            <span v-if="noteSaved" class="small pos">{{ tx('✓ Saved') }}</span>
           </div>
         </div>
       </section>
@@ -195,24 +195,24 @@
     </template>
 
     <!-- the takeaway of a top performer -->
-    <ZvModal :open="!!takeawayPopup" :title="takeawayPopup ? `Top ${takeawayPopup.label}` : ''" @close="takeawayPopup = null">
-      <p v-if="takeawayLoading" class="mute">Loading...</p>
+    <ZvModal :open="!!takeawayPopup" :title="takeawayPopup ? tx('Top {label}', { label: takeawayPopup.label }) : ''" @close="takeawayPopup = null">
+      <p v-if="takeawayLoading" class="mute">{{ tx('Loading...') }}</p>
       <template v-else-if="takeawayData">
         <div class="db-tk">
           <p class="eyebrow">{{ takeawaySelected ?? takeawayData.selected_value }}</p>
           <div class="db-tk-stats">
             <div v-for="stat in takeawayData.stats" :key="stat.label" class="db-tk-stat">
-              <span class="mute small">{{ stat.label }}</span>
+              <span class="mute small">{{ tx(stat.label) }}</span>
               <strong>{{ stat.value }}</strong>
             </div>
           </div>
         </div>
-        <p class="eyebrow mt3">All {{ takeawayPopup.label }}s</p>
+        <p class="eyebrow mt3">{{ tx('All {label}s', { label: takeawayPopup.label }) }}</p>
         <div class="db-ranks">
           <button v-for="(r, i) in takeawayData.ranking" :key="i" type="button" class="db-rank"
             :class="{ on: r.label === (takeawaySelected ?? takeawayData.selected_value) }" @click="drillDown(r.label)">
             <span class="db-rank-no">{{ i + 1 }}</span>
-            <span class="db-rank-name">{{ r.label }}</span>
+            <span class="db-rank-name">{{ tx(r.label) }}</span>
             <span class="num">{{ fmt(r.value) }}</span>
             <span class="num mute">{{ r.pct }}%</span>
           </button>
@@ -232,6 +232,7 @@ import { loadChart } from '@/Utils/loadChart.js'
 import ZvModal from '@/Components/Zavero/ZvModal.vue'
 import { chartColours, seriesColour, withAlpha, onThemeChange } from '@/Utils/zvChartColors.js'
 import axios from 'axios'
+import { tx } from '@/i18n/tx'
 
 const props = defineProps({
   company:         Object,
@@ -346,10 +347,10 @@ function renderTrendChart(rows) {
     data: {
       labels: rows.map(r => r.period),
       datasets: [
-        { label: 'Interest',   data: rows.map(r => r.interest),   backgroundColor: alpha(c.tone.blue, 0.8),   borderRadius: 2 },
-        { label: 'Admin Fees', data: rows.map(r => r.admin_fees), backgroundColor: alpha(c.tone.violet, 0.8), borderRadius: 2 },
-        { label: 'Corridor',   data: rows.map(r => r.corridor),   backgroundColor: alpha(c.tone.pink, 0.8),   borderRadius: 2 },
-        { label: 'Other',      data: rows.map(r => r.other),      backgroundColor: alpha(c.tone.cyan, 0.8),   borderRadius: 2 },
+        { label: tx('Interest'),   data: rows.map(r => r.interest),   backgroundColor: alpha(c.tone.blue, 0.8),   borderRadius: 2 },
+        { label: tx('Admin Fees'), data: rows.map(r => r.admin_fees), backgroundColor: alpha(c.tone.violet, 0.8), borderRadius: 2 },
+        { label: tx('Corridor'),   data: rows.map(r => r.corridor),   backgroundColor: alpha(c.tone.pink, 0.8),   borderRadius: 2 },
+        { label: tx('Other'),      data: rows.map(r => r.other),      backgroundColor: alpha(c.tone.cyan, 0.8),   borderRadius: 2 },
       ]
     },
     options: {
@@ -488,7 +489,7 @@ function cancelEdit() {
   if (editorEl.value) editorEl.value.innerHTML = ''
 }
 async function deleteNote(id) {
-  if (!confirm('Delete this note?')) return
+  if (!confirm(tx('Delete this note?'))) return
   try {
     await axios.delete(route('company.revenues.destroy-note', { company: props.company.id, note: id }))
     await loadNotes()

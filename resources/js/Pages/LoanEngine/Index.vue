@@ -1,16 +1,16 @@
 <template>
-  <Head title="Loan Calculator" />
+  <Head :title="tx('Loan Calculator')" />
   <ZaveroLayout accent="blue">
 
     <div class="pagehead">
       <div>
-        <p class="eyebrow">Tools</p>
-        <h2>🧮 Loan Calculator</h2>
-        <p class="lead mb0">Day-count: Actual days / 360 · All schedule types · CBE corridor changes · Excel export</p>
+        <p class="eyebrow">{{ tx('Tools') }}</p>
+        <h2>{{ tx('🧮 Loan Calculator') }}</h2>
+        <p class="lead mb0">{{ tx('Day-count: Actual days / 360 · All schedule types · CBE corridor changes · Excel export') }}</p>
       </div>
       <div class="actions">
-        <div class="seg le-modes" role="group" aria-label="Schedule type">
-          <button v-for="mode in modes" :key="mode.value" type="button" class="btn sm" :class="{ 'btn-line': form.schedule_type !== mode.value }" :aria-pressed="String(form.schedule_type === mode.value)" @click="form.schedule_type = mode.value; result = null">{{ mode.label }}</button>
+        <div class="seg le-modes" role="group" :aria-label="tx('Schedule type')">
+          <button v-for="mode in modes" :key="mode.value" type="button" class="btn sm" :class="{ 'btn-line': form.schedule_type !== mode.value }" :aria-pressed="String(form.schedule_type === mode.value)" @click="form.schedule_type = mode.value; result = null">{{ tx(mode.label) }}</button>
         </div>
       </div>
     </div>
@@ -21,57 +21,57 @@
       <div class="le-inputs">
 
         <section class="card">
-          <h3>Loan Parameters</h3>
+          <h3>{{ tx('Loan Parameters') }}</h3>
           <div class="le-fields">
             <div class="fld">
-              <label class="fld-label" for="le-principal">Principal (EGP)</label>
+              <label class="fld-label" for="le-principal">{{ tx('Principal (EGP)') }}</label>
               <input id="le-principal" v-model.number="form.principal" type="number" class="inp" placeholder="1,000,000" />
             </div>
             <div class="fld">
-              <label class="fld-label" for="le-rate">Annual Rate (%)</label>
+              <label class="fld-label" for="le-rate">{{ tx('Annual Rate (%)') }}</label>
               <span class="le-suffixed"><input id="le-rate" v-model.number="form.annual_rate" type="number" step="0.01" class="inp" placeholder="20" /><span class="le-suffix" aria-hidden="true">%</span></span>
             </div>
             <div class="fld">
-              <label class="fld-label" for="le-term">Term (total months)</label>
+              <label class="fld-label" for="le-term">{{ tx('Term (total months)') }}</label>
               <input id="le-term" v-model.number="form.term_months" type="number" class="inp" placeholder="36" />
             </div>
             <div class="fld">
-              <label class="fld-label" for="le-date">Disbursement Date</label>
+              <label class="fld-label" for="le-date">{{ tx('Disbursement Date') }}</label>
               <input id="le-date" v-model="form.disbursement_date" type="date" class="inp" />
             </div>
             <div class="fld">
-              <label class="fld-label" for="le-interval">Installment Interval</label>
+              <label class="fld-label" for="le-interval">{{ tx('Installment Interval') }}</label>
               <select id="le-interval" v-model="form.installment_interval" class="sel">
-                <option value="monthly">Monthly</option>
-                <option value="quarterly">Quarterly (every 3 months)</option>
-                <option value="semi_annual">Semi-Annual (every 6 months)</option>
+                <option value="monthly">{{ tx('Monthly') }}</option>
+                <option value="quarterly">{{ tx('Quarterly (every 3 months)') }}</option>
+                <option value="semi_annual">{{ tx('Semi-Annual (every 6 months)') }}</option>
               </select>
-              <p class="small le-cyan mb0">{{ derivedPeriods }} period{{ derivedPeriods !== 1 ? 's' : '' }} · {{ form.term_months }} months ÷ {{ intervalMonths }} mo/period</p>
+              <p class="small le-cyan mb0">{{ tx('{derivedPeriods} period{v} · {term_months} months ÷ {intervalMonths} mo/period', { derivedPeriods: derivedPeriods, v: derivedPeriods !== 1 ? 's' : '', term_months: form.term_months, intervalMonths: intervalMonths }) }}</p>
             </div>
             <div v-if="form.schedule_type !== 'variable'" class="fld">
-              <label class="fld-label" for="le-timing">Payment Timing</label>
+              <label class="fld-label" for="le-timing">{{ tx('Payment Timing') }}</label>
               <select id="le-timing" v-model="form.payment_timing" class="sel">
-                <option value="end">End of Period (Arrears)</option>
-                <option value="begin">Beginning of Period (Advance)</option>
+                <option value="end">{{ tx('End of Period (Arrears)') }}</option>
+                <option value="begin">{{ tx('Beginning of Period (Advance)') }}</option>
               </select>
             </div>
             <div v-if="!modeValues.includes(form.schedule_type)" class="fld">
-              <label class="fld-label" for="le-type">Schedule Type</label>
+              <label class="fld-label" for="le-type">{{ tx('Schedule Type') }}</label>
               <select id="le-type" v-model="form.schedule_type" class="sel">
-                <option value="normal">Normal (Annuity / Flat Rate)</option>
-                <option value="variable">Variable (Fixed Principal + Actual Interest)</option>
-                <option value="step_up">Step-Up</option>
-                <option value="step_down">Step-Down</option>
-                <option value="grace_no_cap">Grace — Interest Paid (No Cap)</option>
-                <option value="grace_cap">Grace — Interest Capitalised</option>
-                <option value="step_up_grace">Step-Up + Grace (Capitalised)</option>
-                <option value="step_down_grace">Step-Down + Grace (Capitalised)</option>
-                <option value="step_up_grace_no_cap">Step-Up + Grace (Interest Paid)</option>
-                <option value="step_down_grace_no_cap">Step-Down + Grace (Interest Paid)</option>
+                <option value="normal">{{ tx('Normal (Annuity / Flat Rate)') }}</option>
+                <option value="variable">{{ tx('Variable (Fixed Principal + Actual Interest)') }}</option>
+                <option value="step_up">{{ tx('Step-Up') }}</option>
+                <option value="step_down">{{ tx('Step-Down') }}</option>
+                <option value="grace_no_cap">{{ tx('Grace — Interest Paid (No Cap)') }}</option>
+                <option value="grace_cap">{{ tx('Grace — Interest Capitalised') }}</option>
+                <option value="step_up_grace">{{ tx('Step-Up + Grace (Capitalised)') }}</option>
+                <option value="step_down_grace">{{ tx('Step-Down + Grace (Capitalised)') }}</option>
+                <option value="step_up_grace_no_cap">{{ tx('Step-Up + Grace (Interest Paid)') }}</option>
+                <option value="step_down_grace_no_cap">{{ tx('Step-Down + Grace (Interest Paid)') }}</option>
               </select>
             </div>
             <div v-if="hasGrace" class="fld">
-              <label class="fld-label" for="le-grace">Grace Period (months) <span class="mute">— multiple of {{ intervalMonths }}</span></label>
+              <label class="fld-label" for="le-grace">{{ tx('Grace Period (months)') }} <span class="mute">{{ tx('— multiple of {intervalMonths}', { intervalMonths: intervalMonths }) }}</span></label>
               <input id="le-grace" v-model.number="form.grace_months" type="number" min="0" :step="intervalMonths" class="inp" placeholder="6" />
             </div>
           </div>
@@ -79,43 +79,43 @@
 
         <!-- the variable schedule -->
         <section v-if="form.schedule_type === 'variable'" class="card le-box tone-cyan">
-          <h3>Variable Schedule Logic</h3>
+          <h3>{{ tx('Variable Schedule Logic') }}</h3>
           <div class="small le-logic">
-            <p><strong>Principal per period</strong> = Total Principal ÷ {{ derivedPeriods - gracePeriods }} amort. periods</p>
-            <p><strong>Interest per period</strong> = Opening Balance × (Rate × Actual Days / 360)</p>
-            <p><strong>Installment</strong> = Fixed Principal + Actual Interest</p>
-            <p class="t-amber">⚡ CBE corridor changes affect only the interest — principal per period stays fixed.</p>
-            <p v-if="form.principal > 0 && derivedPeriods > gracePeriods" class="le-fixed">Fixed principal / period: {{ fmtNum(form.principal / (derivedPeriods - gracePeriods)) }}</p>
+            <p><strong>{{ tx('Principal per period') }}</strong> {{ tx('= Total Principal ÷ {v} amort. periods', { v: derivedPeriods - gracePeriods }) }}</p>
+            <p><strong>{{ tx('Interest per period') }}</strong> {{ tx('= Opening Balance × (Rate × Actual Days / 360)') }}</p>
+            <p><strong>{{ tx('Installment') }}</strong> {{ tx('= Fixed Principal + Actual Interest') }}</p>
+            <p class="t-amber">{{ tx('⚡ CBE corridor changes affect only the interest — principal per period stays fixed.') }}</p>
+            <p v-if="form.principal > 0 && derivedPeriods > gracePeriods" class="le-fixed">{{ tx('Fixed principal / period: {fmtNum}', { fmtNum: fmtNum(form.principal / (derivedPeriods - gracePeriods)) }) }}</p>
           </div>
           <div class="fld mt3">
-            <label class="fld-label" for="le-vgrace">Grace Period (months)</label>
+            <label class="fld-label" for="le-vgrace">{{ tx('Grace Period (months)') }}</label>
             <input id="le-vgrace" v-model.number="form.grace_months" type="number" min="0" :step="intervalMonths" class="inp" placeholder="0" />
-            <p class="mute small mb0">During grace: interest only paid, principal deferred.</p>
+            <p class="mute small mb0">{{ tx('During grace: interest only paid, principal deferred.') }}</p>
           </div>
         </section>
 
         <!-- the steps -->
         <section v-if="hasSteps" class="card">
-          <h3>Step Parameters</h3>
-          <p class="mute small">The <strong class="le-ink">installment amount</strong> steps up or down by a fixed % at each interval. Interest rate stays constant.</p>
+          <h3>{{ tx('Step Parameters') }}</h3>
+          <p class="mute small">{{ tx('The') }} <strong class="le-ink">{{ tx('installment amount') }}</strong> {{ tx('steps up or down by a fixed % at each interval. Interest rate stays constant.') }}</p>
           <div class="le-fields">
             <div class="fld">
-              <label class="fld-label" for="le-step">Step % <span class="mute">(per step)</span></label>
+              <label class="fld-label" for="le-step">{{ tx('Step %') }} <span class="mute">{{ tx('(per step)') }}</span></label>
               <span class="le-suffixed"><input id="le-step" v-model.number="form.step_pct" type="number" step="0.5" min="0" max="50" class="inp" placeholder="5" /><span class="le-suffix" aria-hidden="true">%</span></span>
             </div>
             <div class="fld">
-              <label class="fld-label" for="le-step-interval">Step Interval</label>
+              <label class="fld-label" for="le-step-interval">{{ tx('Step Interval') }}</label>
               <select id="le-step-interval" v-model="form.step_interval" class="sel">
-                <option value="quarterly" :disabled="form.installment_interval === 'semi_annual'">Every 3 months (Quarterly)</option>
-                <option value="semi_annual">Every 6 months (Semi-Annual)</option>
-                <option value="annual">Every 12 months (Annual)</option>
+                <option value="quarterly" :disabled="form.installment_interval === 'semi_annual'">{{ tx('Every 3 months (Quarterly)') }}</option>
+                <option value="semi_annual">{{ tx('Every 6 months (Semi-Annual)') }}</option>
+                <option value="annual">{{ tx('Every 12 months (Annual)') }}</option>
               </select>
             </div>
             <div v-if="form.step_pct > 0 && form.term_months > 0">
-              <p class="mute small mb0">Installment groups:</p>
+              <p class="mute small mb0">{{ tx('Installment groups:') }}</p>
               <div class="le-groups">
                 <div v-for="(g, i) in stepGroupPreview" :key="i" class="le-group" :class="{ first: i === 0 }">
-                  <span>Group {{ i + 1 }} (p. {{ g.from }}–{{ g.to }})</span>
+                  <span>{{ tx('Group {v} (p. {from}–{to})', { v: i + 1, from: g.from, to: g.to }) }}</span>
                   <strong>× {{ g.multiplier.toFixed(4) }}</strong>
                 </div>
               </div>
@@ -126,26 +126,26 @@
         <!-- the CBE corridor changes -->
         <section class="card">
           <div class="row le-head">
-            <h3 class="mb0">CBE Corridor Changes</h3>
-            <button type="button" class="btn sm" @click="addCorridorChange">+ Add</button>
+            <h3 class="mb0">{{ tx('CBE Corridor Changes') }}</h3>
+            <button type="button" class="btn sm" @click="addCorridorChange">{{ tx('+ Add') }}</button>
           </div>
-          <p v-if="form.corridor_changes.length === 0" class="mute small mb0 mt2">No changes — base rate applies throughout.</p>
+          <p v-if="form.corridor_changes.length === 0" class="mute small mb0 mt2">{{ tx('No changes — base rate applies throughout.') }}</p>
           <div v-for="(change, i) in form.corridor_changes" :key="i" class="le-change">
             <div class="row le-head">
-              <span class="mute small">Change {{ i + 1 }}</span>
-              <button type="button" class="le-x" :aria-label="`Remove change ${i + 1}`" @click="removeCorridorChange(i)">✕</button>
+              <span class="mute small">{{ tx('Change {v}', { v: i + 1 }) }}</span>
+              <button type="button" class="le-x" :aria-label="tx('Remove change {v}', { v: i + 1 })" @click="removeCorridorChange(i)">✕</button>
             </div>
             <div class="le-change-grid">
-              <div class="fld le-wide"><label class="fld-label" :for="`le-c${i}-date`">Effective Date</label><input :id="`le-c${i}-date`" v-model="change.date" type="date" class="inp" /></div>
-              <div class="fld"><label class="fld-label" :for="`le-c${i}-rate`">Corridor (%)</label><input :id="`le-c${i}-rate`" v-model.number="change.corridor_rate" type="number" step="0.25" class="inp" /></div>
-              <div class="fld"><label class="fld-label" :for="`le-c${i}-margin`">Margin (%)</label><input :id="`le-c${i}-margin`" v-model.number="change.margin" type="number" step="0.01" class="inp" /></div>
-              <div class="fld"><span class="fld-label">Net Rate</span><strong class="le-net le-cyan">{{ ((change.corridor_rate || 0) + (change.margin || 0)).toFixed(2) }}%</strong></div>
+              <div class="fld le-wide"><label class="fld-label" :for="`le-c${i}-date`">{{ tx('Effective Date') }}</label><input :id="`le-c${i}-date`" v-model="change.date" type="date" class="inp" /></div>
+              <div class="fld"><label class="fld-label" :for="`le-c${i}-rate`">{{ tx('Corridor (%)') }}</label><input :id="`le-c${i}-rate`" v-model.number="change.corridor_rate" type="number" step="0.25" class="inp" /></div>
+              <div class="fld"><label class="fld-label" :for="`le-c${i}-margin`">{{ tx('Margin (%)') }}</label><input :id="`le-c${i}-margin`" v-model.number="change.margin" type="number" step="0.01" class="inp" /></div>
+              <div class="fld"><span class="fld-label">{{ tx('Net Rate') }}</span><strong class="le-net le-cyan">{{ ((change.corridor_rate || 0) + (change.margin || 0)).toFixed(2) }}%</strong></div>
             </div>
           </div>
         </section>
 
-        <button type="button" class="btn le-full" :disabled="loading" @click="calculate">{{ loading ? 'Calculating…' : '⚡ Calculate Schedule' }}</button>
-        <button v-if="result" type="button" class="btn btn-line le-full" :disabled="exporting" @click="exportExcel">{{ exporting ? 'Preparing…' : '📥 Export to Excel' }}</button>
+        <button type="button" class="btn le-full" :disabled="loading" @click="calculate">{{ loading ? tx('Calculating…') : tx('⚡ Calculate Schedule') }}</button>
+        <button v-if="result" type="button" class="btn btn-line le-full" :disabled="exporting" @click="exportExcel">{{ exporting ? tx('Preparing…') : tx('📥 Export to Excel') }}</button>
         <p v-if="error" class="note bad mb0">{{ error }}</p>
       </div>
 
@@ -153,57 +153,57 @@
       <div class="le-results">
 
         <div v-if="result" class="tiles">
-          <div class="tile"><span>Principal</span><b>{{ fmt(result.summary.original_principal) }}</b></div>
-          <div class="tile"><span>{{ result.params.is_variable ? 'Principal / Period' : (result.params.is_stepped ? 'Base PMT (Grp 1)' : 'PMT') }} <span class="mute">({{ result.params.installment_interval }})</span></span><b>{{ fmt(result.params.pmt_base) }}</b></div>
-          <div class="tile"><span>Total Interest</span><b>{{ fmt(result.summary.total_interest) }}</b></div>
-          <div class="tile"><span>Total Paid</span><b>{{ fmt(result.summary.total_installments) }}</b></div>
+          <div class="tile"><span>{{ tx('Principal') }}</span><b>{{ fmt(result.summary.original_principal) }}</b></div>
+          <div class="tile"><span>{{ result.params.is_variable ? tx('Principal / Period') : (result.params.is_stepped ? tx('Base PMT (Grp 1)') : tx('PMT')) }} <span class="mute">({{ result.params.installment_interval }})</span></span><b>{{ fmt(result.params.pmt_base) }}</b></div>
+          <div class="tile"><span>{{ tx('Total Interest') }}</span><b>{{ fmt(result.summary.total_interest) }}</b></div>
+          <div class="tile"><span>{{ tx('Total Paid') }}</span><b>{{ fmt(result.summary.total_installments) }}</b></div>
         </div>
 
         <!-- what the schedule is -->
         <section v-if="result" class="card le-meta small">
-          <span><span class="mute">Basis:</span> {{ result.params.day_count_basis }}</span>
-          <span><span class="mute">Interval:</span> {{ result.params.installment_interval }} ({{ result.params.months_per_period }} mo/period)</span>
-          <span><span class="mute">Periods:</span> {{ result.params.total_periods }}</span>
-          <span><span class="mute">Grace:</span> {{ result.params.grace_periods }} periods</span>
-          <span v-if="!result.params.is_variable"><span class="mute">Timing:</span> {{ result.params.payment_timing }}</span>
-          <span><span class="mute">Type:</span> {{ result.params.schedule_type }}</span>
-          <strong v-if="result.params.is_variable" class="le-cyan">↳ Variable: fixed principal {{ fmt(result.params.principal_per_period) }} / period · interest varies by actual days &amp; rate</strong>
-          <span v-if="result.params.is_stepped">↳ Step: {{ (result.params.step_pct * 100).toFixed(1) }}% every {{ result.params.step_interval_periods }} period(s) · Base PMT = {{ fmt(result.params.pmt_base) }}</span>
-          <strong v-if="isExpanded" class="t-amber">↳ Expanded: accrual rows shown between payment rows</strong>
+          <span><span class="mute">{{ tx('Basis:') }}</span> {{ result.params.day_count_basis }}</span>
+          <span><span class="mute">{{ tx('Interval:') }}</span> {{ tx('{installment_interval} ({months_per_period} mo/period)', { installment_interval: result.params.installment_interval, months_per_period: result.params.months_per_period }) }}</span>
+          <span><span class="mute">{{ tx('Periods:') }}</span> {{ result.params.total_periods }}</span>
+          <span><span class="mute">{{ tx('Grace:') }}</span> {{ tx('{grace_periods} periods', { grace_periods: result.params.grace_periods }) }}</span>
+          <span v-if="!result.params.is_variable"><span class="mute">{{ tx('Timing:') }}</span> {{ result.params.payment_timing }}</span>
+          <span><span class="mute">{{ tx('Type:') }}</span> {{ result.params.schedule_type }}</span>
+          <strong v-if="result.params.is_variable" class="le-cyan">{{ tx('↳ Variable: fixed principal {fmt} / period · interest varies by actual days & rate', { fmt: fmt(result.params.principal_per_period) }) }}</strong>
+          <span v-if="result.params.is_stepped">{{ tx('↳ Step: {n}% every {step_interval_periods} period(s) · Base PMT = {fmt}', { n: (result.params.step_pct * 100).toFixed(1), step_interval_periods: result.params.step_interval_periods, fmt: fmt(result.params.pmt_base) }) }}</span>
+          <strong v-if="isExpanded" class="t-amber">{{ tx('↳ Expanded: accrual rows shown between payment rows') }}</strong>
         </section>
 
         <!-- the schedule -->
         <section v-if="result" class="card le-sched">
           <div class="row le-head">
             <div class="row gap2">
-              <h3 class="mb0">Amortisation Schedule</h3>
-              <span class="badge">{{ result.schedule.length }} rows</span>
+              <h3 class="mb0">{{ tx('Amortisation Schedule') }}</h3>
+              <span class="badge">{{ tx('{n} rows', { n: result.schedule.length }) }}</span>
             </div>
-            <button type="button" class="btn btn-line sm" :disabled="exporting" @click="exportExcel">{{ exporting ? 'Preparing…' : 'Export to Excel' }}</button>
+            <button type="button" class="btn btn-line sm" :disabled="exporting" @click="exportExcel">{{ exporting ? tx('Preparing…') : tx('Export to Excel') }}</button>
           </div>
           <div class="tw mt3">
             <table>
               <thead>
                 <tr>
                   <th>#</th>
-                  <th>Date</th>
-                  <th class="num">Days</th>
-                  <th class="num">Annual Rate</th>
-                  <th class="num">Opening Balance</th>
-                  <th v-if="!isExpanded" class="num">Interest</th>
+                  <th>{{ tx('Date') }}</th>
+                  <th class="num">{{ tx('Days') }}</th>
+                  <th class="num">{{ tx('Annual Rate') }}</th>
+                  <th class="num">{{ tx('Opening Balance') }}</th>
+                  <th v-if="!isExpanded" class="num">{{ tx('Interest') }}</th>
                   <template v-else>
-                    <th class="num">Monthly Interest</th>
-                    <th class="num">Interest Payment</th>
+                    <th class="num">{{ tx('Monthly Interest') }}</th>
+                    <th class="num">{{ tx('Interest Payment') }}</th>
                   </template>
-                  <th class="num">Principal</th>
-                  <th class="num">Installment</th>
-                  <th class="num">Closing Balance</th>
-                  <th>Note</th>
+                  <th class="num">{{ tx('Principal') }}</th>
+                  <th class="num">{{ tx('Installment') }}</th>
+                  <th class="num">{{ tx('Closing Balance') }}</th>
+                  <th>{{ tx('Note') }}</th>
                 </tr>
               </thead>
               <tbody>
                 <tr v-for="(row, idx) in result.schedule" :key="idx" :class="rowClass(row)">
-                  <td class="mute"><strong v-if="row.row_type === 'disbursement'" class="le-blue">D</strong><span v-else>{{ row.month_num }}</span></td>
+                  <td class="mute"><strong v-if="row.row_type === 'disbursement'" class="le-blue">{{ tx('D') }}</strong><span v-else>{{ row.month_num }}</span></td>
                   <td>{{ row.period_label }}</td>
                   <td class="num mute">{{ row.days_in_period || '—' }}</td>
                   <td class="num le-blue">{{ row.row_type === 'disbursement' ? '—' : row.annual_rate }}</td>
@@ -216,12 +216,12 @@
                   <td class="num pos">{{ row.row_type === 'disbursement' ? '—' : fmt(row.principal) }}</td>
                   <td class="num le-strong" :class="row.row_type === 'disbursement' ? 'le-blue' : (row.is_adjusted ? 't-amber' : '')">{{ row.row_type === 'disbursement' ? fmt(row.disbursement) : fmt(row.installment) }}</td>
                   <td class="num" :class="{ 'pos le-strong': row.closing_balance < 1 && row.closing_balance >= 0 }">{{ fmt(row.closing_balance) }}</td>
-                  <td :class="noteClass(row)">{{ row.note }}</td>
+                  <td :class="noteClass(row)">{{ tx(row.note) }}</td>
                 </tr>
               </tbody>
               <tfoot>
                 <tr class="tot">
-                  <td colspan="4">TOTALS</td>
+                  <td colspan="4">{{ tx('TOTALS') }}</td>
                   <td></td>
                   <td v-if="!isExpanded" class="num">{{ fmt(result.summary.total_interest) }}</td>
                   <template v-else>
@@ -241,12 +241,12 @@
         <!-- before a calculation -->
         <section v-if="!result && !loading" class="card le-empty">
           <div class="le-empty-icon" aria-hidden="true">📊</div>
-          <p class="mb0">Select a schedule type and click <strong>Calculate Schedule</strong></p>
-          <p class="mute small">The full amortisation table will appear here</p>
+          <p class="mb0">{{ tx('Select a schedule type and click') }} <strong>{{ tx('Calculate Schedule') }}</strong></p>
+          <p class="mute small">{{ tx('The full amortisation table will appear here') }}</p>
           <div class="le-types">
             <button v-for="t in typeReference" :key="t.value" type="button" class="le-type" @click="form.schedule_type = t.value; result = null">
-              <strong :class="t.tone">{{ t.label }}</strong>
-              <span class="mute small">{{ t.desc }}</span>
+              <strong :class="t.tone">{{ tx(t.label) }}</strong>
+              <span class="mute small">{{ tx(t.desc) }}</span>
             </button>
           </div>
         </section>
@@ -262,31 +262,32 @@ import { ref, computed } from 'vue'
 import { Head } from '@inertiajs/vue3'
 import ZaveroLayout from '@/Layouts/ZaveroLayout.vue'
 import axios from 'axios'
+import { tx } from '@/i18n/tx'
 
 // ── Quick mode tabs ──────────────────────────────────────────────────
 const modes = [
-  { value: 'normal',   label: 'Annuity' },
-  { value: 'variable', label: 'Variable' },
-  { value: 'step_up',  label: 'Step-Up' },
-  { value: 'step_down',label: 'Step-Down' },
-  { value: 'grace_cap',label: 'Grace' },
+  { value: 'normal',   label: tx('Annuity') },
+  { value: 'variable', label: tx('Variable') },
+  { value: 'step_up',  label: tx('Step-Up') },
+  { value: 'step_down',label: tx('Step-Down') },
+  { value: 'grace_cap',label: tx('Grace') },
 ]
 const modeValues = modes.map(m => m.value)
 
 // ── Type reference cards (empty state) ──────────────────────────────
 // the name of each type in its tone (a ZAVERO tone class)
 const typeReference = [
-  { value: 'normal',       label: 'Annuity',             tone: 'tone-blue',   desc: 'Fixed installment, PMT solved' },
-  { value: 'variable',     label: 'Variable',            tone: 'tone-cyan',   desc: 'Fixed principal + actual interest' },
-  { value: 'step_up',      label: 'Step-Up',             tone: 'tone-green',  desc: 'Installment grows each interval' },
-  { value: 'step_down',    label: 'Step-Down',           tone: 'tone-violet', desc: 'Installment shrinks each interval' },
-  { value: 'grace_no_cap', label: 'Grace (No Cap)',      tone: 'tone-amber',  desc: 'Interest paid, principal deferred' },
-  { value: 'grace_cap',    label: 'Grace (Capitalised)', tone: 'tone-red',    desc: 'Interest added to balance' },
-  { value: 'step_up_grace',   label: 'Step-Up + Grace', tone: 'tone-green',  desc: 'Grace then stepped-up PMT' },
-  { value: 'step_down_grace', label: 'Step-Down + Grace',tone: 'tone-pink',   desc: 'Grace then stepped-down PMT' },
+  { value: 'normal',       label: tx('Annuity'),             tone: 'tone-blue',   desc: tx('Fixed installment, PMT solved') },
+  { value: 'variable',     label: tx('Variable'),            tone: 'tone-cyan',   desc: tx('Fixed principal + actual interest') },
+  { value: 'step_up',      label: tx('Step-Up'),             tone: 'tone-green',  desc: tx('Installment grows each interval') },
+  { value: 'step_down',    label: tx('Step-Down'),           tone: 'tone-violet', desc: tx('Installment shrinks each interval') },
+  { value: 'grace_no_cap', label: tx('Grace (No Cap)'),      tone: 'tone-amber',  desc: tx('Interest paid, principal deferred') },
+  { value: 'grace_cap',    label: tx('Grace (Capitalised)'), tone: 'tone-red',    desc: tx('Interest added to balance') },
+  { value: 'step_up_grace',   label: tx('Step-Up + Grace'), tone: 'tone-green',  desc: tx('Grace then stepped-up PMT') },
+  { value: 'step_down_grace', label: tx('Step-Down + Grace'),tone: 'tone-pink',   desc: tx('Grace then stepped-down PMT') },
   // round 3: Vero's "grace + step without capitalization": the grace interest is paid, then stepped installments
-  { value: 'step_up_grace_no_cap',   label: 'Step-Up + Grace (No Cap)',   tone: 'tone-green', desc: 'Interest paid in grace, then stepped-up PMT' },
-  { value: 'step_down_grace_no_cap', label: 'Step-Down + Grace (No Cap)', tone: 'tone-pink',  desc: 'Interest paid in grace, then stepped-down PMT' },
+  { value: 'step_up_grace_no_cap',   label: tx('Step-Up + Grace (No Cap)'),   tone: 'tone-green', desc: tx('Interest paid in grace, then stepped-up PMT') },
+  { value: 'step_down_grace_no_cap', label: tx('Step-Down + Grace (No Cap)'), tone: 'tone-pink',  desc: tx('Interest paid in grace, then stepped-down PMT') },
 ]
 
 // ── Form State ───────────────────────────────────────────────────────
@@ -376,13 +377,13 @@ async function calculate() {
     if (res.data.success) {
       result.value = res.data.data
     } else {
-      error.value = res.data.error || 'Calculation failed'
+      error.value = res.data.error || tx('Calculation failed')
     }
   } catch (e) {
     const errs = e.response?.data?.errors
     error.value = errs
       ? Object.values(errs).flat().join(' | ')
-      : (e.response?.data?.error || e.message || 'Server error')
+      : (e.response?.data?.error || e.message || tx('Server error'))
   } finally {
     loading.value = false
   }
@@ -408,7 +409,7 @@ async function exportExcel() {
     document.body.removeChild(link)
     URL.revokeObjectURL(url)
   } catch (e) {
-    error.value = 'Export failed: ' + (e.message || 'Unknown error')
+    error.value = 'Export failed: ' + (e.message || tx('Unknown error'))
   } finally {
     exporting.value = false
   }

@@ -1,10 +1,10 @@
 <template>
-  <Head :title="`Edit ${company.name}`" />
+  <Head :title="tx('Edit {name}', { name: company.name })" />
   <ZaveroLayout accent="blue">
     <div class="pagehead">
       <div>
-        <Link :href="route('companies.index')" class="small cf-back">← Companies</Link>
-        <p class="eyebrow">Companies · Edit</p>
+        <Link :href="route('companies.index')" class="small cf-back">{{ tx('← Companies') }}</Link>
+        <p class="eyebrow">{{ tx('Companies · Edit') }}</p>
         <h2>{{ company.name }}</h2>
       </div>
     </div>
@@ -17,7 +17,7 @@
         :product-types="productTypes"
         :feature-options="featureOptions"
         :processing="form.processing"
-        submit-label="Save Changes"
+        :submit-label="tx('Save Changes')"
         @submit="submit"
       />
     </div>
@@ -28,6 +28,7 @@
 import { Head, Link, useForm } from '@inertiajs/vue3'
 import ZaveroLayout from '@/Layouts/ZaveroLayout.vue'
 import CompanyForm from './CompanyForm.vue'
+import { tx } from '@/i18n/tx'
 
 const props = defineProps({
   company:        Object,

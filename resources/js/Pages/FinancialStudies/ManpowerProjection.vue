@@ -1,23 +1,23 @@
 <template>
-  <Head :title="`Manpower — ${study.name}`" />
-  <ZaveroLayout accent="violet">
+  <Head :title="tx('Manpower — {name}', { name: study.name })" />
+  <ZaveroLayout accent="green">
     <template #subnav><StudyBar :company-id="company.id" :study-id="study.id" :study-name="study.name" current-page="manpower" :streams="revenueStreams" :statuses="sectionStatuses" /></template>
 
     <div class="pagehead">
       <div>
-        <Link :href="`/companies/${company.id}/financial-studies`" class="backlink">← Back to Studies</Link>
+        <Link :href="`/companies/${company.id}/financial-studies`" class="backlink">{{ tx('← Back to Studies') }}</Link>
         <div class="row gap2 mt2">
-          <p class="eyebrow">Manpower Plan</p>
+          <p class="eyebrow">{{ tx('Manpower Plan') }}</p>
           <span :class="statusBadgeClass">{{ statusLabel }}</span>
         </div>
-        <h2>Department Manpower Projection</h2>
+        <h2>{{ tx('Department Manpower Projection') }}</h2>
         <p class="lead mb0">{{ company.name }} · {{ study.name }}</p>
         <p v-if="rows.length > 0" class="small mute mt2 mb0">
-          <bdi>Total Positions: <b class="num">{{ rows.length }}</b></bdi> ·
-          <bdi>Monthly Cost (Y1 avg): <b class="num">{{ fmt(totalMonthlyCostY1) }}</b></bdi>
+          <bdi>{{ tx('Total Positions:') }} <b class="num">{{ rows.length }}</b></bdi> ·
+          <bdi>{{ tx('Monthly Cost (Y1 avg):') }} <b class="num">{{ fmt(totalMonthlyCostY1) }}</b></bdi>
         </p>
         <button type="button" class="btn btn-line sm mt2" @click="writeupOpen = true">
-          <ZvIcon name="report" :size="15" /> Write-up
+          <ZvIcon name="report" :size="15" /> {{ tx('Write-up') }}
         </button>
       </div>
     </div>
@@ -26,22 +26,20 @@
 
         <!-- ── no department titles set up ── -->
         <div v-if="allTitles.length === 0" class="note">
-          <strong>No Department Titles Configured</strong><br>
-          Go to <strong>Company Settings → Manpower</strong> and add department titles (non-branch) first.
-          Branch staff (Loan Officers, Branch Managers) are planned in the Microfinance Branches section.
+          <strong>{{ tx('No Department Titles Configured') }}</strong><br>
+          {{ tx('Go to') }} <strong>{{ tx('Company Settings → Manpower') }}</strong> {{ tx('and add department titles (non-branch) first. Branch staff (Loan Officers, Branch Managers) are planned in the Microfinance Branches section.') }}
         </div>
 
         <!-- ══ SECTION 1 — Department Titles Grid ══════════════════════════════ -->
         <section v-if="allTitles.length > 0" class="card">
-          <p class="eyebrow">Section 1</p>
-          <h3>Position Configuration</h3>
+          <p class="eyebrow">{{ tx('Section 1') }}</p>
+          <h3>{{ tx('Position Configuration') }}</h3>
           <p class="mute small">
-            Titles from Company Settings — headcount entered per month below.
-            Salary Tax ({{ defaultTaxRate }}%) &amp; Social Insurance ({{ defaultSocInsRate }}%) pre-filled from study assumptions, editable per row.
+            {{ tx('Titles from Company Settings — headcount entered per month below. Salary Tax ({defaultTaxRate}%) & Social Insurance ({defaultSocInsRate}%) pre-filled from study assumptions, editable per row.', { defaultTaxRate: defaultTaxRate, defaultSocInsRate: defaultSocInsRate }) }}
           </p>
 
           <!-- Department tabs -->
-          <div class="subtabs mt3" role="tablist" aria-label="Departments">
+          <div class="subtabs mt3" role="tablist" :aria-label="tx('Departments')">
             <button v-for="dept in departmentData" :key="dept.id" type="button" role="tab"
               :class="{ on: activeDept === dept.id }" :aria-selected="activeDept === dept.id"
               @click="activeDept = dept.id">
@@ -50,7 +48,7 @@
             </button>
             <button type="button" role="tab" :class="{ on: activeDept === null }" :aria-selected="activeDept === null"
               @click="activeDept = null">
-              All Departments
+              {{ tx('All Departments') }}
               <span class="tab-count">{{ rows.length }}</span>
             </button>
           </div>
@@ -61,15 +59,15 @@
               <thead>
                 <tr>
                   <th class="index-col">#</th>
-                  <th class="dept-col">Department</th>
-                  <th class="title-col">Job Title</th>
-                  <th class="tc num-col">Net Salary ({{ study.study_currency }})</th>
-                  <th class="tc num-col">Salary Tax %</th>
-                  <th class="tc num-col">Social Ins. %</th>
-                  <th class="tc num-col">Annual Incr. %</th>
+                  <th class="dept-col">{{ tx('Department') }}</th>
+                  <th class="title-col">{{ tx('Job Title') }}</th>
+                  <th class="tc num-col">{{ tx('Net Salary ({study_currency})', { study_currency: study.study_currency }) }}</th>
+                  <th class="tc num-col">{{ tx('Salary Tax %') }}</th>
+                  <th class="tc num-col">{{ tx('Social Ins. %') }}</th>
+                  <th class="tc num-col">{{ tx('Annual Incr. %') }}</th>
                   <th class="tc num-col"
-                    title="Of the first month's headcount, how many were already employed when the study starts (they already have their per-employee assets). Empty: everyone for an existing company, nobody for a new one.">Employed at Start</th>
-                  <th class="num num-col">Gross/month (auto)</th>
+                    :title="tx('Of the first month\'s headcount, how many were already employed when the study starts (they already have their per-employee assets). Empty: everyone for an existing company, nobody for a new one.')">{{ tx('Employed at Start') }}</th>
+                  <th class="num num-col">{{ tx('Gross/month (auto)') }}</th>
                 </tr>
               </thead>
               <tbody>
@@ -101,7 +99,7 @@
                   <!-- Employed at the start (phase 6: per-employee assets are bought for new hires only) -->
                   <td class="tc">
                     <input type="number" min="0" step="1" :max="row.y1_count[0] || 0" v-model.number="row.existing_count"
-                      :disabled="operationStart > 0" :title="operationStart > 0 ? beforeOperationTitle(study) + ': the staff at the start are the first month' : undefined"
+                      :disabled="operationStart > 0" :title="operationStart > 0 ? tx('{beforeOperationTitle}: the staff at the start are the first month', { beforeOperationTitle: beforeOperationTitle(study) }) : undefined"
                       data-test="existing-count" class="inp num-input" placeholder="—" />
                   </td>
                   <td class="num"><strong class="gross-value">{{ fmt(grossPerMonth(row)) }}</strong></td>
@@ -110,7 +108,7 @@
                 <!-- Empty state -->
                 <tr v-if="visibleRows.length === 0">
                   <td colspan="9" class="tc mute wide-cell">
-                    No titles in this department. Add them in Company Settings → Manpower.
+                    {{ tx('No titles in this department. Add them in Company Settings → Manpower.') }}
                   </td>
                 </tr>
               </tbody>
@@ -120,24 +118,23 @@
 
         <!-- ══ SECTION 2 — Monthly Headcount Grid ══════════════════════════════ -->
         <section v-if="rows.length > 0" class="card">
-          <p class="eyebrow">Section 2</p>
-          <h3>Headcount Plan</h3>
+          <p class="eyebrow">{{ tx('Section 2') }}</p>
+          <h3>{{ tx('Headcount Plan') }}</h3>
           <p class="mute small">
-            Enter number of employees per position per month.
-            Y1 &amp; Y2 are monthly. Y3+ are annual averages.
+            {{ tx('Enter number of employees per position per month. Y1 & Y2 are monthly. Y3+ are annual averages.') }}
           </p>
 
           <div class="tw nomax mt3">
             <table class="mp-table">
               <thead>
                 <tr>
-                  <th class="label-col">Position</th>
+                  <th class="label-col">{{ tx('Position') }}</th>
                   <th v-for="(lbl, mi) in allMonthLabels.y1" :key="'h-y1-'+mi" class="tc hc-col">{{ lbl }}</th>
-                  <th class="tc yt tot-col">Y1 Total</th>
+                  <th class="tc yt tot-col">{{ tx('Y1 Total') }}</th>
                   <th v-for="(lbl, mi) in allMonthLabels.y2" :key="'h-y2-'+mi" class="tc hc-col">{{ lbl }}</th>
-                  <th v-if="allMonthLabels.y2.length > 0" class="tc yt tot-col">Y2 Total</th>
+                  <th v-if="allMonthLabels.y2.length > 0" class="tc yt tot-col">{{ tx('Y2 Total') }}</th>
                   <th v-for="(yr, yi) in allMonthLabels.annual" :key="'h-ya-'+yi" class="tc hc-col">{{ yr }}</th>
-                  <th class="tc gt tot-col">Grand Total</th>
+                  <th class="tc gt tot-col">{{ tx('Grand Total') }}</th>
                 </tr>
               </thead>
               <tbody>
@@ -155,7 +152,7 @@
                         @change="mi === 0 && syncBeforeOperation(row)"
                         class="inp hc-input" />
                       <button v-if="mi < allMonthLabels.y1.length - 1" type="button" class="cin-dots"
-                        title="Copy to all months →" aria-label="Copy to all months" @click="copyRight(row.y1_count, mi)">⋯</button>
+                        :title="tx('Copy to all months →')" :aria-label="tx('Copy to all months')" @click="copyRight(row.y1_count, mi)">⋯</button>
                       <span v-else class="dots-gap" aria-hidden="true"></span>
                     </div>
                   </td>
@@ -168,7 +165,7 @@
                         :disabled="beforeOperation('y2', mi)" :title="beforeOperation('y2', mi) ? beforeOperationTitle(study) : undefined"
                         class="inp hc-input" />
                       <button v-if="mi < allMonthLabels.y2.length - 1" type="button" class="cin-dots"
-                        title="Copy to all months →" aria-label="Copy to all months" @click="copyRight(row.y2_count, mi)">⋯</button>
+                        :title="tx('Copy to all months →')" :aria-label="tx('Copy to all months')" @click="copyRight(row.y2_count, mi)">⋯</button>
                       <span v-else class="dots-gap" aria-hidden="true"></span>
                     </div>
                   </td>
@@ -181,7 +178,7 @@
                         :disabled="beforeOperation('annual', yi)" :title="beforeOperation('annual', yi) ? beforeOperationTitle(study) : undefined"
                         class="inp hc-input wide-hc" />
                       <button v-if="yi < allMonthLabels.annual.length - 1" type="button" class="cin-dots"
-                        title="Copy to all years →" aria-label="Copy to all years" @click="copyRight(row.annual_count, yi)">⋯</button>
+                        :title="tx('Copy to all years →')" :aria-label="tx('Copy to all years')" @click="copyRight(row.annual_count, yi)">⋯</button>
                       <span v-else class="dots-gap" aria-hidden="true"></span>
                     </div>
                   </td>
@@ -191,7 +188,7 @@
 
                 <!-- Totals row -->
                 <tr class="tot">
-                  <td class="label-col">Total Headcount</td>
+                  <td class="label-col">{{ tx('Total Headcount') }}</td>
                   <td v-for="(lbl, mi) in allMonthLabels.y1" :key="'tot-y1-'+mi" class="tc num">{{ colTotalY1(mi) }}</td>
                   <td class="tc num yt">{{ grandColTotalY1 }}</td>
                   <td v-for="(lbl, mi) in allMonthLabels.y2" :key="'tot-y2-'+mi" class="tc num">{{ colTotalY2(mi) }}</td>
@@ -206,13 +203,13 @@
 
         <div class="toolbar">
           <button type="button" class="btn btn-line" :disabled="saving || calculating" @click="saveRows">
-            {{ saving ? 'Saving…' : 'Save' }}
+            {{ saving ? tx('Saving…') : tx('Save') }}
           </button>
           <button type="button" class="btn" :disabled="calculating || saving || rows.length === 0" @click="calculate">
-            <ZvIcon name="calculator" :size="15" /> {{ calculating ? 'Calculating…' : 'Calculate' }}
+            <ZvIcon name="calculator" :size="15" /> {{ calculating ? tx('Calculating…') : tx('Calculate') }}
           </button>
           <button v-if="nextStep" type="button" class="btn" :disabled="saving || calculating" @click="saveAndNext">
-            Save &amp; Next → {{ nextStep.label }}
+            {{ tx('Save & Next → {label}', { label: nextStep.label }) }}
           </button>
         </div>
 
@@ -220,24 +217,24 @@
         <section v-if="results.length > 0" class="card">
           <div class="section-head">
             <div>
-              <p class="eyebrow">Section 3</p>
-              <h3>Manpower Cost Schedule — Calculated Results</h3>
+              <p class="eyebrow">{{ tx('Section 3') }}</p>
+              <h3>{{ tx('Manpower Cost Schedule — Calculated Results') }}</h3>
               <p class="mute small mb0">
-                Salary taxes &amp; social insurance for month M are <strong class="lag-note">payable in month M+1</strong> (one-month lag).
+                {{ tx('Salary taxes & social insurance for month M are') }} <strong class="lag-note">{{ tx('payable in month M+1') }}</strong> {{ tx('(one-month lag).') }}
               </p>
             </div>
             <button type="button" class="btn btn-line sm" @click="resultsExpanded = !resultsExpanded">
-              {{ resultsExpanded ? 'Hide' : 'Show' }}
+              {{ resultsExpanded ? tx('Hide') : tx('Show') }}
             </button>
           </div>
 
           <template v-if="resultsExpanded">
             <!-- Department breakdown toggle -->
             <div class="row gap2 mb3">
-              <span class="small mute">Breakdown by:</span>
-              <div class="seg" role="group" aria-label="Breakdown">
-                <button type="button" class="btn sm" :class="{ 'btn-line': resultView !== 'total' }" :aria-pressed="resultView === 'total'" @click="resultView = 'total'">Total</button>
-                <button type="button" class="btn sm" :class="{ 'btn-line': resultView !== 'dept' }" :aria-pressed="resultView === 'dept'" @click="resultView = 'dept'">By Department</button>
+              <span class="small mute">{{ tx('Breakdown by:') }}</span>
+              <div class="seg" role="group" :aria-label="tx('Breakdown')">
+                <button type="button" class="btn sm" :class="{ 'btn-line': resultView !== 'total' }" :aria-pressed="resultView === 'total'" @click="resultView = 'total'">{{ tx('Total') }}</button>
+                <button type="button" class="btn sm" :class="{ 'btn-line': resultView !== 'dept' }" :aria-pressed="resultView === 'dept'" @click="resultView = 'dept'">{{ tx('By Department') }}</button>
               </div>
             </div>
 
@@ -246,56 +243,56 @@
               <table class="mp-table">
                 <thead>
                   <tr>
-                    <th class="label-col">Row</th>
+                    <th class="label-col">{{ tx('Row') }}</th>
                     <th v-for="r in results" :key="r.month_index" class="num res-col">{{ fmtMonth(r.month) }}</th>
-                    <th class="num gt tot-col">Total</th>
+                    <th class="num gt tot-col">{{ tx('Total') }}</th>
                   </tr>
                 </thead>
                 <tbody>
                   <tr>
                     <td class="label-col">
-                      Net Salary Cost
-                      <div class="small mute">Total take-home pay</div>
+                      {{ tx('Net Salary Cost') }}
+                      <div class="small mute">{{ tx('Total take-home pay') }}</div>
                     </td>
                     <td v-for="r in results" :key="r.month_index" class="num">{{ fmt(r.net_salary_cost) }}</td>
                     <td class="num gt">{{ fmt(sumResults('net_salary_cost')) }}</td>
                   </tr>
                   <tr>
                     <td class="label-col">
-                      Salary Taxes (P&amp;L)
-                      <div class="small mute">Accrued this month → paid next month</div>
+                      {{ tx('Salary Taxes (P&L)') }}
+                      <div class="small mute">{{ tx('Accrued this month → paid next month') }}</div>
                     </td>
                     <td v-for="r in results" :key="r.month_index" class="num">{{ fmt(r.salary_taxes_expense) }}</td>
                     <td class="num gt">{{ fmt(sumResults('salary_taxes_expense')) }}</td>
                   </tr>
                   <tr class="payable-row">
                     <td class="label-col">
-                      <span class="pay-dot" aria-hidden="true"></span>Salary Taxes Payable (B/S)
-                      <div class="small mute">Balance sheet liability — cleared next month</div>
+                      <span class="pay-dot" aria-hidden="true"></span>{{ tx('Salary Taxes Payable (B/S)') }}
+                      <div class="small mute">{{ tx('Balance sheet liability — cleared next month') }}</div>
                     </td>
                     <td v-for="r in results" :key="r.month_index" class="num">{{ fmt(r.salary_taxes_payable) }}</td>
                     <td class="num gt">—</td>
                   </tr>
                   <tr>
                     <td class="label-col">
-                      Social Insurance (P&amp;L)
-                      <div class="small mute">Accrued this month → paid next month</div>
+                      {{ tx('Social Insurance (P&L)') }}
+                      <div class="small mute">{{ tx('Accrued this month → paid next month') }}</div>
                     </td>
                     <td v-for="r in results" :key="r.month_index" class="num">{{ fmt(r.social_ins_expense) }}</td>
                     <td class="num gt">{{ fmt(sumResults('social_ins_expense')) }}</td>
                   </tr>
                   <tr class="payable-row">
                     <td class="label-col">
-                      <span class="pay-dot" aria-hidden="true"></span>Social Insurance Payable (B/S)
-                      <div class="small mute">Balance sheet liability — cleared next month</div>
+                      <span class="pay-dot" aria-hidden="true"></span>{{ tx('Social Insurance Payable (B/S)') }}
+                      <div class="small mute">{{ tx('Balance sheet liability — cleared next month') }}</div>
                     </td>
                     <td v-for="r in results" :key="r.month_index" class="num">{{ fmt(r.social_ins_payable) }}</td>
                     <td class="num gt">—</td>
                   </tr>
                   <tr class="tot">
                     <td class="label-col">
-                      Total Gross Cost
-                      <div class="small mute">Net + Tax + Social Insurance</div>
+                      {{ tx('Total Gross Cost') }}
+                      <div class="small mute">{{ tx('Net + Tax + Social Insurance') }}</div>
                     </td>
                     <td v-for="r in results" :key="r.month_index" class="num">{{ fmt(r.gross_salary_cost) }}</td>
                     <td class="num gt">{{ fmt(sumResults('gross_salary_cost')) }}</td>
@@ -313,21 +310,21 @@
                       <td :colspan="results.length + 2" class="wide-cell">{{ deptName }}</td>
                     </tr>
                     <tr>
-                      <td class="label-col">Net Salary</td>
+                      <td class="label-col">{{ tx('Net Salary') }}</td>
                       <td v-for="r in results" :key="r.month_index" class="num res-col">
                         {{ fmt(r.department_breakdown?.[deptName]?.net ?? 0) }}
                       </td>
                       <td class="num gt tot-col">{{ fmt(sumDeptResults(deptName, 'net')) }}</td>
                     </tr>
                     <tr class="payable-row">
-                      <td class="label-col">Taxes + Social Ins.</td>
+                      <td class="label-col">{{ tx('Taxes + Social Ins.') }}</td>
                       <td v-for="r in results" :key="r.month_index" class="num">
                         {{ fmt((r.department_breakdown?.[deptName]?.taxes ?? 0) + (r.department_breakdown?.[deptName]?.soc_ins ?? 0)) }}
                       </td>
                       <td class="num gt">{{ fmt(sumDeptResults(deptName, 'taxes') + sumDeptResults(deptName, 'soc_ins')) }}</td>
                     </tr>
                     <tr class="tot">
-                      <td class="label-col">Gross Cost</td>
+                      <td class="label-col">{{ tx('Gross Cost') }}</td>
                       <td v-for="r in results" :key="r.month_index" class="num">
                         {{ fmt(r.department_breakdown?.[deptName]?.gross ?? 0) }}
                       </td>
@@ -342,22 +339,22 @@
 
         <!-- ── No titles warning ── -->
         <div v-if="rows.length === 0 && allTitles.length === 0" class="empty">
-          <h3 class="mb0">No Department Manpower Titles Found</h3>
-          <p class="mute small mb0">Add titles in Company Settings → Manpower (non-branch positions)</p>
+          <h3 class="mb0">{{ tx('No Department Manpower Titles Found') }}</h3>
+          <p class="mute small mb0">{{ tx('Add titles in Company Settings → Manpower (non-branch positions)') }}</p>
         </div>
 
     </div>
 
     <!-- ══ WRITE-UP DRAWER ══════════════════════════════════════════════════ -->
-    <ZvDrawer :open="writeupOpen" title="Department Manpower Plan" eyebrow="Write-up" @close="writeupOpen = false">
-      <h4>Positions by Department</h4>
+    <ZvDrawer :open="writeupOpen" :title="tx('Department Manpower Plan')" :eyebrow="tx('Write-up')" @close="writeupOpen = false">
+      <h4>{{ tx('Positions by Department') }}</h4>
       <div class="tw nomax mb3">
         <table class="writeup-table">
           <thead>
             <tr>
-              <th>Department</th>
-              <th class="tc">Positions</th>
-              <th class="num">Monthly Cost (Y1 avg)</th>
+              <th>{{ tx('Department') }}</th>
+              <th class="tc">{{ tx('Positions') }}</th>
+              <th class="num">{{ tx('Monthly Cost (Y1 avg)') }}</th>
             </tr>
           </thead>
           <tbody>
@@ -367,7 +364,7 @@
               <td class="num">{{ fmt(deptMonthlyCostY1(dept.id)) }}</td>
             </tr>
             <tr class="tot">
-              <td>Total</td>
+              <td>{{ tx('Total') }}</td>
               <td class="tc">{{ rows.length }}</td>
               <td class="num">{{ fmt(totalMonthlyCostY1) }}</td>
             </tr>
@@ -377,24 +374,24 @@
 
       <!-- Calculated totals — shown only after Calculate -->
       <template v-if="results.length > 0">
-        <h4>Calculated Totals (Full Study)</h4>
+        <h4>{{ tx('Calculated Totals (Full Study)') }}</h4>
         <div class="tiles">
-          <div class="tile"><span>Total Gross Cost</span><b class="num t-sm">{{ fmt(sumResults('gross_salary_cost')) }}</b></div>
-          <div class="tile"><span>Total Net Salary</span><b class="num t-sm">{{ fmt(sumResults('net_salary_cost')) }}</b></div>
-          <div class="tile"><span>Total Salary Taxes (P&amp;L)</span><b class="num t-sm">{{ fmt(sumResults('salary_taxes_expense')) }}</b></div>
-          <div class="tile"><span>Total Social Insurance (P&amp;L)</span><b class="num t-sm">{{ fmt(sumResults('social_ins_expense')) }}</b></div>
+          <div class="tile"><span>{{ tx('Total Gross Cost') }}</span><b class="num t-sm">{{ fmt(sumResults('gross_salary_cost')) }}</b></div>
+          <div class="tile"><span>{{ tx('Total Net Salary') }}</span><b class="num t-sm">{{ fmt(sumResults('net_salary_cost')) }}</b></div>
+          <div class="tile"><span>{{ tx('Total Salary Taxes (P&L)') }}</span><b class="num t-sm">{{ fmt(sumResults('salary_taxes_expense')) }}</b></div>
+          <div class="tile"><span>{{ tx('Total Social Insurance (P&L)') }}</span><b class="num t-sm">{{ fmt(sumResults('social_ins_expense')) }}</b></div>
         </div>
       </template>
 
-      <h4>Narrative Notes</h4>
+      <h4>{{ tx('Narrative Notes') }}</h4>
       <textarea v-model="writeupText" rows="8"
-        placeholder="Add commentary about staffing assumptions, hiring plan, cost drivers…"
+        :placeholder="tx('Add commentary about staffing assumptions, hiring plan, cost drivers…')"
         class="pin writeup-notes"></textarea>
 
       <template #footer>
-        <button type="button" class="btn btn-line" @click="writeupOpen = false">Close</button>
+        <button type="button" class="btn btn-line" @click="writeupOpen = false">{{ tx('Close') }}</button>
         <button type="button" class="btn" :disabled="savingWriteup" @click="saveWriteup">
-          {{ savingWriteup ? 'Saving…' : 'Save Write-up' }}
+          {{ savingWriteup ? tx('Saving…') : tx('Save Write-up') }}
         </button>
       </template>
     </ZvDrawer>
@@ -412,6 +409,7 @@ import ZvDrawer from '@/Components/Zavero/ZvDrawer.vue'
 import ZvIcon from '@/Components/Zavero/ZvIcon.vue'
 import { useZvToast } from '@/Utils/zvToast.js'
 import { grossSalary } from '@/Utils/salaryGrossUp.js'
+import { tx } from '@/i18n/tx'
 
 // ── Props ──────────────────────────────────────────────────────────────────
 const props = defineProps({
@@ -436,17 +434,17 @@ const statusBadgeClass = computed(() => {
 })
 const statusLabel = computed(() => {
   const s = props.sectionStatuses?.manpower
-  if (!s) return 'Not Started'
+  if (!s) return tx('Not Started')
   if (s.is_calculated && !s.needs_recalculation) return 'Calculated'
-  if (s.needs_recalculation) return 'Needs Recalculation'
+  if (s.needs_recalculation) return tx('Needs Recalculation')
   if (s.is_saved) return 'Saved'
-  return 'Not Started'
+  return tx('Not Started')
 })
 
 // ── Save & Next step ───────────────────────────────────────────────────────
 const nextStep = computed(() => {
   // Manpower is always followed by Expenses (fixed, not stream-dependent)
-  return { label: 'Expenses', href: `/companies/${props.company.id}/financial-studies/${props.study.id}/expenses` }
+  return { label: tx('Expenses'), href: `/companies/${props.company.id}/financial-studies/${props.study.id}/expenses` }
 })
 
 // ── All titles (flat list across all departments) ──────────────────────────
@@ -646,8 +644,8 @@ async function saveRows() {
       { rows: buildPayload() }
     )
     const json = await res.json()
-    if (json.success) flash('Saved successfully')
-    else flash(json.message || 'Save failed', 'error')
+    if (json.success) flash(tx('Saved successfully'))
+    else flash(json.message || tx('Save failed'), 'error')
   } catch (e) {
     flash('Save failed: ' + e.message, 'error')
   } finally {
@@ -678,9 +676,9 @@ async function calculate() {
     const json = await res.json()
     if (json.success) {
       results.value = json.results
-      flash('Calculated successfully')
+      flash(tx('Calculated successfully'))
     } else {
-      flash(json.message || 'Calculation failed', 'error')
+      flash(json.message || tx('Calculation failed'), 'error')
     }
   } catch (e) {
     flash('Calculation failed: ' + e.message, 'error')
@@ -700,7 +698,7 @@ async function saveAndNext() {
     // Only move on when the server confirms the save (a refused save keeps the user here).
     const json = await res.json().catch(() => ({}))
     if (!res.ok || !json.success) {
-      flash(json.message || 'Save failed', 'error')
+      flash(json.message || tx('Save failed'), 'error')
       saving.value = false
       return
     }
@@ -724,8 +722,8 @@ async function saveWriteup() {
       { step: 'manpower', text: writeupText.value, lang: 'en' }
     )
     const json = await res.json()
-    if (json.success) flash('Write-up saved')
-    else flash('Write-up save failed', 'error')
+    if (json.success) flash(tx('Write-up saved'))
+    else flash(tx('Write-up save failed'), 'error')
   } catch (e) {
     flash('Write-up save failed: ' + e.message, 'error')
   } finally {

@@ -5,6 +5,7 @@ import InputLabel from '@/Components/InputLabel.vue';
 import PrimaryButton from '@/Components/PrimaryButton.vue';
 import TextInput from '@/Components/TextInput.vue';
 import { Head, useForm } from '@inertiajs/vue3';
+import { tx } from '@/i18n/tx'
 
 const props = defineProps({
     email: {
@@ -33,7 +34,7 @@ const submit = () => {
 
 <template>
     <GuestLayout>
-        <Head title="Reset Password" />
+        <Head :title="tx('Reset Password')" />
 
         <form @submit.prevent="submit">
             <div>
@@ -93,7 +94,7 @@ const submit = () => {
                     :class="{ 'opacity-25': form.processing }"
                     :disabled="form.processing"
                 >
-                    Reset Password
+                    {{ tx('Reset Password') }}
                 </PrimaryButton>
             </div>
         </form>

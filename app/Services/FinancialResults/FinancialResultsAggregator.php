@@ -1414,7 +1414,16 @@ class FinancialResultsAggregator
             foreach ($branchTitleCcs as $rawCc) {
                 $normCc = $ccNormalise($rawCc ?? 'admin_general');
                 $key    = 'manpower_cc_' . $normCc;
-                if (in_array($key, $existingKeys)) continue; // HQ dept already covers this cc
+                if (in_array($key, $existingKeys)) {
+                    // HQ dept already covers this cc: the branch staff pay is added to that same line, so say so in its label
+                    foreach ($manpowerDeptLines as &$hqLine) {
+                        if ($hqLine['key'] === $key && !str_contains($hqLine['dept_name'], 'Branch Staff')) {
+                            $hqLine['dept_name'] .= ' + Branch Staff';
+                        }
+                    }
+                    unset($hqLine);
+                    continue;
+                }
 
                 $titles     = $ccTitleNames->get($normCc, collect())->pluck('title_name')->join(' / ');
                 $deptName   = 'MF — ' . ($ccLabels[$normCc] ?? ucwords(str_replace('_', ' ', $normCc)));

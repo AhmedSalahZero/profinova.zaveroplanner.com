@@ -1,20 +1,20 @@
 <template>
-  <Head :title="`Financial Studies — ${company.name}`" />
-  <ZaveroLayout accent="violet">
+  <Head :title="tx('Financial Studies — {name}', { name: company.name })" />
+  <ZaveroLayout accent="green">
 
     <div class="pagehead">
       <div>
-        <Link :href="route('companies.show', company.id)" class="backlink">← Back to {{ company.name }}</Link>
+        <Link :href="route('companies.show', company.id)" class="backlink">{{ tx('← Back to {name}', { name: company.name }) }}</Link>
         <div class="row gap3 mt2">
           <span class="st-avatar" aria-hidden="true">{{ company.name.charAt(0).toUpperCase() }}</span>
           <div>
             <p class="eyebrow mb0">{{ company.name }}</p>
-            <h2 class="mb0">Financial Studies</h2>
+            <h2 class="mb0">{{ tx('Financial Studies') }}</h2>
           </div>
         </div>
       </div>
-      <button type="button" class="btn" :disabled="!canStartStudy" :title="!canStartStudy ? 'Complete the required setup first' : ''" @click="openCreateModal()">
-        + New Study
+      <button type="button" class="btn" :disabled="!canStartStudy" :title="!canStartStudy ? tx('Complete the required setup first') : ''" @click="openCreateModal()">
+        {{ tx('+ New Study') }}
       </button>
     </div>
 
@@ -24,39 +24,39 @@
         <div v-if="$page.props.flash?.success" class="note ok">{{ $page.props.flash.success }}</div>
 
         <!-- ══ READINESS ══ -->
-        <div v-if="canStartStudy" class="note ok">✓ Company setup complete — ready to create studies</div>
+        <div v-if="canStartStudy" class="note ok">{{ tx('✓ Company setup complete — ready to create studies') }}</div>
 
         <div v-else class="note readiness">
           <button type="button" class="readiness-head" :aria-expanded="readinessExpanded" @click="readinessExpanded = !readinessExpanded">
             <span>
-              <strong>Setup incomplete</strong>
+              <strong>{{ tx('Setup incomplete') }}</strong>
               <span class="small">
-                · {{ missingWarnings.length }} item{{ missingWarnings.length !== 1 ? 's' : '' }} still needed before you can create a study
+                {{ tx('· {n} item{v} still needed before you can create a study', { n: missingWarnings.length, v: missingWarnings.length !== 1 ? 's' : '' }) }}
               </span>
             </span>
             <span v-if="!readinessExpanded" class="row gap1">
-              <span v-for="w in missingWarnings" :key="w.label" class="badge b-red">{{ w.label }}</span>
+              <span v-for="w in missingWarnings" :key="w.label" class="badge b-red">{{ tx(w.label) }}</span>
             </span>
             <span class="st-caret" :class="{ closed: !readinessExpanded }" aria-hidden="true">▾</span>
           </button>
           <ul v-if="readinessExpanded" class="readiness-list">
             <li v-for="(w, i) in missingWarnings" :key="i">
               <span class="badge b-red">✕</span>
-              <strong>{{ w.label }}</strong>
-              <span class="small">{{ w.description }}</span>
+              <strong>{{ tx(w.label) }}</strong>
+              <span class="small">{{ tx(w.description) }}</span>
             </li>
           </ul>
-          <Link :href="route('company.settings.index', company.id)" class="btn btn-line sm mt2">Settings</Link>
+          <Link :href="route('company.settings.index', company.id)" class="btn btn-line sm mt2">{{ tx('Settings') }}</Link>
         </div>
 
         <!-- TABS -->
-        <div class="subtabs" role="tablist" aria-label="Study types">
+        <div class="subtabs" role="tablist" :aria-label="tx('Study types')">
           <button type="button" role="tab" :class="{ on: activeTab === 'annual' }" :aria-selected="activeTab === 'annual'" @click="activeTab = 'annual'">
-            Annual Financial Plan
+            {{ tx('Annual Financial Plan') }}
             <span class="tab-count">{{ annualStudies.length }}</span>
           </button>
           <button type="button" role="tab" :class="{ on: activeTab === 'multiyear' }" :aria-selected="activeTab === 'multiyear'" @click="activeTab = 'multiyear'">
-            Multi-Year Plan
+            {{ tx('Multi-Year Plan') }}
             <span class="tab-count">{{ multiYearStudies.length }}</span>
           </button>
         </div>
@@ -64,15 +64,15 @@
         <!-- ══ ANNUAL FINANCIAL PLAN TAB ══ -->
         <template v-if="activeTab === 'annual'">
           <div class="note info">
-            <strong>Annual Financial Plan</strong><br>
-            Single-year plan with monthly projections. After the year ends, insert actual results to get a <strong>Plan vs. Actual variance analysis</strong>.
+            <strong>{{ tx('Annual Financial Plan') }}</strong><br>
+            {{ tx('Single-year plan with monthly projections. After the year ends, insert actual results to get a') }} <strong>{{ tx('Plan vs. Actual variance analysis') }}</strong>.
           </div>
 
           <div v-if="annualStudies.length === 0" class="empty st-empty">
-            <h3 class="mb0">No Annual Plans Yet</h3>
-            <p class="mute small mb0">Create your first annual financial plan for {{ company.name }}.</p>
-            <button v-if="canStartStudy" type="button" class="btn" @click="openCreateModal('annual')">Create Annual Plan</button>
-            <p v-else class="small c-warn mb0">⚠ Complete the required setup above first.</p>
+            <h3 class="mb0">{{ tx('No Annual Plans Yet') }}</h3>
+            <p class="mute small mb0">{{ tx('Create your first annual financial plan for {name}.', { name: company.name }) }}</p>
+            <button v-if="canStartStudy" type="button" class="btn" @click="openCreateModal('annual')">{{ tx('Create Annual Plan') }}</button>
+            <p v-else class="small c-warn mb0">{{ tx('⚠ Complete the required setup above first.') }}</p>
           </div>
 
           <!-- ── YEAR-GROUPED COLLAPSIBLE TABLES ── -->
@@ -81,10 +81,10 @@
             <button type="button" class="st-year-head" :aria-expanded="isYearOpen('annual', group.year)" @click="toggleYear('annual', group.year)">
               <span class="st-caret" :class="{ closed: !isYearOpen('annual', group.year) }" aria-hidden="true">▾</span>
               <span class="badge">{{ group.year }}</span>
-              <span class="small mute">{{ group.studies.length }} {{ group.studies.length === 1 ? 'study' : 'studies' }}</span>
+              <span class="small mute">{{ group.studies.length }} {{ group.studies.length === 1 ? tx('study') : tx('studies') }}</span>
               <span class="st-year-sum">
-                <span v-if="countByStage(group.studies, 'complete') > 0" class="badge b-green">{{ countByStage(group.studies, 'complete') }} Complete</span>
-                <span v-if="countByStage(group.studies, 'inprogress') > 0" class="badge b-amber">{{ countByStage(group.studies, 'inprogress') }} In Progress</span>
+                <span v-if="countByStage(group.studies, 'complete') > 0" class="badge b-green">{{ tx('{countByStage} Complete', { countByStage: countByStage(group.studies, 'complete') }) }}</span>
+                <span v-if="countByStage(group.studies, 'inprogress') > 0" class="badge b-amber">{{ tx('{countByStage} In Progress', { countByStage: countByStage(group.studies, 'inprogress') }) }}</span>
               </span>
             </button>
 
@@ -92,12 +92,12 @@
               <table class="st-table">
                 <thead>
                   <tr>
-                    <th class="tc dash-col" title="Set as active dashboard study">Dashboard</th>
-                    <th>Study Name</th>
-                    <th>Period</th>
-                    <th>Progress</th>
-                    <th>Created / Modified</th>
-                    <th class="num">Actions</th>
+                    <th class="tc dash-col" :title="tx('Set as active dashboard study')">{{ tx('Dashboard') }}</th>
+                    <th>{{ tx('Study Name') }}</th>
+                    <th>{{ tx('Period') }}</th>
+                    <th>{{ tx('Progress') }}</th>
+                    <th>{{ tx('Created / Modified') }}</th>
+                    <th class="num">{{ tx('Actions') }}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -106,8 +106,8 @@
                     <td class="tc dash-col">
                       <button type="button" class="dash-radio" :class="{ on: study.is_dashboard_study, busy: activating === study.id }"
                         :disabled="activating === study.id"
-                        :title="study.is_dashboard_study ? 'Active dashboard study' : 'Set as active dashboard study'"
-                        :aria-label="study.is_dashboard_study ? 'Active dashboard study' : 'Set as active dashboard study'"
+                        :title="study.is_dashboard_study ? tx('Active dashboard study') : tx('Set as active dashboard study')"
+                        :aria-label="study.is_dashboard_study ? tx('Active dashboard study') : tx('Set as active dashboard study')"
                         @click="setActiveDashboard(study)"></button>
                     </td>
 
@@ -115,7 +115,7 @@
                     <td class="st-name">
                       <div class="row gap2 mb1">
                         <strong>{{ study.name }}</strong>
-                        <span v-if="study.is_dashboard_study" class="badge b-cyan">Dashboard</span>
+                        <span v-if="study.is_dashboard_study" class="badge b-cyan">{{ tx('Dashboard') }}</span>
                       </div>
                       <div class="row gap1">
                         <span v-for="stream in study.revenue_streams.slice(0, 4)" :key="stream" class="chip st-chip">{{ formatStream(stream) }}</span>
@@ -132,11 +132,11 @@
                     <!-- Progress dashes + stage badge -->
                     <td class="st-progress">
                       <div class="st-steps">
-                        <i v-for="(step, si) in wizardSteps(study)" :key="si" :title="step.label"
+                        <i v-for="(step, si) in wizardSteps(study)" :key="si" :title="tx(step.label)"
                           :class="{ done: step.done, current: step.current, wide: step.wide }"></i>
                       </div>
                       <div class="row gap2">
-                        <span class="badge stage" :class="stageLabel(study).cls">{{ stageLabel(study).text }}</span>
+                        <span class="badge stage" :class="stageLabel(study).cls">{{ tx(stageLabel(study).text) }}</span>
                         <span class="small mute">{{ stageLabel(study).detail }}</span>
                       </div>
                     </td>
@@ -158,19 +158,19 @@
                     <td class="num">
                       <div class="st-actions">
                         <!-- Continue / Edit study -->
-                        <Link :href="studyEntryUrl(study)" title="Continue building this study" aria-label="Continue building this study" class="btn btn-line sm">✎</Link>
+                        <Link :href="studyEntryUrl(study)" :title="tx('Continue building this study')" :aria-label="tx('Continue building this study')" class="btn btn-line sm">✎</Link>
                         <!-- Results — once there are results -->
                         <Link v-if="study.has_results" :href="route('company.financial-studies.results', { company: company.id, study: study.id })"
-                          title="View Financial Results" class="btn btn-line sm">Results</Link>
+                          :title="tx('View Financial Results')" class="btn btn-line sm">{{ tx('Results') }}</Link>
                       <!-- Actuals and Variance — annual only, once there are results -->
                       <Link v-if="study.has_results" :href="route('company.financial-studies.actuals', { company: company.id, study: study.id })"
-                        title="Enter Actual Results" class="btn btn-line sm">Actuals</Link>
+                        :title="tx('Enter Actual Results')" class="btn btn-line sm">{{ tx('Actuals') }}</Link>
                       <Link v-if="study.has_results" :href="route('company.financial-studies.variance', { company: company.id, study: study.id })"
-                        title="Plan vs Actual Variance" class="btn btn-line sm">Variance</Link>
+                        :title="tx('Plan vs Actual Variance')" class="btn btn-line sm">{{ tx('Variance') }}</Link>
                         <!-- Copy / Duplicate -->
-                        <button type="button" class="btn btn-line sm" title="Duplicate this study as a new scenario" aria-label="Duplicate this study" @click="openCopyModal(study)">⧉</button>
+                        <button type="button" class="btn btn-line sm" :title="tx('Duplicate this study as a new scenario')" :aria-label="tx('Duplicate this study')" @click="openCopyModal(study)">⧉</button>
                         <!-- Delete -->
-                        <button type="button" class="xbtn" title="Delete study" aria-label="Delete study" @click="confirmDelete(study)">✕</button>
+                        <button type="button" class="xbtn" :title="tx('Delete study')" :aria-label="tx('Delete study')" @click="confirmDelete(study)">✕</button>
                       </div>
                     </td>
                   </tr>
@@ -183,15 +183,15 @@
         <!-- ══ MULTI-YEAR PLAN TAB ══ -->
         <template v-if="activeTab === 'multiyear'">
           <div class="note info">
-            <strong>Multi-Year Plan</strong><br>
-            2–10 year projection used for <strong>valuation and feasibility studies</strong> (IRR, NPV, Payback Period). Actual results are not applied here.
+            <strong>{{ tx('Multi-Year Plan') }}</strong><br>
+            {{ tx('2–10 year projection used for') }} <strong>{{ tx('valuation and feasibility studies') }}</strong> {{ tx('(IRR, NPV, Payback Period). Actual results are not applied here.') }}
           </div>
 
           <div v-if="multiYearStudies.length === 0" class="empty st-empty">
-            <h3 class="mb0">No Multi-Year Plans Yet</h3>
-            <p class="mute small mb0">Create a multi-year plan for valuation or feasibility purposes.</p>
-            <button v-if="canStartStudy" type="button" class="btn" @click="openCreateModal('multiyear')">Create Multi-Year Plan</button>
-            <p v-else class="small c-warn mb0">⚠ Complete the required setup above first.</p>
+            <h3 class="mb0">{{ tx('No Multi-Year Plans Yet') }}</h3>
+            <p class="mute small mb0">{{ tx('Create a multi-year plan for valuation or feasibility purposes.') }}</p>
+            <button v-if="canStartStudy" type="button" class="btn" @click="openCreateModal('multiyear')">{{ tx('Create Multi-Year Plan') }}</button>
+            <p v-else class="small c-warn mb0">{{ tx('⚠ Complete the required setup above first.') }}</p>
           </div>
 
           <!-- ── YEAR-GROUPED COLLAPSIBLE TABLES ── -->
@@ -200,10 +200,10 @@
             <button type="button" class="st-year-head" :aria-expanded="isYearOpen('multiyear', group.year)" @click="toggleYear('multiyear', group.year)">
               <span class="st-caret" :class="{ closed: !isYearOpen('multiyear', group.year) }" aria-hidden="true">▾</span>
               <span class="badge">{{ group.year }}</span>
-              <span class="small mute">{{ group.studies.length }} {{ group.studies.length === 1 ? 'study' : 'studies' }}</span>
+              <span class="small mute">{{ group.studies.length }} {{ group.studies.length === 1 ? tx('study') : tx('studies') }}</span>
               <span class="st-year-sum">
-                <span v-if="countByStage(group.studies, 'complete') > 0" class="badge b-green">{{ countByStage(group.studies, 'complete') }} Complete</span>
-                <span v-if="countByStage(group.studies, 'inprogress') > 0" class="badge b-amber">{{ countByStage(group.studies, 'inprogress') }} In Progress</span>
+                <span v-if="countByStage(group.studies, 'complete') > 0" class="badge b-green">{{ tx('{countByStage} Complete', { countByStage: countByStage(group.studies, 'complete') }) }}</span>
+                <span v-if="countByStage(group.studies, 'inprogress') > 0" class="badge b-amber">{{ tx('{countByStage} In Progress', { countByStage: countByStage(group.studies, 'inprogress') }) }}</span>
               </span>
             </button>
 
@@ -211,12 +211,12 @@
               <table class="st-table">
                 <thead>
                   <tr>
-                    <th class="tc dash-col" title="Set as active dashboard study">Dashboard</th>
-                    <th>Study Name</th>
-                    <th>Period</th>
-                    <th>Progress</th>
-                    <th>Created / Modified</th>
-                    <th class="num">Actions</th>
+                    <th class="tc dash-col" :title="tx('Set as active dashboard study')">{{ tx('Dashboard') }}</th>
+                    <th>{{ tx('Study Name') }}</th>
+                    <th>{{ tx('Period') }}</th>
+                    <th>{{ tx('Progress') }}</th>
+                    <th>{{ tx('Created / Modified') }}</th>
+                    <th class="num">{{ tx('Actions') }}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -225,8 +225,8 @@
                     <td class="tc dash-col">
                       <button type="button" class="dash-radio" :class="{ on: study.is_dashboard_study, busy: activating === study.id }"
                         :disabled="activating === study.id"
-                        :title="study.is_dashboard_study ? 'Active dashboard study' : 'Set as active dashboard study'"
-                        :aria-label="study.is_dashboard_study ? 'Active dashboard study' : 'Set as active dashboard study'"
+                        :title="study.is_dashboard_study ? tx('Active dashboard study') : tx('Set as active dashboard study')"
+                        :aria-label="study.is_dashboard_study ? tx('Active dashboard study') : tx('Set as active dashboard study')"
                         @click="setActiveDashboard(study)"></button>
                     </td>
 
@@ -234,9 +234,9 @@
                     <td class="st-name">
                       <div class="row gap2 mb1">
                         <strong>{{ study.name }}</strong>
-                        <span v-if="study.is_dashboard_study" class="badge b-cyan">Dashboard</span>
+                        <span v-if="study.is_dashboard_study" class="badge b-cyan">{{ tx('Dashboard') }}</span>
                       </div>
-                    <div class="row gap1 mb1"><span class="badge b-violet">{{ study.duration_years }}yr plan</span></div>
+                    <div class="row gap1 mb1"><span class="badge b-violet">{{ tx('{duration_years}yr plan', { duration_years: study.duration_years }) }}</span></div>
                       <div class="row gap1">
                         <span v-for="stream in study.revenue_streams.slice(0, 4)" :key="stream" class="chip st-chip">{{ formatStream(stream) }}</span>
                         <span v-if="study.revenue_streams.length > 4" class="chip st-chip st-more">+{{ study.revenue_streams.length - 4 }}</span>
@@ -252,11 +252,11 @@
                     <!-- Progress dashes + stage badge -->
                     <td class="st-progress">
                       <div class="st-steps">
-                        <i v-for="(step, si) in wizardSteps(study)" :key="si" :title="step.label"
+                        <i v-for="(step, si) in wizardSteps(study)" :key="si" :title="tx(step.label)"
                           :class="{ done: step.done, current: step.current, wide: step.wide }"></i>
                       </div>
                       <div class="row gap2">
-                        <span class="badge stage" :class="stageLabel(study).cls">{{ stageLabel(study).text }}</span>
+                        <span class="badge stage" :class="stageLabel(study).cls">{{ tx(stageLabel(study).text) }}</span>
                         <span class="small mute">{{ stageLabel(study).detail }}</span>
                       </div>
                     </td>
@@ -278,14 +278,14 @@
                     <td class="num">
                       <div class="st-actions">
                         <!-- Continue / Edit study -->
-                        <Link :href="studyEntryUrl(study)" title="Continue building this study" aria-label="Continue building this study" class="btn btn-line sm">✎</Link>
+                        <Link :href="studyEntryUrl(study)" :title="tx('Continue building this study')" :aria-label="tx('Continue building this study')" class="btn btn-line sm">✎</Link>
                         <!-- Results — once there are results -->
                         <Link v-if="study.has_results" :href="route('company.financial-studies.results', { company: company.id, study: study.id })"
-                          title="View Financial Results" class="btn btn-line sm">Results</Link>
+                          :title="tx('View Financial Results')" class="btn btn-line sm">{{ tx('Results') }}</Link>
                         <!-- Copy / Duplicate -->
-                        <button type="button" class="btn btn-line sm" title="Duplicate this study as a new scenario" aria-label="Duplicate this study" @click="openCopyModal(study)">⧉</button>
+                        <button type="button" class="btn btn-line sm" :title="tx('Duplicate this study as a new scenario')" :aria-label="tx('Duplicate this study')" @click="openCopyModal(study)">⧉</button>
                         <!-- Delete -->
-                        <button type="button" class="xbtn" title="Delete study" aria-label="Delete study" @click="confirmDelete(study)">✕</button>
+                        <button type="button" class="xbtn" :title="tx('Delete study')" :aria-label="tx('Delete study')" @click="confirmDelete(study)">✕</button>
                       </div>
                     </td>
                   </tr>
@@ -298,55 +298,55 @@
     </div>
 
     <!-- ══ CREATE DIALOG ══ -->
-    <ZvModal :open="createModal.show" title="Create New Study" subtitle="Choose the type of financial study you want to create." @close="createModal.show = false">
+    <ZvModal :open="createModal.show" :title="tx('Create New Study')" :subtitle="tx('Choose the type of financial study you want to create.')" @close="createModal.show = false">
       <div class="choices">
         <button type="button" class="choice" :class="{ on: createModal.selected === 'annual' }" @click="goCreate('annual')">
-          <strong>Annual Financial Plan</strong>
-          <span class="small mute">1-year monthly plan. Supports Plan vs. Actual variance after year-end.</span>
+          <strong>{{ tx('Annual Financial Plan') }}</strong>
+          <span class="small mute">{{ tx('1-year monthly plan. Supports Plan vs. Actual variance after year-end.') }}</span>
         </button>
         <button type="button" class="choice" :class="{ on: createModal.selected === 'multiyear' }" @click="goCreate('multiyear')">
-          <strong>Multi-Year Plan</strong>
-          <span class="small mute">2–10 year projection for valuation, IRR, NPV &amp; feasibility studies.</span>
+          <strong>{{ tx('Multi-Year Plan') }}</strong>
+          <span class="small mute">{{ tx('2–10 year projection for valuation, IRR, NPV & feasibility studies.') }}</span>
         </button>
       </div>
       <template #footer>
-        <button type="button" class="btn btn-line" @click="createModal.show = false">Cancel</button>
+        <button type="button" class="btn btn-line" @click="createModal.show = false">{{ tx('Cancel') }}</button>
       </template>
     </ZvModal>
 
     <!-- ══ COPY DIALOG ══ -->
-    <ZvModal :open="copyModal.show" title="Duplicate Study" dismiss="backdrop" @close="copyModal.show = false">
+    <ZvModal :open="copyModal.show" :title="tx('Duplicate Study')" dismiss="backdrop" @close="copyModal.show = false">
       <p class="small mute">
-        All inputs, assumptions, and projections will be copied.<br>
-        Calculated results will <strong>not</strong> be copied — you'll need to re-run calculations on the new copy.
+        {{ tx('All inputs, assumptions, and projections will be copied.') }}<br>
+        {{ tx('Calculated results will') }} <strong>{{ tx('not') }}</strong> {{ tx('be copied — you\'ll need to re-run calculations on the new copy.') }}
       </p>
-      <p class="small">Copying: <strong>{{ copyModal.study?.name }}</strong></p>
+      <p class="small">{{ tx('Copying:') }} <strong>{{ copyModal.study?.name }}</strong></p>
       <label class="fld">
-        <span class="fld-label">New study name <span class="c-neg">*</span></span>
-        <input v-model="copyModal.newName" type="text" placeholder="e.g. FY 2025 Plan — Optimistic Scenario"
+        <span class="fld-label">{{ tx('New study name') }} <span class="c-neg">*</span></span>
+        <input v-model="copyModal.newName" type="text" :placeholder="tx('e.g. FY 2025 Plan — Optimistic Scenario')"
           class="inp" :class="{ 'is-bad': copyModal.nameError }" @keyup.enter="executeCopy" />
       </label>
       <p v-if="copyModal.nameError" class="small c-neg mt2 mb0">{{ copyModal.nameError }}</p>
       <template #footer>
-        <button type="button" class="btn btn-line" @click="copyModal.show = false; copyModal.newName = ''; copyModal.nameError = ''">Cancel</button>
+        <button type="button" class="btn btn-line" @click="copyModal.show = false; copyModal.newName = ''; copyModal.nameError = ''">{{ tx('Cancel') }}</button>
         <button type="button" class="btn" :disabled="!copyModal.newName.trim() || copyModal.loading" @click="executeCopy">
-          {{ copyModal.loading ? 'Duplicating…' : 'Duplicate Study' }}
+          {{ copyModal.loading ? tx('Duplicating…') : tx('Duplicate Study') }}
         </button>
       </template>
     </ZvModal>
 
     <!-- ══ DELETE DIALOG ══ -->
-    <ZvModal :open="deleteModal.show" title="Delete Study" dismiss="backdrop" @close="deleteModal.show = false">
-      <p class="small mute mb1">You are about to permanently delete</p>
+    <ZvModal :open="deleteModal.show" :title="tx('Delete Study')" dismiss="backdrop" @close="deleteModal.show = false">
+      <p class="small mute mb1">{{ tx('You are about to permanently delete') }}</p>
       <p class="c-neg"><strong>{{ deleteModal.study?.name }}</strong></p>
       <label class="fld">
-        <span class="fld-label">Type <code>DELETE</code> to confirm</span>
-        <input v-model="deleteModal.confirmation" type="text" placeholder="Type DELETE here..." class="inp" />
+        <span class="fld-label">{{ tx('Type') }} <code>{{ tx('DELETE') }}</code> {{ tx('to confirm') }}</span>
+        <input v-model="deleteModal.confirmation" type="text" :placeholder="tx('Type DELETE here...')" class="inp" />
       </label>
       <template #footer>
-        <button type="button" class="btn btn-line" @click="deleteModal.show = false; deleteModal.confirmation = ''">Cancel</button>
+        <button type="button" class="btn btn-line" @click="deleteModal.show = false; deleteModal.confirmation = ''">{{ tx('Cancel') }}</button>
         <button type="button" class="btn btn-red" :disabled="deleteModal.confirmation !== 'DELETE' || deleteModal.loading" @click="executeDelete">
-          {{ deleteModal.loading ? 'Deleting…' : 'Yes, Delete' }}
+          {{ deleteModal.loading ? tx('Deleting…') : tx('Yes, Delete') }}
         </button>
       </template>
     </ZvModal>
@@ -359,6 +359,7 @@ import { ref, reactive, computed } from 'vue'
 import { Head, Link, router } from '@inertiajs/vue3'
 import ZaveroLayout from '@/Layouts/ZaveroLayout.vue'
 import ZvModal from '@/Components/Zavero/ZvModal.vue'
+import { tx } from '@/i18n/tx'
 
 const props = defineProps({
   company:   { type: Object, required: true },
@@ -434,14 +435,14 @@ function isYearOpen(type, year) {
 // 8 wizard steps: Setup → GenAssumptions → Sales → Manpower → Expenses → FixedAssets → OpeningBalance → Results
 function wizardSteps(study) {
   const steps = [
-    { label: 'Setup',               done: true,                              wide: false },
-    { label: 'General Assumptions', done: !!study.has_general_assumptions,   wide: false },
-    { label: 'Sales Projections',   done: !!study.has_projection,            wide: true  },
-    { label: 'Manpower',            done: !!study.has_manpower,              wide: false },
-    { label: 'Expenses',            done: !!study.has_expenses,              wide: false },
-    { label: 'Fixed Assets',        done: !!study.has_fixed_assets,         wide: false },
-    { label: 'Opening Balance',     done: !!study.has_opening_balance,      wide: false },
-    { label: 'Results',             done: !!study.has_results,              wide: false },
+    { label: tx('Setup'),               done: true,                              wide: false },
+    { label: tx('General Assumptions'), done: !!study.has_general_assumptions,   wide: false },
+    { label: tx('Sales Projections'),   done: !!study.has_projection,            wide: true  },
+    { label: tx('Manpower'),            done: !!study.has_manpower,              wide: false },
+    { label: tx('Expenses'),            done: !!study.has_expenses,              wide: false },
+    { label: tx('Fixed Assets'),        done: !!study.has_fixed_assets,         wide: false },
+    { label: tx('Opening Balance'),     done: !!study.has_opening_balance,      wide: false },
+    { label: tx('Results'),             done: !!study.has_results,              wide: false },
   ]
   return steps.map((step, i, arr) => ({
     ...step,
@@ -451,13 +452,13 @@ function wizardSteps(study) {
 
 function stageLabel(study) {
   // cls: the ZAVERO badge colour of the stage (complete green, in progress blue, not started grey)
-  if (study.has_results)         return { text: 'Complete',        detail: 'All steps done',               cls: 'b-green' }
-  if (study.has_opening_balance) return { text: 'Opening Balance', detail: 'Ready to calculate results',   cls: '' }
-  if (study.has_fixed_assets)    return { text: 'Fixed Assets',    detail: 'Opening balance next',         cls: '' }
-  if (study.has_expenses)        return { text: 'Expenses',        detail: 'Fixed assets next',            cls: '' }
-  if (study.has_manpower)        return { text: 'Manpower',        detail: 'Expenses next',                cls: '' }
-  if (study.has_projection)      return { text: 'Projections',     detail: 'Manpower next',                cls: '' }
-  return                                { text: 'Setup',           detail: 'Projections pending',          cls: 'b-na' }
+  if (study.has_results)         return { text: tx('Complete'),        detail: tx('All steps done'),               cls: 'b-green' }
+  if (study.has_opening_balance) return { text: tx('Opening Balance'), detail: tx('Ready to calculate results'),   cls: '' }
+  if (study.has_fixed_assets)    return { text: tx('Fixed Assets'),    detail: tx('Opening balance next'),         cls: '' }
+  if (study.has_expenses)        return { text: tx('Expenses'),        detail: tx('Fixed assets next'),            cls: '' }
+  if (study.has_manpower)        return { text: tx('Manpower'),        detail: tx('Expenses next'),                cls: '' }
+  if (study.has_projection)      return { text: tx('Projections'),     detail: tx('Manpower next'),                cls: '' }
+  return                                { text: tx('Setup'),           detail: tx('Projections pending'),          cls: 'b-na' }
 }
 
 // Summary pill counts for year header
@@ -484,7 +485,7 @@ function formatRelative(ts) {
   const mins  = Math.floor(diff / 60000)
   const hours = Math.floor(diff / 3600000)
   const days  = Math.floor(diff / 86400000)
-  if (mins  < 1)  return 'Just now'
+  if (mins  < 1)  return tx('Just now')
   if (mins  < 60) return `${mins}m ago`
   if (hours < 24) return `${hours}h ago`
   if (days  < 30) return `${days}d ago`
@@ -510,16 +511,16 @@ function formatStream(s) {
 const warnings = computed(() => {
   const r = props.readiness
   const list = [
-    { label: 'Manpower Structure', description: 'At least one department must be created in Company Settings.', done: r.has_manpower },
-    { label: 'Expense Categories', description: 'At least one expense category must be defined.',               done: r.has_expenses },
-    { label: 'Fixed Assets',       description: 'At least one fixed asset type must be defined.',               done: r.has_fixed_assets },
+    { label: tx('Manpower Structure'), description: tx('At least one department must be created in Company Settings.'), done: r.has_manpower },
+    { label: tx('Expense Categories'), description: tx('At least one expense category must be defined.'),               done: r.has_expenses },
+    { label: tx('Fixed Assets'),       description: tx('At least one fixed asset type must be defined.'),               done: r.has_fixed_assets },
   ]
   if (r.has_microfinance) {
-    list.push({ label: 'Microfinance Products', description: 'At least one Microfinance product must be defined.',       done: r.has_micro_products })
-    list.push({ label: 'Microfinance Branches', description: 'At least one branch with a start date must be created.',  done: r.has_micro_branches })
+    list.push({ label: tx('Microfinance Products'), description: tx('At least one Microfinance product must be defined.'),       done: r.has_micro_products })
+    list.push({ label: tx('Microfinance Branches'), description: tx('At least one branch with a start date must be created.'),  done: r.has_micro_branches })
   }
   if (r.has_consumer_finance) {
-    list.push({ label: 'Consumer Finance Products', description: 'At least one Consumer Finance product must be defined.', done: r.has_consumer_products })
+    list.push({ label: tx('Consumer Finance Products'), description: tx('At least one Consumer Finance product must be defined.'), done: r.has_consumer_products })
   }
   return list
 })
@@ -564,7 +565,7 @@ function executeCopy() {
       onSuccess: () => { copyModal.show = false; copyModal.loading = false },
       onError: (errors) => {
         copyModal.loading   = false
-        copyModal.nameError = errors.name ?? 'Something went wrong. Please try again.'
+        copyModal.nameError = errors.name ?? tx('Something went wrong. Please try again.')
       },
     }
   )

@@ -1,16 +1,16 @@
 <template>
-  <Head :title="`Microfinance — Portfolio Funding Structure`" />
-  <ZaveroLayout accent="violet">
+  <Head :title="tx('Microfinance — Portfolio Funding Structure')" />
+  <ZaveroLayout accent="green">
     <template #subnav><StudyBar :company-id="company.id" :study-id="study.id" :study-name="study.name" current-page="micro_finance" :streams="revenueStreams" :statuses="sectionStatuses" /></template>
 
     <div class="pagehead">
       <div>
-        <Link :href="`/companies/${company.id}/financial-studies/${study.id}/sales/microfinance/new-branches`" class="backlink">← Back to New Branches</Link>
+        <Link :href="`/companies/${company.id}/financial-studies/${study.id}/sales/microfinance/new-branches`" class="backlink">{{ tx('← Back to New Branches') }}</Link>
         <div class="row gap2 mt2">
-          <p class="eyebrow">Microfinance — Portfolio Funding</p>
+          <p class="eyebrow">{{ tx('Microfinance — Portfolio Funding') }}</p>
           <span :class="statusBadgeClass">{{ statusLabel }}</span>
         </div>
-        <h2>Microfinance Portfolio Funding Structure</h2>
+        <h2>{{ tx('Microfinance Portfolio Funding Structure') }}</h2>
         <p class="lead mb0">{{ company.name }} · {{ study.name }}</p>
       </div>
     </div>
@@ -19,32 +19,30 @@
 
         <!-- Aggregated disbursements notice -->
         <div class="note info">
-          <strong>How this works:</strong>
-          The funding structure aggregates total monthly disbursements from <strong>Existing Branches</strong> + <strong>New Branches</strong> per product.
-          Products funded by ODAs use Table A below. Products funded by MTLs (Bank) use Table B.
-          On Calculate, the engine runs the bank/ODA loan schedules.
-          <strong>CBE corridor changes affect only the bank/ODA funding loan rates — client loans are NOT recalculated.</strong>
+          <strong>{{ tx('How this works:') }}</strong>
+          {{ tx('The funding structure aggregates total monthly disbursements from') }} <strong>{{ tx('Existing Branches') }}</strong> + <strong>{{ tx('New Branches') }}</strong> {{ tx('per product. Products funded by ODAs use Table A below. Products funded by MTLs (Bank) use Table B. On Calculate, the engine runs the bank/ODA loan schedules.') }}
+          <strong>{{ tx('CBE corridor changes affect only the bank/ODA funding loan rates — client loans are NOT recalculated.') }}</strong>
         </div>
 
         <!-- ══════════════════════════════════════════════════════════════════
              TABLE A — ODA-FUNDED PRODUCTS
         ═══════════════════════════════════════════════════════════════════ -->
         <section class="card">
-          <h3>Table A — ODA-Funded Products Funding Structure</h3>
+          <h3>{{ tx('Table A — ODA-Funded Products Funding Structure') }}</h3>
           <p class="mute small">
-            For products funded by ODAs. ODA lending rate is from General Assumptions.
-            <strong>Equity % + ODA % must equal 100%.</strong>
-            ODA interest = Net CBE rate + ODA Lending Rate.
+            {{ tx('For products funded by ODAs. ODA lending rate is from General Assumptions.') }}
+            <strong>{{ tx('Equity % + ODA % must equal 100%.') }}</strong>
+            {{ tx('ODA interest = Net CBE rate + ODA Lending Rate.') }}
           </p>
           <button type="button" class="btn btn-line sm mt2" @click="sections.oda = !sections.oda">
-            {{ sections.oda ? 'Hide' : 'Show' }}
+            {{ sections.oda ? tx('Hide') : tx('Show') }}
           </button>
 
           <div v-show="sections.oda" class="tw nomax mt3">
             <table class="grid-table">
               <thead>
                 <tr>
-                  <th class="item-col">Funding Item</th>
+                  <th class="item-col">{{ tx('Funding Item') }}</th>
                   <template v-for="yr in studyYears" :key="yr">
                     <th v-for="{ mn } in monthsOf(yr)" :key="`oah-${yr}-${mn}`" class="tc rate-col">
                       {{ calMonth(yr, mn).name }}<br><span class="mute">{{ calMonth(yr, mn).year }}</span>
@@ -59,7 +57,7 @@
                       <strong>{{ fRow.label.split('\n')[0] }}</strong>
                       <p class="mute small row-note">{{ fRow.label.split('\n')[1] }}</p>
                     </template>
-                    <strong v-else>{{ fRow.label }}</strong>
+                    <strong v-else>{{ tx(fRow.label) }}</strong>
                   </td>
                   <template v-for="yr in studyYears" :key="yr">
                     <td v-for="{ mn, mni } in monthsOf(yr)" :key="`oac-${yr}-${mni}`" class="tc">
@@ -91,20 +89,19 @@
              TABLE B — MTL/BANK-FUNDED PRODUCTS
         ═══════════════════════════════════════════════════════════════════ -->
         <section class="card">
-          <h3>Table B — MTL / Bank-Funded Products Funding Structure</h3>
+          <h3>{{ tx('Table B — MTL / Bank-Funded Products Funding Structure') }}</h3>
           <p class="mute small">
-            For products funded by Bank MTLs. Bank lending rate = CBE Corridor + Margin (from GA).
-            Equity % + Bank Debt % must equal 100%.
+            {{ tx('For products funded by Bank MTLs. Bank lending rate = CBE Corridor + Margin (from GA). Equity % + Bank Debt % must equal 100%.') }}
           </p>
           <button type="button" class="btn btn-line sm mt2" @click="sections.mtl = !sections.mtl">
-            {{ sections.mtl ? 'Hide' : 'Show' }}
+            {{ sections.mtl ? tx('Hide') : tx('Show') }}
           </button>
 
           <div v-show="sections.mtl" class="tw nomax mt3">
             <table class="grid-table">
               <thead>
                 <tr>
-                  <th class="item-col">Funding Item</th>
+                  <th class="item-col">{{ tx('Funding Item') }}</th>
                   <template v-for="yr in studyYears" :key="yr">
                     <th v-for="{ mn } in monthsOf(yr)" :key="`mbh-${yr}-${mn}`" class="tc rate-col">
                       {{ calMonth(yr, mn).name }}<br><span class="mute">{{ calMonth(yr, mn).year }}</span>
@@ -119,7 +116,7 @@
                       <strong>{{ fRow.label.split('\n')[0] }}</strong>
                       <p class="mute small row-note">{{ fRow.label.split('\n')[1] }}</p>
                     </template>
-                    <strong v-else>{{ fRow.label }}</strong>
+                    <strong v-else>{{ tx(fRow.label) }}</strong>
                   </td>
                   <template v-for="yr in studyYears" :key="yr">
                     <td v-for="{ mn, mni } in monthsOf(yr)" :key="`mbc-${yr}-${mni}`" class="tc">
@@ -151,27 +148,27 @@
              RESULTS TABLE
         ═══════════════════════════════════════════════════════════════════ -->
         <section v-if="results.length > 0" class="card">
-          <h3>Microfinance Revenue Projection By Category (Final)</h3>
+          <h3>{{ tx('Microfinance Revenue Projection By Category (Final)') }}</h3>
           <button type="button" class="btn btn-line sm mt2" @click="sections.results = !sections.results">
-            {{ sections.results ? 'Hide' : 'Show' }}
+            {{ sections.results ? tx('Hide') : tx('Show') }}
           </button>
 
           <div v-show="sections.results" class="tw nomax mt3">
             <table class="results-table">
               <thead>
                 <tr>
-                  <th class="item-col">Item</th>
+                  <th class="item-col">{{ tx('Item') }}</th>
                   <template v-for="yr in studyYears" :key="yr">
                     <th v-for="{ mn } in monthsOf(yr)" :key="`rh-${yr}-${mn}`" class="tc result-col">
                       {{ calMonth(yr, mn).name }}<br><span class="mute">{{ calMonth(yr, mn).year }}</span>
                     </th>
                   </template>
-                  <th class="tc total-col">Total</th>
+                  <th class="tc total-col">{{ tx('Total') }}</th>
                 </tr>
               </thead>
               <tbody>
                 <tr v-for="(metric, mi) in resultMetrics" :key="mi">
-                  <td :class="metric.tone">{{ metric.label }}</td>
+                  <td :class="metric.tone">{{ tx(metric.label) }}</td>
                   <td v-for="(result, ri2) in results" :key="ri2" class="tc">
                     <span class="num">{{ fmtNum(result[metric.key]) }}</span>
                   </td>
@@ -188,13 +185,13 @@
 
         <div class="toolbar">
           <Link :href="`/companies/${company.id}/financial-studies/${study.id}/sales/microfinance/new-branches`" class="btn btn-line">
-            ← New Branches
+            {{ tx('← New Branches') }}
           </Link>
           <button type="button" class="btn btn-line" :disabled="busy" @click="saveData">
-            {{ saving ? 'Saving…' : 'Save' }}
+            {{ saving ? tx('Saving…') : tx('Save') }}
           </button>
           <button type="button" class="btn" :disabled="busy" @click="calculate">
-            <ZvIcon name="calculator" :size="15" /> {{ calculating ? 'Calculating…' : 'Calculate' }}
+            <ZvIcon name="calculator" :size="15" /> {{ calculating ? tx('Calculating…') : tx('Calculate') }}
           </button>
           <!-- Loan Report button — only shown after calculation -->
           <button
@@ -204,7 +201,7 @@
             :disabled="reportLoading"
             @click="openLoanReport"
           >
-            <ZvIcon name="report" :size="15" /> {{ reportLoading ? 'Loading…' : 'Loan Report' }}
+            <ZvIcon name="report" :size="15" /> {{ reportLoading ? tx('Loading…') : tx('Loan Report') }}
           </button>
           <button
             v-if="nextStream"
@@ -213,8 +210,8 @@
             :disabled="busy"
             @click="saveAndNext"
           >
-            Save &amp; Next
-            <span class="small">{{ nextStream.label }}</span>
+            {{ tx('Save & Next') }}
+            <span class="small">{{ tx(nextStream.label) }}</span>
           </button>
         </div>
 
@@ -223,9 +220,9 @@
     <!-- ══ LOAN REPORT DRAWER ════════════════════════════════════════════ -->
     <ZvDrawer
       :open="reportOpen"
-      title="All Disbursements — Client Loans & Funding Loans (Bank / ODA)"
-      :subtitle="`${reportLoans.length} loan group(s) · Click a row to expand its full amortisation schedule`"
-      eyebrow="Microfinance Loan Report"
+      :title="tx('All Disbursements — Client Loans & Funding Loans (Bank / ODA)')"
+      :subtitle="tx('{n} loan group(s) · Click a row to expand its full amortisation schedule', { n: reportLoans.length })"
+      :eyebrow="tx('Microfinance Loan Report')"
       wide
       @close="reportOpen = false"
     >
@@ -233,20 +230,20 @@
         <a :href="`/companies/${company.id}/financial-studies/${study.id}/sales/microfinance/funding/report/export`"
           target="_blank"
           class="btn btn-line sm">
-          <ZvIcon name="download" :size="15" /> Export to Excel
+          <ZvIcon name="download" :size="15" /> {{ tx('Export to Excel') }}
         </a>
       </template>
 
       <p class="note">
-        Indicative only. The ODA cost in the financial statements comes from the ODA Statement (Net CBE + ODA margin).
+        {{ tx('Indicative only. The ODA cost in the financial statements comes from the ODA Statement (Net CBE + ODA margin).') }}
       </p>
 
       <div class="legend report-legend">
-        <span><i class="sw report-client"></i>Client Loan (Company → Borrower)</span>
-        <span><i class="sw report-bank"></i>Bank MTL Loan (Bank → Company)</span>
-        <span><i class="sw report-oda"></i>ODA Loan (ODA → Company)</span>
-        <span><i class="sw report-dot report-grace"></i>Grace period</span>
-        <span><i class="sw report-dot report-disb"></i>Disbursement</span>
+        <span><i class="sw report-client"></i>{{ tx('Client Loan (Company → Borrower)') }}</span>
+        <span><i class="sw report-bank"></i>{{ tx('Bank MTL Loan (Bank → Company)') }}</span>
+        <span><i class="sw report-oda"></i>{{ tx('ODA Loan (ODA → Company)') }}</span>
+        <span><i class="sw report-dot report-grace"></i>{{ tx('Grace period') }}</span>
+        <span><i class="sw report-dot report-disb"></i>{{ tx('Disbursement') }}</span>
       </div>
 
       <div class="tw report-table-wrap">
@@ -254,18 +251,18 @@
           <thead>
             <tr>
               <th class="toggle-col"></th>
-              <th>Product</th>
-              <th class="tc">Disb. Month</th>
-              <th class="tc">Funded By</th>
-              <th class="tc">Tenor</th>
-              <th class="tc">Loans #</th>
-              <th class="num client-col">Client Principal</th>
-              <th class="tc client-col">Client Rate %</th>
-              <th class="num client-col">Total Interest</th>
-              <th class="num client-col">Total Paid</th>
-              <th class="num funding-col">Funding Principal</th>
-              <th class="tc funding-col">Funding Rate %</th>
-              <th class="num funding-col">Funding Interest</th>
+              <th>{{ tx('Product') }}</th>
+              <th class="tc">{{ tx('Disb. Month') }}</th>
+              <th class="tc">{{ tx('Funded By') }}</th>
+              <th class="tc">{{ tx('Tenor') }}</th>
+              <th class="tc">{{ tx('Loans #') }}</th>
+              <th class="num client-col">{{ tx('Client Principal') }}</th>
+              <th class="tc client-col">{{ tx('Client Rate %') }}</th>
+              <th class="num client-col">{{ tx('Total Interest') }}</th>
+              <th class="num client-col">{{ tx('Total Paid') }}</th>
+              <th class="num funding-col">{{ tx('Funding Principal') }}</th>
+              <th class="tc funding-col">{{ tx('Funding Rate %') }}</th>
+              <th class="num funding-col">{{ tx('Funding Interest') }}</th>
             </tr>
           </thead>
           <tbody>
@@ -279,17 +276,17 @@
                 <td class="tc">{{ loan.disb_month_label }}</td>
                 <td class="tc">
                   <span class="badge" :class="loan.funded_by === 'by_odas' ? 'b-amber' : 'b-green'">
-                    {{ loan.funded_by === 'by_odas' ? 'ODA' : 'Bank MTL' }}
+                    {{ loan.funded_by === 'by_odas' ? tx('ODA') : tx('Bank MTL') }}
                   </span>
                 </td>
-                <td class="tc">{{ loan.tenor_months }}m</td>
+                <td class="tc">{{ tx('{tenor_months}m', { tenor_months: loan.tenor_months }) }}</td>
                 <td class="tc num">{{ loan.num_loans?.toLocaleString() }}</td>
 
                 <!-- Client loan columns -->
                 <td class="num client-col">{{ fmtNum(loan.client_principal) }}</td>
                 <td class="tc num client-col">
                   <span>{{ loan.client_rate_pct?.toFixed(2) }}%</span>
-                  <span class="mute small sub-note">(flat {{ loan.flat_rate_pct?.toFixed(2) }}%)</span>
+                  <span class="mute small sub-note">{{ tx('(flat {v}%)', { v: loan.flat_rate_pct?.toFixed(2) }) }}</span>
                 </td>
                 <td class="num client-col">{{ fmtNum(loan.client_summary?.total_interest) }}</td>
                 <td class="num client-col">{{ fmtNum(loan.client_summary?.total_paid) }}</td>
@@ -308,30 +305,27 @@
                       <thead>
                         <tr>
                           <td colspan="6" class="schedule-title client">
-                            📋 CLIENT LOAN — {{ fmtNum(loan.client_principal) }} EGP @ {{ loan.client_rate_pct?.toFixed(2) }}%
-                            (flat rate {{ loan.flat_rate_pct?.toFixed(2) }}% → decreasing {{ loan.client_rate_pct?.toFixed(2) }}%)
-                            · {{ loan.num_loans?.toLocaleString() }} loans
+                            {{ tx('📋 CLIENT LOAN — {fmtNum} EGP @ {v}% (flat rate {v2}% → decreasing {v3}%) · {v4} loans', { fmtNum: fmtNum(loan.client_principal), v: loan.client_rate_pct?.toFixed(2), v2: loan.flat_rate_pct?.toFixed(2), v3: loan.client_rate_pct?.toFixed(2), v4: loan.num_loans?.toLocaleString() }) }}
                           </td>
                           <td class="schedule-gap"></td>
                           <td colspan="6" class="schedule-title" :class="fundingSide(loan)">
-                            {{ loan.funded_by === 'by_odas' ? '🌍 ODA LOAN' : '🏦 BANK MTL LOAN' }}
-                            — {{ fmtNum(loan.funding_principal) }} EGP @ {{ loan.funding_rate_pct?.toFixed(2) }}%
+                            {{ tx('{v} — {fmtNum} EGP @ {v2}%', { v: loan.funded_by === 'by_odas' ? '🌍 ODA LOAN' : '🏦 BANK MTL LOAN', fmtNum: fmtNum(loan.funding_principal), v2: loan.funding_rate_pct?.toFixed(2) }) }}
                           </td>
                         </tr>
                         <tr>
-                          <th>Period</th>
-                          <th class="tc">Date</th>
-                          <th class="num">Opening Bal</th>
-                          <th class="num">Interest</th>
-                          <th class="num">Installment</th>
-                          <th class="num">Closing Bal</th>
+                          <th>{{ tx('Period') }}</th>
+                          <th class="tc">{{ tx('Date') }}</th>
+                          <th class="num">{{ tx('Opening Bal') }}</th>
+                          <th class="num">{{ tx('Interest') }}</th>
+                          <th class="num">{{ tx('Installment') }}</th>
+                          <th class="num">{{ tx('Closing Bal') }}</th>
                           <th class="schedule-gap"></th>
-                          <th>Period</th>
-                          <th class="tc">Date</th>
-                          <th class="num">Opening Bal</th>
-                          <th class="num">Interest</th>
-                          <th class="num">Installment</th>
-                          <th class="num">Closing Bal</th>
+                          <th>{{ tx('Period') }}</th>
+                          <th class="tc">{{ tx('Date') }}</th>
+                          <th class="num">{{ tx('Opening Bal') }}</th>
+                          <th class="num">{{ tx('Interest') }}</th>
+                          <th class="num">{{ tx('Installment') }}</th>
+                          <th class="num">{{ tx('Closing Bal') }}</th>
                         </tr>
                       </thead>
                       <tbody>
@@ -341,7 +335,7 @@
                           <!-- Client schedule columns -->
                           <template v-if="loan.client_schedule?.[si]">
                             <td :class="schedCellClass(loan.client_schedule[si], 'client')">
-                              {{ loan.client_schedule[si].period ?? 'D' }}
+                              {{ loan.client_schedule[si].period ?? tx('D') }}
                             </td>
                             <td class="tc num loan-sched-cell client">
                               {{ (loan.client_schedule[si].date ?? loan.client_schedule[si].period_end ?? '').slice(0,7) }}
@@ -364,7 +358,7 @@
                           <!-- Funding schedule columns (bank or ODA) -->
                           <template v-if="loan.funding_schedule?.[si]">
                             <td :class="schedCellClass(loan.funding_schedule[si], fundingSide(loan))">
-                              {{ loan.funding_schedule[si].period ?? 'D' }}
+                              {{ loan.funding_schedule[si].period ?? tx('D') }}
                             </td>
                             <td class="tc num loan-sched-cell" :class="fundingSide(loan)">
                               {{ (loan.funding_schedule[si].date ?? loan.funding_schedule[si].period_end ?? '').slice(0,7) }}
@@ -393,7 +387,7 @@
 
             <tr v-if="reportLoans.length === 0">
               <td colspan="13" class="empty-state">
-                No disbursements found. Please save and calculate first.
+                {{ tx('No disbursements found. Please save and calculate first.') }}
               </td>
             </tr>
           </tbody>
@@ -416,6 +410,7 @@ import { useZvToast } from '@/Utils/zvToast.js'
 import { nextStepAfter } from '@/Utils/streamOrder.js'
 import { studyMonthAt, studyTotalMonths, studyCalendarYears, studyMonthIndex, studyMonthsOfYear } from '@/Utils/studyCalendar.js'
 import { restoreSeries } from '@/Utils/restoreSeries.js'
+import { tx } from '@/i18n/tx'
 
 const props = defineProps({
   company:          Object,
@@ -450,7 +445,7 @@ const statusBadgeClass = computed(() => {
 })
 const statusLabel = computed(() => {
   const s = props.sectionStatuses?.micro_finance
-  if (!s) return 'Not Started'
+  if (!s) return tx('Not Started')
   if (s.is_calculated && !s.needs_recalculation) return '● Calculated'
   if (s.needs_recalculation) return '● Stale – Recalculate'
   if (s.is_saved) return '● Saved'
@@ -493,11 +488,11 @@ const mtlDisbursementsArr = computed(() =>
 
 // ── ODA Funding ───────────────────────────────────────────────────────────────
 const odaFundingRows = [
-  { key: 'equity_pct', label: 'Equity Funding %' },
-  { key: 'oda_pct',    label: 'ODA Funding %  auto = 100 − Equity %', amber: true, autoCalc: true },
-  { key: 'oda_rate',   label: 'ODA Lending Rate (% pa)\nNet CBE Corridor + ODA Banks Lending Margin Rate %', amber: true, autoCalc: true },
-  { key: 'equity_egp', label: 'Equity Value (EGP)', readOnly: true },
-  { key: 'oda_egp',    label: 'ODA Value (EGP)', readOnly: true },
+  { key: 'equity_pct', label: tx('Equity Funding %') },
+  { key: 'oda_pct',    label: tx('ODA Funding % auto = 100 − Equity %'), amber: true, autoCalc: true },
+  { key: 'oda_rate',   label: tx('ODA Lending Rate (% pa) Net CBE Corridor + ODA Banks Lending Margin Rate %'), amber: true, autoCalc: true },
+  { key: 'equity_egp', label: tx('Equity Value (EGP)'), readOnly: true },
+  { key: 'oda_egp',    label: tx('ODA Value (EGP)'), readOnly: true },
 ]
 
 const fundingOda = reactive({
@@ -535,11 +530,11 @@ function computeOdaEgp(key, yr, mni) {
 
 // ── MTL Funding ───────────────────────────────────────────────────────────────
 const mtlFundingRows = [
-  { key: 'equity_pct', label: 'Equity Funding %' },
-  { key: 'loans_pct',  label: 'Bank Debt %  auto = 100 − Equity %', autoCalc: true },
-  { key: 'loans_rate', label: 'Bank MTL Lending Rate (% pa)\nNet CBE Corridor + MTL Banks Lending Margin Rate %', autoCalc: true },
-  { key: 'equity_egp', label: 'Equity Value (EGP)', readOnly: true },
-  { key: 'bank_egp',   label: 'Bank Debt Value (EGP)', readOnly: true },
+  { key: 'equity_pct', label: tx('Equity Funding %') },
+  { key: 'loans_pct',  label: tx('Bank Debt % auto = 100 − Equity %'), autoCalc: true },
+  { key: 'loans_rate', label: tx('Bank MTL Lending Rate (% pa) Net CBE Corridor + MTL Banks Lending Margin Rate %'), autoCalc: true },
+  { key: 'equity_egp', label: tx('Equity Value (EGP)'), readOnly: true },
+  { key: 'bank_egp',   label: tx('Bank Debt Value (EGP)'), readOnly: true },
 ]
 
 const fundingMtl = reactive({
@@ -576,19 +571,19 @@ function computeMtlEgp(key, yr, mni) {
 // ── Results ───────────────────────────────────────────────────────────────────
 const results = ref(props.savedResults ?? [])
 const resultMetrics = [
-  { key: 'new_disbursements',     label: 'New Disbursements' },
-  { key: 'outstanding_portfolio', label: 'Outstanding Portfolio' },
-  { key: 'interest_income',       label: 'Interest Income' },
-  { key: 'setup_fee_income',      label: 'Setup Fee Income' },
-  { key: 'admin_fee_income',      label: 'Admin Fee Income' },
+  { key: 'new_disbursements',     label: tx('New Disbursements') },
+  { key: 'outstanding_portfolio', label: tx('Outstanding Portfolio') },
+  { key: 'interest_income',       label: tx('Interest Income') },
+  { key: 'setup_fee_income',      label: tx('Setup Fee Income') },
+  { key: 'admin_fee_income',      label: tx('Admin Fee Income') },
   // tone: the label colour (amber for the provision and the ODA cost, the negative colour for the other costs)
-  { key: 'ecl_provision',         label: 'ECL Provision', tone: 'ink-amber' },
-  { key: 'bank_funding_cost',     label: 'Bank Funding Cost', tone: 'neg' },
-  { key: 'oda_funding_cost',      label: 'ODA Funding Cost',  tone: 'ink-amber' },
-  { key: 'equity_funding_cost',   label: 'Equity Funding Cost', tone: 'neg' },
-  { key: 'principal_collected',   label: 'Principal Collected' },
-  { key: 'active_contracts',      label: 'Active Contracts' },
-  { key: 'new_contracts',         label: 'New Contracts' },
+  { key: 'ecl_provision',         label: tx('ECL Provision'), tone: 'ink-amber' },
+  { key: 'bank_funding_cost',     label: tx('Bank Funding Cost'), tone: 'neg' },
+  { key: 'oda_funding_cost',      label: tx('ODA Funding Cost'),  tone: 'ink-amber' },
+  { key: 'equity_funding_cost',   label: tx('Equity Funding Cost'), tone: 'neg' },
+  { key: 'principal_collected',   label: tx('Principal Collected') },
+  { key: 'active_contracts',      label: tx('Active Contracts') },
+  { key: 'new_contracts',         label: tx('New Contracts') },
 ]
 
 function fmtNum(v) {
@@ -631,7 +626,7 @@ async function openLoanReport() {
     if (pageLeft) return   // the user left this page before the answer came
     if (json.error) throw new Error(json.error)
     if (!json.loans?.length) {
-      showFlash('No disbursements found. Save and Calculate first.', 'error')
+      showFlash(tx('No disbursements found. Save and Calculate first.'), 'error')
       return
     }
     reportData.value = json
@@ -706,8 +701,8 @@ function saveData() {
   saving.value = true
   router.post(saveUrl, buildPayload(), {
     preserveScroll: true,
-    onSuccess: () => showFlash('Funding structure saved.'),
-    onError: () => showFlash('Save failed.', 'error'),
+    onSuccess: () => showFlash(tx('Funding structure saved.')),
+    onError: () => showFlash(tx('Save failed.'), 'error'),
     onFinish: () => { saving.value = false },
   })
 }
@@ -717,8 +712,8 @@ function calculate() {
   router.post(calcUrl, buildPayload(), {
     preserveScroll: false,
     preserveState: false,
-    onSuccess: () => showFlash('Calculation complete.'),
-    onError: () => showFlash('Calculation failed.', 'error'),
+    onSuccess: () => showFlash(tx('Calculation complete.')),
+    onError: () => showFlash(tx('Calculation failed.'), 'error'),
     onFinish: () => { calculating.value = false },
   })
 }
@@ -733,7 +728,7 @@ function saveAndNext() {
       leaving = true
       router.visit(nextStream.value.url, { onFinish: () => { saving.value = false } })
     },
-    onError: () => { showFlash('Save failed.', 'error'); saving.value = false },
+    onError: () => { showFlash(tx('Save failed.'), 'error'); saving.value = false },
     onFinish: () => { if (!leaving) saving.value = false },
   })
 }

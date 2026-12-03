@@ -84,8 +84,17 @@ describe('Company Settings', () => {
       expect(w.vm.newTitle.title_name).toBe(''); expect(w.vm.addingTitleToDept).toBe(5)
     })
     it('a branch title is always flagged as a branch title', async () => {
-      const w = await open(); w.vm.newBranchTitle.title_name = 'Loan Officer'; w.vm.submitBranchTitle()
+      const w = await open(); w.vm.newBranchTitle.title_name = 'Loan Officer'; w.vm.newBranchTitle.cost_center = 'opex'; w.vm.submitBranchTitle()
       expect(last('post')[1]).toMatchObject({ title_name: 'Loan Officer', is_branch_title: true }); expect(w.vm.addingBranchTitle).toBe(false)
+    })
+    it('a department, title or branch title without a cost centre stays open and says why', async () => {
+      const w = await open(); 
+      w.vm.addingDept = true; w.vm.newDept.department_name = 'Risk'; w.vm.submitDept()
+      expect(w.vm.addingDept).toBe(true); expect(w.vm.formErr.dept).toMatch(/cost center/i)
+      w.vm.startAddTitle(3); w.vm.newTitle.title_name = 'Analyst'; w.vm.submitTitle(3, false)
+      expect(w.vm.addingTitleToDept).toBe(3); expect(w.vm.formErr.title).toMatch(/cost center/i)
+      w.vm.addingBranchTitle = true; w.vm.newBranchTitle.cost_center = 'opex'; w.vm.submitBranchTitle()
+      expect(w.vm.addingBranchTitle).toBe(true); expect(w.vm.formErr.branchTitle).toMatch(/name/i)
     })
     it('edits and removes a title', async () => {
       const w = await open(); w.vm.startEditTitle({ id: 6, title_name: 'CFO', cost_center: 'admin_general' }); w.vm.saveTitle({ id: 6 })

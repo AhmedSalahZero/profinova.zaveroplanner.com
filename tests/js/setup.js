@@ -43,6 +43,14 @@ config.global.mocks = { route: fakeRoute }
 const { default: i18n } = await import('@/i18n/index.js')
 config.global.plugins = [i18n]
 
+// The test helpers give every page the same big set of sample data (baseProps), so a page that does not declare
+// some of it is told "Extraneous non-props attributes". That is only the sample data, not a fault of the page,
+// so this one message is left out; every other Vue warning is still printed.
+config.global.config.warnHandler = (msg, _instance, trace) => {
+  if (msg.startsWith('Extraneous non-props attributes')) return
+  console.warn(`[Vue warn]: ${msg}${trace}`)
+}
+
 // jsdom has no fetch for the badge counter in the layout.
 globalThis.fetch = vi.fn(() => Promise.resolve({ json: () => Promise.resolve({ count: 0 }) }))
 

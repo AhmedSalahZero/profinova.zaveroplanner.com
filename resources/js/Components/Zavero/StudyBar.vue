@@ -1,6 +1,7 @@
 <script setup>
 import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { tx } from '@/i18n/tx'
 
 const props = defineProps({
   companyId: { type: [Number, String], required: true },
@@ -97,24 +98,24 @@ function stateClasses(state) {
 
 function statusTitle(status) {
   const state = statusState(status)
-  if (state === 'done') return 'Calculated and up to date'
-  if (state === 'attn') return 'General Assumptions changed, recalculation needed'
-  if (state === 'saved') return 'Saved, not yet calculated'
+  if (state === 'done') return tx('Calculated and up to date')
+  if (state === 'attn') return tx('General Assumptions changed, recalculation needed')
+  if (state === 'saved') return tx('Saved, not yet calculated')
   return ''
 }
 
 // one item of a menu
 function itemTitle(status) {
-  if (isStale(status)) return 'Previously calculated, recalculate after the General Assumptions change'
-  if (statusState(status) === 'attn') return 'Needs recalculation'
+  if (isStale(status)) return tx('Previously calculated, recalculate after the General Assumptions change')
+  if (statusState(status) === 'attn') return tx('Needs recalculation')
   return statusTitle(status)
 }
 
 // the whole group, on its button
 function groupTitle(state) {
-  if (state === 'done') return 'All projections calculated and up to date'
-  if (state === 'attn') return 'One or more projections need recalculation after the General Assumptions change'
-  if (state === 'saved') return 'Saved, calculate each projection to see results'
+  if (state === 'done') return tx('All projections calculated and up to date')
+  if (state === 'attn') return tx('One or more projections need recalculation after the General Assumptions change')
+  if (state === 'saved') return tx('Saved, calculate each projection to see results')
   return ''
 }
 
@@ -462,13 +463,13 @@ onBeforeUnmount(() => {
               :aria-label="statusState(item.status) ? itemTitle(item.status) : undefined"
               :aria-hidden="statusState(item.status) ? undefined : 'true'"
             />
-            <span class="snav-menu-label">{{ item.label }}</span>
+            <span class="snav-menu-label">{{ tx(item.label) }}</span>
             <span
               v-if="isStale(item.status)"
               class="snav-recalc"
-              title="Recalculation required"
+              :title="tx('Recalculation required')"
             >
-              recalc
+              {{ tx('recalc') }}
             </span>
           </a>
         </li>
@@ -495,13 +496,13 @@ onBeforeUnmount(() => {
               :aria-label="statusState(item.status) ? itemTitle(item.status) : undefined"
               :aria-hidden="statusState(item.status) ? undefined : 'true'"
             />
-            <span class="snav-menu-label">{{ item.label }}</span>
+            <span class="snav-menu-label">{{ tx(item.label) }}</span>
             <span
               v-if="isStale(item.status)"
               class="snav-recalc"
-              title="Recalculation required"
+              :title="tx('Recalculation required')"
             >
-              recalc
+              {{ tx('recalc') }}
             </span>
           </a>
         </li>

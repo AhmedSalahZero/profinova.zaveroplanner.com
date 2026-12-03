@@ -1,7 +1,6 @@
 import '../helpers/mocks.js'
 import { afterEach, describe, expect, it } from 'vitest'
 import { mount } from '@vue/test-utils'
-import i18n from '@/i18n/index.js'
 import StudyBar from '@/Components/Zavero/StudyBar.vue'
 
 const wrappers = []
@@ -17,7 +16,7 @@ const baseProps = {
 function open(props = {}) {
   const wrapper = mount(StudyBar, {
     props: { ...baseProps, ...props },
-    global: { plugins: [i18n], stubs: { Teleport: true } },
+    global: { plugins: [], stubs: { Teleport: true } },
     attachTo: document.body,
   })
   wrappers.push(wrapper)

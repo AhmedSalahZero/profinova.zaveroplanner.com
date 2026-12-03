@@ -1,20 +1,20 @@
 <template>
-  <Head :title="`Opening Balance — ${study.name}`" />
-  <ZaveroLayout accent="violet">
+  <Head :title="tx('Opening Balance — {name}', { name: study.name })" />
+  <ZaveroLayout accent="green">
     <template #subnav><StudyBar :company-id="company.id" :study-id="study.id" :study-name="study.name" current-page="opening_balance" :streams="revenueStreams" :statuses="sectionStatuses" /></template>
 
     <div class="pagehead">
       <div>
-        <Link :href="`/companies/${company.id}/financial-studies`" class="backlink">← Back to Studies</Link>
+        <Link :href="`/companies/${company.id}/financial-studies`" class="backlink">{{ tx('← Back to Studies') }}</Link>
         <div class="row gap2 mt2">
-          <p class="eyebrow">Opening Balance Sheet</p>
-          <span class="badge" :class="isBalanced ? 'b-green' : 'b-amber'">{{ isBalanced ? '✓ Balanced' : '⚠ Not Balanced' }}</span>
+          <p class="eyebrow">{{ tx('Opening Balance Sheet') }}</p>
+          <span class="badge" :class="isBalanced ? 'b-green' : 'b-amber'">{{ isBalanced ? tx('✓ Balanced') : tx('⚠ Not Balanced') }}</span>
         </div>
-        <h2>Opening Balance Sheet</h2>
+        <h2>{{ tx('Opening Balance Sheet') }}</h2>
         <p class="lead mb0">{{ company.name }} · {{ study.name }}</p>
         <p class="small mute mt2 mb0">
-          <bdi>Total Assets: <b class="num">{{ fmt(totalAssets) }}</b></bdi> ·
-          <bdi>L + E: <b class="num" :class="isBalanced ? 'ok-text' : 'bad-text'">{{ fmt(totalLiabilitiesPlusEquity) }}</b></bdi>
+          <bdi>{{ tx('Total Assets:') }} <b class="num">{{ fmt(totalAssets) }}</b></bdi> ·
+          <bdi>{{ tx('L + E:') }} <b class="num" :class="isBalanced ? 'ok-text' : 'bad-text'">{{ fmt(totalLiabilitiesPlusEquity) }}</b></bdi>
         </p>
       </div>
     </div>
@@ -23,15 +23,15 @@
 
         <!-- ── AS OF DATE + NOTES ── -->
         <section class="card">
-          <p class="eyebrow">Opening Balance Details</p>
+          <p class="eyebrow">{{ tx('Opening Balance Details') }}</p>
           <div class="ob-grid wide-cols mt2">
             <label class="fld">
-              <span class="fld-label">As of Date</span>
+              <span class="fld-label">{{ tx('As of Date') }}</span>
               <input v-model="form.as_of_date" type="date" class="inp" />
             </label>
             <label class="fld">
-              <span class="fld-label">Notes (optional)</span>
-              <input v-model="form.notes" type="text" placeholder="e.g. Audited figures, management accounts…" class="inp" />
+              <span class="fld-label">{{ tx('Notes (optional)') }}</span>
+              <input v-model="form.notes" type="text" :placeholder="tx('e.g. Audited figures, management accounts…')" class="inp" />
             </label>
           </div>
         </section>
@@ -39,55 +39,55 @@
         <!-- ══ ASSETS ═══════════════════════════════════════════════════════════ -->
         <section class="card ob-card">
           <div class="ob-card-head">
-            <h3 class="mb0">📦 ASSETS</h3>
+            <h3 class="mb0">{{ tx('📦 ASSETS') }}</h3>
             <b class="num ok-text">{{ fmt(totalAssets) }}</b>
           </div>
 
           <!-- ── 1. FIXED ASSETS ── -->
           <div class="ob-sec">
             <div class="ob-sec-head">
-              <p class="eyebrow mb0">Fixed Assets</p>
+              <p class="eyebrow mb0">{{ tx('Fixed Assets') }}</p>
               <div class="row gap2">
-                <span class="small mute">Net FA: <b class="num">{{ fmt(totalNetFA) }}</b></span>
-                <button type="button" class="btn btn-line sm" @click="addFixedAsset">+ Add Asset</button>
+                <span class="small mute">{{ tx('Net FA:') }} <b class="num">{{ fmt(totalNetFA) }}</b></span>
+                <button type="button" class="btn btn-line sm" @click="addFixedAsset">{{ tx('+ Add Asset') }}</button>
               </div>
             </div>
-            <p v-if="!fixedAssets.length" class="mute small tc">No fixed assets yet — click + Add Asset</p>
+            <p v-if="!fixedAssets.length" class="mute small tc">{{ tx('No fixed assets yet — click + Add Asset') }}</p>
             <div v-for="(fa, idx) in fixedAssets" :key="idx" class="ob-item">
               <div class="ob-line">
                 <!-- Selector from company fixed assets -->
-                <select v-model="fa.label" class="sel ob-label" aria-label="Fixed asset">
-                  <option value="">— Select Fixed Asset —</option>
+                <select v-model="fa.label" class="sel ob-label" :aria-label="tx('Fixed asset')">
+                  <option value="">{{ tx('— Select Fixed Asset —') }}</option>
                   <option v-for="opt in fixedAssetOptions" :key="opt" :value="opt">{{ opt }}</option>
-                  <option value="__custom__">Other (enter manually)</option>
+                  <option value="__custom__">{{ tx('Other (enter manually)') }}</option>
                 </select>
-                <input v-if="fa.label === '__custom__'" v-model="fa.custom_label" type="text" placeholder="Enter asset name…" class="inp ob-label" />
-                <button type="button" class="xbtn" aria-label="Remove asset" title="Remove asset" @click="fixedAssets.splice(idx, 1)">✕</button>
+                <input v-if="fa.label === '__custom__'" v-model="fa.custom_label" type="text" :placeholder="tx('Enter asset name…')" class="inp ob-label" />
+                <button type="button" class="xbtn" :aria-label="tx('Remove asset')" :title="tx('Remove asset')" @click="fixedAssets.splice(idx, 1)">✕</button>
               </div>
               <div class="ob-grid">
                 <label class="fld">
-                  <span class="fld-label">Gross Fixed Assets</span>
+                  <span class="fld-label">{{ tx('Gross Fixed Assets') }}</span>
                   <input v-model.number="fa.gross_amount" type="number" min="0" placeholder="0" class="inp num-in" />
                 </label>
                 <label class="fld">
-                  <span class="fld-label">Accumulated Dep.</span>
+                  <span class="fld-label">{{ tx('Accumulated Dep.') }}</span>
                   <input v-model.number="fa.accum_dep" type="number" min="0" placeholder="0" class="inp num-in" />
                 </label>
                 <label class="fld">
-                  <span class="fld-label">Monthly Dep. Amount</span>
+                  <span class="fld-label">{{ tx('Monthly Dep. Amount') }}</span>
                   <input v-model.number="fa.monthly_dep" type="number" min="0" placeholder="0" class="inp num-in" />
                 </label>
                 <label class="fld">
-                  <span class="fld-label">Remaining Dep. Months</span>
+                  <span class="fld-label">{{ tx('Remaining Dep. Months') }}</span>
                   <input v-model.number="fa.dep_months_remaining" type="number" min="0" placeholder="0" class="inp num-in" />
                 </label>
               </div>
               <p class="small mute mt2 mb0">
-                Net Fixed Assets: <b class="num">{{ fmt((fa.gross_amount || 0) - (fa.accum_dep || 0)) }}</b>
+                {{ tx('Net Fixed Assets:') }} <b class="num">{{ fmt((fa.gross_amount || 0) - (fa.accum_dep || 0)) }}</b>
               </p>
             </div>
             <p v-if="fixedAssets.length" class="small mute ob-total mb0">
-              Total Net Fixed Assets: <b class="num">{{ fmt(totalNetFA) }}</b>
+              {{ tx('Total Net Fixed Assets:') }} <b class="num">{{ fmt(totalNetFA) }}</b>
             </p>
           </div>
 
@@ -95,28 +95,28 @@
           <div class="ob-sec">
             <div class="ob-sec-head">
               <div class="row gap2">
-                <p class="eyebrow mb0">Long-Term Investments</p>
-                <span class="badge ">Affects B/S & P&amp;L</span>
+                <p class="eyebrow mb0">{{ tx('Long-Term Investments') }}</p>
+                <span class="badge ">{{ tx('Affects B/S & P&L') }}</span>
               </div>
               <div class="row gap2">
                 <span class="small mute num">{{ fmt(sectionTotal(ltInvestments)) }}</span>
-                <button type="button" class="btn btn-line sm" @click="addLtInvestment">+ Add</button>
+                <button type="button" class="btn btn-line sm" @click="addLtInvestment">{{ tx('+ Add') }}</button>
               </div>
             </div>
-            <p v-if="!ltInvestments.length" class="mute small tc">No long-term investments yet</p>
+            <p v-if="!ltInvestments.length" class="mute small tc">{{ tx('No long-term investments yet') }}</p>
             <div v-for="(row, idx) in ltInvestments" :key="idx" class="ob-item">
               <div class="ob-line">
-                <input v-model="row.label" type="text" placeholder="Investment name (e.g. Equity in XYZ Co.)" class="inp ob-label" />
+                <input v-model="row.label" type="text" :placeholder="tx('Investment name (e.g. Equity in XYZ Co.)')" class="inp ob-label" />
                 <input v-model.number="row.amount" type="number" min="0" placeholder="0" class="inp ob-amount" />
-                <button type="button" class="xbtn" aria-label="Remove investment" title="Remove investment" @click="ltInvestments.splice(idx, 1)">✕</button>
+                <button type="button" class="xbtn" :aria-label="tx('Remove investment')" :title="tx('Remove investment')" @click="ltInvestments.splice(idx, 1)">✕</button>
               </div>
               <div class="row gap2">
                 <button type="button" class="btn btn-line sm sched-btn" :class="{ 'is-set': row.settlement_schedule?.length }" @click="openModal('settlement', 'lt_investments', idx)">
-                    📅 Settlement Schedule
+                    {{ tx('📅 Settlement Schedule') }}
                     <span v-if="row.settlement_schedule?.length" class="small">({{ fmt(scheduleTotal(row.settlement_schedule)) }})</span>
                   </button>
                 <button type="button" class="btn btn-line sm sched-btn" :class="{ 'is-set': row.dividends_schedule?.length }" @click="openModal('dividends', 'lt_investments', idx)">
-                    💰 Dividends Schedule
+                    {{ tx('💰 Dividends Schedule') }}
                     <span v-if="row.dividends_schedule?.length" class="small">({{ fmt(scheduleTotal(row.dividends_schedule)) }})</span>
                   </button>
               </div>
@@ -128,23 +128,23 @@
           <div class="ob-sec">
             <div class="ob-sec-head">
               <div class="row gap2">
-                <p class="eyebrow mb0">Other Long-Term Assets</p>
-                <span class="badge b-green">Affects B/S</span>
+                <p class="eyebrow mb0">{{ tx('Other Long-Term Assets') }}</p>
+                <span class="badge b-green">{{ tx('Affects B/S') }}</span>
               </div>
               <div class="row gap2">
                 <span class="small mute num">{{ fmt(sectionTotal(otherLtAssets)) }}</span>
-                <button type="button" class="btn btn-line sm" @click="addOtherLtAsset">+ Add</button>
+                <button type="button" class="btn btn-line sm" @click="addOtherLtAsset">{{ tx('+ Add') }}</button>
               </div>
             </div>
-            <p v-if="!otherLtAssets.length" class="mute small tc">No other long-term assets</p>
+            <p v-if="!otherLtAssets.length" class="mute small tc">{{ tx('No other long-term assets') }}</p>
             <div v-for="(row, idx) in otherLtAssets" :key="idx" class="ob-line">
-              <input v-model="row.label" type="text" placeholder="e.g. Long-term Deposits, Goodwill" class="inp ob-label" />
+              <input v-model="row.label" type="text" :placeholder="tx('e.g. Long-term Deposits, Goodwill')" class="inp ob-label" />
               <input v-model.number="row.amount" type="number" min="0" placeholder="0" class="inp ob-amount" />
               <button type="button" class="btn btn-line sm sched-btn" :class="{ 'is-set': row.settlement_schedule?.length }" @click="openModal('settlement', 'other_lt_assets', idx)">
-                    📅 Settlement
+                    {{ tx('📅 Settlement') }}
                     <span v-if="row.settlement_schedule?.length" class="small">({{ fmt(scheduleTotal(row.settlement_schedule)) }})</span>
                   </button>
-              <button type="button" class="xbtn" aria-label="Remove asset" title="Remove asset" @click="otherLtAssets.splice(idx, 1)">✕</button>
+              <button type="button" class="xbtn" :aria-label="tx('Remove asset')" :title="tx('Remove asset')" @click="otherLtAssets.splice(idx, 1)">✕</button>
             </div>
           </div>
 
@@ -153,23 +153,23 @@
           <div class="ob-sec">
             <div class="ob-sec-head">
               <div class="row gap2">
-                <p class="eyebrow mb0">Right of Use Assets (IFRS 16)</p>
-                <span class="badge b-amber">Affects B/S</span>
+                <p class="eyebrow mb0">{{ tx('Right of Use Assets (IFRS 16)') }}</p>
+                <span class="badge b-amber">{{ tx('Affects B/S') }}</span>
               </div>
               <div class="row gap2">
                 <span class="small mute num">{{ fmt(sectionTotal(rouAssets)) }}</span>
-                <button type="button" class="btn btn-line sm" @click="addRouAsset">+ Add</button>
+                <button type="button" class="btn btn-line sm" @click="addRouAsset">{{ tx('+ Add') }}</button>
               </div>
             </div>
-            <p v-if="!rouAssets.length" class="mute small tc">No right-of-use assets</p>
+            <p v-if="!rouAssets.length" class="mute small tc">{{ tx('No right-of-use assets') }}</p>
             <div v-for="(row, idx) in rouAssets" :key="idx" class="ob-line">
-              <input v-model="row.label" type="text" placeholder="e.g. Office Lease — Cairo HQ" class="inp ob-label" />
+              <input v-model="row.label" type="text" :placeholder="tx('e.g. Office Lease — Cairo HQ')" class="inp ob-label" />
               <input v-model.number="row.amount" type="number" min="0" placeholder="0" class="inp ob-amount" />
               <button type="button" class="btn btn-line sm sched-btn" :class="{ 'is-set': row.settlement_schedule?.length }" @click="openModal('settlement', 'rou_assets', idx)">
-                    📅 Settlement
+                    {{ tx('📅 Settlement') }}
                     <span v-if="row.settlement_schedule?.length" class="small">({{ fmt(scheduleTotal(row.settlement_schedule)) }})</span>
                   </button>
-              <button type="button" class="xbtn" aria-label="Remove asset" title="Remove asset" @click="rouAssets.splice(idx, 1)">✕</button>
+              <button type="button" class="xbtn" :aria-label="tx('Remove asset')" :title="tx('Remove asset')" @click="rouAssets.splice(idx, 1)">✕</button>
             </div>
           </div>
 
@@ -177,62 +177,62 @@
           <div class="ob-sec">
             <div class="ob-sec-head">
               <div>
-                <p class="eyebrow mb0">Portfolio Outstanding</p>
-                <p class="mute small mb0">CBE corridor changes generate a gain/loss settled in the month of change</p>
+                <p class="eyebrow mb0">{{ tx('Portfolio Outstanding') }}</p>
+                <p class="mute small mb0">{{ tx('CBE corridor changes generate a gain/loss settled in the month of change') }}</p>
               </div>
             </div>
 
             <div class="ob-sub">
-              <p class="ob-sub-title ok-text">Performing Portfolio</p>
+              <p class="ob-sub-title ok-text">{{ tx('Performing Portfolio') }}</p>
               <div class="ob-grid">
                 <label class="fld">
-                  <span class="fld-label">Outstanding Amount</span>
+                  <span class="fld-label">{{ tx('Outstanding Amount') }}</span>
                   <input v-model.number="portfolio.performing.amount" type="number" min="0" placeholder="0" class="inp num-in" />
                 </label>
                 <label class="fld">
-                  <span class="fld-label">ECL Amount <span class="unit" title="Enter as a positive number — automatically deducted from Total Assets">↓ auto-deducted</span></span>
+                  <span class="fld-label">{{ tx('ECL Amount') }} <span class="unit" :title="tx('Enter as a positive number — automatically deducted from Total Assets')">{{ tx('↓ auto-deducted') }}</span></span>
                   <input v-model.number="portfolio.performing.ecl_amount" type="number" min="0" placeholder="0" class="inp num-in" />
                 </label>
                 <label class="fld">
-                  <span class="fld-label">ECL Rate (%)</span>
+                  <span class="fld-label">{{ tx('ECL Rate (%)') }}</span>
                   <input v-model.number="portfolio.performing.ecl_rate" type="number" min="0" step="0.01" placeholder="0.00" class="inp num-in" />
                 </label>
               </div>
               <div class="row gap2 mt2">
                 <button type="button" class="btn btn-line sm sched-btn" :class="{ 'is-set': portfolio.performing.principal_schedule?.length }" @click="openModal('settlement', 'portfolio_performing', 'principal')">
-                    📅 Principal Collections
+                    {{ tx('📅 Principal Collections') }}
                     <span v-if="portfolio.performing.principal_schedule?.length" class="small">({{ fmt(scheduleTotal(portfolio.performing.principal_schedule)) }})</span>
                   </button>
                 <button type="button" class="btn btn-line sm sched-btn" :class="{ 'is-set': portfolio.performing.interest_schedule?.length }" @click="openModal('settlement', 'portfolio_performing', 'interest')">
-                    💰 Interest Collections
+                    {{ tx('💰 Interest Collections') }}
                     <span v-if="portfolio.performing.interest_schedule?.length" class="small">({{ fmt(scheduleTotal(portfolio.performing.interest_schedule)) }})</span>
                   </button>
               </div>
             </div>
 
             <div class="ob-sub">
-              <p class="ob-sub-title bad-text">Non-Performing Portfolio</p>
+              <p class="ob-sub-title bad-text">{{ tx('Non-Performing Portfolio') }}</p>
               <div class="ob-grid">
                 <label class="fld">
-                  <span class="fld-label">Outstanding Amount</span>
+                  <span class="fld-label">{{ tx('Outstanding Amount') }}</span>
                   <input v-model.number="portfolio.non_performing.amount" type="number" min="0" placeholder="0" class="inp num-in" />
                 </label>
                 <label class="fld">
-                  <span class="fld-label">ECL Amount <span class="unit" title="Enter as a positive number — automatically deducted from Total Assets">↓ auto-deducted</span></span>
+                  <span class="fld-label">{{ tx('ECL Amount') }} <span class="unit" :title="tx('Enter as a positive number — automatically deducted from Total Assets')">{{ tx('↓ auto-deducted') }}</span></span>
                   <input v-model.number="portfolio.non_performing.ecl_amount" type="number" min="0" placeholder="0" class="inp num-in" />
                 </label>
                 <label class="fld">
-                  <span class="fld-label">ECL Rate (%)</span>
+                  <span class="fld-label">{{ tx('ECL Rate (%)') }}</span>
                   <input v-model.number="portfolio.non_performing.ecl_rate" type="number" min="0" step="0.01" placeholder="0.00" class="inp num-in" />
                 </label>
               </div>
               <div class="row gap2 mt2">
                 <button type="button" class="btn btn-line sm sched-btn" :class="{ 'is-set': portfolio.non_performing.principal_schedule?.length }" @click="openModal('settlement', 'portfolio_non_performing', 'principal')">
-                    📅 Principal Collections
+                    {{ tx('📅 Principal Collections') }}
                     <span v-if="portfolio.non_performing.principal_schedule?.length" class="small">({{ fmt(scheduleTotal(portfolio.non_performing.principal_schedule)) }})</span>
                   </button>
                 <button type="button" class="btn btn-line sm sched-btn" :class="{ 'is-set': portfolio.non_performing.interest_schedule?.length }" @click="openModal('settlement', 'portfolio_non_performing', 'interest')">
-                    💰 Interest Collections
+                    {{ tx('💰 Interest Collections') }}
                     <span v-if="portfolio.non_performing.interest_schedule?.length" class="small">({{ fmt(scheduleTotal(portfolio.non_performing.interest_schedule)) }})</span>
                   </button>
               </div>
@@ -243,54 +243,54 @@
           <div class="ob-sec">
             <div class="ob-sec-head">
               <div class="row gap2">
-                <p class="eyebrow mb0">Other Debtors</p>
-                <span class="badge b-green">Affects B/S</span>
+                <p class="eyebrow mb0">{{ tx('Other Debtors') }}</p>
+                <span class="badge b-green">{{ tx('Affects B/S') }}</span>
               </div>
               <div class="row gap2">
                 <span class="small mute num">{{ fmt(sectionTotal(otherDebtors)) }}</span>
-                <button type="button" class="btn btn-line sm" @click="addOtherDebtor">+ Add</button>
+                <button type="button" class="btn btn-line sm" @click="addOtherDebtor">{{ tx('+ Add') }}</button>
               </div>
             </div>
-            <p v-if="!otherDebtors.length" class="mute small tc">No other debtors</p>
+            <p v-if="!otherDebtors.length" class="mute small tc">{{ tx('No other debtors') }}</p>
             <div v-for="(row, idx) in otherDebtors" :key="idx" class="ob-line">
-              <input v-model="row.label" type="text" placeholder="e.g. Staff Loans, Prepayments" class="inp ob-label" />
+              <input v-model="row.label" type="text" :placeholder="tx('e.g. Staff Loans, Prepayments')" class="inp ob-label" />
               <input v-model.number="row.amount" type="number" min="0" placeholder="0" class="inp ob-amount" />
               <button type="button" class="btn btn-line sm sched-btn" :class="{ 'is-set': row.settlement_schedule?.length }" @click="openModal('settlement', 'other_debtors', idx)">
-                    📅 Settlement
+                    {{ tx('📅 Settlement') }}
                     <span v-if="row.settlement_schedule?.length" class="small">({{ fmt(scheduleTotal(row.settlement_schedule)) }})</span>
                   </button>
-              <button type="button" class="xbtn" aria-label="Remove debtor" title="Remove debtor" @click="otherDebtors.splice(idx, 1)">✕</button>
+              <button type="button" class="xbtn" :aria-label="tx('Remove debtor')" :title="tx('Remove debtor')" @click="otherDebtors.splice(idx, 1)">✕</button>
             </div>
           </div>
 
           <!-- ── 7. CASH & BANKS ── -->
           <div class="ob-sec">
             <div class="ob-sec-head">
-              <p class="eyebrow mb0">Cash &amp; Banks <span class="mute small ob-hint">— seeds opening cash balance in Cash Flow Statement</span></p>
+              <p class="eyebrow mb0">{{ tx('Cash & Banks') }} <span class="mute small ob-hint">{{ tx('— seeds opening cash balance in Cash Flow Statement') }}</span></p>
             </div>
             <div class="ob-line">
-                <span class="ob-label-text">Cash &amp; Bank Balances</span>
+                <span class="ob-label-text">{{ tx('Cash & Bank Balances') }}</span>
                 <input v-model.number="form.cash_bank" type="number" min="0" placeholder="0" class="inp ob-amount" data-test="cash-bank" />
               </div>
           </div>
 
-          <p class="ob-foot small mute mb0">Total Assets: <b class="num">{{ fmt(totalAssets) }}</b></p>
+          <p class="ob-foot small mute mb0">{{ tx('Total Assets:') }} <b class="num">{{ fmt(totalAssets) }}</b></p>
         </section>
 
         <!-- ══ LIABILITIES ══════════════════════════════════════════════════════ -->
         <section class="card ob-card">
           <div class="ob-card-head">
-            <h3 class="mb0">⚖️ LIABILITIES</h3>
+            <h3 class="mb0">{{ tx('⚖️ LIABILITIES') }}</h3>
             <b class="num bad-text">{{ fmt(totalLiabilities) }}</b>
           </div>
 
           <!-- ── ODAs ── -->
           <div class="ob-sec">
             <div class="ob-sec-head">
-              <p class="eyebrow mb0">ODA Facilities <span class="mute small ob-hint">— interest from General Assumptions ODA rate</span></p>
+              <p class="eyebrow mb0">{{ tx('ODA Facilities') }} <span class="mute small ob-hint">{{ tx('— interest from General Assumptions ODA rate') }}</span></p>
             </div>
             <div class="ob-line">
-                <span class="ob-label-text">ODA Outstanding Balance</span>
+                <span class="ob-label-text">{{ tx('ODA Outstanding Balance') }}</span>
                 <input v-model.number="liabilities.oda_amount" type="number" min="0" placeholder="0" class="inp ob-amount" />
               </div>
           </div>
@@ -299,21 +299,21 @@
           <div class="ob-sec">
             <div class="ob-sec-head">
               <div class="row gap2">
-                <p class="eyebrow mb0">Portfolio Loans Outstanding</p>
-                <span class="badge">Affects B/S &amp; P&amp;L</span>
+                <p class="eyebrow mb0">{{ tx('Portfolio Loans Outstanding') }}</p>
+                <span class="badge">{{ tx('Affects B/S & P&L') }}</span>
               </div>
             </div>
             <div class="ob-line">
-                <span class="ob-label-text">Bank Loans to Portfolio (Outstanding)</span>
+                <span class="ob-label-text">{{ tx('Bank Loans to Portfolio (Outstanding)') }}</span>
                 <input v-model.number="liabilities.portfolio_loans_amount" type="number" min="0" placeholder="0" class="inp ob-amount" />
               </div>
             <div class="row gap2 mt2">
               <button type="button" class="btn btn-line sm sched-btn" :class="{ 'is-set': liabilities.portfolio_loans_principal_schedule?.length }" @click="openModal('settlement', 'portfolio_loans', 'principal')">
-                    📅 Principal Repayment Schedule
+                    {{ tx('📅 Principal Repayment Schedule') }}
                     <span v-if="liabilities.portfolio_loans_principal_schedule?.length" class="small">({{ fmt(scheduleTotal(liabilities.portfolio_loans_principal_schedule)) }})</span>
                   </button>
               <button type="button" class="btn btn-line sm sched-btn" :class="{ 'is-set': liabilities.portfolio_loans_interest_schedule?.length }" @click="openModal('settlement', 'portfolio_loans', 'interest')">
-                    💰 Interest Payment Schedule
+                    {{ tx('💰 Interest Payment Schedule') }}
                     <span v-if="liabilities.portfolio_loans_interest_schedule?.length" class="small">({{ fmt(scheduleTotal(liabilities.portfolio_loans_interest_schedule)) }})</span>
                   </button>
             </div>
@@ -323,28 +323,28 @@
           <div class="ob-sec">
             <div class="ob-sec-head">
               <div class="row gap2">
-                <p class="eyebrow mb0">Lease Rent Liabilities (IFRS 16)</p>
-                <span class="badge b-amber">Affects B/S & P&amp;L</span>
+                <p class="eyebrow mb0">{{ tx('Lease Rent Liabilities (IFRS 16)') }}</p>
+                <span class="badge b-amber">{{ tx('Affects B/S & P&L') }}</span>
               </div>
               <div class="row gap2">
                 <span class="small mute num">{{ fmt(sectionTotal(leaseRentLiabilities)) }}</span>
-                <button type="button" class="btn btn-line sm" @click="addLeaseRentLiability">+ Add</button>
+                <button type="button" class="btn btn-line sm" @click="addLeaseRentLiability">{{ tx('+ Add') }}</button>
               </div>
             </div>
-            <p v-if="!leaseRentLiabilities.length" class="mute small tc">No lease rent liabilities</p>
+            <p v-if="!leaseRentLiabilities.length" class="mute small tc">{{ tx('No lease rent liabilities') }}</p>
             <div v-for="(row, idx) in leaseRentLiabilities" :key="idx" class="ob-item">
               <div class="ob-line">
-                <input v-model="row.label" type="text" placeholder="Lease name (e.g. HQ Office Lease)" class="inp ob-label" />
+                <input v-model="row.label" type="text" :placeholder="tx('Lease name (e.g. HQ Office Lease)')" class="inp ob-label" />
                 <input v-model.number="row.amount" type="number" min="0" placeholder="0" class="inp ob-amount" />
-                <button type="button" class="xbtn" aria-label="Remove lease" title="Remove lease" @click="leaseRentLiabilities.splice(idx, 1)">✕</button>
+                <button type="button" class="xbtn" :aria-label="tx('Remove lease')" :title="tx('Remove lease')" @click="leaseRentLiabilities.splice(idx, 1)">✕</button>
               </div>
               <div class="row gap2">
                 <button type="button" class="btn btn-line sm sched-btn" :class="{ 'is-set': row.rent_schedule?.length }" @click="openModal('settlement', 'lease_rent_liabilities', idx)">
-                    📅 Rent Payment Schedule
+                    {{ tx('📅 Rent Payment Schedule') }}
                     <span v-if="row.rent_schedule?.length" class="small">({{ fmt(scheduleTotal(row.rent_schedule)) }})</span>
                   </button>
                 <button type="button" class="btn btn-line sm sched-btn" :class="{ 'is-set': row.interest_schedule?.length }" @click="openModal('interest', 'lease_rent_liabilities', idx)">
-                    💰 Interest Payment Schedule
+                    {{ tx('💰 Interest Payment Schedule') }}
                     <span v-if="row.interest_schedule?.length" class="small">({{ fmt(scheduleTotal(row.interest_schedule)) }})</span>
                   </button>
               </div>
@@ -356,23 +356,23 @@
           <div class="ob-sec">
             <div class="ob-sec-head">
               <div class="row gap2">
-                <p class="eyebrow mb0">Other Creditors</p>
-                <span class="badge b-green">Affects B/S</span>
+                <p class="eyebrow mb0">{{ tx('Other Creditors') }}</p>
+                <span class="badge b-green">{{ tx('Affects B/S') }}</span>
               </div>
               <div class="row gap2">
                 <span class="small mute num">{{ fmt(sectionTotal(otherCreditors)) }}</span>
-                <button type="button" class="btn btn-line sm" @click="addOtherCreditor">+ Add</button>
+                <button type="button" class="btn btn-line sm" @click="addOtherCreditor">{{ tx('+ Add') }}</button>
               </div>
             </div>
-            <p v-if="!otherCreditors.length" class="mute small tc">No other creditors</p>
+            <p v-if="!otherCreditors.length" class="mute small tc">{{ tx('No other creditors') }}</p>
             <div v-for="(row, idx) in otherCreditors" :key="idx" class="ob-line">
-              <input v-model="row.label" type="text" placeholder="e.g. Accrued Expenses, Tax Payable" class="inp ob-label" />
+              <input v-model="row.label" type="text" :placeholder="tx('e.g. Accrued Expenses, Tax Payable')" class="inp ob-label" />
               <input v-model.number="row.amount" type="number" min="0" placeholder="0" class="inp ob-amount" />
               <button type="button" class="btn btn-line sm sched-btn" :class="{ 'is-set': row.settlement_schedule?.length }" @click="openModal('settlement', 'other_creditors', idx)">
-                    📅 Settlement
+                    {{ tx('📅 Settlement') }}
                     <span v-if="row.settlement_schedule?.length" class="small">({{ fmt(scheduleTotal(row.settlement_schedule)) }})</span>
                   </button>
-              <button type="button" class="xbtn" aria-label="Remove creditor" title="Remove creditor" @click="otherCreditors.splice(idx, 1)">✕</button>
+              <button type="button" class="xbtn" :aria-label="tx('Remove creditor')" :title="tx('Remove creditor')" @click="otherCreditors.splice(idx, 1)">✕</button>
             </div>
           </div>
 
@@ -381,28 +381,28 @@
           <div class="ob-sec">
             <div class="ob-sec-head">
               <div class="row gap2">
-                <p class="eyebrow mb0">Long-Term Bank Loans</p>
-                <span class="badge ">For Fixed Assets · Affects B/S & P&amp;L</span>
+                <p class="eyebrow mb0">{{ tx('Long-Term Bank Loans') }}</p>
+                <span class="badge ">{{ tx('For Fixed Assets · Affects B/S & P&L') }}</span>
               </div>
               <div class="row gap2">
                 <span class="small mute num">{{ fmt(sectionTotal(ltBankLoans)) }}</span>
-                <button type="button" class="btn btn-line sm" @click="addLtBankLoan">+ Add</button>
+                <button type="button" class="btn btn-line sm" @click="addLtBankLoan">{{ tx('+ Add') }}</button>
               </div>
             </div>
-            <p v-if="!ltBankLoans.length" class="mute small tc">No long-term bank loans</p>
+            <p v-if="!ltBankLoans.length" class="mute small tc">{{ tx('No long-term bank loans') }}</p>
             <div v-for="(row, idx) in ltBankLoans" :key="idx" class="ob-item">
               <div class="ob-line">
-                <input v-model="row.label" type="text" placeholder="Loan name (e.g. Bank Misr Term Loan)" class="inp ob-label" />
+                <input v-model="row.label" type="text" :placeholder="tx('Loan name (e.g. Bank Misr Term Loan)')" class="inp ob-label" />
                 <input v-model.number="row.amount" type="number" min="0" placeholder="0" class="inp ob-amount" />
-                <button type="button" class="xbtn" aria-label="Remove loan" title="Remove loan" @click="ltBankLoans.splice(idx, 1)">✕</button>
+                <button type="button" class="xbtn" :aria-label="tx('Remove loan')" :title="tx('Remove loan')" @click="ltBankLoans.splice(idx, 1)">✕</button>
               </div>
               <div class="row gap2">
                 <button type="button" class="btn btn-line sm sched-btn" :class="{ 'is-set': row.installment_schedule?.length }" @click="openModal('installment', 'lt_bank_loans', idx)">
-                    📅 Installment Payment Schedule
+                    {{ tx('📅 Installment Payment Schedule') }}
                     <span v-if="row.installment_schedule?.length" class="small">({{ fmt(scheduleTotal(row.installment_schedule)) }})</span>
                   </button>
                 <button type="button" class="btn btn-line sm sched-btn" :class="{ 'is-set': row.interest_schedule?.length }" @click="openModal('interest', 'lt_bank_loans', idx)">
-                    💰 Interest Payment Schedule
+                    {{ tx('💰 Interest Payment Schedule') }}
                     <span v-if="row.interest_schedule?.length" class="small">({{ fmt(scheduleTotal(row.interest_schedule)) }})</span>
                   </button>
               </div>
@@ -414,89 +414,89 @@
           <div class="ob-sec">
             <div class="ob-sec-head">
               <div class="row gap2">
-                <p class="eyebrow mb0">Other Long-Term Liabilities</p>
-                <span class="badge b-green">Affects B/S</span>
+                <p class="eyebrow mb0">{{ tx('Other Long-Term Liabilities') }}</p>
+                <span class="badge b-green">{{ tx('Affects B/S') }}</span>
               </div>
               <div class="row gap2">
                 <span class="small mute num">{{ fmt(sectionTotal(otherLtLiabilities)) }}</span>
-                <button type="button" class="btn btn-line sm" @click="addOtherLtLiability">+ Add</button>
+                <button type="button" class="btn btn-line sm" @click="addOtherLtLiability">{{ tx('+ Add') }}</button>
               </div>
             </div>
-            <p v-if="!otherLtLiabilities.length" class="mute small tc">No other long-term liabilities</p>
+            <p v-if="!otherLtLiabilities.length" class="mute small tc">{{ tx('No other long-term liabilities') }}</p>
             <div v-for="(row, idx) in otherLtLiabilities" :key="idx" class="ob-line">
-              <input v-model="row.label" type="text" placeholder="e.g. Deferred Tax Liability" class="inp ob-label" />
+              <input v-model="row.label" type="text" :placeholder="tx('e.g. Deferred Tax Liability')" class="inp ob-label" />
               <input v-model.number="row.amount" type="number" min="0" placeholder="0" class="inp ob-amount" />
               <button type="button" class="btn btn-line sm sched-btn" :class="{ 'is-set': row.settlement_schedule?.length }" @click="openModal('settlement', 'other_lt_liabilities', idx)">
-                    📅 Settlement
+                    {{ tx('📅 Settlement') }}
                     <span v-if="row.settlement_schedule?.length" class="small">({{ fmt(scheduleTotal(row.settlement_schedule)) }})</span>
                   </button>
-              <button type="button" class="xbtn" aria-label="Remove liability" title="Remove liability" @click="otherLtLiabilities.splice(idx, 1)">✕</button>
+              <button type="button" class="xbtn" :aria-label="tx('Remove liability')" :title="tx('Remove liability')" @click="otherLtLiabilities.splice(idx, 1)">✕</button>
             </div>
           </div>
 
-          <p class="ob-foot small mute mb0">Total Liabilities: <b class="num bad-text">{{ fmt(totalLiabilities) }}</b></p>
+          <p class="ob-foot small mute mb0">{{ tx('Total Liabilities:') }} <b class="num bad-text">{{ fmt(totalLiabilities) }}</b></p>
         </section>
 
         <!-- ══ SHAREHOLDERS' EQUITY ═════════════════════════════════════════════ -->
         <section class="card ob-card">
           <div class="ob-card-head">
-            <h3 class="mb0">🏛 SHAREHOLDERS' EQUITY</h3>
+            <h3 class="mb0">{{ tx('🏛 SHAREHOLDERS\' EQUITY') }}</h3>
             <b class="num">{{ fmt(totalEquity) }}</b>
           </div>
           <div class="ob-sec">
             <div class="ob-line">
               <div class="ob-label-text">
-                Paid-up Capital
-                <p class="mute small mb0">Seeds initial equity in Balance Sheet · used for Legal Reserve cap</p>
+                {{ tx('Paid-up Capital') }}
+                <p class="mute small mb0">{{ tx('Seeds initial equity in Balance Sheet · used for Legal Reserve cap') }}</p>
               </div>
               <input v-model.number="equity.paid_up_capital" type="number" min="0" placeholder="0" class="inp ob-amount" />
             </div>
             <div class="ob-line">
               <div class="ob-label-text">
-                Legal Reserve (Carried Forward)
-                <p class="mute small mb0">Pre-existing balance · study adds 5% of annual profit until 50% of paid-up capital</p>
+                {{ tx('Legal Reserve (Carried Forward)') }}
+                <p class="mute small mb0">{{ tx('Pre-existing balance · study adds 5% of annual profit until 50% of paid-up capital') }}</p>
               </div>
               <input v-model.number="equity.legal_reserve" type="number" min="0" placeholder="0" class="inp ob-amount" />
             </div>
             <div class="ob-line">
               <div class="ob-label-text">
-                FRA Reserve
-                <p class="mute small mb0">Financial Regulatory Authority required reserve</p>
+                {{ tx('FRA Reserve') }}
+                <p class="mute small mb0">{{ tx('Financial Regulatory Authority required reserve') }}</p>
               </div>
               <input v-model.number="equity.fra_reserve" type="number" min="0" placeholder="0" class="inp ob-amount" />
             </div>
             <div class="ob-line">
               <div class="ob-label-text">
-                General Reserve
-                <p class="mute small mb0">Board-approved discretionary reserve</p>
+                {{ tx('General Reserve') }}
+                <p class="mute small mb0">{{ tx('Board-approved discretionary reserve') }}</p>
               </div>
               <input v-model.number="equity.general_reserve" type="number" min="0" placeholder="0" class="inp ob-amount" />
             </div>
             <div class="ob-line">
               <div class="ob-label-text">
-                Retained Earnings (Carried Forward)
-                <p class="mute small mb0">Cumulative profits from prior periods</p>
+                {{ tx('Retained Earnings (Carried Forward)') }}
+                <p class="mute small mb0">{{ tx('Cumulative profits from prior periods') }}</p>
               </div>
               <input v-model.number="equity.retained_earnings" type="number" placeholder="0" class="inp ob-amount" />
               <button type="button" class="btn btn-line sm sched-btn" :class="{ 'is-set': equity.retained_earnings_dividend_schedule?.length }" @click="openModal('dividends', 'retained_earnings', 0)">
-                    💰 Dividend Distribution
+                    {{ tx('💰 Dividend Distribution') }}
                     <span v-if="equity.retained_earnings_dividend_schedule?.length" class="small">({{ fmt(scheduleTotal(equity.retained_earnings_dividend_schedule)) }})</span>
                   </button>
             </div>
           </div>
-          <p class="ob-foot small mute mb0">Total Equity: <b class="num">{{ fmt(totalEquity) }}</b></p>
+          <p class="ob-foot small mute mb0">{{ tx('Total Equity:') }} <b class="num">{{ fmt(totalEquity) }}</b></p>
         </section>
 
         <!-- ── BALANCE CHECK ── -->
         <div class="note ob-check" :class="isBalanced ? 'ok' : 'bad'">
           <div>
-            <strong>{{ isBalanced ? '✅ Balance sheet is balanced' : '⚠️ Balance sheet does not balance' }}</strong><br>
-            <template v-if="isBalanced">Total Assets = Total Liabilities + Equity</template>
-            <template v-else>Difference: {{ fmt(Math.abs(balanceDiff)) }} — please check your figures</template>
+            <strong>{{ isBalanced ? tx('✅ Balance sheet is balanced') : tx('⚠️ Balance sheet does not balance') }}</strong><br>
+            <template v-if="isBalanced">{{ tx('Total Assets = Total Liabilities + Equity') }}</template>
+            <template v-else>{{ tx('Difference: {fmt} — please check your figures', { fmt: fmt(Math.abs(balanceDiff)) }) }}</template>
           </div>
           <div class="ob-check-sums small">
-            <div>Assets: <b class="num">{{ fmt(totalAssets) }}</b></div>
-            <div>Liabilities + Equity: <b class="num">{{ fmt(totalLiabilitiesPlusEquity) }}</b></div>
+            <div>{{ tx('Assets:') }} <b class="num">{{ fmt(totalAssets) }}</b></div>
+            <div>{{ tx('Liabilities + Equity:') }} <b class="num">{{ fmt(totalLiabilitiesPlusEquity) }}</b></div>
           </div>
         </div>
 
@@ -505,20 +505,20 @@
 
         <div class="toolbar">
           <button type="button" class="btn btn-line" :disabled="saving || savingAndNext" @click="save">
-            {{ saving ? 'Saving…' : 'Save' }}
+            {{ saving ? tx('Saving…') : tx('Save') }}
           </button>
           <button type="button" class="btn" :disabled="saving || savingAndNext" @click="saveAndNext">
-            Save &amp; Next › <span class="small">Financial Results</span>
+            {{ tx('Save & Next ›') }} <span class="small">{{ tx('Financial Results') }}</span>
           </button>
         </div>
 
     </div>
 
     <!-- ══ SCHEDULE DIALOG ═══════════════════════════════════════════════════ -->
-    <ZvModal :open="modal.open" :title="modal.title || 'Schedule'" wide dismiss="none" @close="modal.open = false">
+    <ZvModal :open="modal.open" :title="modal.title || tx('Schedule')" wide dismiss="none" @close="modal.open = false">
       <p class="row gap2 mb3">
-        <span class="badge">Opening balance: {{ fmt(modal.rowAmount) }}</span>
-        <span class="badge" :class="scheduledMatchesBalance ? 'b-green' : 'b-amber'">Scheduled: {{ fmt(modalScheduledTotal) }}</span>
+        <span class="badge">{{ tx('Opening balance: {fmt}', { fmt: fmt(modal.rowAmount) }) }}</span>
+        <span class="badge" :class="scheduledMatchesBalance ? 'b-green' : 'b-amber'">{{ tx('Scheduled: {fmt}', { fmt: fmt(modalScheduledTotal) }) }}</span>
       </p>
       <div class="ob-months">
         <label v-for="(slot, i) in modal.slots" :key="i" class="fld">
@@ -528,9 +528,9 @@
       </div>
 
       <template #footer>
-        <button type="button" class="btn btn-line sm ob-clear" @click="clearModal">Clear All</button>
-        <button type="button" class="btn btn-line" @click="modal.open = false">Cancel</button>
-        <button type="button" class="btn" @click="saveModal">Save Schedule</button>
+        <button type="button" class="btn btn-line sm ob-clear" @click="clearModal">{{ tx('Clear All') }}</button>
+        <button type="button" class="btn btn-line" @click="modal.open = false">{{ tx('Cancel') }}</button>
+        <button type="button" class="btn" @click="saveModal">{{ tx('Save Schedule') }}</button>
       </template>
     </ZvModal>
 
@@ -544,6 +544,7 @@ import ZaveroLayout from '@/Layouts/ZaveroLayout.vue'
 import StudyBar from '@/Components/Zavero/StudyBar.vue'
 import ZvModal from '@/Components/Zavero/ZvModal.vue'
 import { useZvToast } from '@/Utils/zvToast.js'
+import { tx } from '@/i18n/tx'
 
 // ── Props ──────────────────────────────────────────────────────────────────
 const props = defineProps({
@@ -798,7 +799,7 @@ function openModal(type, section, idx) {
     row = rouAssets.value[idx]
     schedKey = 'settlement_schedule'
     rowAmount = row.amount || 0
-    title = `${row.label || 'ROU Asset'} — Settlement Schedule`
+    title = `${row.label || tx('ROU Asset')} — Settlement Schedule`
 
   } else if (section === 'portfolio_performing') {
     // idx = 'principal' | 'interest'
@@ -807,7 +808,7 @@ function openModal(type, section, idx) {
       ? (portfolio.value.performing.amount || 0)
       : 0
     row = portfolio.value.performing
-    title = `Performing Portfolio — ${idx === 'principal' ? 'Principal Collections' : 'Interest Collections'}`
+    title = `Performing Portfolio — ${idx === 'principal' ? tx('Principal Collections') : tx('Interest Collections')}`
 
   } else if (section === 'portfolio_non_performing') {
     schedKey = idx === 'principal' ? 'principal_schedule' : 'interest_schedule'
@@ -815,7 +816,7 @@ function openModal(type, section, idx) {
       ? (portfolio.value.non_performing.amount || 0)
       : 0
     row = portfolio.value.non_performing
-    title = `Non-Performing Portfolio — ${idx === 'principal' ? 'Principal Collections' : 'Interest Collections'}`
+    title = `Non-Performing Portfolio — ${idx === 'principal' ? tx('Principal Collections') : tx('Interest Collections')}`
 
   } else if (section === 'other_debtors') {
     row = otherDebtors.value[idx]
@@ -827,13 +828,13 @@ function openModal(type, section, idx) {
     schedKey = idx === 'principal' ? 'portfolio_loans_principal_schedule' : 'portfolio_loans_interest_schedule'
     rowAmount = idx === 'principal' ? (liabilities.value.portfolio_loans_amount || 0) : 0
     row = liabilities.value
-    title = `Portfolio Loans — ${idx === 'principal' ? 'Principal Repayments' : 'Interest Payments'}`
+    title = `Portfolio Loans — ${idx === 'principal' ? tx('Principal Repayments') : tx('Interest Payments')}`
 
   } else if (section === 'lease_rent_liabilities') {
     row = leaseRentLiabilities.value[idx]
     schedKey = type === 'interest' ? 'interest_schedule' : 'rent_schedule'
     rowAmount = row.amount || 0
-    title = `${row.label || 'Lease'} — ${type === 'interest' ? 'Interest Schedule' : 'Rent Payment Schedule'}`
+    title = `${row.label || 'Lease'} — ${type === 'interest' ? tx('Interest Schedule') : tx('Rent Payment Schedule')}`
 
   } else if (section === 'other_creditors') {
     row = otherCreditors.value[idx]
@@ -845,7 +846,7 @@ function openModal(type, section, idx) {
     row = ltBankLoans.value[idx]
     schedKey = type === 'interest' ? 'interest_schedule' : 'installment_schedule'
     rowAmount = row.amount || 0
-    title = `${row.label || 'Loan'} — ${type === 'interest' ? 'Interest Schedule' : 'Installment Schedule'}`
+    title = `${row.label || 'Loan'} — ${type === 'interest' ? tx('Interest Schedule') : tx('Installment Schedule')}`
 
   } else if (section === 'other_lt_liabilities') {
     row = otherLtLiabilities.value[idx]
@@ -857,7 +858,7 @@ function openModal(type, section, idx) {
     row = equity.value
     schedKey = 'retained_earnings_dividend_schedule'
     rowAmount = equity.value.retained_earnings || 0
-    title = 'Retained Earnings — Dividend Distribution Schedule'
+    title = tx('Retained Earnings — Dividend Distribution Schedule')
 
   } else {
     return
@@ -988,7 +989,7 @@ async function save() {
   saveError.value = ''
   try {
     await doSave()
-    if (!pageLeft) showToast({ message: 'Opening balance saved successfully.', type: 'success' })
+    if (!pageLeft) showToast({ message: tx('Opening balance saved successfully.'), type: 'success' })
   } catch (e) {
     saveError.value = e.message
   } finally {

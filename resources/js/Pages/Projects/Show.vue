@@ -1,9 +1,9 @@
 <template>
-  <Head :title="`${project.name} — Projects`" />
+  <Head :title="tx('{name} — Projects', { name: project.name })" />
   <ZaveroLayout accent="blue">
     <div class="pagehead">
       <div class="wk-title">
-        <Link :href="`/companies/${company.id}/projects`" class="small wk-back">← Projects</Link>
+        <Link :href="`/companies/${company.id}/projects`" class="small wk-back">{{ tx('← Projects') }}</Link>
         <p v-if="project.phase" class="eyebrow mb0">{{ project.phase }}</p>
         <div class="row gap2 wk-name">
           <h2 class="mb0">{{ project.name }}</h2>
@@ -11,44 +11,44 @@
         </div>
       </div>
       <div class="actions">
-        <div class="seg" role="group" aria-label="View">
-          <button type="button" class="btn sm" :class="{ 'btn-line': viewMode !== 'list' }" :aria-pressed="String(viewMode === 'list')" @click="viewMode = 'list'">List</button>
-          <button type="button" class="btn sm" :class="{ 'btn-line': viewMode !== 'kanban' }" :aria-pressed="String(viewMode === 'kanban')" @click="viewMode = 'kanban'">Kanban</button>
+        <div class="seg" role="group" :aria-label="tx('View')">
+          <button type="button" class="btn sm" :class="{ 'btn-line': viewMode !== 'list' }" :aria-pressed="String(viewMode === 'list')" @click="viewMode = 'list'">{{ tx('List') }}</button>
+          <button type="button" class="btn sm" :class="{ 'btn-line': viewMode !== 'kanban' }" :aria-pressed="String(viewMode === 'kanban')" @click="viewMode = 'kanban'">{{ tx('Kanban') }}</button>
         </div>
-        <button type="button" class="btn" @click="showAddTaskModal = true">+ Add Task</button>
+        <button type="button" class="btn" @click="showAddTaskModal = true">{{ tx('+ Add Task') }}</button>
       </div>
     </div>
 
     <div class="wk-page">
       <div class="tiles wk-tiles">
-        <div class="tile"><span>Tasks</span><b class="num">{{ project.tasks.length }}</b></div>
-        <div class="tile ok"><span>Done</span><b class="num">{{ doneTasks }}</b></div>
-        <div class="tile"><span>Hours Logged</span><b class="num">{{ totalHours.toFixed(1) }}</b></div>
-        <div class="tile wk-amber"><span>Internal Cost</span><b class="num">{{ fmtMoney(project.total_internal_cost) }}</b></div>
-        <div class="tile"><span>Total Cost</span><b class="num">{{ fmtMoney(project.total_project_cost) }}</b></div>
+        <div class="tile"><span>{{ tx('Tasks') }}</span><b class="num">{{ project.tasks.length }}</b></div>
+        <div class="tile ok"><span>{{ tx('Done') }}</span><b class="num">{{ doneTasks }}</b></div>
+        <div class="tile"><span>{{ tx('Hours Logged') }}</span><b class="num">{{ totalHours.toFixed(1) }}</b></div>
+        <div class="tile wk-amber"><span>{{ tx('Internal Cost') }}</span><b class="num">{{ fmtMoney(project.total_internal_cost) }}</b></div>
+        <div class="tile"><span>{{ tx('Total Cost') }}</span><b class="num">{{ fmtMoney(project.total_project_cost) }}</b></div>
       </div>
 
       <section class="card">
         <div class="row wk-progress-head">
-          <strong class="small">Overall Progress</strong>
+          <strong class="small">{{ tx('Overall Progress') }}</strong>
           <b class="num wk-blue">{{ overallProgress }}%</b>
         </div>
-        <div class="wk-meter wk-big" role="progressbar" :aria-valuenow="overallProgress" aria-valuemin="0" aria-valuemax="100" aria-label="Overall progress"><span :class="overallProgress >= 100 ? 'tone-green' : 'tone-blue'" :style="{ width: overallProgress + '%' }"></span></div>
-        <p class="small mute mb0 wk-dates"><span>📅 {{ fmtDate(project.start_date) || 'No start date' }}</span><span>🏁 {{ fmtDate(project.end_date) || 'No end date' }}</span></p>
+        <div class="wk-meter wk-big" role="progressbar" :aria-valuenow="overallProgress" aria-valuemin="0" aria-valuemax="100" :aria-label="tx('Overall progress')"><span :class="overallProgress >= 100 ? 'tone-green' : 'tone-blue'" :style="{ width: overallProgress + '%' }"></span></div>
+        <p class="small mute mb0 wk-dates"><span>📅 {{ fmtDate(project.start_date) || tx('No start date') }}</span><span>🏁 {{ fmtDate(project.end_date) || tx('No end date') }}</span></p>
       </section>
 
       <!-- the tasks as a list -->
       <div v-if="viewMode === 'list'" class="wk-tasks">
-        <div v-if="project.tasks.length === 0" class="empty wk-empty"><p class="mute small mb0">No tasks yet — click "Add Task" to get started</p></div>
+        <div v-if="project.tasks.length === 0" class="empty wk-empty"><p class="mute small mb0">{{ tx('No tasks yet — click "Add Task" to get started') }}</p></div>
         <article v-for="task in project.tasks" :key="task.id" class="card wk-task">
           <div class="wk-task-row" @click="toggleTask(task.id)">
-            <button type="button" class="wk-task-toggle" :aria-expanded="String(expandedTasks.includes(task.id))" :aria-label="'Time logs of ' + task.name" @click.stop="toggleTask(task.id)">
+            <button type="button" class="wk-task-toggle" :aria-expanded="String(expandedTasks.includes(task.id))" :aria-label="tx('Time logs of {name}', { name: task.name })" @click.stop="toggleTask(task.id)">
               <span class="wk-order">{{ task.order }}</span>
               <i class="wk-dot" :class="taskStatusDotClass(task.status)" aria-hidden="true"></i>
               <span class="wk-task-name">
                 <strong>{{ task.name }}</strong>
-                <span v-if="task.depends_on_task_id" class="small mute"> ← depends on #{{ taskOrderById(task.depends_on_task_id) }}</span>
-                <span v-if="task.description" class="small mute wk-task-desc">{{ task.description }}</span>
+                <span v-if="task.depends_on_task_id" class="small mute">{{ ' ' }}{{ tx('← depends on #{taskOrderById}', { taskOrderById: taskOrderById(task.depends_on_task_id) }) }}</span>
+                <span v-if="task.description" class="small mute wk-task-desc">{{ tx(task.description) }}</span>
               </span>
               <span class="wk-chev" :class="{ 'wk-open': expandedTasks.includes(task.id) }" aria-hidden="true">⌄</span>
             </button>
@@ -63,23 +63,23 @@
               <span v-for="a in task.assignees.slice(0, 3)" :key="a.id" class="wk-avatar" :title="a.name">{{ a.name.charAt(0).toUpperCase() }}</span>
               <span v-if="task.assignees.length > 3" class="wk-avatar wk-more">+{{ task.assignees.length - 3 }}</span>
             </span>
-            <span class="small mute num">⏱ {{ task.total_hours.toFixed(1) }}h</span>
+            <span class="small mute num">{{ tx('⏱ {n}h', { n: task.total_hours.toFixed(1) }) }}</span>
             <span class="wk-tools" @click.stop>
-              <button type="button" class="wk-ic wk-log" :aria-label="'Log time on ' + task.name" title="Log time" @click="openLogModal(task)">⏱</button>
-              <button type="button" class="wk-ic" :aria-label="'Edit ' + task.name" title="Edit task" @click="openEditTask(task)">✎</button>
-              <button type="button" class="wk-ic dng" :aria-label="'Delete ' + task.name" title="Delete" @click="deleteTask(task.id)">✕</button>
+              <button type="button" class="wk-ic wk-log" :aria-label="tx('Log time on {name}', { name: task.name })" :title="tx('Log time')" @click="openLogModal(task)">⏱</button>
+              <button type="button" class="wk-ic" :aria-label="tx('Edit {name}', { name: task.name })" :title="tx('Edit task')" @click="openEditTask(task)">✎</button>
+              <button type="button" class="wk-ic dng" :aria-label="tx('Delete {name}', { name: task.name })" :title="tx('Delete')" @click="deleteTask(task.id)">✕</button>
             </span>
           </div>
           <div v-if="expandedTasks.includes(task.id)" class="wk-logs">
-            <p v-if="task.logs.length === 0" class="small mute tc mb0">No time logs yet</p>
+            <p v-if="task.logs.length === 0" class="small mute tc mb0">{{ tx('No time logs yet') }}</p>
             <ul v-else>
               <li v-for="log in task.logs" :key="log.id" class="row gap3 small">
                 <strong class="wk-blue wk-log-user">{{ log.user_name }}</strong>
                 <span class="mute">{{ fmtDate(log.log_date) }}</span>
-                <strong class="num">{{ log.hours }}h</strong>
-                <span v-if="log.progress_pct" class="mute">→ {{ log.progress_pct }}% progress</span>
+                <strong class="num">{{ tx('{hours}h', { hours: log.hours }) }}</strong>
+                <span v-if="log.progress_pct" class="mute">{{ tx('→ {progress_pct}% progress', { progress_pct: log.progress_pct }) }}</span>
                 <span v-if="log.notes" class="mute wk-log-notes">{{ log.notes }}</span>
-                <button type="button" class="wk-ic dng wk-end" :aria-label="'Delete the log of ' + log.user_name" @click="deleteLog(task.id, log.id)">✕</button>
+                <button type="button" class="wk-ic dng wk-end" :aria-label="tx('Delete the log of {user_name}', { user_name: log.user_name })" @click="deleteLog(task.id, log.id)">✕</button>
               </li>
             </ul>
           </div>
@@ -90,7 +90,7 @@
       <div v-else class="wk-kanban">
         <section v-for="col in kanbanColumns" :key="col.status" class="card wk-col" :class="col.headerClass">
           <div class="row wk-col-head">
-            <strong class="small">{{ col.label }}</strong>
+            <strong class="small">{{ tx(col.label) }}</strong>
             <span class="badge wk-flat">{{ tasksByStatus(col.status).length }}</span>
           </div>
           <div class="wk-col-body">
@@ -100,16 +100,16 @@
                 <span class="badge wk-status" :class="priorityBadgeClass(task.priority)" :title="task.priority">{{ task.priority.charAt(0).toUpperCase() }}</span>
               </div>
               <span class="wk-meter"><span :style="{ width: task.progress_pct + '%' }"></span></span>
-              <p class="row small mute mb0 wk-kcard-meta"><span>{{ task.due_date ? fmtDate(task.due_date) : '—' }}</span><span>⏱ {{ task.total_hours.toFixed(1) }}h</span></p>
+              <p class="row small mute mb0 wk-kcard-meta"><span>{{ task.due_date ? fmtDate(task.due_date) : '—' }}</span><span>{{ tx('⏱ {n}h', { n: task.total_hours.toFixed(1) }) }}</span></p>
               <div class="row wk-kcard-foot">
                 <span class="wk-avatars"><span v-for="a in task.assignees.slice(0, 3)" :key="a.id" class="wk-avatar" :title="a.name">{{ a.name.charAt(0) }}</span></span>
                 <span class="wk-tools wk-hover">
-                  <button type="button" class="wk-ic wk-log" :aria-label="'Log time on ' + task.name" @click.stop="openLogModal(task)">⏱</button>
-                  <button type="button" class="wk-ic" :aria-label="'Edit ' + task.name" @click.stop="openEditTask(task)">✎</button>
+                  <button type="button" class="wk-ic wk-log" :aria-label="tx('Log time on {name}', { name: task.name })" @click.stop="openLogModal(task)">⏱</button>
+                  <button type="button" class="wk-ic" :aria-label="tx('Edit {name}', { name: task.name })" @click.stop="openEditTask(task)">✎</button>
                 </span>
               </div>
             </div>
-            <p v-if="tasksByStatus(col.status).length === 0" class="small mute tc mb0 wk-none">No tasks</p>
+            <p v-if="tasksByStatus(col.status).length === 0" class="small mute tc mb0 wk-none">{{ tx('No tasks') }}</p>
           </div>
         </section>
       </div>
@@ -118,44 +118,44 @@
       <section class="card">
         <div class="row wk-exp-head">
           <div>
-            <p class="eyebrow mb0">External Expenses</p>
-            <h3 class="mb0">Project Cost Card</h3>
+            <p class="eyebrow mb0">{{ tx('External Expenses') }}</p>
+            <h3 class="mb0">{{ tx('Project Cost Card') }}</h3>
           </div>
           <div class="row gap3">
             <div class="wk-exp-total">
-              <span class="small mute">Total External</span>
+              <span class="small mute">{{ tx('Total External') }}</span>
               <b class="num t-amber">{{ fmtMoney(project.total_external_cost) }}</b>
             </div>
-            <button type="button" class="btn btn-amber" @click="showExpenseModal = true">+ Add Expense</button>
+            <button type="button" class="btn btn-amber" @click="showExpenseModal = true">{{ tx('+ Add Expense') }}</button>
           </div>
         </div>
-        <p v-if="project.expenses.length === 0" class="small mute tc mb0 wk-none">No external expenses logged yet</p>
+        <p v-if="project.expenses.length === 0" class="small mute tc mb0 wk-none">{{ tx('No external expenses logged yet') }}</p>
         <div v-else class="tw nomax">
           <table>
             <thead>
               <tr>
-                <th>Category</th>
-                <th>Description</th>
-                <th>Date</th>
-                <th class="num">Amount</th>
-                <th class="tc">By</th>
-                <th><span class="vh">Delete</span></th>
+                <th>{{ tx('Category') }}</th>
+                <th>{{ tx('Description') }}</th>
+                <th>{{ tx('Date') }}</th>
+                <th class="num">{{ tx('Amount') }}</th>
+                <th class="tc">{{ tx('By') }}</th>
+                <th><span class="vh">{{ tx('Delete') }}</span></th>
               </tr>
             </thead>
             <tbody>
               <tr v-for="exp in project.expenses" :key="exp.id">
                 <td><span class="badge wk-status" :class="expenseCategoryClass(exp.category)">{{ exp.display_category || exp.category }}</span></td>
-                <td class="name-cell">{{ exp.description }}</td>
+                <td class="name-cell">{{ tx(exp.description) }}</td>
                 <td class="mute">{{ fmtDate(exp.expense_date) }}</td>
                 <td class="num"><strong>{{ fmtMoney(exp.amount) }}</strong></td>
                 <td class="tc small mute">{{ exp.created_by_name }}</td>
-                <td class="tc"><button type="button" class="wk-ic dng" :aria-label="'Delete ' + exp.description" @click="deleteExpense(exp.id)">✕</button></td>
+                <td class="tc"><button type="button" class="wk-ic dng" :aria-label="tx('Delete {description}', { description: exp.description })" @click="deleteExpense(exp.id)">✕</button></td>
               </tr>
             </tbody>
             <tfoot>
               <tr class="tot">
-                <td colspan="3">Total Internal Labor + External</td>
-                <td class="num"><span class="small mute">Internal: {{ fmtMoney(project.total_internal_cost) }}</span><br>{{ fmtMoney(project.total_project_cost) }}</td>
+                <td colspan="3">{{ tx('Total Internal Labor + External') }}</td>
+                <td class="num"><span class="small mute">{{ tx('Internal: {fmtMoney}', { fmtMoney: fmtMoney(project.total_internal_cost) }) }}</span><br>{{ fmtMoney(project.total_project_cost) }}</td>
                 <td colspan="2"></td>
               </tr>
             </tfoot>
@@ -165,166 +165,166 @@
     </div>
 
     <!-- add or edit a task -->
-    <ZvModal :open="!!(showAddTaskModal || editingTask)" :title="editingTask ? 'Edit Task' : 'Add Task'" dismiss="backdrop" @close="closeTaskModal">
+    <ZvModal :open="!!(showAddTaskModal || editingTask)" :title="editingTask ? tx('Edit Task') : tx('Add Task')" dismiss="backdrop" @close="closeTaskModal">
       <div class="wk-form">
         <div class="fld">
-          <label class="fld-label" for="wk-task-name">Task Name *</label>
-          <input id="wk-task-name" v-model="taskForm.name" type="text" placeholder="e.g. Review financial statements" class="inp" />
+          <label class="fld-label" for="wk-task-name">{{ tx('Task Name *') }}</label>
+          <input id="wk-task-name" v-model="taskForm.name" type="text" :placeholder="tx('e.g. Review financial statements')" class="inp" />
         </div>
         <div class="fld">
-          <label class="fld-label" for="wk-task-desc">Description</label>
+          <label class="fld-label" for="wk-task-desc">{{ tx('Description') }}</label>
           <textarea id="wk-task-desc" v-model="taskForm.description" rows="2" class="inp"></textarea>
         </div>
         <div class="wk-pair">
         <div class="fld">
-          <label class="fld-label" for="wk-task-status">Status</label>
+          <label class="fld-label" for="wk-task-status">{{ tx('Status') }}</label>
           <select id="wk-task-status" v-model="taskForm.status" class="sel">
-            <option value="not_started">Not Started</option>
-            <option value="in_progress">In Progress</option>
-            <option value="completed">Completed</option>
-            <option value="blocked">Blocked</option>
+            <option value="not_started">{{ tx('Not Started') }}</option>
+            <option value="in_progress">{{ tx('In Progress') }}</option>
+            <option value="completed">{{ tx('Completed') }}</option>
+            <option value="blocked">{{ tx('Blocked') }}</option>
           </select>
         </div>
         <div class="fld">
-          <label class="fld-label" for="wk-task-priority">Priority</label>
+          <label class="fld-label" for="wk-task-priority">{{ tx('Priority') }}</label>
           <select id="wk-task-priority" v-model="taskForm.priority" class="sel">
-            <option value="low">Low</option>
-            <option value="medium">Medium</option>
-            <option value="high">High</option>
+            <option value="low">{{ tx('Low') }}</option>
+            <option value="medium">{{ tx('Medium') }}</option>
+            <option value="high">{{ tx('High') }}</option>
           </select>
         </div>
         <div class="fld">
-          <label class="fld-label" for="wk-task-start">Start Date</label>
+          <label class="fld-label" for="wk-task-start">{{ tx('Start Date') }}</label>
           <input id="wk-task-start" v-model="taskForm.start_date" type="date" class="inp" />
         </div>
         <div class="fld">
-          <label class="fld-label" for="wk-task-due">Due Date</label>
+          <label class="fld-label" for="wk-task-due">{{ tx('Due Date') }}</label>
           <input id="wk-task-due" v-model="taskForm.due_date" type="date" class="inp" />
         </div>
         <div class="fld">
-          <label class="fld-label" for="wk-task-days">Estimated Days</label>
+          <label class="fld-label" for="wk-task-days">{{ tx('Estimated Days') }}</label>
           <input id="wk-task-days" v-model="taskForm.estimated_days" type="number" min="1" class="inp" />
         </div>
         <div class="fld">
-          <label class="fld-label" for="wk-task-progress">Progress %</label>
+          <label class="fld-label" for="wk-task-progress">{{ tx('Progress %') }}</label>
           <input id="wk-task-progress" v-model="taskForm.progress_pct" type="number" min="0" max="100" class="inp" />
         </div>
         </div>
         <div v-if="project.tasks.length > 0" class="fld">
-          <label class="fld-label" for="wk-task-after">Depends On (runs after)</label>
+          <label class="fld-label" for="wk-task-after">{{ tx('Depends On (runs after)') }}</label>
           <select id="wk-task-after" v-model="taskForm.depends_on_task_id" class="sel">
-            <option :value="null">— None —</option>
+            <option :value="null">{{ tx('— None —') }}</option>
             <template v-for="t in project.tasks" :key="t.id">
               <option v-if="!editingTask || t.id !== editingTask.id" :value="t.id">#{{ t.order }} {{ t.name }}</option>
             </template>
           </select>
         </div>
         <div class="fld">
-          <span id="wk-assign-label" class="fld-label">Assign To</span>
+          <span id="wk-assign-label" class="fld-label">{{ tx('Assign To') }}</span>
           <div class="wk-assign" role="group" aria-labelledby="wk-assign-label">
             <button v-for="user in companyUsers" :key="user.id" type="button" class="btn sm" :class="{ 'btn-line': !taskForm.assignee_ids.includes(user.id) }" :aria-pressed="String(taskForm.assignee_ids.includes(user.id))" @click="toggleAssignee(user.id)"><span class="wk-avatar sm" aria-hidden="true">{{ user.name.charAt(0) }}</span> {{ user.name }}</button>
           </div>
         </div>
       </div>
       <template #footer>
-        <button type="button" class="btn btn-line" @click="closeTaskModal">Cancel</button>
-        <button type="button" class="btn" :disabled="saving" @click="saveTask">{{ saving ? 'Saving...' : (editingTask ? 'Update Task' : 'Add Task') }}</button>
+        <button type="button" class="btn btn-line" @click="closeTaskModal">{{ tx('Cancel') }}</button>
+        <button type="button" class="btn" :disabled="saving" @click="saveTask">{{ saving ? tx('Saving...') : (editingTask ? tx('Update Task') : tx('Add Task')) }}</button>
       </template>
     </ZvModal>
 
     <!-- log time on a task -->
-    <ZvModal :open="!!(showLogModal && loggingTask)" title="Log Time" :subtitle="loggingTask?.name || ''" dismiss="backdrop" @close="showLogModal = false">
+    <ZvModal :open="!!(showLogModal && loggingTask)" :title="tx('Log Time')" :subtitle="loggingTask?.name || ''" dismiss="backdrop" @close="showLogModal = false">
       <div class="wk-form">
         <div class="wk-pair">
         <div class="fld">
-          <label class="fld-label" for="wk-log-date">Date *</label>
+          <label class="fld-label" for="wk-log-date">{{ tx('Date *') }}</label>
           <input id="wk-log-date" v-model="logForm.log_date" type="date" class="inp" />
         </div>
         <div class="fld">
-          <label class="fld-label" for="wk-log-hours">Hours *</label>
-          <input id="wk-log-hours" v-model="logForm.hours" type="number" min="0.25" max="24" step="0.25" placeholder="e.g. 3.5" class="inp" />
+          <label class="fld-label" for="wk-log-hours">{{ tx('Hours *') }}</label>
+          <input id="wk-log-hours" v-model="logForm.hours" type="number" min="0.25" max="24" step="0.25" :placeholder="tx('e.g. 3.5')" class="inp" />
         </div>
         </div>
         <div class="fld">
-          <label class="fld-label" for="wk-log-progress">Update Progress % <span class="mute">(optional)</span></label>
+          <label class="fld-label" for="wk-log-progress">{{ tx('Update Progress %') }} <span class="mute">{{ tx('(optional)') }}</span></label>
           <div class="row gap3">
             <input id="wk-log-progress" v-model="logForm.progress_pct" type="range" min="0" max="100" step="5" class="wk-range" />
             <b class="num wk-range-value">{{ logForm.progress_pct || 0 }}%</b>
           </div>
         </div>
         <div class="fld">
-          <label class="fld-label" for="wk-log-notes">Notes</label>
-          <textarea id="wk-log-notes" v-model="logForm.notes" rows="2" placeholder="What did you accomplish?" class="inp"></textarea>
+          <label class="fld-label" for="wk-log-notes">{{ tx('Notes') }}</label>
+          <textarea id="wk-log-notes" v-model="logForm.notes" rows="2" :placeholder="tx('What did you accomplish?')" class="inp"></textarea>
         </div>
       </div>
       <template #footer>
-        <button type="button" class="btn btn-line" @click="showLogModal = false">Cancel</button>
-        <button type="button" class="btn wk-green" :disabled="saving" @click="saveLog">{{ saving ? 'Saving...' : 'Log Time' }}</button>
+        <button type="button" class="btn btn-line" @click="showLogModal = false">{{ tx('Cancel') }}</button>
+        <button type="button" class="btn wk-green" :disabled="saving" @click="saveLog">{{ saving ? tx('Saving...') : tx('Log Time') }}</button>
       </template>
     </ZvModal>
 
     <!-- add an external expense -->
-    <ZvModal :open="showExpenseModal" title="Add External Expense" dismiss="backdrop" @close="showExpenseModal = false">
+    <ZvModal :open="showExpenseModal" :title="tx('Add External Expense')" dismiss="backdrop" @close="showExpenseModal = false">
       <div class="wk-form">
         <div class="fld">
-          <label class="fld-label" for="wk-exp-category">Category *</label>
+          <label class="fld-label" for="wk-exp-category">{{ tx('Category *') }}</label>
           <select id="wk-exp-category" v-model="expenseForm.category" class="sel">
-            <optgroup label="People">
-              <option value="consultant">Consultant</option>
-              <option value="freelancer">Freelancer</option>
-              <option value="legal">Legal Fees</option>
-              <option value="accounting">Accounting &amp; Audit</option>
-              <option value="training">Training</option>
+            <optgroup :label="tx('People')">
+              <option value="consultant">{{ tx('Consultant') }}</option>
+              <option value="freelancer">{{ tx('Freelancer') }}</option>
+              <option value="legal">{{ tx('Legal Fees') }}</option>
+              <option value="accounting">{{ tx('Accounting & Audit') }}</option>
+              <option value="training">{{ tx('Training') }}</option>
             </optgroup>
-            <optgroup label="Technology">
-              <option value="software">Software / IT</option>
-              <option value="saas_subscription">SaaS Subscription</option>
-              <option value="hardware">Hardware / Equipment</option>
+            <optgroup :label="tx('Technology')">
+              <option value="software">{{ tx('Software / IT') }}</option>
+              <option value="saas_subscription">{{ tx('SaaS Subscription') }}</option>
+              <option value="hardware">{{ tx('Hardware / Equipment') }}</option>
             </optgroup>
-            <optgroup label="Operations">
-              <option value="purchase">Purchase</option>
-              <option value="raw_materials">Raw Materials</option>
-              <option value="maintenance">Maintenance &amp; Repair</option>
-              <option value="logistics">Logistics &amp; Shipping</option>
-              <option value="insurance">Insurance</option>
+            <optgroup :label="tx('Operations')">
+              <option value="purchase">{{ tx('Purchase') }}</option>
+              <option value="raw_materials">{{ tx('Raw Materials') }}</option>
+              <option value="maintenance">{{ tx('Maintenance & Repair') }}</option>
+              <option value="logistics">{{ tx('Logistics & Shipping') }}</option>
+              <option value="insurance">{{ tx('Insurance') }}</option>
             </optgroup>
-            <optgroup label="Commercial">
-              <option value="marketing">Marketing</option>
-              <option value="travel">Travel</option>
-              <option value="accommodation">Accommodation</option>
+            <optgroup :label="tx('Commercial')">
+              <option value="marketing">{{ tx('Marketing') }}</option>
+              <option value="travel">{{ tx('Travel') }}</option>
+              <option value="accommodation">{{ tx('Accommodation') }}</option>
             </optgroup>
-            <optgroup label="Finance &amp; Admin">
-              <option value="government_fees">Government Fees</option>
-              <option value="bank_charges">Bank Charges</option>
+            <optgroup :label="tx('Finance & Admin')">
+              <option value="government_fees">{{ tx('Government Fees') }}</option>
+              <option value="bank_charges">{{ tx('Bank Charges') }}</option>
             </optgroup>
-            <optgroup label="Other">
-              <option value="other">Other</option>
+            <optgroup :label="tx('Other')">
+              <option value="other">{{ tx('Other') }}</option>
             </optgroup>
           </select>
         </div>
         <div class="fld">
-          <label class="fld-label" for="wk-exp-label">Custom Label <span class="mute">(optional — overrides category name in display)</span></label>
+          <label class="fld-label" for="wk-exp-label">{{ tx('Custom Label') }} <span class="mute">{{ tx('(optional — overrides category name in display)') }}</span></label>
           <input id="wk-exp-label" v-model="expenseForm.custom_category" type="text" :placeholder="expenseCategoryPlaceholder(expenseForm.category)" class="inp" />
-          <p v-if="expenseForm.custom_category" class="small wk-blue mb0">Will display as: <strong>{{ expenseForm.custom_category }}</strong></p>
+          <p v-if="expenseForm.custom_category" class="small wk-blue mb0">{{ tx('Will display as:') }} <strong>{{ expenseForm.custom_category }}</strong></p>
         </div>
         <div class="fld">
-          <label class="fld-label" for="wk-exp-desc">Description *</label>
-          <input id="wk-exp-desc" v-model="expenseForm.description" type="text" placeholder="e.g. Legal review by Smith &amp; Co" class="inp" />
+          <label class="fld-label" for="wk-exp-desc">{{ tx('Description *') }}</label>
+          <input id="wk-exp-desc" v-model="expenseForm.description" type="text" :placeholder="tx('e.g. Legal review by Smith & Co')" class="inp" />
         </div>
         <div class="wk-pair">
         <div class="fld">
-          <label class="fld-label" for="wk-exp-amount">Amount *</label>
+          <label class="fld-label" for="wk-exp-amount">{{ tx('Amount *') }}</label>
           <input id="wk-exp-amount" v-model="expenseForm.amount" type="number" min="0" step="0.01" placeholder="0.00" class="inp" />
         </div>
         <div class="fld">
-          <label class="fld-label" for="wk-exp-date">Date *</label>
+          <label class="fld-label" for="wk-exp-date">{{ tx('Date *') }}</label>
           <input id="wk-exp-date" v-model="expenseForm.expense_date" type="date" class="inp" />
         </div>
         </div>
       </div>
       <template #footer>
-        <button type="button" class="btn btn-line" @click="showExpenseModal = false">Cancel</button>
-        <button type="button" class="btn btn-amber" :disabled="saving" @click="saveExpense">{{ saving ? 'Saving...' : 'Add Expense' }}</button>
+        <button type="button" class="btn btn-line" @click="showExpenseModal = false">{{ tx('Cancel') }}</button>
+        <button type="button" class="btn btn-amber" :disabled="saving" @click="saveExpense">{{ saving ? tx('Saving...') : tx('Add Expense') }}</button>
       </template>
     </ZvModal>
   </ZaveroLayout>
@@ -335,6 +335,7 @@ import { ref, reactive, computed } from 'vue'
 import { Head, Link } from '@inertiajs/vue3'
 import ZaveroLayout from '@/Layouts/ZaveroLayout.vue'
 import ZvModal from '@/Components/Zavero/ZvModal.vue'
+import { tx } from '@/i18n/tx'
 
 const props = defineProps({
   company:      { type: Object, required: true },
@@ -416,10 +417,10 @@ const overallProgress = computed(() => {
 })
 
 const kanbanColumns = [
-  { status: 'not_started', label: 'Not Started', headerClass: '' },
-  { status: 'in_progress', label: 'In Progress',  headerClass: 'tone-blue' },
-  { status: 'blocked',     label: 'Blocked',       headerClass: 'tone-red' },
-  { status: 'completed',   label: 'Completed',     headerClass: 'tone-green' },
+  { status: 'not_started', label: tx('Not Started'), headerClass: '' },
+  { status: 'in_progress', label: tx('In Progress'),  headerClass: 'tone-blue' },
+  { status: 'blocked',     label: tx('Blocked'),       headerClass: 'tone-red' },
+  { status: 'completed',   label: tx('Completed'),     headerClass: 'tone-green' },
 ]
 
 function tasksByStatus(status) { return project.tasks.filter(t => t.status === status) }
@@ -472,7 +473,7 @@ async function saveTask() {
 }
 
 async function deleteTask(taskId) {
-  if (!confirm('Delete this task and all its time logs?')) return
+  if (!confirm(tx('Delete this task and all its time logs?'))) return
   const res = await apiFetch(`${base}/tasks/${taskId}`, { method: 'DELETE' })
   if (!accepted(res, 'task deletion')) return
   await refreshProject()
@@ -508,7 +509,7 @@ async function saveExpense() {
 }
 
 async function deleteExpense(expId) {
-  if (!confirm('Delete this expense?')) return
+  if (!confirm(tx('Delete this expense?'))) return
   const res = await apiFetch(`${base}/expenses/${expId}`, { method: 'DELETE' })
   if (!accepted(res, 'expense deletion')) return
   await refreshProject()
@@ -527,7 +528,7 @@ function isOverdue(due, status) {
   return String(due).slice(0, 10) < todayLocal()
 }
 function statusLabel(s) {
-  return { not_started: 'Not Started', in_progress: 'In Progress', on_hold: 'On Hold', completed: 'Completed', cancelled: 'Cancelled' }[s] || s
+  return { not_started: tx('Not Started'), in_progress: tx('In Progress'), on_hold: tx('On Hold'), completed: 'Completed', cancelled: 'Cancelled' }[s] || s
 }
 // a tag in a tone ('wk-tag tone-x'), or grey ('wk-flat') when there is none
 const tag = tone => (tone ? 'wk-tag ' + tone : 'wk-flat')
@@ -535,7 +536,7 @@ function statusBadgeClass(s) {
   return tag({ in_progress: 'tone-blue', on_hold: 'tone-amber', completed: 'tone-green', cancelled: 'tone-red' }[s])
 }
 function taskStatusLabel(s) {
-  return { not_started: 'Not Started', in_progress: 'In Progress', completed: 'Done', blocked: 'Blocked' }[s] || s
+  return { not_started: tx('Not Started'), in_progress: tx('In Progress'), completed: 'Done', blocked: 'Blocked' }[s] || s
 }
 const TASK_TONE = { in_progress: 'tone-blue', completed: 'tone-green', blocked: 'tone-red' }
 function taskStatusBadgeClass(s) {
@@ -561,27 +562,27 @@ function expenseCategoryClass(c) {
 // ADD this new function right after expenseCategoryClass:
   function expenseCategoryPlaceholder(c) {
     const map = {
-      consultant: 'McKinsey Strategy Review',
-      freelancer: 'John Doe — UX Design',
-      legal: 'Smith & Co — SPA Review',
-      accounting: 'KPMG — Annual Audit',
-      training: 'Excel Advanced Course',
-      software: 'Custom ERP Module',
-      saas_subscription: 'Salesforce CRM',
-      hardware: 'Dell Servers x5',
-      purchase: 'Office Furniture',
-      raw_materials: 'Steel Coils Q1',
-      maintenance: 'AC Overhaul — HQ',
-      logistics: 'DHL — Q3 Shipments',
-      insurance: 'Property Insurance 2026',
-      marketing: 'Google Ads Campaign',
-      travel: 'Board Meeting — Dubai',
-      accommodation: 'Marriott — 3 nights',
-      government_fees: 'Commercial Registry Renewal',
-      bank_charges: 'LC Issuance Fees',
-      other: 'Add a specific label...',
+      consultant: tx('McKinsey Strategy Review'),
+      freelancer: tx('John Doe — UX Design'),
+      legal: tx('Smith & Co — SPA Review'),
+      accounting: tx('KPMG — Annual Audit'),
+      training: tx('Excel Advanced Course'),
+      software: tx('Custom ERP Module'),
+      saas_subscription: tx('Salesforce CRM'),
+      hardware: tx('Dell Servers x5'),
+      purchase: tx('Office Furniture'),
+      raw_materials: tx('Steel Coils Q1'),
+      maintenance: tx('AC Overhaul — HQ'),
+      logistics: tx('DHL — Q3 Shipments'),
+      insurance: tx('Property Insurance 2026'),
+      marketing: tx('Google Ads Campaign'),
+      travel: tx('Board Meeting — Dubai'),
+      accommodation: tx('Marriott — 3 nights'),
+      government_fees: tx('Commercial Registry Renewal'),
+      bank_charges: tx('LC Issuance Fees'),
+      other: tx('Add a specific label...'),
     }
-    return map[c] || 'Describe this expense...'
+    return map[c] || tx('Describe this expense...')
   }
 
 </script>

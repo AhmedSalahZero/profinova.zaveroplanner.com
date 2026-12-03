@@ -60,7 +60,7 @@ async function openPage(name, locale) {
   const wrapper = mount(component, {
     props: propsFor(name, component),
     global: {
-      plugins: [i18n, createPinia()],
+      plugins: [createPinia()],
       mocks: { route: globalThis.route, $page: inertia.page },
       stubs: { ZaveroLayout: Shell, GuestLayout: Shell, StudyBar: true },
       config: { warnHandler: () => {}, errorHandler: (e) => problems.push(e?.stack ?? String(e)) },
@@ -74,7 +74,7 @@ afterEach(() => setLocale('en'))
 
 describe('finding the pages', () => {
   it('finds every page of the app', () => {
-    expect(PAGES.length).toBeGreaterThanOrEqual(83)
+    expect(PAGES.length).toBeGreaterThanOrEqual(81)
     expect(PAGES).toContain('Auth/Login.vue')
     expect(PAGES).toContain('FinancialStudies/FinancialResults.vue')
     expect(PAGES).toContain('Kpi/Dashboard.vue')

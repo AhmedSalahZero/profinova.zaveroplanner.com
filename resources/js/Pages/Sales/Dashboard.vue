@@ -1,67 +1,67 @@
 <template>
-  <Head :title="`Loan Portfolio Dashboard — ${company.name}`" />
+  <Head :title="tx('Loan Portfolio Dashboard — {name}', { name: company.name })" />
   <ZaveroLayout accent="blue">
 
     <div class="pagehead">
       <div>
-        <p class="eyebrow">Sales</p>
-        <h2>Loan Portfolio Dashboard</h2>
-        <p class="lead mb0">{{ company.name }} — Real-time portfolio intelligence</p>
+        <p class="eyebrow">{{ tx('Sales') }}</p>
+        <h2>{{ tx('Loan Portfolio Dashboard') }}</h2>
+        <p class="lead mb0">{{ tx('{name} — Real-time portfolio intelligence', { name: company.name }) }}</p>
         <div class="row mt3 db-dates">
-          <input v-model="dateFrom" type="date" class="inp" aria-label="From" @change="loadDashboard" />
+          <input v-model="dateFrom" type="date" class="inp" :aria-label="tx('From')" @change="loadDashboard" />
           <span class="mute" aria-hidden="true">→</span>
-          <input v-model="dateTo" type="date" class="inp" aria-label="To" @change="loadDashboard" />
+          <input v-model="dateTo" type="date" class="inp" :aria-label="tx('To')" @change="loadDashboard" />
         </div>
       </div>
       <div class="actions">
-        <Link :href="`/companies/${company.id}/sales/reports`" class="btn">Full Reports</Link>
-        <Link :href="`/companies/${company.id}/profitability`" class="btn btn-line">Profitability</Link>
-        <Link :href="`/companies/${company.id}/expenses`" class="btn btn-amber">Expense</Link>
-        <Link :href="`/companies/${company.id}/sales/upload`" class="btn btn-line">Upload Data</Link>
-        <Link :href="`/companies/${company.id}/financial-statements`" class="btn btn-line">Financial Statements</Link>
+        <Link :href="`/companies/${company.id}/sales/reports`" class="btn">{{ tx('Full Reports') }}</Link>
+        <Link :href="`/companies/${company.id}/profitability`" class="btn btn-line">{{ tx('Profitability') }}</Link>
+        <Link :href="`/companies/${company.id}/expenses`" class="btn btn-amber">{{ tx('Expense') }}</Link>
+        <Link :href="`/companies/${company.id}/sales/upload`" class="btn btn-line">{{ tx('Upload Data') }}</Link>
+        <Link :href="`/companies/${company.id}/financial-statements`" class="btn btn-line">{{ tx('Financial Statements') }}</Link>
       </div>
     </div>
 
-    <p v-if="loading" class="note info">Loading dashboard data...</p>
+    <p v-if="loading" class="note info">{{ tx('Loading dashboard data...') }}</p>
 
     <template v-else>
 
       <!-- the disbursements -->
-      <p class="eyebrow">Disbursement Update</p>
+      <p class="eyebrow">{{ tx('Disbursement Update') }}</p>
       <div class="tiles db-kpis">
         <div class="tile">
-          <span>Last Month in Range · {{ kpis.current_month_label }}</span>
+          <span>{{ tx('Last Month in Range · {current_month_label}', { current_month_label: kpis.current_month_label }) }}</span>
           <b>{{ fmt(kpis.current_month) }}</b>
-          <span>Total Loan Disbursements
-            <span class="badge db-gr" :class="growthClass(kpis.current_month_gr)">{{ growthText(kpis.current_month_gr) }} vs prior month</span>
+          <span>{{ tx('Total Loan Disbursements') }}
+            <span class="badge db-gr" :class="growthClass(kpis.current_month_gr)">{{ tx('{growthText} vs prior month', { growthText: growthText(kpis.current_month_gr) }) }}</span>
           </span>
         </div>
         <div class="tile">
-          <span>Last 3 Months in Range · {{ kpis.last_3_label }}</span>
+          <span>{{ tx('Last 3 Months in Range · {last_3_label}', { last_3_label: kpis.last_3_label }) }}</span>
           <b>{{ fmt(kpis.last_3_months) }}</b>
-          <span>Total Loan Disbursements
-            <span class="badge db-gr" :class="growthClass(kpis.last_3_months_gr)">{{ growthText(kpis.last_3_months_gr) }} vs prior 3M</span>
+          <span>{{ tx('Total Loan Disbursements') }}
+            <span class="badge db-gr" :class="growthClass(kpis.last_3_months_gr)">{{ tx('{growthText} vs prior 3M', { growthText: growthText(kpis.last_3_months_gr) }) }}</span>
           </span>
         </div>
         <div class="tile">
-          <span>Year to Date · {{ kpis.ytd_label }}</span>
+          <span>{{ tx('Year to Date · {ytd_label}', { ytd_label: kpis.ytd_label }) }}</span>
           <b>{{ fmt(kpis.ytd) }}</b>
-          <span>Total Loan Disbursements
-            <span class="badge db-gr">{{ kpis.avg_monthly > 0 ? fmt(kpis.avg_monthly) + ' / mo avg' : '—' }}</span>
+          <span>{{ tx('Total Loan Disbursements') }}
+            <span class="badge db-gr">{{ kpis.avg_monthly > 0 ? tx('{amount} / mo avg', { amount: fmt(kpis.avg_monthly) }) : '—' }}</span>
           </span>
         </div>
-        <div class="tile"><span>Avg Loan Size</span><b>{{ fmt(kpis.avg_loan_size) }}</b><span>Loan Amount ÷ Loan Count · {{ kpis.total_loans?.toLocaleString() }} total loans</span></div>
-        <div class="tile"><span>Active Customers</span><b>{{ kpis.active_customers?.toLocaleString() ?? '—' }}</b><span>Unique customers in period · {{ kpis.total_customers?.toLocaleString() }} total ever</span></div>
-        <div class="tile"><span>Best Month</span><b class="t-sm">{{ kpis.best_month_label ?? '—' }}</b><span>{{ fmt(kpis.best_month_value) }} · Worst: {{ kpis.worst_month_label ?? '—' }}</span></div>
+        <div class="tile"><span>{{ tx('Avg Loan Size') }}</span><b>{{ fmt(kpis.avg_loan_size) }}</b><span>{{ tx('Loan Amount ÷ Loan Count · {v} total loans', { v: kpis.total_loans?.toLocaleString() }) }}</span></div>
+        <div class="tile"><span>{{ tx('Active Customers') }}</span><b>{{ kpis.active_customers?.toLocaleString() ?? '—' }}</b><span>{{ tx('Unique customers in period · {v} total ever', { v: kpis.total_customers?.toLocaleString() }) }}</span></div>
+        <div class="tile"><span>{{ tx('Best Month') }}</span><b class="t-sm">{{ kpis.best_month_label ?? '—' }}</b><span>{{ tx('{fmt} · Worst: {v}', { fmt: fmt(kpis.best_month_value), v: kpis.worst_month_label ?? '—' }) }}</span></div>
       </div>
 
       <!-- the monthly trend and its growth -->
       <section class="chart">
         <div class="chart-head">
-          <div class="chart-title">Monthly Loan Disbursements Trend</div>
+          <div class="chart-title">{{ tx('Monthly Loan Disbursements Trend') }}</div>
           <div class="chart-leg">
-            <span><i class="db-k1"></i>Disbursements</span>
-            <span><i class="dash db-k3"></i>MoM Growth %</span>
+            <span><i class="db-k1"></i>{{ tx('Disbursements') }}</span>
+            <span><i class="dash db-k3"></i>{{ tx('MoM Growth %') }}</span>
           </div>
         </div>
         <div class="db-canvas"><canvas ref="trendChartCanvas"></canvas></div>
@@ -69,16 +69,16 @@
 
       <!-- the breakdowns -->
       <template v-if="breakdowns.length > 0">
-        <p class="eyebrow">Portfolio Breakdown Analysis</p>
+        <p class="eyebrow">{{ tx('Portfolio Breakdown Analysis') }}</p>
         <div class="dgrid">
           <section v-for="(bd, idx) in breakdowns" :key="bd.field" class="card">
             <div class="row db-head">
-              <h3 class="mb0">{{ bd.label }} Breakdown</h3>
+              <h3 class="mb0">{{ tx('{label} Breakdown', { label: bd.label }) }}</h3>
               <div class="row gap2">
-                <button type="button" class="btn btn-line sm" @click="exportBreakdown(bd)">Export</button>
-                <div class="seg" role="group" :aria-label="`${bd.label} view`">
-                  <button type="button" class="btn sm" :class="{ 'btn-line': bd.tab !== 'chart' }" :aria-pressed="String(bd.tab === 'chart')" @click="onTabChange(bd, idx)">Chart</button>
-                  <button type="button" class="btn sm" :class="{ 'btn-line': bd.tab !== 'table' }" :aria-pressed="String(bd.tab === 'table')" @click="bd.tab = 'table'">Table</button>
+                <button type="button" class="btn btn-line sm" @click="exportBreakdown(bd)">{{ tx('Export') }}</button>
+                <div class="seg" role="group" :aria-label="tx('{label} view', { label: bd.label })">
+                  <button type="button" class="btn sm" :class="{ 'btn-line': bd.tab !== 'chart' }" :aria-pressed="String(bd.tab === 'chart')" @click="onTabChange(bd, idx)">{{ tx('Chart') }}</button>
+                  <button type="button" class="btn sm" :class="{ 'btn-line': bd.tab !== 'table' }" :aria-pressed="String(bd.tab === 'table')" @click="bd.tab = 'table'">{{ tx('Table') }}</button>
                 </div>
               </div>
             </div>
@@ -91,15 +91,15 @@
               <table>
                 <thead>
                   <tr>
-                    <th>{{ bd.label }}</th>
-                    <th class="num">Loan Amount</th>
-                    <th class="num">% Share</th>
-                    <th class="num">Accum %</th>
+                    <th>{{ tx(bd.label) }}</th>
+                    <th class="num">{{ tx('Loan Amount') }}</th>
+                    <th class="num">{{ tx('% Share') }}</th>
+                    <th class="num">{{ tx('Accum %') }}</th>
                   </tr>
                 </thead>
                 <tbody>
                   <tr v-for="(row, ri) in bd.rows" :key="ri">
-                    <td class="name-cell">{{ row.label }}</td>
+                    <td class="name-cell">{{ tx(row.label) }}</td>
                     <td class="num">{{ fmt(row.value) }}</td>
                     <td class="num">{{ row.pct }}%</td>
                     <td class="num">{{ row.accum }}%</td>
@@ -107,7 +107,7 @@
                 </tbody>
                 <tfoot>
                   <tr class="tot">
-                    <td>Total</td>
+                    <td>{{ tx('Total') }}</td>
                     <td class="num">{{ fmt(bd.rows.reduce((s,r) => s + r.value, 0)) }}</td>
                     <td class="num">100%</td>
                     <td class="num">100%</td>
@@ -121,49 +121,49 @@
 
       <!-- the top achievers -->
       <template v-if="topAchievers.length > 0">
-        <p class="eyebrow">Top Achievers</p>
+        <p class="eyebrow">{{ tx('Top Achievers') }}</p>
         <div class="db-tops">
           <section v-for="achiever in topAchievers" :key="achiever.field" class="card">
             <div class="row db-head">
-              <p class="eyebrow mb0">Top {{ achiever.label }}</p>
-              <button type="button" class="btn btn-line sm" @click="openTakeaway(achiever)">Takeaways</button>
+              <p class="eyebrow mb0">{{ tx('Top {label}', { label: achiever.label }) }}</p>
+              <button type="button" class="btn btn-line sm" @click="openTakeaway(achiever)">{{ tx('Takeaways') }}</button>
             </div>
             <p class="db-top-name">{{ achiever.top_label }}</p>
             <p class="db-top-value">{{ fmt(achiever.top_value) }}</p>
             <span class="db-top-bar" aria-hidden="true"></span>
-            <p class="mute small mb0">{{ achiever.total_items }} total {{ achiever.label.toLowerCase() }}s</p>
+            <p class="mute small mb0">{{ tx('{total_items} total {toLowerCase}s', { total_items: achiever.total_items, toLowerCase: achiever.label.toLowerCase() }) }}</p>
           </section>
         </div>
       </template>
 
       <!-- the nature of the borrowers -->
       <template v-if="customerNature">
-        <p class="eyebrow">Borrower Nature Analysis</p>
+        <p class="eyebrow">{{ tx('Borrower Nature Analysis') }}</p>
         <div class="nat-grid">
           <button v-for="(cat, key) in customerNature.categories" :key="key" type="button" class="nat-card" :class="natureBg(cat.label)" @click="openNaturePopup(cat)">
             <span class="nat-label">{{ natureLabel(cat.label) }}</span>
             <b>{{ cat.count }}</b>
             <span class="nat-label">{{ fmt(cat.total_sales) }}</span>
-            <span class="mute small">Click for details</span>
+            <span class="mute small">{{ tx('Click for details') }}</span>
           </button>
         </div>
         <div class="card db-ret">
-          <div><span class="mute small">Retention Rate</span><b>{{ retentionRate }}%</b></div>
-          <div><span class="mute small">Churn (Dead)</span><b class="tone-red">{{ customerNature.categories?.dead?.count ?? 0 }}</b></div>
-          <div><span class="mute small">Reactivated</span><b class="tone-violet">{{ customerNature.categories?.stop_reactivated?.count ?? 0 }}</b></div>
-          <div><span class="mute small">New This Year</span><b class="tone-blue">{{ customerNature.categories?.new?.count ?? 0 }}</b></div>
+          <div><span class="mute small">{{ tx('Retention Rate') }}</span><b>{{ retentionRate }}%</b></div>
+          <div><span class="mute small">{{ tx('Churn (Dead)') }}</span><b class="tone-red">{{ customerNature.categories?.dead?.count ?? 0 }}</b></div>
+          <div><span class="mute small">{{ tx('Reactivated') }}</span><b class="tone-violet">{{ customerNature.categories?.stop_reactivated?.count ?? 0 }}</b></div>
+          <div><span class="mute small">{{ tx('New This Year') }}</span><b class="tone-blue">{{ customerNature.categories?.new?.count ?? 0 }}</b></div>
         </div>
       </template>
 
       <!-- the insights -->
       <template v-if="insights.length > 0">
-        <p class="eyebrow">Auto Insights &amp; Alerts</p>
+        <p class="eyebrow">{{ tx('Auto Insights & Alerts') }}</p>
         <div class="db-insights">
           <div v-for="(insight, i) in insights" :key="i" class="note db-insight"
             :class="{ ok: insight.type === 'positive', bad: insight.type === 'danger', info: !['positive', 'warning', 'danger'].includes(insight.type) }">
             <span class="db-icon" aria-hidden="true">{{ insight.icon }}</span>
             <div>
-              <strong>{{ insight.title }}</strong>
+              <strong>{{ tx(insight.title) }}</strong>
               <p class="mb0 mt1">{{ insight.body }}</p>
             </div>
           </div>
@@ -171,9 +171,9 @@
       </template>
 
       <!-- the analyst notes -->
-      <p class="eyebrow">Analyst Notes</p>
+      <p class="eyebrow">{{ tx('Analyst Notes') }}</p>
       <section class="card">
-        <p class="mute small">Saved per date range — {{ dateFrom }} → {{ dateTo }}</p>
+        <p class="mute small">{{ tx('Saved per date range — {dateFrom} → {dateTo}', { dateFrom: dateFrom, dateTo: dateTo }) }}</p>
 
         <div v-for="(n, i) in notes" :key="n.id ?? i" class="db-note">
           <div class="row db-head">
@@ -185,73 +185,73 @@
               </div>
             </div>
             <div class="row gap2">
-              <button type="button" class="btn btn-line sm" @click="startEdit(n)">Edit</button>
-              <button type="button" class="btn btn-line sm dng" @click="deleteNote(n.id)">Delete</button>
+              <button type="button" class="btn btn-line sm" @click="startEdit(n)">{{ tx('Edit') }}</button>
+              <button type="button" class="btn btn-line sm dng" @click="deleteNote(n.id)">{{ tx('Delete') }}</button>
             </div>
           </div>
           <div class="prose-dark mt2" v-html="cleanHtml(n.note)"></div>
         </div>
-        <p v-if="notes.length === 0" class="mute small">No notes saved for this date range yet. Write one below.</p>
+        <p v-if="notes.length === 0" class="mute small">{{ tx('No notes saved for this date range yet. Write one below.') }}</p>
 
         <!-- the editor: a new note, or the note being edited -->
         <div class="db-editor">
           <div class="row db-ed-head">
-            <strong class="small">{{ editingNoteId ? '✏️ Editing Note' : '+ New Note' }}</strong>
-            <button v-if="editingNoteId" type="button" class="btn btn-line sm" @click="cancelEdit">Cancel</button>
+            <strong class="small">{{ editingNoteId ? tx('✏️ Editing Note') : tx('+ New Note') }}</strong>
+            <button v-if="editingNoteId" type="button" class="btn btn-line sm" @click="cancelEdit">{{ tx('Cancel') }}</button>
           </div>
 
-          <div class="ed-bar" role="toolbar" aria-label="Text format">
+          <div class="ed-bar" role="toolbar" :aria-label="tx('Text format')">
             <div class="ed-grp">
-              <button type="button" class="ed-btn" :class="{ on: isActive('bold') }" title="Bold" aria-label="Bold" @click="editorCmd('bold')"><b>B</b></button>
-              <button type="button" class="ed-btn" :class="{ on: isActive('italic') }" title="Italic" aria-label="Italic" @click="editorCmd('italic')"><i>I</i></button>
-              <button type="button" class="ed-btn" :class="{ on: isActive('underline') }" title="Underline" aria-label="Underline" @click="editorCmd('underline')"><u>U</u></button>
-              <button type="button" class="ed-btn" :class="{ on: isActive('strikethrough') }" title="Strikethrough" aria-label="Strikethrough" @click="editorCmd('strikethrough')"><s>S</s></button>
+              <button type="button" class="ed-btn" :class="{ on: isActive('bold') }" :title="tx('Bold')" :aria-label="tx('Bold')" @click="editorCmd('bold')"><b>{{ tx('B') }}</b></button>
+              <button type="button" class="ed-btn" :class="{ on: isActive('italic') }" :title="tx('Italic')" :aria-label="tx('Italic')" @click="editorCmd('italic')"><i>{{ tx('I') }}</i></button>
+              <button type="button" class="ed-btn" :class="{ on: isActive('underline') }" :title="tx('Underline')" :aria-label="tx('Underline')" @click="editorCmd('underline')"><u>{{ tx('U') }}</u></button>
+              <button type="button" class="ed-btn" :class="{ on: isActive('strikethrough') }" :title="tx('Strikethrough')" :aria-label="tx('Strikethrough')" @click="editorCmd('strikethrough')"><s>{{ tx('S') }}</s></button>
             </div>
             <div class="ed-grp">
-              <button type="button" class="ed-btn wide" :class="{ on: isActive('h1') }" title="Heading 1" aria-label="Heading 1" @click="editorCmd('h1')">H1</button>
-              <button type="button" class="ed-btn wide" :class="{ on: isActive('h2') }" title="Heading 2" aria-label="Heading 2" @click="editorCmd('h2')">H2</button>
-              <button type="button" class="ed-btn wide" :class="{ on: isActive('h3') }" title="Heading 3" aria-label="Heading 3" @click="editorCmd('h3')">H3</button>
+              <button type="button" class="ed-btn wide" :class="{ on: isActive('h1') }" :title="tx('Heading 1')" :aria-label="tx('Heading 1')" @click="editorCmd('h1')">{{ tx('H1') }}</button>
+              <button type="button" class="ed-btn wide" :class="{ on: isActive('h2') }" :title="tx('Heading 2')" :aria-label="tx('Heading 2')" @click="editorCmd('h2')">{{ tx('H2') }}</button>
+              <button type="button" class="ed-btn wide" :class="{ on: isActive('h3') }" :title="tx('Heading 3')" :aria-label="tx('Heading 3')" @click="editorCmd('h3')">{{ tx('H3') }}</button>
             </div>
             <div class="ed-grp">
-              <button type="button" class="ed-btn" :class="{ on: isActive('bullet') }" title="Bullet List" aria-label="Bullet List" @click="editorCmd('bullet')">
+              <button type="button" class="ed-btn" :class="{ on: isActive('bullet') }" :title="tx('Bullet List')" :aria-label="tx('Bullet List')" @click="editorCmd('bullet')">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 10h16M4 14h16M4 18h16"/></svg>
               </button>
-              <button type="button" class="ed-btn" :class="{ on: isActive('ordered') }" title="Numbered List" aria-label="Numbered List" @click="editorCmd('ordered')">
+              <button type="button" class="ed-btn" :class="{ on: isActive('ordered') }" :title="tx('Numbered List')" :aria-label="tx('Numbered List')" @click="editorCmd('ordered')">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 8h10M7 12h10M7 16h10M3 8h.01M3 12h.01M3 16h.01"/></svg>
               </button>
-              <button type="button" class="ed-btn" :class="{ on: isActive('blockquote') }" title="Quote" aria-label="Quote" @click="editorCmd('blockquote')">"</button>
+              <button type="button" class="ed-btn" :class="{ on: isActive('blockquote') }" :title="tx('Quote')" :aria-label="tx('Quote')" @click="editorCmd('blockquote')">"</button>
             </div>
             <div class="ed-grp">
-              <button type="button" class="ed-btn" title="Align Left" aria-label="Align Left" @click="editorCmd('alignLeft')">
+              <button type="button" class="ed-btn" :title="tx('Align Left')" :aria-label="tx('Align Left')" @click="editorCmd('alignLeft')">
                 <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 5h18v2H3zm0 4h12v2H3zm0 4h18v2H3zm0 4h12v2H3z"/></svg>
               </button>
-              <button type="button" class="ed-btn" title="Align Center" aria-label="Align Center" @click="editorCmd('alignCenter')">
+              <button type="button" class="ed-btn" :title="tx('Align Center')" :aria-label="tx('Align Center')" @click="editorCmd('alignCenter')">
                 <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 5h18v2H3zm3 4h12v2H6zm-3 4h18v2H3zm3 4h12v2H6z"/></svg>
               </button>
-              <button type="button" class="ed-btn" title="Align Right" aria-label="Align Right" @click="editorCmd('alignRight')">
+              <button type="button" class="ed-btn" :title="tx('Align Right')" :aria-label="tx('Align Right')" @click="editorCmd('alignRight')">
                 <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 5h18v2H3zm6 4h12v2H9zm-6 4h18v2H3zm6 4h12v2H9z"/></svg>
               </button>
             </div>
             <div class="ed-grp">
-              <button type="button" class="ed-btn wide" title="Insert Table" aria-label="Insert Table" @click="editorCmd('insertTable')">
+              <button type="button" class="ed-btn wide" :title="tx('Insert Table')" :aria-label="tx('Insert Table')" @click="editorCmd('insertTable')">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h18M3 14h18M10 3v18M6 3h12a2 2 0 012 2v14a2 2 0 01-2 2H6a2 2 0 01-2-2V5a2 2 0 012-2z"/></svg>
-                Table
+                {{ tx('Table') }}
               </button>
-              <button type="button" class="ed-btn" title="Add Column Before" aria-label="Add Column Before" @click="editorCmd('addColBefore')">C+</button>
-              <button type="button" class="ed-btn" title="Add Row After" aria-label="Add Row After" @click="editorCmd('addRowAfter')">R+</button>
-              <button type="button" class="ed-btn dng" title="Delete Table" aria-label="Delete Table" @click="editorCmd('deleteTable')">✕T</button>
+              <button type="button" class="ed-btn" :title="tx('Add Column Before')" :aria-label="tx('Add Column Before')" @click="editorCmd('addColBefore')">{{ tx('C+') }}</button>
+              <button type="button" class="ed-btn" :title="tx('Add Row After')" :aria-label="tx('Add Row After')" @click="editorCmd('addRowAfter')">{{ tx('R+') }}</button>
+              <button type="button" class="ed-btn dng" :title="tx('Delete Table')" :aria-label="tx('Delete Table')" @click="editorCmd('deleteTable')">{{ tx('✕T') }}</button>
             </div>
             <div class="ed-grp">
               <!-- each swatch shows the colour the highlight writes into the note (noteEditorStyles.js) -->
               <button v-for="h in NOTE_HIGHLIGHTS" :key="h.name" type="button" class="ed-sw" :style="{ '--hl': h.colour }"
-                :title="`Highlight ${h.name}`" :aria-label="`Highlight ${h.name}`" @click="editorCmd('highlight', h.colour)"></button>
-              <button type="button" class="ed-sw none" title="Remove Highlight" aria-label="Remove Highlight" @click="editorCmd('removeHighlight')">✕</button>
+                :title="tx('Highlight {name}', { name: h.name })" :aria-label="tx('Highlight {name}', { name: h.name })" @click="editorCmd('highlight', h.colour)"></button>
+              <button type="button" class="ed-sw none" :title="tx('Remove Highlight')" :aria-label="tx('Remove Highlight')" @click="editorCmd('removeHighlight')">✕</button>
             </div>
             <div class="ed-grp">
-              <button type="button" class="ed-btn" title="Undo" aria-label="Undo" @click="editorCmd('undo')">
+              <button type="button" class="ed-btn" :title="tx('Undo')" :aria-label="tx('Undo')" @click="editorCmd('undo')">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h10a8 8 0 018 8v2M3 10l6 6m-6-6l6-6"/></svg>
               </button>
-              <button type="button" class="ed-btn" title="Redo" aria-label="Redo" @click="editorCmd('redo')">
+              <button type="button" class="ed-btn" :title="tx('Redo')" :aria-label="tx('Redo')" @click="editorCmd('redo')">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 10H11a8 8 0 00-8 8v2M21 10l-6 6m6-6l-6-6"/></svg>
               </button>
             </div>
@@ -263,7 +263,7 @@
             contenteditable="true"
             role="textbox"
             aria-multiline="true"
-            aria-label="Note"
+            :aria-label="tx('Note')"
             class="editor-area"
             :data-placeholder="'Write your analysis, observations or action items for this period...'"
             @input="onEditorInput"
@@ -271,10 +271,10 @@
           ></div>
 
           <div class="row db-head mt3">
-            <span class="mute small">Rich text — supports bold, tables, lists, highlights</span>
+            <span class="mute small">{{ tx('Rich text — supports bold, tables, lists, highlights') }}</span>
             <div class="row gap2">
-              <span v-if="noteSaved" class="small pos">✓ Note saved</span>
-              <button type="button" class="btn" :disabled="savingNote" @click="saveNote">{{ savingNote ? 'Saving...' : (editingNoteId ? 'Update Note' : 'Save Note') }}</button>
+              <span v-if="noteSaved" class="small pos">{{ tx('✓ Note saved') }}</span>
+              <button type="button" class="btn" :disabled="savingNote" @click="saveNote">{{ savingNote ? tx('Saving...') : (editingNoteId ? tx('Update Note') : tx('Save Note')) }}</button>
             </div>
           </div>
         </div>
@@ -285,35 +285,35 @@
     <!-- the takeaway of a top achiever, with a drill-down into one item -->
     <ZvModal
       :open="!!takeawayPopup"
-      :title="takeawayPopup ? (takeawaySelected ? takeawaySelected : 'Top ' + takeawayPopup.label) : ''"
-      :subtitle="takeawayPopup ? (takeawaySelected ? takeawayPopup.label + ' drill-down analysis' : takeawayPopup.top_label + ' — ' + fmt(takeawayPopup.top_value)) : ''"
+      :title="takeawayPopup ? (takeawaySelected ? takeawaySelected : tx('Top {label}', { label: takeawayPopup.label })) : ''"
+      :subtitle="takeawayPopup ? (takeawaySelected ? tx('{label} drill-down analysis', { label: takeawayPopup.label }) : takeawayPopup.top_label + ' — ' + fmt(takeawayPopup.top_value)) : ''"
       @close="takeawayPopup = null"
     >
-      <p v-if="takeawayLoading" class="mute">Loading...</p>
+      <p v-if="takeawayLoading" class="mute">{{ tx('Loading...') }}</p>
       <template v-else-if="takeawayData">
         <div v-if="takeawaySelected" class="row gap2 mb3">
-          <button type="button" class="btn btn-line sm" @click="resetTakeaway">← All {{ takeawayPopup.label }}s</button>
+          <button type="button" class="btn btn-line sm" @click="resetTakeaway">{{ tx('← All {label}s', { label: takeawayPopup.label }) }}</button>
           <span class="mute" aria-hidden="true">›</span>
           <strong class="small">{{ takeawaySelected }}</strong>
         </div>
         <div class="db-tk">
-          <p class="eyebrow">{{ takeawaySelected ? takeawaySelected + ' — Key Stats' : 'Top ' + takeawayPopup.label + ' — Key Stats' }}</p>
+          <p class="eyebrow">{{ takeawaySelected ? tx('{label} — Key Stats', { label: takeawaySelected }) : tx('Top {label} — Key Stats', { label: takeawayPopup.label }) }}</p>
           <div class="db-tk-stats">
             <div v-for="stat in takeawayData.stats" :key="stat.label" class="db-tk-stat">
-              <span class="mute small">{{ stat.label }}</span>
+              <span class="mute small">{{ tx(stat.label) }}</span>
               <strong>{{ stat.value }}</strong>
             </div>
           </div>
         </div>
-        <p class="eyebrow mt3">{{ takeawaySelected ? 'Back to full ranking ↓' : 'Click any row to drill down ↓' }}</p>
+        <p class="eyebrow mt3">{{ takeawaySelected ? tx('Back to full ranking ↓') : tx('Click any row to drill down ↓') }}</p>
         <div class="db-ranks">
           <p class="db-rank-head small mute mb0">
-            <span class="db-rank-no">#</span><span class="db-rank-name">{{ takeawayPopup.label }}</span><span>Loan Amount</span><span>% Share</span>
+            <span class="db-rank-no">#</span><span class="db-rank-name">{{ tx(takeawayPopup.label) }}</span><span>{{ tx('Loan Amount') }}</span><span>{{ tx('% Share') }}</span>
           </p>
           <button v-for="(row, i) in takeawayData.ranking" :key="i" type="button" class="db-rank"
             :class="{ on: takeawaySelected ? takeawaySelected === row.label : i === 0 }" @click="drillDown(row.label)">
             <span class="db-rank-no">{{ i + 1 }}</span>
-            <span class="db-rank-name"><span v-if="i === 0 && !takeawaySelected" class="db-star" aria-hidden="true">★ </span>{{ row.label }}</span>
+            <span class="db-rank-name"><span v-if="i === 0 && !takeawaySelected" class="db-star" aria-hidden="true">★ </span>{{ tx(row.label) }}</span>
             <span class="num">{{ fmt(row.value) }}</span>
             <span class="num mute">{{ row.pct }}%</span>
           </button>
@@ -325,7 +325,7 @@
     <ZvModal
       :open="!!naturePopup"
       :title="naturePopup ? natureLabel(naturePopup.label) : ''"
-      :subtitle="naturePopup ? `${naturePopup.count} borrower(s) — Total: ${fmt(naturePopup.total_sales)}` : ''"
+      :subtitle="naturePopup ? tx('{count} borrower(s) — Total: {fmt}', { count: naturePopup.count, fmt: fmt(naturePopup.total_sales) }) : ''"
       @close="naturePopup = null"
     >
       <!-- a long list scrolls inside its frame, under a fixed head -->
@@ -334,9 +334,9 @@
           <thead>
             <tr>
               <th>#</th>
-              <th>Borrower Name</th>
-              <th class="num">Loan Amount</th>
-              <th class="num">% of Total</th>
+              <th>{{ tx('Borrower Name') }}</th>
+              <th class="num">{{ tx('Loan Amount') }}</th>
+              <th class="num">{{ tx('% of Total') }}</th>
             </tr>
           </thead>
           <tbody>
@@ -364,6 +364,7 @@ import ZvModal from '@/Components/Zavero/ZvModal.vue'
 import { chartColours, seriesColour, withAlpha, shade, onThemeChange } from '@/Utils/zvChartColors.js'
 import { NOTE_HIGHLIGHTS, NOTE_TABLE_HEAD, NOTE_TABLE_CELL } from '@/Utils/noteEditorStyles.js'
 import axios from 'axios'
+import { tx } from '@/i18n/tx'
 
 const props = defineProps({
   company:          Object,
@@ -424,7 +425,7 @@ async function exportBreakdown(bd) {
 
   // Build rows: header + data + totals
   const dataRows = [
-    [bd.label, 'Loan Amount', '% Share', 'Accumulated %'],
+    [bd.label, tx('Loan Amount'), '% Share', tx('Accumulated %')],
     ...bd.rows.map(r => [r.label, r.value, r.pct + '%', r.accum + '%']),
     ['Total', bd.rows.reduce((s, r) => s + r.value, 0), '100%', '100%'],
   ]
@@ -551,7 +552,7 @@ function renderTrendChart(rows) {
       datasets: [
         {
           type: 'line',
-          label: 'Loan Disbursements',
+          label: tx('Loan Disbursements'),
           data: values,
           borderColor: c.tone.blue,
           backgroundColor: alpha(c.tone.blue, 0.08),
@@ -565,7 +566,7 @@ function renderTrendChart(rows) {
         },
         {
           type: 'line',
-          label: 'MoM Growth %',
+          label: tx('MoM Growth %'),
           data: growthRates,
           borderColor: c.tone.green,
           backgroundColor: 'transparent',
@@ -781,7 +782,7 @@ function natureBg(label) {
   return NATURE_TONE[label] || ''
 }
 function natureLabel(label) {
-  const map = { new: 'New', repeating: 'Repeating', active: 'Active (3+ yrs)', stop: 'Stop', dead: 'Dead', stop_reactivated: 'Reactivated' }
+  const map = { new: 'New', repeating: 'Repeating', active: tx('Active (3+ yrs)'), stop: 'Stop', dead: 'Dead', stop_reactivated: 'Reactivated' }
   return map[label] || label
 }
 
@@ -818,7 +819,7 @@ function cancelEdit() {
 }
 
 async function deleteNote(id) {
-  if (!confirm('Are you sure you want to delete this note?')) return
+  if (!confirm(tx('Are you sure you want to delete this note?'))) return
   try {
     await axios.delete(route('company.sales.destroy-note', { company: props.company.id, noteId: id }))
     await loadNotes()

@@ -1,20 +1,20 @@
 <template>
-  <Head :title="`Sukuk Projection — ${study.name}`" />
-  <ZaveroLayout accent="violet">
+  <Head :title="tx('Sukuk Projection — {name}', { name: study.name })" />
+  <ZaveroLayout accent="green">
     <template #subnav><StudyBar :company-id="company.id" :study-id="study.id" :study-name="study.name" current-page="sukuk" :streams="revenueStreams" :statuses="sectionStatuses" /></template>
 
     <div class="pagehead">
       <div>
-        <Link :href="`/companies/${company.id}/financial-studies`" class="backlink">← Back to Studies</Link>
+        <Link :href="`/companies/${company.id}/financial-studies`" class="backlink">{{ tx('← Back to Studies') }}</Link>
         <div class="row gap2 mt2">
-          <p class="eyebrow">📜 Sukuk</p>
-          <span :class="statusBadgeClass('sukuk')">Purchase: {{ statusLabel('sukuk') }}</span>
-          <span :class="statusBadgeClass('sukuk_issuance')">Issuance: {{ statusLabel('sukuk_issuance') }}</span>
+          <p class="eyebrow">{{ tx('📜 Sukuk') }}</p>
+          <span :class="statusBadgeClass('sukuk')">{{ tx('Purchase: {statusLabel}', { statusLabel: statusLabel('sukuk') }) }}</span>
+          <span :class="statusBadgeClass('sukuk_issuance')">{{ tx('Issuance: {statusLabel}', { statusLabel: statusLabel('sukuk_issuance') }) }}</span>
         </div>
-        <h2>Sukuk Projection</h2>
+        <h2>{{ tx('Sukuk Projection') }}</h2>
         <p class="lead mb0">{{ company.name }} · {{ study.name }}</p>
         <button type="button" class="btn btn-line sm mt2" @click="writeupOpen = true">
-          <ZvIcon name="report" :size="15" /> Write-up
+          <ZvIcon name="report" :size="15" /> {{ tx('Write-up') }}
         </button>
       </div>
     </div>
@@ -22,9 +22,9 @@
     <!-- ── TAB BAR ────────────────────────────────────────────────────── -->
     <div class="subtabs" role="tablist">
       <button type="button" role="tab" :aria-selected="activeTab === 'purchase'" :class="{ on: activeTab === 'purchase' }"
-        @click="activeTab = 'purchase'">📥 Purchased Sukuk</button>
+        @click="activeTab = 'purchase'">{{ tx('📥 Purchased Sukuk') }}</button>
       <button type="button" role="tab" :aria-selected="activeTab === 'issuance'" :class="{ on: activeTab === 'issuance' }"
-        @click="activeTab = 'issuance'">📤 Issued Sukuk</button>
+        @click="activeTab = 'issuance'">{{ tx('📤 Issued Sukuk') }}</button>
     </div>
 
     <div class="sukuk-page">
@@ -36,38 +36,38 @@
 
           <!-- SECTION 1 — Portfolio Configuration -->
           <section class="card">
-            <h3>Sukuk Portfolio Configuration</h3>
-            <p class="mute small">Each row = one Sukuk tranche. Click <strong>Portfolio ▾</strong> to enter monthly investment amounts.</p>
+            <h3>{{ tx('Sukuk Portfolio Configuration') }}</h3>
+            <p class="mute small">{{ tx('Each row = one Sukuk tranche. Click') }} <strong>{{ tx('Portfolio ▾') }}</strong> {{ tx('to enter monthly investment amounts.') }}</p>
 
             <div class="tw nomax mt3">
               <table class="config-table">
                 <thead>
                   <tr>
                     <th class="index-col">#</th>
-                    <th class="name-col">Issuer / Tranche<br>Name</th>
-                    <th>Sukuk<br>Structure</th>
-                    <th class="tc">Distribution<br>Rate (% pa)</th>
-                    <th class="tc">Tenor<br>(Months)</th>
-                    <th class="tc">Distribution<br>Frequency</th>
-                    <th class="tc">Purchase<br>Price (%par)</th>
-                    <th class="tc">Issuer<br>Rating</th>
-                    <th class="tc">Currency</th>
-                    <th class="right">Actions</th>
+                    <th class="name-col">{{ tx('Issuer / Tranche') }}<br>{{ tx('Name') }}</th>
+                    <th>{{ tx('Sukuk') }}<br>{{ tx('Structure') }}</th>
+                    <th class="tc">{{ tx('Distribution') }}<br>{{ tx('Rate (% pa)') }}</th>
+                    <th class="tc">{{ tx('Tenor') }}<br>{{ tx('(Months)') }}</th>
+                    <th class="tc">{{ tx('Distribution') }}<br>{{ tx('Frequency') }}</th>
+                    <th class="tc">{{ tx('Purchase') }}<br>{{ tx('Price (%par)') }}</th>
+                    <th class="tc">{{ tx('Issuer') }}<br>{{ tx('Rating') }}</th>
+                    <th class="tc">{{ tx('Currency') }}</th>
+                    <th class="right">{{ tx('Actions') }}</th>
                   </tr>
                 </thead>
                 <tbody>
                   <tr v-for="(row, ri) in rows" :key="row._id">
                     <td class="tc"><span class="chip row-chip">{{ ri + 1 }}</span></td>
                     <td>
-                      <input type="text" v-model="row.issuer_name" class="inp name-input" placeholder="e.g. Government Sukuk T1" />
+                      <input type="text" v-model="row.issuer_name" class="inp name-input" :placeholder="tx('e.g. Government Sukuk T1')" />
                     </td>
                     <td>
                       <select v-model="row.sukuk_structure" class="sel">
-                        <option value="ijara">Ijara (Lease-back)</option>
-                        <option value="murabaha">Murabaha (Cost+Markup)</option>
-                        <option value="musharaka">Musharaka (Profit-Share)</option>
-                        <option value="mudaraba">Mudaraba (Silent Partner)</option>
-                        <option value="wakala">Wakala (Agency)</option>
+                        <option value="ijara">{{ tx('Ijara (Lease-back)') }}</option>
+                        <option value="murabaha">{{ tx('Murabaha (Cost+Markup)') }}</option>
+                        <option value="musharaka">{{ tx('Musharaka (Profit-Share)') }}</option>
+                        <option value="mudaraba">{{ tx('Mudaraba (Silent Partner)') }}</option>
+                        <option value="wakala">{{ tx('Wakala (Agency)') }}</option>
                       </select>
                     </td>
                     <td class="tc">
@@ -79,11 +79,11 @@
                     </td>
                     <td class="tc">
                       <select v-model="row.distribution_frequency" class="sel">
-                        <option value="monthly">Monthly</option>
-                        <option value="quarterly">Quarterly</option>
-                        <option value="semi_annual">Semi-Annual</option>
-                        <option value="annual">Annual</option>
-                        <option value="at_maturity">At Maturity</option>
+                        <option value="monthly">{{ tx('Monthly') }}</option>
+                        <option value="quarterly">{{ tx('Quarterly') }}</option>
+                        <option value="semi_annual">{{ tx('Semi-Annual') }}</option>
+                        <option value="annual">{{ tx('Annual') }}</option>
+                        <option value="at_maturity">{{ tx('At Maturity') }}</option>
                       </select>
                     </td>
                     <td class="tc">
@@ -91,57 +91,57 @@
                     </td>
                     <td class="tc">
                       <select v-model="row.issuer_rating" class="sel">
-                        <option value="aaa">AAA</option>
-                        <option value="aa">AA</option>
-                        <option value="a">A</option>
-                        <option value="bbb">BBB</option>
-                        <option value="sovereign">Sovereign</option>
-                        <option value="unrated">Unrated</option>
+                        <option value="aaa">{{ tx('AAA') }}</option>
+                        <option value="aa">{{ tx('AA') }}</option>
+                        <option value="a">{{ tx('A') }}</option>
+                        <option value="bbb">{{ tx('BBB') }}</option>
+                        <option value="sovereign">{{ tx('Sovereign') }}</option>
+                        <option value="unrated">{{ tx('Unrated') }}</option>
                       </select>
                     </td>
                     <td class="tc">
                       <select v-model="row.currency" class="sel">
-                        <option value="EGP">EGP</option>
-                        <option value="USD">USD</option>
-                        <option value="EUR">EUR</option>
-                        <option value="SAR">SAR</option>
+                        <option value="EGP">{{ tx('EGP') }}</option>
+                        <option value="USD">{{ tx('USD') }}</option>
+                        <option value="EUR">{{ tx('EUR') }}</option>
+                        <option value="SAR">{{ tx('SAR') }}</option>
                       </select>
                     </td>
                     <td class="right">
                       <div class="row action-cell">
-                        <button type="button" class="btn btn-line sm" @click="scrollToPortfolio">Portfolio ▾</button>
-                        <button type="button" class="xbtn" title="Remove tranche" @click="askRemove('purchase', ri)">✕</button>
+                        <button type="button" class="btn btn-line sm" @click="scrollToPortfolio">{{ tx('Portfolio ▾') }}</button>
+                        <button type="button" class="xbtn" :title="tx('Remove tranche')" @click="askRemove('purchase', ri)">✕</button>
                       </div>
                     </td>
                   </tr>
                   <tr v-if="rows.length === 0">
                     <td colspan="10" class="empty-state">
-                      No tranches added yet. Click <strong>Add Tranche</strong> to begin.
+                      {{ tx('No tranches added yet. Click') }} <strong>{{ tx('Add Tranche') }}</strong> {{ tx('to begin.') }}
                     </td>
                   </tr>
                 </tbody>
               </table>
             </div>
-            <button type="button" class="btn btn-line sm mt3" @click="addRow">+ Add Tranche</button>
+            <button type="button" class="btn btn-line sm mt3" @click="addRow">{{ tx('+ Add Tranche') }}</button>
           </section>
 
           <!-- SECTION 2 — Monthly Investment Amounts -->
           <section id="sukuk-monthly-projection" class="card">
-            <h3>Sukuk Monthly Investment Amounts (Face Value EGP)</h3>
-            <p class="mute small">New face value purchased each month per tranche.</p>
+            <h3>{{ tx('Sukuk Monthly Investment Amounts (Face Value EGP)') }}</h3>
+            <p class="mute small">{{ tx('New face value purchased each month per tranche.') }}</p>
 
             <div class="tw nomax mt3">
               <table class="grid-table">
                 <thead>
                   <tr>
-                    <th class="product-col">Sukuk Tranche</th>
+                    <th class="product-col">{{ tx('Sukuk Tranche') }}</th>
                     <template v-for="yr in studyYears" :key="yr">
                       <th v-for="{ mn } in monthsOf(yr)" :key="`h-${yr}-${mn}`" class="tc amount-col">
                         {{ calMonth(yr, mn).name }}<br><span class="mute">{{ calMonth(yr, mn).year }}</span>
                       </th>
-                      <th class="tc yt total-col">{{ yr }}<br><span>Total</span></th>
+                      <th class="tc yt total-col">{{ yr }}<br><span>{{ tx('Total') }}</span></th>
                     </template>
-                    <th class="tc gt total-col">Grand<br><span>Total</span></th>
+                    <th class="tc gt total-col">{{ tx('Grand') }}<br><span>{{ tx('Total') }}</span></th>
                   </tr>
                 </thead>
                 <tbody>
@@ -150,9 +150,9 @@
                       <div class="row product-label">
                         <span class="chip row-chip">{{ ri + 1 }}</span>
                         <div class="small">
-                          <p><strong>{{ row.issuer_name || 'Unnamed Tranche' }}</strong></p>
+                          <p><strong>{{ row.issuer_name || tx('Unnamed Tranche') }}</strong></p>
                           <p class="mute">{{ sukukStructureLabel(row.sukuk_structure) }}</p>
-                          <p class="dim">{{ row.distribution_rate }}% pa · {{ row.tenor_months }}M</p>
+                          <p class="dim">{{ tx('{distribution_rate}% pa · {tenor_months}M', { distribution_rate: row.distribution_rate, tenor_months: row.tenor_months }) }}</p>
                         </div>
                       </div>
                     </td>
@@ -168,7 +168,7 @@
                             @keydown.enter="$event.target.blur()"
                             class="amt-input inp" placeholder="0" />
                           <button v-if="!beforeOperation(yr, mni)" type="button" class="cin-dots"
-                            title="Repeat this value for the rest of the year" aria-label="Repeat this value for the rest of the year"
+                            :title="tx('Repeat this value for the rest of the year')" :aria-label="tx('Repeat this value for the rest of the year')"
                             @click="repeatInYear(ri, yr, mni)">⋯</button>
                         </div>
                       </td>
@@ -183,17 +183,17 @@
 
           <!-- SECTION 3 — Custody Fee & ECL Rate -->
           <section class="card">
-            <h3>Custody Fee &amp; ECL Rate</h3>
-            <p class="mute small">Annual % applied to the outstanding Sukuk portfolio. Use <strong>⋯</strong> to repeat to the end of the study.</p>
+            <h3>{{ tx('Custody Fee & ECL Rate') }}</h3>
+            <p class="mute small">{{ tx('Annual % applied to the outstanding Sukuk portfolio. Use') }} <strong>⋯</strong> {{ tx('to repeat to the end of the study.') }}</p>
             <button type="button" class="btn btn-line sm mt2" @click="sections.ecl = !sections.ecl">
-              {{ sections.ecl ? 'Hide' : 'Show' }}
+              {{ sections.ecl ? tx('Hide') : tx('Show') }}
             </button>
 
             <div v-show="sections.ecl" class="tw nomax mt3">
               <table class="grid-table">
                 <thead>
                   <tr>
-                    <th class="item-col">Item</th>
+                    <th class="item-col">{{ tx('Item') }}</th>
                     <template v-for="yr in studyYears" :key="yr">
                       <th v-for="{ mn } in monthsOf(yr)" :key="`re-${yr}-${mn}`" class="tc rate-col">
                         {{ calMonth(yr, mn).name }}<br><span class="mute">{{ calMonth(yr, mn).year }}</span>
@@ -204,8 +204,8 @@
                 <tbody>
                   <tr>
                     <td class="name-cell">
-                      <span class="ink-amber">Custody / Management Fee (% pa)</span>
-                      <span class="neg small cost-mark">↓ cost</span>
+                      <span class="ink-amber">{{ tx('Custody / Management Fee (% pa)') }}</span>
+                      <span class="neg small cost-mark">{{ tx('↓ cost') }}</span>
                     </td>
                     <template v-for="yr in studyYears" :key="yr">
                       <td v-for="{ mn, mni } in monthsOf(yr)" :key="`cust-${yr}-${mn}`" class="tc">
@@ -216,8 +216,8 @@
                   </tr>
                   <tr>
                     <td class="name-cell">
-                      ECL Rate — IFRS 9 Provision (% pa)
-                      <span class="neg small cost-mark">↓ cost</span>
+                      {{ tx('ECL Rate — IFRS 9 Provision (% pa)') }}
+                      <span class="neg small cost-mark">{{ tx('↓ cost') }}</span>
                     </td>
                     <template v-for="yr in studyYears" :key="yr">
                       <td v-for="{ mn, mni } in monthsOf(yr)" :key="`ecl-${yr}-${mn}`" class="tc">
@@ -233,17 +233,17 @@
 
           <!-- SECTION 4 — Portfolio Funding Structure -->
           <section class="card">
-            <h3>Sukuk Portfolio Funding Structure</h3>
-            <p class="mute small">How the company funds its Sukuk purchases. Equity + Bank + ODA must total 100%.</p>
+            <h3>{{ tx('Sukuk Portfolio Funding Structure') }}</h3>
+            <p class="mute small">{{ tx('How the company funds its Sukuk purchases. Equity + Bank + ODA must total 100%.') }}</p>
             <button type="button" class="btn btn-line sm mt2" @click="sections.funding = !sections.funding">
-              {{ sections.funding ? 'Hide' : 'Show' }}
+              {{ sections.funding ? tx('Hide') : tx('Show') }}
             </button>
 
             <div v-show="sections.funding" class="tw nomax mt3">
               <table class="grid-table">
                 <thead>
                   <tr>
-                    <th class="item-col">Funding Item</th>
+                    <th class="item-col">{{ tx('Funding Item') }}</th>
                     <template v-for="yr in studyYears" :key="yr">
                       <th v-for="{ mn } in monthsOf(yr)" :key="`rf-${yr}-${mn}`" class="tc rate-col">
                         {{ calMonth(yr, mn).name }}<br><span class="mute">{{ calMonth(yr, mn).year }}</span>
@@ -253,7 +253,7 @@
                 </thead>
                 <tbody>
                   <tr v-for="f in FUNDING_ROWS" :key="f.key">
-                    <td :class="f.tone">{{ f.label }}</td>
+                    <td :class="f.tone">{{ tx(f.label) }}</td>
                     <template v-for="yr in studyYears" :key="yr">
                       <td v-for="{ mn, mni } in monthsOf(yr)" :key="`${f.key}-${yr}-${mn}`" class="tc">
                         <!-- a change to a share checks that the three shares of the month still make 100 % -->
@@ -275,26 +275,26 @@
 
           <!-- SECTION 5 — Purchase Results -->
           <section v-if="results.length > 0" class="card">
-            <h3>Sukuk Purchase Projection By Month</h3>
-            <p class="mute small">Calculated results — Income Statement, Balance Sheet, and Cash Flow items.</p>
+            <h3>{{ tx('Sukuk Purchase Projection By Month') }}</h3>
+            <p class="mute small">{{ tx('Calculated results — Income Statement, Balance Sheet, and Cash Flow items.') }}</p>
             <button type="button" class="btn btn-line sm mt2" @click="sections.results = !sections.results">
-              {{ sections.results ? 'Hide' : 'Show' }}
+              {{ sections.results ? tx('Hide') : tx('Show') }}
             </button>
 
             <div v-show="sections.results" class="tw nomax mt3">
               <table class="results-table">
                 <thead>
                   <tr>
-                    <th class="item-col">Item</th>
+                    <th class="item-col">{{ tx('Item') }}</th>
                     <th v-for="r in results" :key="r.month" class="tc result-col">{{ r.month?.slice(0,7) }}</th>
-                    <th class="tc total-col">Total</th>
+                    <th class="tc total-col">{{ tx('Total') }}</th>
                   </tr>
                 </thead>
                 <tbody>
                   <tr v-for="metric in resultMetrics" :key="metric.key" :class="metric.row">
                     <td class="name-cell" :class="metric.tone">
-                      {{ metric.label }}
-                      <span v-if="metric.note" class="small metric-note">{{ metric.note }}</span>
+                      {{ tx(metric.label) }}
+                      <span v-if="metric.note" class="small metric-note">{{ tx(metric.note) }}</span>
                     </td>
                     <td v-for="r in results" :key="r.month" class="tc num" :class="metric.tone">
                       {{ metric.format === 'count' ? (r[metric.key] ?? '—') : fmtNum(r[metric.key]) }}
@@ -310,7 +310,7 @@
             </div>
           </section>
           <div v-else-if="rows.length > 0" class="empty">
-            <p class="mute">Save your rows first, then click <strong>Calculate</strong> to see the Sukuk Purchase Projection.</p>
+            <p class="mute">{{ tx('Save your rows first, then click') }} <strong>{{ tx('Calculate') }}</strong> {{ tx('to see the Sukuk Purchase Projection.') }}</p>
           </div>
 
         </template><!-- end purchase tab -->
@@ -322,55 +322,54 @@
 
           <!-- INFO BANNER -->
           <div class="note info issuance-note">
-            <strong>📤 Issued Sukuk</strong> — Model tranches the company raises from investors.
-            Distribution payments are a <strong>cost</strong> (P&amp;L), outstanding balance is a
-            <strong>liability</strong> (B/S), and proceeds from issuance are a
-            <strong>financing inflow</strong> (CF).
+            <strong>{{ tx('📤 Issued Sukuk') }}</strong> {{ tx('— Model tranches the company raises from investors. Distribution payments are a') }} <strong>{{ tx('cost') }}</strong> {{ tx('(P&L), outstanding balance is a') }}
+            <strong>{{ tx('liability') }}</strong> {{ tx('(B/S), and proceeds from issuance are a') }}
+            <strong>{{ tx('financing inflow') }}</strong> {{ tx('(CF).') }}
           </div>
 
           <!-- SECTION 1 — Issuance Configuration -->
           <section class="card">
-            <h3>Issued Sukuk Tranche Configuration</h3>
-            <p class="mute small">Each row = one Sukuk tranche the company issues to investors.</p>
+            <h3>{{ tx('Issued Sukuk Tranche Configuration') }}</h3>
+            <p class="mute small">{{ tx('Each row = one Sukuk tranche the company issues to investors.') }}</p>
 
             <div class="tw nomax mt3">
               <table class="config-table issuance-config">
                 <thead>
                   <tr>
                     <th class="index-col">#</th>
-                    <th class="name-col">Tranche Name</th>
-                    <th>Structure</th>
-                    <th class="tc">Rate Type</th>
-                    <th class="tc">Fixed Rate<br>(% pa)</th>
-                    <th class="tc">CBE Margin<br>(% pa)</th>
-                    <th class="tc">Repayment</th>
-                    <th class="tc">Tenor<br>(Months)</th>
-                    <th class="tc">Dist.<br>Frequency</th>
-                    <th class="tc">Issue Price<br>(%par)</th>
-                    <th class="tc">Issuance Cost<br>(EGP)</th>
-                    <th class="tc">Use of<br>Proceeds</th>
-                    <th class="tc">Currency</th>
-                    <th class="right">Actions</th>
+                    <th class="name-col">{{ tx('Tranche Name') }}</th>
+                    <th>{{ tx('Structure') }}</th>
+                    <th class="tc">{{ tx('Rate Type') }}</th>
+                    <th class="tc">{{ tx('Fixed Rate') }}<br>{{ tx('(% pa)') }}</th>
+                    <th class="tc">{{ tx('CBE Margin') }}<br>{{ tx('(% pa)') }}</th>
+                    <th class="tc">{{ tx('Repayment') }}</th>
+                    <th class="tc">{{ tx('Tenor') }}<br>{{ tx('(Months)') }}</th>
+                    <th class="tc">{{ tx('Dist.') }}<br>{{ tx('Frequency') }}</th>
+                    <th class="tc">{{ tx('Issue Price') }}<br>{{ tx('(%par)') }}</th>
+                    <th class="tc">{{ tx('Issuance Cost') }}<br>{{ tx('(EGP)') }}</th>
+                    <th class="tc">{{ tx('Use of') }}<br>{{ tx('Proceeds') }}</th>
+                    <th class="tc">{{ tx('Currency') }}</th>
+                    <th class="right">{{ tx('Actions') }}</th>
                   </tr>
                 </thead>
                 <tbody>
                   <tr v-for="(row, ri) in issuanceRows" :key="row._id">
                     <td class="tc"><span class="chip row-chip">{{ ri + 1 }}</span></td>
                     <td>
-                      <input type="text" v-model="row.tranche_name" class="inp name-input" placeholder="e.g. Series A 2026" />
+                      <input type="text" v-model="row.tranche_name" class="inp name-input" :placeholder="tx('e.g. Series A 2026')" />
                     </td>
                     <td>
                       <select v-model="row.sukuk_structure" class="sel">
-                        <option value="ijara">Ijara</option>
-                        <option value="murabaha">Murabaha</option>
-                        <option value="musharaka">Musharaka</option>
-                        <option value="wakala">Wakala</option>
+                        <option value="ijara">{{ tx('Ijara') }}</option>
+                        <option value="murabaha">{{ tx('Murabaha') }}</option>
+                        <option value="musharaka">{{ tx('Musharaka') }}</option>
+                        <option value="wakala">{{ tx('Wakala') }}</option>
                       </select>
                     </td>
                     <td class="tc">
                       <select v-model="row.rate_type" class="sel">
-                        <option value="fixed">Fixed</option>
-                        <option value="variable">Variable (CBE)</option>
+                        <option value="fixed">{{ tx('Fixed') }}</option>
+                        <option value="variable">{{ tx('Variable (CBE)') }}</option>
                       </select>
                     </td>
                     <td class="tc">
@@ -383,8 +382,8 @@
                     </td>
                     <td class="tc">
                       <select v-model="row.repayment_type" class="sel">
-                        <option value="bullet">Bullet</option>
-                        <option value="amortising">Amortising</option>
+                        <option value="bullet">{{ tx('Bullet') }}</option>
+                        <option value="amortising">{{ tx('Amortising') }}</option>
                       </select>
                     </td>
                     <td class="tc">
@@ -393,11 +392,11 @@
                     </td>
                     <td class="tc">
                       <select v-model="row.distribution_frequency" class="sel">
-                        <option value="monthly">Monthly</option>
-                        <option value="quarterly">Quarterly</option>
-                        <option value="semi_annual">Semi-Annual</option>
-                        <option value="annual">Annual</option>
-                        <option value="at_maturity">At Maturity</option>
+                        <option value="monthly">{{ tx('Monthly') }}</option>
+                        <option value="quarterly">{{ tx('Quarterly') }}</option>
+                        <option value="semi_annual">{{ tx('Semi-Annual') }}</option>
+                        <option value="annual">{{ tx('Annual') }}</option>
+                        <option value="at_maturity">{{ tx('At Maturity') }}</option>
                       </select>
                     </td>
                     <td class="tc">
@@ -412,56 +411,55 @@
                     </td>
                     <td class="tc">
                       <select v-model="row.funding_use" class="sel">
-                        <option value="lending_portfolio">Lending Portfolio</option>
-                        <option value="general_cash">General Cash</option>
+                        <option value="lending_portfolio">{{ tx('Lending Portfolio') }}</option>
+                        <option value="general_cash">{{ tx('General Cash') }}</option>
                       </select>
                     </td>
                     <td class="tc">
                       <select v-model="row.currency" class="sel">
-                        <option value="EGP">EGP</option>
-                        <option value="USD">USD</option>
-                        <option value="EUR">EUR</option>
-                        <option value="SAR">SAR</option>
+                        <option value="EGP">{{ tx('EGP') }}</option>
+                        <option value="USD">{{ tx('USD') }}</option>
+                        <option value="EUR">{{ tx('EUR') }}</option>
+                        <option value="SAR">{{ tx('SAR') }}</option>
                       </select>
                     </td>
                     <td class="right">
                       <div class="row action-cell">
-                        <button type="button" class="btn btn-line sm" @click="openIssuanceReport(row)">Schedule ▾</button>
-                        <button type="button" class="xbtn" title="Remove tranche" @click="askRemove('issuance', ri)">✕</button>
+                        <button type="button" class="btn btn-line sm" @click="openIssuanceReport(row)">{{ tx('Schedule ▾') }}</button>
+                        <button type="button" class="xbtn" :title="tx('Remove tranche')" @click="askRemove('issuance', ri)">✕</button>
                       </div>
                     </td>
                   </tr>
                   <tr v-if="issuanceRows.length === 0">
                     <td colspan="14" class="empty-state">
-                      No tranches added yet. Click <strong>Add Tranche</strong> to begin.
+                      {{ tx('No tranches added yet. Click') }} <strong>{{ tx('Add Tranche') }}</strong> {{ tx('to begin.') }}
                     </td>
                   </tr>
                 </tbody>
               </table>
             </div>
-            <button type="button" class="btn btn-line sm mt3" @click="addIssuanceRow">+ Add Tranche</button>
+            <button type="button" class="btn btn-line sm mt3" @click="addIssuanceRow">{{ tx('+ Add Tranche') }}</button>
           </section>
 
           <!-- SECTION 2 — Monthly Issuance Amounts -->
           <section id="sukuk-issuance-monthly" class="card">
-            <h3>Monthly Issuance Amounts (Face Value EGP)</h3>
+            <h3>{{ tx('Monthly Issuance Amounts (Face Value EGP)') }}</h3>
             <p class="mute small">
-              Face value raised from investors each month per tranche.
-              Use <strong>⋯</strong> to repeat across the rest of the year.
+              {{ tx('Face value raised from investors each month per tranche. Use') }} <strong>⋯</strong> {{ tx('to repeat across the rest of the year.') }}
             </p>
 
             <div class="tw nomax mt3">
               <table class="grid-table">
                 <thead>
                   <tr>
-                    <th class="product-col">Issued Tranche</th>
+                    <th class="product-col">{{ tx('Issued Tranche') }}</th>
                     <template v-for="yr in studyYears" :key="yr">
                       <th v-for="{ mn } in monthsOf(yr)" :key="`ih-${yr}-${mn}`" class="tc amount-col">
                         {{ calMonth(yr, mn).name }}<br><span class="mute">{{ calMonth(yr, mn).year }}</span>
                       </th>
-                      <th class="tc yt total-col">{{ yr }}<br><span>Total</span></th>
+                      <th class="tc yt total-col">{{ yr }}<br><span>{{ tx('Total') }}</span></th>
                     </template>
-                    <th class="tc gt total-col">Grand<br><span>Total</span></th>
+                    <th class="tc gt total-col">{{ tx('Grand') }}<br><span>{{ tx('Total') }}</span></th>
                   </tr>
                 </thead>
                 <tbody>
@@ -470,11 +468,11 @@
                       <div class="row product-label">
                         <span class="chip row-chip">{{ ri + 1 }}</span>
                         <div class="small">
-                          <p><strong>{{ row.tranche_name || 'Unnamed Tranche' }}</strong></p>
+                          <p><strong>{{ row.tranche_name || tx('Unnamed Tranche') }}</strong></p>
                           <p class="mute">{{ sukukStructureLabel(row.sukuk_structure) }} ·
-                            {{ row.rate_type === 'fixed' ? row.distribution_rate + '% pa' : 'CBE+' + row.margin_over_cbe + '%' }}
+                            {{ row.rate_type === 'fixed' ? tx('{distribution_rate}% pa', { distribution_rate: row.distribution_rate }) : tx('CBE+{margin_over_cbe}%', { margin_over_cbe: row.margin_over_cbe }) }}
                           </p>
-                          <p class="dim">{{ row.repayment_type }} · {{ row.tenor_months }}M</p>
+                          <p class="dim">{{ tx('{repayment_type} · {tenor_months}M', { repayment_type: row.repayment_type, tenor_months: row.tenor_months }) }}</p>
                         </div>
                       </div>
                     </td>
@@ -491,7 +489,7 @@
                             @keydown.enter="$event.target.blur()"
                             class="amt-input issuance-amt inp" placeholder="0" />
                           <button v-if="!beforeOperation(yr, mni)" type="button" class="cin-dots"
-                            title="Repeat this value for the rest of the year" aria-label="Repeat this value for the rest of the year"
+                            :title="tx('Repeat this value for the rest of the year')" :aria-label="tx('Repeat this value for the rest of the year')"
                             @click="repeatIssuanceInYear(ri, yr, mni)">⋯</button>
                         </div>
                       </td>
@@ -506,10 +504,10 @@
 
           <!-- SECTION 3 — Issuance Results -->
           <section v-if="issuanceResults.length > 0" class="card">
-            <h3>Sukuk Issuance Projection By Month</h3>
-            <p class="mute small">Calculated results — P&amp;L cost, B/S liability, and CF financing items.</p>
+            <h3>{{ tx('Sukuk Issuance Projection By Month') }}</h3>
+            <p class="mute small">{{ tx('Calculated results — P&L cost, B/S liability, and CF financing items.') }}</p>
             <button type="button" class="btn btn-line sm mt2" @click="sections.issuanceResults = !sections.issuanceResults">
-              {{ sections.issuanceResults ? 'Hide' : 'Show' }}
+              {{ sections.issuanceResults ? tx('Hide') : tx('Show') }}
             </button>
 
             <div v-show="sections.issuanceResults" class="mt3">
@@ -517,18 +515,18 @@
                 <table class="results-table">
                   <thead>
                     <tr>
-                      <th class="item-col">Item</th>
+                      <th class="item-col">{{ tx('Item') }}</th>
                       <th v-for="r in issuanceResults" :key="r.month" class="tc result-col">{{ r.month?.slice(0,7) }}</th>
-                      <th class="tc total-col">Total</th>
+                      <th class="tc total-col">{{ tx('Total') }}</th>
                     </tr>
                   </thead>
                   <tbody>
                     <tr v-for="metric in issuanceResultMetrics" :key="metric.key ?? metric.label" :class="metric.section ? 'section-row' : metric.row">
                       <td class="name-cell" :class="metric.section ? '' : metric.tone">
-                        <span v-if="metric.section" class="eyebrow">— {{ metric.label }}</span>
+                        <span v-if="metric.section" class="eyebrow">— {{ tx(metric.label) }}</span>
                         <template v-else>
-                          {{ metric.label }}
-                          <span v-if="metric.note" class="small metric-note">{{ metric.note }}</span>
+                          {{ tx(metric.label) }}
+                          <span v-if="metric.note" class="small metric-note">{{ tx(metric.note) }}</span>
                         </template>
                       </td>
                       <template v-if="!metric.section">
@@ -548,15 +546,15 @@
               </div>
               <!-- Accounting note -->
               <div class="note info issuance-note mt3">
-                <strong>📋 Accounting Note:</strong>
-                <strong>P&amp;L</strong>: Distribution Cost + Premium/Discount Amortisation + Issuance Cost = Net Financing Cost (expense).
-                <strong>B/S</strong>: Outstanding Liability = total face value raised minus principal repaid to date. Accrued Distribution = unpaid distribution (B/S liability).
-                <strong>CF (Financing)</strong>: Proceeds Received (inflow ↑) · Distribution Paid (outflow ↓) · Principal Repaid (outflow ↓) · Issuance Cost Cash (outflow ↓).
+                <strong>{{ tx('📋 Accounting Note:') }}</strong>
+                <strong>{{ tx('P&L') }}</strong>{{ tx(': Distribution Cost + Premium/Discount Amortisation + Issuance Cost = Net Financing Cost (expense).') }}
+                <strong>{{ tx('B/S') }}</strong>{{ tx(': Outstanding Liability = total face value raised minus principal repaid to date. Accrued Distribution = unpaid distribution (B/S liability).') }}
+                <strong>{{ tx('CF (Financing)') }}</strong>{{ tx(': Proceeds Received (inflow ↑) · Distribution Paid (outflow ↓) · Principal Repaid (outflow ↓) · Issuance Cost Cash (outflow ↓).') }}
               </div>
             </div>
           </section>
           <div v-else-if="issuanceRows.length > 0" class="empty">
-            <p class="mute">Save your rows first, then click <strong>Calculate</strong> to see the Sukuk Issuance Projection.</p>
+            <p class="mute">{{ tx('Save your rows first, then click') }} <strong>{{ tx('Calculate') }}</strong> {{ tx('to see the Sukuk Issuance Projection.') }}</p>
           </div>
 
         </template><!-- end issuance tab -->
@@ -565,33 +563,33 @@
           <!-- the Save and Calculate of the tab that is shown -->
           <template v-if="activeTab === 'purchase'">
             <button type="button" class="btn btn-line" :disabled="busy" @click="saveRows">
-              {{ saving ? 'Saving…' : 'Save' }}
+              {{ saving ? tx('Saving…') : tx('Save') }}
             </button>
             <button type="button" class="btn" :disabled="busy || rows.length === 0" @click="calculate">
-              <ZvIcon name="calculator" :size="15" /> {{ calculating ? 'Calculating…' : 'Calculate' }}
+              <ZvIcon name="calculator" :size="15" /> {{ calculating ? tx('Calculating…') : tx('Calculate') }}
             </button>
           </template>
           <template v-else>
             <button type="button" class="btn btn-line" :disabled="busy" @click="saveIssuanceRows">
-              {{ savingIssuance ? 'Saving…' : 'Save' }}
+              {{ savingIssuance ? tx('Saving…') : tx('Save') }}
             </button>
             <button type="button" class="btn" :disabled="busy || issuanceRows.length === 0" @click="calculateIssuance">
-              <ZvIcon name="calculator" :size="15" /> {{ calculatingIssuance ? 'Calculating…' : 'Calculate' }}
+              <ZvIcon name="calculator" :size="15" /> {{ calculatingIssuance ? tx('Calculating…') : tx('Calculate') }}
             </button>
           </template>
           <button v-if="nextStream" type="button" class="btn" :disabled="busy" @click="saveAndNext">
-            Save &amp; Next
-            <span class="small">{{ nextStream.label }}</span>
+            {{ tx('Save & Next') }}
+            <span class="small">{{ tx(nextStream.label) }}</span>
           </button>
         </div>
 
     </div><!-- /body -->
 
-    <ZvModal :open="pendingRemove !== null" title="Remove tranche" @close="pendingRemove = null">
-      <p class="mute">Remove this tranche and its monthly amounts?</p>
+    <ZvModal :open="pendingRemove !== null" :title="tx('Remove tranche')" @close="pendingRemove = null">
+      <p class="mute">{{ tx('Remove this tranche and its monthly amounts?') }}</p>
       <template #footer>
-        <button type="button" class="btn btn-line" @click="pendingRemove = null">Cancel</button>
-        <button type="button" class="btn" @click="confirmRemove">Remove</button>
+        <button type="button" class="btn btn-line" @click="pendingRemove = null">{{ tx('Cancel') }}</button>
+        <button type="button" class="btn" @click="confirmRemove">{{ tx('Remove') }}</button>
       </template>
     </ZvModal>
 
@@ -600,31 +598,31 @@
       :open="issuanceReportOpen"
       wide
       :title="reportTrancheName"
-      eyebrow="Issuance Schedule Report"
+      :eyebrow="tx('Issuance Schedule Report')"
       @close="issuanceReportOpen = false"
     >
       <template #actions>
         <a :href="`/companies/${company.id}/financial-studies/${study.id}/sales/sukuk/issuance-report/export`"
           target="_blank"
           class="btn btn-line sm">
-          <ZvIcon name="download" :size="15" /> Export XLSX
+          <ZvIcon name="download" :size="15" /> {{ tx('Export XLSX') }}
         </a>
       </template>
 
-      <p v-if="reportLoading" class="empty-state">Loading schedule…</p>
-      <p v-else-if="reportRows.length === 0" class="empty-state">No schedule data. Calculate issuance first.</p>
+      <p v-if="reportLoading" class="empty-state">{{ tx('Loading schedule…') }}</p>
+      <p v-else-if="reportRows.length === 0" class="empty-state">{{ tx('No schedule data. Calculate issuance first.') }}</p>
       <div v-else class="tw schedule-wrap">
         <table class="schedule-table">
           <thead>
             <tr>
-              <th>Date</th>
-              <th>Type</th>
-              <th class="num">Opening Bal</th>
-              <th class="num">Proceeds</th>
-              <th class="num">Dist. Cost</th>
-              <th class="num">Principal</th>
-              <th class="num">Prem/Disc</th>
-              <th class="num">Closing Bal</th>
+              <th>{{ tx('Date') }}</th>
+              <th>{{ tx('Type') }}</th>
+              <th class="num">{{ tx('Opening Bal') }}</th>
+              <th class="num">{{ tx('Proceeds') }}</th>
+              <th class="num">{{ tx('Dist. Cost') }}</th>
+              <th class="num">{{ tx('Principal') }}</th>
+              <th class="num">{{ tx('Prem/Disc') }}</th>
+              <th class="num">{{ tx('Closing Bal') }}</th>
             </tr>
           </thead>
           <tbody>
@@ -644,13 +642,13 @@
     </ZvDrawer>
 
     <!-- ══ WRITE-UP DRAWER ══════════════════════════════════════════════ -->
-    <ZvDrawer :open="writeupOpen" title="Sukuk Projection" eyebrow="Write-up" @close="writeupOpen = false">
-      <h4>Narrative Notes</h4>
+    <ZvDrawer :open="writeupOpen" :title="tx('Sukuk Projection')" :eyebrow="tx('Write-up')" @close="writeupOpen = false">
+      <h4>{{ tx('Narrative Notes') }}</h4>
       <textarea v-model="writeupText" rows="10"
-        placeholder="Add commentary about the Sukuk portfolio strategy, issuance rationale, credit quality, Sharia compliance approach…"
+        :placeholder="tx('Add commentary about the Sukuk portfolio strategy, issuance rationale, credit quality, Sharia compliance approach…')"
         class="pin writeup-notes"></textarea>
       <template #footer>
-        <button type="button" class="btn" @click="writeupOpen = false">Done</button>
+        <button type="button" class="btn" @click="writeupOpen = false">{{ tx('Done') }}</button>
       </template>
     </ZvDrawer>
 
@@ -670,6 +668,7 @@ import { useZvToast } from '@/Utils/zvToast.js'
 import { nextStepAfter } from '@/Utils/streamOrder.js'
 import { restoreSeries } from '@/Utils/restoreSeries.js'
 import { studyMonthAt, operationStartIndex, beforeOperationTitle, studyTotalMonths, studyCalendarYears, studyMonthIndex, studyMonthsOfYear } from '@/Utils/studyCalendar.js'
+import { tx } from '@/i18n/tx'
 
 // ── Props ─────────────────────────────────────────────────────────────────────
 const props = defineProps({
@@ -709,7 +708,7 @@ function statusBadgeClass(key) {
 }
 function statusLabel(key) {
   const s = props.sectionStatuses?.[key]
-  if (!s)                                        return 'Not Started'
+  if (!s)                                        return tx('Not Started')
   if (s.is_calculated && !s.needs_recalculation) return '● Calculated'
   if (s.needs_recalculation)                     return '● Stale'
   if (s.is_saved)                                return '● Saved'
@@ -765,11 +764,11 @@ function fillFundingFrom(key, fromIdx) {
 }
 // the funding table rows: the three shares (a change checks they still make 100 %) and the two lending rates
 const FUNDING_ROWS = [
-  { key: 'equity_pct', label: 'Equity (%)',              share: true, max: 100, step: 1, test: 'sukuk-equity-pct' },
-  { key: 'bank_pct',   label: 'Bank Debt (%)',           share: true, max: 100, step: 1 },
-  { key: 'oda_pct',    label: 'ODA / Dev Finance (%)',   share: true, max: 100, step: 1, tone: 'ink-amber' },
-  { key: 'bank_rate',  label: 'Bank Lending Rate (% pa)', max: 50, step: 0.01 },
-  { key: 'oda_rate',   label: 'ODA Lending Rate (% pa)',  max: 30, step: 0.01, tone: 'ink-amber' },
+  { key: 'equity_pct', label: tx('Equity (%)'),              share: true, max: 100, step: 1, test: 'sukuk-equity-pct' },
+  { key: 'bank_pct',   label: tx('Bank Debt (%)'),           share: true, max: 100, step: 1 },
+  { key: 'oda_pct',    label: tx('ODA / Dev Finance (%)'),   share: true, max: 100, step: 1, tone: 'ink-amber' },
+  { key: 'bank_rate',  label: tx('Bank Lending Rate (% pa)'), max: 50, step: 0.01 },
+  { key: 'oda_rate',   label: tx('ODA Lending Rate (% pa)'),  max: 30, step: 0.01, tone: 'ink-amber' },
 ]
 function syncFunding(changedKey, idx) {
   const total = (funding.equity_pct[idx] || 0) + (funding.bank_pct[idx] || 0) + (funding.oda_pct[idx] || 0)
@@ -920,40 +919,40 @@ const issuanceResults = ref(props.savedIssuanceResults ?? [])
 // tone: the line colour (pos = income, neg = cost, ink-amber = an accrual or a fee, mute = an adjustment or a count;
 // none is the ink, as the old light-grey fallback); row: the row tint (a cost, a fee, a total)
 const resultMetrics = [
-  { key: 'new_investments',       label: 'New Sukuk Purchases',          note: '(Cash → B/S Asset)' },
-  { key: 'outstanding_portfolio', label: 'Outstanding Sukuk Portfolio',  tone: 'ink-blue', note: '(B/S Asset)' },
-  { key: 'distribution_income',   label: 'Distribution Income',          tone: 'pos', note: '(P&L Revenue)' },
-  { key: 'accrued_distribution',  label: 'Accrued Distribution',         tone: 'ink-amber', note: '(B/S Asset — receivable)' },
-  { key: 'premium_amortisation',  label: 'Premium / Discount Amort.',    tone: 'mute', note: '(P&L adj)' },
-  { key: 'ecl_provision',         label: 'ECL Provision',                tone: 'neg', note: '(P&L Cost)', row: 'cost-row' },
-  { key: 'custody_fee_cost',      label: 'Custody / Management Fee',     tone: 'ink-amber', note: '(P&L Cost)', row: 'fee-row' },
-  { key: 'bank_funding_cost',     label: 'Bank Funding Cost',            tone: 'neg', note: '(P&L)' },
-  { key: 'oda_funding_cost',      label: 'ODA Funding Cost',             tone: 'ink-amber', note: '(P&L)', row: 'fee-row' },
-  { key: 'net_investment_income', label: 'Net Investment Income',        tone: 'pos', note: '(Distribution − ECL − Custody − Funding)', row: 'total-row' },
-  { key: 'cash_received',         label: 'Cash Distributions Received',  tone: 'ink-blue', note: '(CF — Operating Inflow)' },
-  { key: 'principal_matured',     label: 'Principal Maturities',         tone: 'ink-blue', note: '(CF — Investing Inflow)' },
-  { key: 'active_tranches',       label: 'Active Tranches (count)',      tone: 'mute', format: 'count' },
+  { key: 'new_investments',       label: tx('New Sukuk Purchases'),          note: tx('(Cash → B/S Asset)') },
+  { key: 'outstanding_portfolio', label: tx('Outstanding Sukuk Portfolio'),  tone: 'ink-blue', note: tx('(B/S Asset)') },
+  { key: 'distribution_income',   label: tx('Distribution Income'),          tone: 'pos', note: tx('(P&L Revenue)') },
+  { key: 'accrued_distribution',  label: tx('Accrued Distribution'),         tone: 'ink-amber', note: tx('(B/S Asset — receivable)') },
+  { key: 'premium_amortisation',  label: tx('Premium / Discount Amort.'),    tone: 'mute', note: tx('(P&L adj)') },
+  { key: 'ecl_provision',         label: tx('ECL Provision'),                tone: 'neg', note: tx('(P&L Cost)'), row: 'cost-row' },
+  { key: 'custody_fee_cost',      label: tx('Custody / Management Fee'),     tone: 'ink-amber', note: tx('(P&L Cost)'), row: 'fee-row' },
+  { key: 'bank_funding_cost',     label: tx('Bank Funding Cost'),            tone: 'neg', note: tx('(P&L)') },
+  { key: 'oda_funding_cost',      label: tx('ODA Funding Cost'),             tone: 'ink-amber', note: tx('(P&L)'), row: 'fee-row' },
+  { key: 'net_investment_income', label: tx('Net Investment Income'),        tone: 'pos', note: tx('(Distribution − ECL − Custody − Funding)'), row: 'total-row' },
+  { key: 'cash_received',         label: tx('Cash Distributions Received'),  tone: 'ink-blue', note: tx('(CF — Operating Inflow)') },
+  { key: 'principal_matured',     label: tx('Principal Maturities'),         tone: 'ink-blue', note: tx('(CF — Investing Inflow)') },
+  { key: 'active_tranches',       label: tx('Active Tranches (count)'),      tone: 'mute', format: 'count' },
 ]
 
 const issuanceResultMetrics = [
-  { key: null, label: 'Balance Sheet — Liabilities', section: true },
-  { key: 'new_issuances',          label: 'New Issuances (Face Value)',       note: '(B/S Liability increase)' },
-  { key: 'outstanding_liability',  label: 'Outstanding Sukuk Liability',      tone: 'ink-violet', note: '(B/S Liability — net of repayments)' },
-  { key: 'accrued_distribution',   label: 'Accrued Distribution (Liability)', tone: 'ink-amber', note: '(B/S Liability — unpaid)' },
+  { key: null, label: tx('Balance Sheet — Liabilities'), section: true },
+  { key: 'new_issuances',          label: tx('New Issuances (Face Value)'),       note: tx('(B/S Liability increase)') },
+  { key: 'outstanding_liability',  label: tx('Outstanding Sukuk Liability'),      tone: 'ink-violet', note: tx('(B/S Liability — net of repayments)') },
+  { key: 'accrued_distribution',   label: tx('Accrued Distribution (Liability)'), tone: 'ink-amber', note: tx('(B/S Liability — unpaid)') },
 
-  { key: null, label: 'Income Statement — Costs', section: true },
-  { key: 'distribution_cost',      label: 'Distribution Cost',                tone: 'neg', note: '(P&L — financing expense)', row: 'cost-row' },
-  { key: 'prem_disc_amortisation', label: 'Premium / Discount Amort.',        tone: 'mute', note: '(P&L adj — straight-line)' },
-  { key: 'issuance_cost_expense',  label: 'Issuance Cost (Expensed)',         tone: 'ink-amber', note: '(P&L — one-time)', row: 'fee-row' },
-  { key: 'net_financing_cost',     label: 'Net Financing Cost',               tone: 'neg', note: '(Dist Cost + Prem/Disc + Issuance Cost)', row: 'cost-row total-row' },
+  { key: null, label: tx('Income Statement — Costs'), section: true },
+  { key: 'distribution_cost',      label: tx('Distribution Cost'),                tone: 'neg', note: tx('(P&L — financing expense)'), row: 'cost-row' },
+  { key: 'prem_disc_amortisation', label: tx('Premium / Discount Amort.'),        tone: 'mute', note: tx('(P&L adj — straight-line)') },
+  { key: 'issuance_cost_expense',  label: tx('Issuance Cost (Expensed)'),         tone: 'ink-amber', note: tx('(P&L — one-time)'), row: 'fee-row' },
+  { key: 'net_financing_cost',     label: tx('Net Financing Cost'),               tone: 'neg', note: tx('(Dist Cost + Prem/Disc + Issuance Cost)'), row: 'cost-row total-row' },
 
-  { key: null, label: 'Cash Flow — Financing', section: true },
-  { key: 'proceeds_received',      label: 'Proceeds Received',                tone: 'pos', note: '(CF Inflow ↑ — cash raised)' },
-  { key: 'distribution_paid',      label: 'Distribution Paid to Investors',   tone: 'neg', note: '(CF Outflow ↓ — on payment dates)', row: 'cost-row' },
-  { key: 'principal_repaid',       label: 'Principal Repaid',                 tone: 'ink-amber', note: '(CF Outflow ↓ — at maturity/schedule)', row: 'fee-row' },
-  { key: 'issuance_cost_cash',     label: 'Issuance Cost (Cash)',             tone: 'neg', note: '(CF Outflow ↓ — month of issuance)', row: 'cost-row' },
+  { key: null, label: tx('Cash Flow — Financing'), section: true },
+  { key: 'proceeds_received',      label: tx('Proceeds Received'),                tone: 'pos', note: tx('(CF Inflow ↑ — cash raised)') },
+  { key: 'distribution_paid',      label: tx('Distribution Paid to Investors'),   tone: 'neg', note: tx('(CF Outflow ↓ — on payment dates)'), row: 'cost-row' },
+  { key: 'principal_repaid',       label: tx('Principal Repaid'),                 tone: 'ink-amber', note: tx('(CF Outflow ↓ — at maturity/schedule)'), row: 'fee-row' },
+  { key: 'issuance_cost_cash',     label: tx('Issuance Cost (Cash)'),             tone: 'neg', note: tx('(CF Outflow ↓ — month of issuance)'), row: 'cost-row' },
 
-  { key: 'active_tranches',        label: 'Active Tranches (count)',          tone: 'mute', format: 'count' },
+  { key: 'active_tranches',        label: tx('Active Tranches (count)'),          tone: 'mute', format: 'count' },
 ]
 
 // ── Issuance schedule report ──────────────────────────────────────────────────
@@ -968,7 +967,7 @@ let pageLeft = false
 onBeforeUnmount(() => { pageLeft = true })
 
 async function openIssuanceReport(row) {
-  reportTrancheName.value  = row.tranche_name || 'All Tranches'
+  reportTrancheName.value  = row.tranche_name || tx('All Tranches')
   issuanceReportOpen.value = true
   reportLoading.value      = true
   reportRows.value         = []
@@ -983,7 +982,7 @@ async function openIssuanceReport(row) {
     reportRows.value = data.rows ?? []
   } catch (e) {
     if (pageLeft) return
-    showFlash('Failed to load schedule report.', 'error')
+    showFlash(tx('Failed to load schedule report.'), 'error')
   } finally {
     reportLoading.value = false
   }
@@ -1059,8 +1058,8 @@ function saveRows() {
     buildPayload(),
     {
       preserveScroll: true,
-      onSuccess: () => { saving.value = false; showFlash('Sukuk purchase rows saved.') },
-      onError:   (errors) => { saving.value = false; showFlash(firstError(errors) ?? 'Save failed.', 'error') },
+      onSuccess: () => { saving.value = false; showFlash(tx('Sukuk purchase rows saved.')) },
+      onError:   (errors) => { saving.value = false; showFlash(firstError(errors) ?? tx('Save failed.'), 'error') },
       onFinish:  () => { saving.value = false },
     }
   )
@@ -1073,8 +1072,8 @@ function calculate() {
     {},
     {
       preserveScroll: false, preserveState: false,
-      onSuccess: () => { calculating.value = false; showFlash('Purchase projection calculated.') },
-      onError:   (errors) => { calculating.value = false; showFlash(firstError(errors) ?? 'Calculation failed.', 'error') },
+      onSuccess: () => { calculating.value = false; showFlash(tx('Purchase projection calculated.')) },
+      onError:   (errors) => { calculating.value = false; showFlash(firstError(errors) ?? tx('Calculation failed.'), 'error') },
       onFinish:  () => { calculating.value = false },
     }
   )
@@ -1091,8 +1090,8 @@ function saveIssuanceRows() {
     buildIssuancePayload(),
     {
       preserveScroll: true,
-      onSuccess: () => { savingIssuance.value = false; showFlash('Sukuk issuance rows saved.') },
-      onError:   (errors) => { savingIssuance.value = false; showFlash(firstError(errors) ?? 'Save failed.', 'error') },
+      onSuccess: () => { savingIssuance.value = false; showFlash(tx('Sukuk issuance rows saved.')) },
+      onError:   (errors) => { savingIssuance.value = false; showFlash(firstError(errors) ?? tx('Save failed.'), 'error') },
       onFinish:  () => { savingIssuance.value = false },
     }
   )
@@ -1105,8 +1104,8 @@ function calculateIssuance() {
     {},
     {
       preserveScroll: false, preserveState: false,
-      onSuccess: () => { calculatingIssuance.value = false; showFlash('Issuance projection calculated.') },
-      onError:   (errors) => { calculatingIssuance.value = false; showFlash(firstError(errors) ?? 'Calculation failed.', 'error') },
+      onSuccess: () => { calculatingIssuance.value = false; showFlash(tx('Issuance projection calculated.')) },
+      onError:   (errors) => { calculatingIssuance.value = false; showFlash(firstError(errors) ?? tx('Calculation failed.'), 'error') },
       onFinish:  () => { calculatingIssuance.value = false },
     }
   )
@@ -1134,7 +1133,7 @@ function saveAndNext() {
     },
     onError: (errors) => {
       savingAndNext.value = false
-      showFlash(firstError(errors) ?? 'Save failed — please try again.', 'error')
+      showFlash(firstError(errors) ?? tx('Save failed — please try again.'), 'error')
     },
     onFinish: () => { if (!leaving) savingAndNext.value = false },
   })

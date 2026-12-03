@@ -1,69 +1,69 @@
 <template>
-  <Head :title="`Profitability — ${company.name}`" />
+  <Head :title="tx('Profitability — {name}', { name: company.name })" />
   <ZaveroLayout accent="blue">
 
     <div class="pagehead">
       <div>
-        <Link :href="`/companies/${company.id}`" class="backlink">← Back to {{ company.name }}</Link>
-        <p class="eyebrow mt2">Profitability</p>
-        <h2>📈 Profitability Dashboard</h2>
-        <p class="lead mb0">{{ company.name }} — P&amp;L waterfall, margins &amp; trends</p>
+        <Link :href="`/companies/${company.id}`" class="backlink">{{ tx('← Back to {name}', { name: company.name }) }}</Link>
+        <p class="eyebrow mt2">{{ tx('Profitability') }}</p>
+        <h2>{{ tx('📈 Profitability Dashboard') }}</h2>
+        <p class="lead mb0">{{ tx('{name} — P&L waterfall, margins & trends', { name: company.name }) }}</p>
         <div class="row mt3 db-dates">
-          <input v-model="dateFrom" type="date" :min="minDate" :max="maxDate" class="inp" aria-label="From" />
+          <input v-model="dateFrom" type="date" :min="minDate" :max="maxDate" class="inp" :aria-label="tx('From')" />
           <span class="mute" aria-hidden="true">→</span>
-          <input v-model="dateTo" type="date" :min="minDate" :max="maxDate" class="inp" aria-label="To" />
-          <select v-model="periodType" class="sel" aria-label="Period">
-            <option value="month">Monthly</option>
-            <option value="quarter">Quarterly</option>
-            <option value="semi">Semi-Annual</option>
-            <option value="year">Annual</option>
+          <input v-model="dateTo" type="date" :min="minDate" :max="maxDate" class="inp" :aria-label="tx('To')" />
+          <select v-model="periodType" class="sel" :aria-label="tx('Period')">
+            <option value="month">{{ tx('Monthly') }}</option>
+            <option value="quarter">{{ tx('Quarterly') }}</option>
+            <option value="semi">{{ tx('Semi-Annual') }}</option>
+            <option value="year">{{ tx('Annual') }}</option>
           </select>
-          <button type="button" class="btn sm" :disabled="loading" @click="loadData">{{ loading ? 'Loading...' : 'Apply' }}</button>
+          <button type="button" class="btn sm" :disabled="loading" @click="loadData">{{ loading ? tx('Loading...') : tx('Apply') }}</button>
         </div>
       </div>
       <div class="actions">
-        <Link :href="`/companies/${company.id}/profitability/mapping`" class="btn btn-amber">P&amp;L Mapping</Link>
+        <Link :href="`/companies/${company.id}/profitability/mapping`" class="btn btn-amber">{{ tx('P&L Mapping') }}</Link>
       </div>
     </div>
 
     <!-- no mapping yet -->
     <div v-if="!hasMappings" class="note db-nomap">
-      P&amp;L mapping not set up yet.
-      <Link :href="`/companies/${company.id}/profitability/mapping`">Set it up now →</Link>
-      All expenses will show under OpEx until mapped.
+      {{ tx('P&L mapping not set up yet.') }}
+      <Link :href="`/companies/${company.id}/profitability/mapping`">{{ tx('Set it up now →') }}</Link>
+      {{ tx('All expenses will show under OpEx until mapped.') }}
     </div>
 
-    <p v-if="loading" class="note info">Calculating P&amp;L...</p>
+    <p v-if="loading" class="note info">{{ tx('Calculating P&L...') }}</p>
 
     <template v-else-if="data">
 
       <!-- the profit figures -->
-      <p class="eyebrow">P&amp;L Summary — {{ dateFrom }} → {{ dateTo }}</p>
+      <p class="eyebrow">{{ tx('P&L Summary — {dateFrom} → {dateTo}', { dateFrom: dateFrom, dateTo: dateTo }) }}</p>
       <div class="tiles db-kpis">
         <div v-for="kpi in kpiCards" :key="kpi.key" class="tile">
-          <span>{{ kpi.label }}</span>
+          <span>{{ tx(kpi.label) }}</span>
           <b :class="{ neg: kpi.amount < 0 }">{{ fmt(kpi.amount) }}</b>
-          <span><span class="badge" :class="marginBadge(kpi.margin)">{{ kpi.margin }}% margin</span></span>
+          <span><span class="badge" :class="marginBadge(kpi.margin)">{{ tx('{margin}% margin', { margin: kpi.margin }) }}</span></span>
         </div>
       </div>
 
       <!-- expenses with no P&L line -->
       <p v-if="data.kpis.unmapped > 0" class="note info db-unmapped">
-        <strong>{{ fmt(data.kpis.unmapped) }}</strong> in expenses has no P&amp;L mapping and is excluded from all metrics.
-        <Link :href="`/companies/${company.id}/profitability/mapping`">Fix mappings →</Link>
+        <strong>{{ fmt(data.kpis.unmapped) }}</strong> {{ tx('in expenses has no P&L mapping and is excluded from all metrics.') }}
+        <Link :href="`/companies/${company.id}/profitability/mapping`">{{ tx('Fix mappings →') }}</Link>
       </p>
 
       <!-- the P&L waterfall -->
       <section class="card">
-        <h3>P&amp;L Waterfall</h3>
+        <h3>{{ tx('P&L Waterfall') }}</h3>
         <div class="tw nomax pl-fall">
           <table>
             <thead>
               <tr>
-                <th>Line Item</th>
-                <th class="num">Amount</th>
-                <th class="num">% of Revenue</th>
-                <th>Visual</th>
+                <th>{{ tx('Line Item') }}</th>
+                <th class="num">{{ tx('Amount') }}</th>
+                <th class="num">{{ tx('% of Revenue') }}</th>
+                <th>{{ tx('Visual') }}</th>
               </tr>
             </thead>
             <tbody>
@@ -72,7 +72,7 @@
                   <span v-if="row.type === 'deduct'" class="pl-mark mute" aria-hidden="true">−</span>
                   <span v-else-if="row.type === 'subtotal'" class="pl-mark pl-sub" aria-hidden="true">▶</span>
                   <span v-else-if="row.type === 'net'" class="pl-mark pos" aria-hidden="true">★</span>
-                  {{ row.label }}
+                  {{ tx(row.label) }}
                 </td>
                 <td class="num" :class="amountClass(row)">{{ row.value < 0 ? '(' + fmt(Math.abs(row.value)) + ')' : fmt(row.value) }}</td>
                 <td class="num" :class="marginClass(row)">{{ row.type !== 'deduct' ? row.margin + '%' : '' }}</td>
@@ -90,10 +90,10 @@
       <!-- the trend of every profit line -->
       <section class="card">
         <div class="row db-head">
-          <h3 class="mb0">Profitability Trend — All Metrics</h3>
-          <div class="seg" role="group" aria-label="Trend figures">
-            <button type="button" class="btn sm" :class="{ 'btn-line': trendMode !== 'amount' }" :aria-pressed="String(trendMode === 'amount')" @click="trendMode = 'amount'; rerenderTrend()">Amount</button>
-            <button type="button" class="btn sm" :class="{ 'btn-line': trendMode !== 'margin' }" :aria-pressed="String(trendMode === 'margin')" @click="trendMode = 'margin'; rerenderTrend()">Margin %</button>
+          <h3 class="mb0">{{ tx('Profitability Trend — All Metrics') }}</h3>
+          <div class="seg" role="group" :aria-label="tx('Trend figures')">
+            <button type="button" class="btn sm" :class="{ 'btn-line': trendMode !== 'amount' }" :aria-pressed="String(trendMode === 'amount')" @click="trendMode = 'amount'; rerenderTrend()">{{ tx('Amount') }}</button>
+            <button type="button" class="btn sm" :class="{ 'btn-line': trendMode !== 'margin' }" :aria-pressed="String(trendMode === 'margin')" @click="trendMode = 'margin'; rerenderTrend()">{{ tx('Margin %') }}</button>
           </div>
         </div>
         <div class="db-canvas tall mt3"><canvas ref="trendCanvas"></canvas></div>
@@ -102,7 +102,7 @@
           <table>
             <thead>
               <tr>
-                <th>Metric</th>
+                <th>{{ tx('Metric') }}</th>
                 <th v-for="p in data.trend.periods" :key="p" class="tc">{{ p }}</th>
               </tr>
             </thead>
@@ -117,7 +117,7 @@
                   </div>
                   <div v-if="data.trend.metrics[metricKey]?.[p]?.gr !== null && data.trend.metrics[metricKey]?.[p]?.gr !== undefined"
                     class="pl-gr small" :class="(data.trend.metrics[metricKey]?.[p]?.gr ?? 0) >= 0 ? 'pos' : 'neg'">
-                    [GR {{ (data.trend.metrics[metricKey]?.[p]?.gr ?? 0) >= 0 ? '+' : '' }}{{ data.trend.metrics[metricKey]?.[p]?.gr ?? 0 }}%]
+                    {{ tx('[GR {v}{v2}%]', { v: (data.trend.metrics[metricKey]?.[p]?.gr ?? 0) >= 0 ? '+' : '', v2: data.trend.metrics[metricKey]?.[p]?.gr ?? 0 }) }}
                   </div>
                   <div v-else class="small mute">—</div>
                 </td>
@@ -131,31 +131,31 @@
       <section class="card">
         <div class="row db-head">
           <div>
-            <h3 class="mb0">Manual Inputs — D&amp;A / Interest / Tax</h3>
-            <p class="mute small mb0">Enter amounts that are not in your uploaded expense data</p>
+            <h3 class="mb0">{{ tx('Manual Inputs — D&A / Interest / Tax') }}</h3>
+            <p class="mute small mb0">{{ tx('Enter amounts that are not in your uploaded expense data') }}</p>
           </div>
-          <span class="mute small"><i>Saved per period with the Save button</i></span>
+          <span class="mute small"><i>{{ tx('Saved per period with the Save button') }}</i></span>
         </div>
         <div class="tw nomax mt3 pl-manual">
           <table>
             <thead>
               <tr>
-                <th>Period</th>
-                <th class="num">D&amp;A Amount</th>
-                <th class="num">Interest Amount</th>
-                <th class="num">Tax Amount</th>
-                <th class="tc">Action</th>
+                <th>{{ tx('Period') }}</th>
+                <th class="num">{{ tx('D&A Amount') }}</th>
+                <th class="num">{{ tx('Interest Amount') }}</th>
+                <th class="num">{{ tx('Tax Amount') }}</th>
+                <th class="tc">{{ tx('Action') }}</th>
               </tr>
             </thead>
             <tbody>
               <tr v-for="row in manualInputs" :key="row.period_label">
                 <td>{{ row.period_label }}</td>
-                <td class="num"><input v-model.number="row.da_amount" type="number" min="0" step="1" class="inp pl-amount" placeholder="0" :aria-label="`D&A amount, ${row.period_label}`" /></td>
-                <td class="num"><input v-model.number="row.interest_amount" type="number" min="0" step="1" class="inp pl-amount" placeholder="0" :aria-label="`Interest amount, ${row.period_label}`" /></td>
-                <td class="num"><input v-model.number="row.tax_amount" type="number" min="0" step="1" class="inp pl-amount" placeholder="0" :aria-label="`Tax amount, ${row.period_label}`" /></td>
+                <td class="num"><input v-model.number="row.da_amount" type="number" min="0" step="1" class="inp pl-amount" placeholder="0" :aria-label="tx('D&A amount, {period_label}', { period_label: row.period_label })" /></td>
+                <td class="num"><input v-model.number="row.interest_amount" type="number" min="0" step="1" class="inp pl-amount" placeholder="0" :aria-label="tx('Interest amount, {period_label}', { period_label: row.period_label })" /></td>
+                <td class="num"><input v-model.number="row.tax_amount" type="number" min="0" step="1" class="inp pl-amount" placeholder="0" :aria-label="tx('Tax amount, {period_label}', { period_label: row.period_label })" /></td>
                 <td class="tc">
                   <button type="button" class="btn sm" :class="{ 'btn-line pl-saved': row.saved }" :disabled="row.saving" @click="saveManual(row)">
-                    {{ row.saving ? '...' : row.saved ? '✓ Saved' : 'Save' }}
+                    {{ row.saving ? '...' : row.saved ? tx('✓ Saved') : tx('Save') }}
                   </button>
                 </td>
               </tr>
@@ -163,19 +163,19 @@
           </table>
         </div>
         <div class="row mt3 pl-save-all">
-          <button type="button" class="btn" :disabled="savingAll" @click="saveAllManuals">{{ savingAll ? 'Saving all...' : 'Save All & Recalculate' }}</button>
+          <button type="button" class="btn" :disabled="savingAll" @click="saveAllManuals">{{ savingAll ? tx('Saving all...') : tx('Save All & Recalculate') }}</button>
         </div>
       </section>
 
       <!-- the insights -->
       <template v-if="insights.length > 0">
-        <p class="eyebrow">Auto Insights &amp; Alerts</p>
+        <p class="eyebrow">{{ tx('Auto Insights & Alerts') }}</p>
         <div class="db-insights">
           <div v-for="(insight, i) in insights" :key="i" class="note db-insight"
             :class="{ ok: insight.type === 'positive', bad: insight.type === 'danger', info: !['positive', 'warning', 'danger'].includes(insight.type) }">
             <span class="db-icon" aria-hidden="true">{{ insight.icon }}</span>
             <div>
-              <strong>{{ insight.title }}</strong>
+              <strong>{{ tx(insight.title) }}</strong>
               <p class="mb0 mt1">{{ insight.body }}</p>
             </div>
           </div>
@@ -183,9 +183,9 @@
       </template>
 
       <!-- the analyst notes -->
-      <p class="eyebrow">Analyst Notes</p>
+      <p class="eyebrow">{{ tx('Analyst Notes') }}</p>
       <section class="card">
-        <p class="mute small">Saved per date range — {{ dateFrom }} → {{ dateTo }}</p>
+        <p class="mute small">{{ tx('Saved per date range — {dateFrom} → {dateTo}', { dateFrom: dateFrom, dateTo: dateTo }) }}</p>
 
         <div v-for="(n, i) in notes" :key="n.id ?? i" class="db-note">
           <div class="row db-head">
@@ -197,62 +197,62 @@
               </div>
             </div>
             <div class="row gap2">
-              <button type="button" class="btn btn-line sm" @click="startEdit(n)">Edit</button>
-              <button type="button" class="btn btn-line sm dng" @click="deleteProfNote(n.id)">Delete</button>
+              <button type="button" class="btn btn-line sm" @click="startEdit(n)">{{ tx('Edit') }}</button>
+              <button type="button" class="btn btn-line sm dng" @click="deleteProfNote(n.id)">{{ tx('Delete') }}</button>
             </div>
           </div>
           <div class="prose-dark mt2" v-html="cleanHtml(n.note)"></div>
         </div>
-        <p v-if="notes.length === 0" class="mute small">No notes saved for this date range yet. Write one below.</p>
+        <p v-if="notes.length === 0" class="mute small">{{ tx('No notes saved for this date range yet. Write one below.') }}</p>
 
         <!-- the editor: a new note, or the note being edited -->
         <div class="db-editor">
           <div class="row db-ed-head">
-            <strong class="small">{{ editingNoteId ? '✏️ Editing Note' : '+ New Note' }}</strong>
-            <button v-if="editingNoteId" type="button" class="btn btn-line sm" @click="cancelEdit">Cancel</button>
+            <strong class="small">{{ editingNoteId ? tx('✏️ Editing Note') : tx('+ New Note') }}</strong>
+            <button v-if="editingNoteId" type="button" class="btn btn-line sm" @click="cancelEdit">{{ tx('Cancel') }}</button>
           </div>
 
-          <div class="ed-bar" role="toolbar" aria-label="Text format">
+          <div class="ed-bar" role="toolbar" :aria-label="tx('Text format')">
             <div class="ed-grp">
-              <button type="button" class="ed-btn" title="Bold" aria-label="Bold" @click="profEditorCmd('bold')"><b>B</b></button>
-              <button type="button" class="ed-btn" title="Italic" aria-label="Italic" @click="profEditorCmd('italic')"><i>I</i></button>
-              <button type="button" class="ed-btn" title="Underline" aria-label="Underline" @click="profEditorCmd('underline')"><u>U</u></button>
+              <button type="button" class="ed-btn" :title="tx('Bold')" :aria-label="tx('Bold')" @click="profEditorCmd('bold')"><b>{{ tx('B') }}</b></button>
+              <button type="button" class="ed-btn" :title="tx('Italic')" :aria-label="tx('Italic')" @click="profEditorCmd('italic')"><i>{{ tx('I') }}</i></button>
+              <button type="button" class="ed-btn" :title="tx('Underline')" :aria-label="tx('Underline')" @click="profEditorCmd('underline')"><u>{{ tx('U') }}</u></button>
             </div>
             <div class="ed-grp">
-              <button type="button" class="ed-btn wide" title="Heading 1" aria-label="Heading 1" @click="profEditorCmd('h1')">H1</button>
-              <button type="button" class="ed-btn wide" title="Heading 2" aria-label="Heading 2" @click="profEditorCmd('h2')">H2</button>
+              <button type="button" class="ed-btn wide" :title="tx('Heading 1')" :aria-label="tx('Heading 1')" @click="profEditorCmd('h1')">{{ tx('H1') }}</button>
+              <button type="button" class="ed-btn wide" :title="tx('Heading 2')" :aria-label="tx('Heading 2')" @click="profEditorCmd('h2')">{{ tx('H2') }}</button>
             </div>
             <div class="ed-grp">
-              <button type="button" class="ed-btn" title="Bullet List" aria-label="Bullet List" @click="profEditorCmd('insertUnorderedList')">
+              <button type="button" class="ed-btn" :title="tx('Bullet List')" :aria-label="tx('Bullet List')" @click="profEditorCmd('insertUnorderedList')">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 10h16M4 14h16M4 18h16"/></svg>
               </button>
-              <button type="button" class="ed-btn" title="Numbered List" aria-label="Numbered List" @click="profEditorCmd('insertOrderedList')">
+              <button type="button" class="ed-btn" :title="tx('Numbered List')" :aria-label="tx('Numbered List')" @click="profEditorCmd('insertOrderedList')">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 8h10M7 12h10M7 16h10M3 8h.01M3 12h.01M3 16h.01"/></svg>
               </button>
             </div>
             <div class="ed-grp">
               <!-- each swatch shows the colour the highlight writes into the note (noteEditorStyles.js); this page has no blue -->
               <button v-for="h in HIGHLIGHTS" :key="h.name" type="button" class="ed-sw" :style="{ '--hl': h.colour }"
-                :title="`Highlight ${h.name}`" :aria-label="`Highlight ${h.name}`" @click="profEditorCmd('highlight', h.colour)"></button>
-              <button type="button" class="ed-sw none" title="Remove Highlight" aria-label="Remove Highlight" @click="profEditorCmd('removeHighlight')">✕</button>
+                :title="tx('Highlight {name}', { name: h.name })" :aria-label="tx('Highlight {name}', { name: h.name })" @click="profEditorCmd('highlight', h.colour)"></button>
+              <button type="button" class="ed-sw none" :title="tx('Remove Highlight')" :aria-label="tx('Remove Highlight')" @click="profEditorCmd('removeHighlight')">✕</button>
             </div>
             <div class="ed-grp">
-              <button type="button" class="ed-btn" title="Undo" aria-label="Undo" @click="profEditorCmd('undo')">
+              <button type="button" class="ed-btn" :title="tx('Undo')" :aria-label="tx('Undo')" @click="profEditorCmd('undo')">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h10a8 8 0 018 8v2M3 10l6 6m-6-6l6-6"/></svg>
               </button>
-              <button type="button" class="ed-btn" title="Redo" aria-label="Redo" @click="profEditorCmd('redo')">
+              <button type="button" class="ed-btn" :title="tx('Redo')" :aria-label="tx('Redo')" @click="profEditorCmd('redo')">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 10H11a8 8 0 00-8 8v2M21 10l-6 6m6-6l-6-6"/></svg>
               </button>
             </div>
           </div>
 
-          <div ref="profEditorEl" contenteditable="true" role="textbox" aria-multiline="true" aria-label="Note" class="editor-area"></div>
+          <div ref="profEditorEl" contenteditable="true" role="textbox" aria-multiline="true" :aria-label="tx('Note')" class="editor-area"></div>
 
           <div class="row db-head mt3">
-            <span class="mute small">Rich text — supports bold, lists, highlights</span>
+            <span class="mute small">{{ tx('Rich text — supports bold, lists, highlights') }}</span>
             <div class="row gap2">
-              <span v-if="noteSaved" class="small pos">✓ Note saved</span>
-              <button type="button" class="btn" :disabled="savingNote" @click="saveProfNote">{{ savingNote ? 'Saving...' : (editingNoteId ? 'Update Note' : 'Save Note') }}</button>
+              <span v-if="noteSaved" class="small pos">{{ tx('✓ Note saved') }}</span>
+              <button type="button" class="btn" :disabled="savingNote" @click="saveProfNote">{{ savingNote ? tx('Saving...') : (editingNoteId ? tx('Update Note') : tx('Save Note')) }}</button>
             </div>
           </div>
         </div>
@@ -262,17 +262,17 @@
 
     <!-- the data could not be loaded -->
     <div v-else-if="errorMsg" class="note bad db-error">
-      <strong>Could not load data</strong>
+      <strong>{{ tx('Could not load data') }}</strong>
       <p class="mb0 mt1">{{ errorMsg }}</p>
-      <button type="button" class="btn btn-red sm mt3" @click="loadData">Try Again</button>
+      <button type="button" class="btn btn-red sm mt3" @click="loadData">{{ tx('Try Again') }}</button>
     </div>
 
     <!-- nothing asked yet -->
     <div v-else class="empty">
-      <strong>Select your date range and click Apply</strong>
-      <p v-if="expenseRange" class="mute small mb0">📅 Your expense data: <strong>{{ rangeText(expenseRange) }}</strong></p>
-      <p v-if="revenueRange" class="mute small mb0">📊 Your revenue data: <strong>{{ rangeText(revenueRange) }}</strong></p>
-      <p v-if="expenseRange && revenueRange" class="mute small mb0">For best results, choose a period where both datasets overlap</p>
+      <strong>{{ tx('Select your date range and click Apply') }}</strong>
+      <p v-if="expenseRange" class="mute small mb0">{{ tx('📅 Your expense data:') }} <strong>{{ rangeText(expenseRange) }}</strong></p>
+      <p v-if="revenueRange" class="mute small mb0">{{ tx('📊 Your revenue data:') }} <strong>{{ rangeText(revenueRange) }}</strong></p>
+      <p v-if="expenseRange && revenueRange" class="mute small mb0">{{ tx('For best results, choose a period where both datasets overlap') }}</p>
     </div>
 
   </ZaveroLayout>
@@ -287,6 +287,7 @@ import { loadChart } from '@/Utils/loadChart.js'
 import { chartColours, withAlpha, onThemeChange } from '@/Utils/zvChartColors.js'
 import { NOTE_HIGHLIGHTS } from '@/Utils/noteEditorStyles.js'
 import axios from 'axios'
+import { tx } from '@/i18n/tx'
 
 const props = defineProps({
   company:     Object,
@@ -326,11 +327,11 @@ let trendChart = null
 
 const trendMetricKeys = ['gross_profit', 'ebitda', 'ebit', 'ebt', 'net_profit']
 const metricLabels = {
-  gross_profit: 'Gross Profit',
+  gross_profit: tx('Gross Profit'),
   ebitda:       'EBITDA',
   ebit:         'EBIT',
   ebt:          'EBT',
-  net_profit:   'Net Profit',
+  net_profit:   tx('Net Profit'),
 }
 // the tone of each profit line, in the chart (zvChartColors.js) and in the trend table (tone-* class)
 const metricTones = {
@@ -380,12 +381,12 @@ const kpiCards = computed(() => {
   if (!data.value) return []
   const k = data.value.kpis
   return [
-    { key: 'revenue',      label: 'Revenue',      amount: k.revenue.amount,      margin: k.revenue.margin },
-    { key: 'gross_profit', label: 'Gross Profit',  amount: k.gross_profit.amount, margin: k.gross_profit.margin },
-    { key: 'ebitda',       label: 'EBITDA',        amount: k.ebitda.amount,       margin: k.ebitda.margin },
-    { key: 'ebit',         label: 'EBIT',          amount: k.ebit.amount,         margin: k.ebit.margin },
-    { key: 'ebt',          label: 'EBT',           amount: k.ebt.amount,          margin: k.ebt.margin },
-    { key: 'net_profit',   label: 'Net Profit',    amount: k.net_profit.amount,   margin: k.net_profit.margin },
+    { key: 'revenue',      label: tx('Revenue'),      amount: k.revenue.amount,      margin: k.revenue.margin },
+    { key: 'gross_profit', label: tx('Gross Profit'),  amount: k.gross_profit.amount, margin: k.gross_profit.margin },
+    { key: 'ebitda',       label: tx('EBITDA'),        amount: k.ebitda.amount,       margin: k.ebitda.margin },
+    { key: 'ebit',         label: tx('EBIT'),          amount: k.ebit.amount,         margin: k.ebit.margin },
+    { key: 'ebt',          label: tx('EBT'),           amount: k.ebt.amount,          margin: k.ebt.margin },
+    { key: 'net_profit',   label: tx('Net Profit'),    amount: k.net_profit.amount,   margin: k.net_profit.margin },
   ]
 })
 
@@ -491,7 +492,7 @@ async function loadData() {
     loadNotes()
   } catch (e) {
     console.error(e)
-    errorMsg.value = e?.response?.data?.message ?? 'Failed to load data. Check date range and try again.'
+    errorMsg.value = e?.response?.data?.message ?? tx('Failed to load data. Check date range and try again.')
     loading.value = false
   }
 }
@@ -562,7 +563,7 @@ function cancelEdit() {
 }
 
 async function deleteProfNote(id) {
-  if (!confirm('Delete this note?')) return
+  if (!confirm(tx('Delete this note?'))) return
   try {
     await axios.delete(`/companies/${props.company.id}/profitability/notes/${id}`)
     await loadNotes()

@@ -9,6 +9,8 @@
     .zv-shell:has(.split) :is(.top .wrap,.snav .wrap,.subscription-note){max-width:none}
     .wrap:has(.split) .pagehead,.wrap:has(.split) .toolbar{padding-inline-start:6px}
     .page{padding-top:var(--s5);padding-bottom:64px}
+    /* a page with the side menu starts closer to the top bar, so the menu can be taller */
+    .page:has(>.split){padding-top:var(--s3)}
     .pagehead{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:var(--s3) var(--s5);margin-bottom:var(--s4)}
     .pagehead>div:first-child{flex:1 1 420px;min-width:0}
     .pagehead h2,.pagehead .lead{overflow-wrap:anywhere}

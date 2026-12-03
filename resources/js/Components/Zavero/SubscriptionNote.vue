@@ -2,6 +2,7 @@
 import { computed, onBeforeUnmount, onMounted } from 'vue'
 import { usePage } from '@inertiajs/vue3'
 import { useSubscriptionStore } from '@/stores/subscription'
+import { tx } from '@/i18n/tx'
 
 const page = usePage()
 const store = useSubscriptionStore()
@@ -14,7 +15,7 @@ const visible = computed(() =>
 )
 
 const message = computed(() => {
-  if (store.isExpired) return store.message || 'Subscription expired. Please contact support.'
+  if (store.isExpired) return store.message || tx('Subscription expired. Please contact support.')
   return `Your subscription will expire in ${store.remainingDays} day${store.remainingDays === 1 ? '' : 's'}.`
 })
 

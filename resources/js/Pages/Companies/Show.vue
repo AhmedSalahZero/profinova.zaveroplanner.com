@@ -5,55 +5,55 @@
       <div class="row gap3 cs-title">
         <span class="cs-avatar" aria-hidden="true">{{ initials(company.name) }}</span>
         <div>
-          <Link :href="route('companies.index')" class="small cs-back">← Companies</Link>
+          <Link :href="route('companies.index')" class="small cs-back">{{ tx('← Companies') }}</Link>
           <div class="row gap2 cs-name">
             <h2 class="mb0">{{ company.name }}</h2>
-            <span class="badge" :class="company.is_active ? 'b-green' : 'cs-off'">{{ company.is_active ? 'Active' : 'Inactive' }}</span>
+            <span class="badge" :class="company.is_active ? 'b-green' : 'cs-off'">{{ company.is_active ? tx('Active') : tx('Inactive') }}</span>
           </div>
           <p v-if="company.trade_name" class="lead mb0">{{ company.trade_name }}</p>
         </div>
       </div>
       <div class="actions">
-        <Link :href="route('companies.edit', company.id)" class="btn btn-line">Edit</Link>
-        <button type="button" class="btn btn-line dng" @click="confirmDelete = true">Delete</button>
+        <Link :href="route('companies.edit', company.id)" class="btn btn-line">{{ tx('Edit') }}</Link>
+        <button type="button" class="btn btn-line dng" @click="confirmDelete = true">{{ tx('Delete') }}</button>
       </div>
     </div>
 
     <div class="cs-page">
       <div class="cs-row">
         <section class="card cs-details">
-          <h3>Company Details</h3>
+          <h3>{{ tx('Company Details') }}</h3>
           <dl class="cs-fields">
             <div v-for="field in detailFields" :key="field.label">
-              <dt>{{ field.label }}</dt>
+              <dt>{{ tx(field.label) }}</dt>
               <dd>{{ field.value || '—' }}</dd>
             </div>
           </dl>
         </section>
 
         <section class="card">
-          <h3>NBFS Products</h3>
+          <h3>{{ tx('NBFS Products') }}</h3>
           <div v-if="company.product_types?.length" class="cs-tags">
             <span v-for="pt in company.product_types" :key="pt" class="badge cs-tag">{{ formatProductType(pt) }}</span>
           </div>
-          <p v-else class="mute small mb0">No product types assigned.</p>
+          <p v-else class="mute small mb0">{{ tx('No product types assigned.') }}</p>
         </section>
       </div>
 
       <section v-if="company.parent || company.subsidiaries?.length" class="card">
-        <h3>Company Structure</h3>
+        <h3>{{ tx('Company Structure') }}</h3>
         <ul class="cs-list">
           <li v-if="company.parent">
             <span class="cs-avatar sm" aria-hidden="true">↑</span>
             <div class="cs-list-text">
-              <p class="small mute mb0">Parent Company</p>
+              <p class="small mute mb0">{{ tx('Parent Company') }}</p>
               <p class="mb0"><strong>{{ company.parent.name }}</strong></p>
             </div>
-            <Link :href="route('companies.show', company.parent.id)" class="small">View →</Link>
+            <Link :href="route('companies.show', company.parent.id)" class="small">{{ tx('View →') }}</Link>
           </li>
         </ul>
         <template v-if="company.subsidiaries?.length">
-          <p class="eyebrow cs-sub-head">Subsidiaries ({{ company.subsidiaries.length }})</p>
+          <p class="eyebrow cs-sub-head">{{ tx('Subsidiaries ({n})', { n: company.subsidiaries.length }) }}</p>
           <ul class="cs-list">
             <li v-for="sub in company.subsidiaries" :key="sub.id">
               <span class="cs-avatar sm" aria-hidden="true">{{ initials(sub.name) }}</span>
@@ -61,8 +61,8 @@
                 <p class="mb0"><strong>{{ sub.name }}</strong></p>
                 <p v-if="sub.legal_structure" class="small mute mb0">{{ sub.legal_structure }}</p>
               </div>
-              <span class="badge" :class="sub.is_active ? 'b-green' : 'cs-off'">{{ sub.is_active ? 'Active' : 'Inactive' }}</span>
-              <Link :href="route('companies.show', sub.id)" class="small">View →</Link>
+              <span class="badge" :class="sub.is_active ? 'b-green' : 'cs-off'">{{ sub.is_active ? tx('Active') : tx('Inactive') }}</span>
+              <Link :href="route('companies.show', sub.id)" class="small">{{ tx('View →') }}</Link>
             </li>
           </ul>
         </template>
@@ -70,8 +70,8 @@
 
       <section class="card">
         <div class="row cs-head">
-          <h3 class="mb0">Users <span class="mute small">({{ company.users?.length ?? 0 }})</span></h3>
-          <Link :href="route('users.create')" class="btn btn-line sm">+ Add User</Link>
+          <h3 class="mb0">{{ tx('Users') }} <span class="mute small">({{ company.users?.length ?? 0 }})</span></h3>
+          <Link :href="route('users.create', { company_id: company.id })" class="btn btn-line sm">{{ tx('+ Add User') }}</Link>
         </div>
         <ul v-if="company.users?.length" class="cs-list">
           <li v-for="user in company.users" :key="user.id">
@@ -80,24 +80,24 @@
               <p class="mb0"><strong>{{ user.name }}</strong></p>
               <p class="small mute mb0">{{ user.email }}{{ user.job_title ? ' · ' + user.job_title : '' }}</p>
             </div>
-            <span class="badge" :class="user.is_active ? 'b-green' : 'cs-off'">{{ user.is_active ? 'Active' : 'Inactive' }}</span>
-            <Link :href="route('users.edit', user.id)" class="small">Edit →</Link>
+            <span class="badge" :class="user.is_active ? 'b-green' : 'cs-off'">{{ user.is_active ? tx('Active') : tx('Inactive') }}</span>
+            <Link :href="route('users.edit', user.id)" class="small">{{ tx('Edit →') }}</Link>
           </li>
         </ul>
-        <p v-else class="mute small mb0">No users assigned to this company yet.</p>
+        <p v-else class="mute small mb0">{{ tx('No users assigned to this company yet.') }}</p>
       </section>
 
       <section v-if="company.notes" class="card">
-        <h3>Internal Notes</h3>
+        <h3>{{ tx('Internal Notes') }}</h3>
         <p class="small mute mb0 cs-notes">{{ company.notes }}</p>
       </section>
     </div>
 
-    <ZvModal :open="confirmDelete" title="Delete Company" subtitle="This action cannot be undone." @close="confirmDelete = false">
-      <p class="mb0">Are you sure you want to permanently delete <strong>{{ company.name }}</strong>?</p>
+    <ZvModal :open="confirmDelete" :title="tx('Delete Company')" :subtitle="tx('This action cannot be undone.')" @close="confirmDelete = false">
+      <p class="mb0">{{ tx('Are you sure you want to permanently delete') }} <strong>{{ company.name }}</strong>?</p>
       <template #footer>
-        <button type="button" class="btn btn-line" @click="confirmDelete = false">Cancel</button>
-        <button type="button" class="btn btn-red" @click="doDelete">Delete Company</button>
+        <button type="button" class="btn btn-line" @click="confirmDelete = false">{{ tx('Cancel') }}</button>
+        <button type="button" class="btn btn-red" @click="doDelete">{{ tx('Delete Company') }}</button>
       </template>
     </ZvModal>
   </ZaveroLayout>
@@ -108,6 +108,7 @@ import { ref, computed } from 'vue'
 import { Head, Link, router } from '@inertiajs/vue3'
 import ZaveroLayout from '@/Layouts/ZaveroLayout.vue'
 import ZvModal from '@/Components/Zavero/ZvModal.vue'
+import { tx } from '@/i18n/tx'
 
 const props = defineProps({
   company: Object,
@@ -124,23 +125,23 @@ function initials(name) {
 }
 
 const productTypeMap = {
-  leasing: 'Leasing', direct_factoring: 'Direct Factoring', reverse_factoring: 'Reverse Factoring',
-  ijara_mortgage: 'Ijara Mortgage', portfolio_mortgage: 'Portfolio Mortgage',
-  micro_finance: 'Micro Finance', consumer_finance: 'Consumer Finance',
+  leasing: 'Leasing', direct_factoring: tx('Direct Factoring'), reverse_factoring: tx('Reverse Factoring'),
+  ijara_mortgage: tx('Ijara Mortgage'), portfolio_mortgage: tx('Portfolio Mortgage'),
+  micro_finance: tx('Micro Finance'), consumer_finance: tx('Consumer Finance'),
   sukuk: 'Sukuk', securitization: 'Securitization',
 }
 function formatProductType(val) { return productTypeMap[val] ?? val }
 
 const detailFields = computed(() => [
-  { label: 'Legal Structure',    value: props.company.legal_structure },
-  { label: 'Established Year',   value: props.company.established_year },
-  { label: 'Currency',           value: props.company.currency },
-  { label: 'Fiscal Year Start',  value: props.company.fiscal_year_start ? monthName(props.company.fiscal_year_start) : null },
-  { label: 'Country',            value: props.company.country },
-  { label: 'City',               value: props.company.city },
-  { label: 'Phone',              value: props.company.phone },
-  { label: 'Email',              value: props.company.email },
-  { label: 'Website',            value: props.company.website },
+  { label: tx('Legal Structure'),    value: props.company.legal_structure },
+  { label: tx('Established Year'),   value: props.company.established_year },
+  { label: tx('Currency'),           value: props.company.currency },
+  { label: tx('Fiscal Year Start'),  value: props.company.fiscal_year_start ? monthName(props.company.fiscal_year_start) : null },
+  { label: tx('Country'),            value: props.company.country },
+  { label: tx('City'),               value: props.company.city },
+  { label: tx('Phone'),              value: props.company.phone },
+  { label: tx('Email'),              value: props.company.email },
+  { label: tx('Website'),            value: props.company.website },
 ])
 
 function monthName(n) {

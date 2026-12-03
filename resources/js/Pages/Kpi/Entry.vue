@@ -1,13 +1,13 @@
 <template>
-  <Head :title="`KPI Entry — ${company.name}`" />
+  <Head :title="tx('KPI Entry — {name}', { name: company.name })" />
   <ZaveroLayout accent="blue">
 
     <div class="pagehead">
       <div>
-        <Link :href="route('company.kpis.index', company.id)" class="backlink">← Back to KPI Dashboard</Link>
-        <p class="eyebrow mt2">KPIs</p>
-        <h2>KPI Data Entry</h2>
-        <p class="lead mb0">{{ company.name }} — Enter targets and actuals</p>
+        <Link :href="route('company.kpis.index', company.id)" class="backlink">{{ tx('← Back to KPI Dashboard') }}</Link>
+        <p class="eyebrow mt2">{{ tx('KPIs') }}</p>
+        <h2>{{ tx('KPI Data Entry') }}</h2>
+        <p class="lead mb0">{{ tx('{name} — Enter targets and actuals', { name: company.name }) }}</p>
       </div>
     </div>
 
@@ -16,15 +16,15 @@
     <!-- the period -->
     <section class="card row kpi-bar">
       <div class="fld">
-        <label class="fld-label" for="kpi-type">Period Type</label>
+        <label class="fld-label" for="kpi-type">{{ tx('Period Type') }}</label>
         <select id="kpi-type" v-model="form.period_type" class="sel" @change="onPeriodChange">
-          <option value="monthly">Monthly</option>
-          <option value="quarterly">Quarterly</option>
-          <option value="annual">Annual</option>
+          <option value="monthly">{{ tx('Monthly') }}</option>
+          <option value="quarterly">{{ tx('Quarterly') }}</option>
+          <option value="annual">{{ tx('Annual') }}</option>
         </select>
       </div>
       <div class="fld">
-        <label class="fld-label" for="kpi-period">Period</label>
+        <label class="fld-label" for="kpi-period">{{ tx('Period') }}</label>
         <input v-if="form.period_type === 'monthly'" id="kpi-period" v-model="form.period_label" type="month" class="inp" @change="onPeriodChange" />
         <input v-else-if="form.period_type === 'annual'" id="kpi-period" v-model="form.period_label" type="number" min="2000" max="2100" placeholder="2025" class="inp kpi-year" @change="onPeriodChange" />
         <select v-else id="kpi-period" v-model="form.period_label" class="sel" @change="onPeriodChange">
@@ -34,65 +34,65 @@
     </section>
 
     <!-- the financial KPIs -->
-    <p class="eyebrow">💰 Financial KPIs</p>
+    <p class="eyebrow">{{ tx('💰 Financial KPIs') }}</p>
     <div class="tw nomax">
       <table>
         <thead>
           <tr>
-            <th>KPI</th>
-            <th>Unit <span v-if="companyCurrency !== 'USD'" class="kpi-cur">({{ companyCurrency }})</span></th>
-            <th class="num">Target</th>
-            <th class="num">Actual</th>
-            <th>Notes</th>
-            <th class="tc">Source</th>
+            <th>{{ tx('KPI') }}</th>
+            <th>{{ tx('Unit') }} <span v-if="companyCurrency !== 'USD'" class="kpi-cur">({{ companyCurrency }})</span></th>
+            <th class="num">{{ tx('Target') }}</th>
+            <th class="num">{{ tx('Actual') }}</th>
+            <th>{{ tx('Notes') }}</th>
+            <th class="tc">{{ tx('Source') }}</th>
           </tr>
         </thead>
         <tbody>
           <tr v-for="row in financialRows" :key="row.kpi_definition_id">
-            <td class="name-cell"><strong>{{ row.name }}</strong></td>
-            <td class="mute small"><span v-if="row.unit === 'currency'">{{ companyCurrency }}</span><span v-else>{{ row.unit }}</span></td>
-            <td class="num"><input v-model="form.entries[row._idx].target" type="number" step="any" class="inp kpi-num" placeholder="—" :aria-label="`${row.name} target`" /></td>
+            <td class="name-cell"><strong>{{ tx(row.name) }}</strong></td>
+            <td class="mute small"><span v-if="row.unit === 'currency'">{{ companyCurrency }}</span><span v-else>{{ tx(formatUnit(row.unit)) }}</span></td>
+            <td class="num"><input v-model="form.entries[row._idx].target" type="number" step="any" class="inp kpi-num" placeholder="—" :aria-label="tx('{name} target', { name: row.name })" /></td>
             <td class="num">
               <div v-if="row.auto_synced" class="kpi-synced">
                 <strong class="kpi-auto-v">{{ formatValue(row.actual, row.unit) }}</strong>
-                <span class="mute small">⚡ Auto-synced</span>
+                <span class="mute small">{{ tx('⚡ Auto-synced') }}</span>
               </div>
-              <input v-else v-model="form.entries[row._idx].actual" type="number" step="any" class="inp kpi-num" placeholder="—" :aria-label="`${row.name} actual`" />
+              <input v-else v-model="form.entries[row._idx].actual" type="number" step="any" class="inp kpi-num" placeholder="—" :aria-label="tx('{name} actual', { name: row.name })" />
             </td>
-            <td><input v-model="form.entries[row._idx].notes" type="text" class="inp kpi-note" placeholder="Optional note" :aria-label="`${row.name} note`" /></td>
-            <td class="tc"><span class="badge kpi-tone" :class="row.source === 'auto_fs' ? 'tone-cyan' : 'kpi-plain'">{{ row.source === 'auto_fs' ? '⚡ Auto' : '✏️ Manual' }}</span></td>
+            <td><input v-model="form.entries[row._idx].notes" type="text" class="inp kpi-note" :placeholder="tx('Optional note')" :aria-label="tx('{name} note', { name: row.name })" /></td>
+            <td class="tc"><span class="badge kpi-tone" :class="row.source === 'auto_fs' ? 'tone-cyan' : 'kpi-plain'">{{ row.source === 'auto_fs' ? tx('⚡ Auto') : tx('✏️ Manual') }}</span></td>
           </tr>
         </tbody>
       </table>
     </div>
 
     <!-- the non-financial KPIs -->
-    <p class="eyebrow kpi-nf">📋 Non-Financial KPIs</p>
+    <p class="eyebrow kpi-nf">{{ tx('📋 Non-Financial KPIs') }}</p>
     <div class="tw nomax">
       <table>
         <thead>
           <tr>
-            <th>KPI</th>
-            <th>Unit</th>
-            <th class="num">Target</th>
-            <th class="num">Actual</th>
-            <th>Notes</th>
+            <th>{{ tx('KPI') }}</th>
+            <th>{{ tx('Unit') }}</th>
+            <th class="num">{{ tx('Target') }}</th>
+            <th class="num">{{ tx('Actual') }}</th>
+            <th>{{ tx('Notes') }}</th>
           </tr>
         </thead>
         <tbody>
           <tr v-for="row in nonFinancialRows" :key="row.kpi_definition_id">
-            <td class="name-cell"><strong>{{ row.name }}</strong></td>
-            <td class="mute small kpi-unit">{{ row.unit }}</td>
-            <td class="num"><input v-model="form.entries[row._idx].target" type="number" step="any" class="inp kpi-num" placeholder="—" :aria-label="`${row.name} target`" /></td>
-            <td class="num"><input v-model="form.entries[row._idx].actual" type="number" step="any" class="inp kpi-num" placeholder="—" :aria-label="`${row.name} actual`" /></td>
-            <td><input v-model="form.entries[row._idx].notes" type="text" class="inp kpi-note" placeholder="Optional note" :aria-label="`${row.name} note`" /></td>
+            <td class="name-cell"><strong>{{ tx(row.name) }}</strong></td>
+            <td class="mute small kpi-unit">{{ tx(formatUnit(row.unit)) }}</td>
+            <td class="num"><input v-model="form.entries[row._idx].target" type="number" step="any" class="inp kpi-num" placeholder="—" :aria-label="tx('{name} target', { name: row.name })" /></td>
+            <td class="num"><input v-model="form.entries[row._idx].actual" type="number" step="any" class="inp kpi-num" placeholder="—" :aria-label="tx('{name} actual', { name: row.name })" /></td>
+            <td><input v-model="form.entries[row._idx].notes" type="text" class="inp kpi-note" :placeholder="tx('Optional note')" :aria-label="tx('{name} note', { name: row.name })" /></td>
           </tr>
         </tbody>
       </table>
     </div>
 
     <div class="row kpi-save">
-      <button type="button" class="btn" :disabled="form.processing" @click="submit">{{ form.processing ? 'Saving...' : 'Save KPI Data' }}</button>
+      <button type="button" class="btn" :disabled="form.processing" @click="submit">{{ form.processing ? tx('Saving...') : tx('Save KPI Data') }}</button>
     </div>
 
   </ZaveroLayout>
@@ -102,6 +102,7 @@
 import { computed } from 'vue'
 import { Head, Link, router, useForm } from '@inertiajs/vue3'
 import ZaveroLayout from '@/Layouts/ZaveroLayout.vue'
+import { tx } from '@/i18n/tx'
 
 const props = defineProps({
   company:     Object,
@@ -155,6 +156,11 @@ function submit() {
 }
 
 // NEW FORMAT FUNCTION – uses the real company currency
+function formatUnit(unit) {
+  if (!unit) return ''
+  return unit.charAt(0).toUpperCase() + unit.slice(1)
+}
+
 function formatValue(val, unit) {
   if (val === null || val === undefined || val === '') return '—'
 
@@ -168,7 +174,7 @@ function formatValue(val, unit) {
       })
       return formatter.format(val)
     } catch (err) {
-      console.warn('Invalid currency code:', companyCurrency.value)
+      console.warn(tx('Invalid currency code:'), companyCurrency.value)
       return new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 }).format(val) + ' ' + companyCurrency.value
     }
   }

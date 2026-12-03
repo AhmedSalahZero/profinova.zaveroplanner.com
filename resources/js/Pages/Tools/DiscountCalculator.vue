@@ -3,6 +3,7 @@ import { ref, computed, watch } from 'vue'
 import { Head } from '@inertiajs/vue3'
 import ZaveroLayout from '@/Layouts/ZaveroLayout.vue'
 import axios from 'axios'
+import { tx } from '@/i18n/tx'
 
 // ── Form state ────────────────────────────────────────────────────────────────
 const form = ref({
@@ -83,7 +84,7 @@ async function calculate() {
     } catch (e) {
         error.value = e.response?.data?.message
             || Object.values(e.response?.data?.errors ?? {}).flat().join(' | ')
-            || 'Calculation failed. Please check your inputs.'
+            || tx('Calculation failed. Please check your inputs.')
     } finally {
         loading.value = false
     }
@@ -105,7 +106,7 @@ async function exportXlsx() {
         link.click()
         URL.revokeObjectURL(url)
     } catch (e) {
-        alert('Export failed. Please calculate first.')
+        alert(tx('Export failed. Please calculate first.'))
     } finally {
         exporting.value = false
     }
@@ -124,19 +125,19 @@ function reset() {
 </script>
 
 <template>
-    <Head title="Discount Calculator" />
+    <Head :title="tx('Discount Calculator')" />
 
     <ZaveroLayout accent="blue">
 
         <div class="pagehead">
             <div>
-                <p class="eyebrow">Tools</p>
-                <h2>Discount Calculator</h2>
-                <p class="lead mb0">Invoice discounting — net disbursement, deferred revenue &amp; bank funding</p>
+                <p class="eyebrow">{{ tx('Tools') }}</p>
+                <h2>{{ tx('Discount Calculator') }}</h2>
+                <p class="lead mb0">{{ tx('Invoice discounting — net disbursement, deferred revenue & bank funding') }}</p>
             </div>
             <div class="actions">
-                <button v-if="hasResult" type="button" class="btn btn-line" :disabled="exporting" @click="exportXlsx">{{ exporting ? 'Exporting…' : 'Export XLSX' }}</button>
-                <button type="button" class="btn btn-line" @click="reset">Reset</button>
+                <button v-if="hasResult" type="button" class="btn btn-line" :disabled="exporting" @click="exportXlsx">{{ exporting ? tx('Exporting…') : tx('Export XLSX') }}</button>
+                <button type="button" class="btn btn-line" @click="reset">{{ tx('Reset') }}</button>
             </div>
         </div>
 
@@ -146,70 +147,70 @@ function reset() {
             <div class="dc-inputs">
 
                 <section class="card">
-                    <h3>Invoice Parameters</h3>
+                    <h3>{{ tx('Invoice Parameters') }}</h3>
                     <div class="dc-fields">
                         <div class="fld">
-                            <label class="fld-label" for="dc-face">Face Value (Invoice Amount)</label>
+                            <label class="fld-label" for="dc-face">{{ tx('Face Value (Invoice Amount)') }}</label>
                             <input id="dc-face" v-model="form.face_value" type="number" class="inp" />
                         </div>
                         <div class="fld">
-                            <label class="fld-label" for="dc-tenor">Tenor (Days)</label>
+                            <label class="fld-label" for="dc-tenor">{{ tx('Tenor (Days)') }}</label>
                             <input id="dc-tenor" v-model="form.tenor_days" type="number" min="1" max="3650" class="inp" aria-describedby="dc-tenor-months" />
-                            <p id="dc-tenor-months" class="mute small mb0">≈ {{ Math.ceil(form.tenor_days / 30) }} month(s)</p>
+                            <p id="dc-tenor-months" class="mute small mb0">{{ tx('≈ {ceil} month(s)', { ceil: Math.ceil(form.tenor_days / 30) }) }}</p>
                         </div>
                         <div class="fld">
-                            <label class="fld-label" for="dc-date">Disbursement Date</label>
+                            <label class="fld-label" for="dc-date">{{ tx('Disbursement Date') }}</label>
                             <input id="dc-date" v-model="form.disbursement_date" type="date" class="inp" />
                         </div>
                     </div>
                 </section>
 
                 <section class="card">
-                    <h3>Rate Structure</h3>
+                    <h3>{{ tx('Rate Structure') }}</h3>
                     <div class="dc-fields">
                         <div class="fld">
-                            <label class="fld-label" for="dc-cbe">CBE Corridor Rate (%)</label>
+                            <label class="fld-label" for="dc-cbe">{{ tx('CBE Corridor Rate (%)') }}</label>
                             <input id="dc-cbe" v-model="form.cbe_rate" type="number" step="0.25" min="0" class="inp" />
                         </div>
                         <div class="fld">
-                            <label class="fld-label" for="dc-spread">Spread / Margin (%)</label>
+                            <label class="fld-label" for="dc-spread">{{ tx('Spread / Margin (%)') }}</label>
                             <input id="dc-spread" v-model="form.spread_rate" type="number" step="0.25" min="0" class="inp" />
                         </div>
                         <div class="row dc-rate">
-                            <span class="small mute">Client Rate (CBE + Spread)</span>
+                            <span class="small mute">{{ tx('Client Rate (CBE + Spread)') }}</span>
                             <b class="num">{{ liveClientRate }}%</b>
                         </div>
                     </div>
                 </section>
 
                 <section class="card">
-                    <h3>Funding Structure</h3>
+                    <h3>{{ tx('Funding Structure') }}</h3>
                     <div class="dc-fields">
                         <div class="fld">
-                            <span id="dc-mode-label" class="fld-label">Funding Mode</span>
+                            <span id="dc-mode-label" class="fld-label">{{ tx('Funding Mode') }}</span>
                             <div class="seg dc-modes" role="group" aria-labelledby="dc-mode-label">
                                 <button v-for="m in [{v:'bridge',l:'Bridge'},{v:'overdraft',l:'Overdraft'},{v:'self',l:'Self'}]" :key="m.v" type="button" class="btn sm" :class="{ 'btn-line': form.funding_mode !== m.v }" :aria-pressed="String(form.funding_mode === m.v)" @click="form.funding_mode = m.v">{{ m.l }}</button>
                             </div>
                             <p class="mute small mb0">
-                                <template v-if="form.funding_mode === 'bridge'">Variable amortising bank loan matching invoice tenor.</template>
-                                <template v-else-if="form.funding_mode === 'overdraft'">Revolving credit: interest on full balance each month.</template>
-                                <template v-else>No bank funding — 100% equity financed.</template>
+                                <template v-if="form.funding_mode === 'bridge'">{{ tx('Variable amortising bank loan matching invoice tenor.') }}</template>
+                                <template v-else-if="form.funding_mode === 'overdraft'">{{ tx('Revolving credit: interest on full balance each month.') }}</template>
+                                <template v-else>{{ tx('No bank funding — 100% equity financed.') }}</template>
                             </p>
                         </div>
                         <template v-if="form.funding_mode !== 'self'">
                             <div class="fld">
-                                <label class="fld-label" for="dc-loans">Bank Funding % (of Net Disbursement)</label>
+                                <label class="fld-label" for="dc-loans">{{ tx('Bank Funding % (of Net Disbursement)') }}</label>
                                 <input id="dc-loans" v-model="form.loans_pct" type="number" step="1" min="0" max="100" class="inp" />
                             </div>
                             <div class="fld">
-                                <label class="fld-label" for="dc-margin">Bank Margin (% above CBE)</label>
+                                <label class="fld-label" for="dc-margin">{{ tx('Bank Margin (% above CBE)') }}</label>
                                 <input id="dc-margin" v-model="form.bank_margin" type="number" step="0.25" min="0" class="inp" />
                             </div>
                         </template>
                     </div>
                 </section>
 
-                <button type="button" class="btn dc-calc" :disabled="loading || !form.face_value" @click="calculate">{{ loading ? 'Calculating…' : 'Calculate' }}<span v-if="!loading" aria-hidden="true"> ›</span></button>
+                <button type="button" class="btn dc-calc" :disabled="loading || !form.face_value" @click="calculate">{{ loading ? tx('Calculating…') : tx('Calculate') }}<span v-if="!loading" aria-hidden="true"> ›</span></button>
 
                 <p v-if="error" class="note bad mb0">{{ error }}</p>
 
@@ -220,87 +221,87 @@ function reset() {
 
                 <!-- the live preview, before a calculation -->
                 <section v-if="!hasResult && liveNetDisb" class="card dc-preview">
-                    <h3>Live Preview</h3>
+                    <h3>{{ tx('Live Preview') }}</h3>
                     <div class="tiles dc-tiles">
                         <div class="tile">
-                            <span>Net Disbursement</span>
+                            <span>{{ tx('Net Disbursement') }}</span>
                             <b>{{ fmt(liveNetDisb) }}</b>
                         </div>
                         <div class="tile">
-                            <span>Discount Fee</span>
+                            <span>{{ tx('Discount Fee') }}</span>
                             <b>{{ fmt(liveDiscountFee) }}</b>
                         </div>
                         <div class="tile dc-k4">
-                            <span>Client Rate</span>
+                            <span>{{ tx('Client Rate') }}</span>
                             <b>{{ liveClientRate }}%</b>
                         </div>
                     </div>
-                    <p class="mute small mb0 tc">Click <strong>Calculate</strong> for full deferred revenue schedule &amp; bank funding breakdown</p>
+                    <p class="mute small mb0 tc">{{ tx('Click') }} <strong>{{ tx('Calculate') }}</strong> {{ tx('for full deferred revenue schedule & bank funding breakdown') }}</p>
                 </section>
 
                 <template v-if="hasResult">
 
                     <div class="tiles dc-tiles">
                         <div class="tile">
-                            <span>Net Disbursement</span>
+                            <span>{{ tx('Net Disbursement') }}</span>
                             <b>{{ fmt(result.invoice.net_disbursement) }}</b>
-                            <span>{{ fmt(result.invoice.face_value) }} face value</span>
+                            <span>{{ tx('{fmt} face value', { fmt: fmt(result.invoice.face_value) }) }}</span>
                         </div>
                         <div class="tile">
-                            <span>Discount Fee</span>
+                            <span>{{ tx('Discount Fee') }}</span>
                             <b>{{ fmt(result.invoice.discount_fee) }}</b>
-                            <span>{{ fmt(result.invoice.monthly_amort) }}/month amort.</span>
+                            <span>{{ tx('{fmt}/month amort.', { fmt: fmt(result.invoice.monthly_amort) }) }}</span>
                         </div>
                         <div class="tile dc-k4">
-                            <span>Client Rate</span>
+                            <span>{{ tx('Client Rate') }}</span>
                             <b>{{ fmtPct(result.invoice.client_rate_pct) }}</b>
-                            <span>Eff. Annual: {{ fmtPct(result.invoice.effective_annual) }}</span>
+                            <span>{{ tx('Eff. Annual: {fmtPct}', { fmtPct: fmtPct(result.invoice.effective_annual) }) }}</span>
                         </div>
                         <div class="tile" :class="result.funding.net_income >= 0 ? 'ok' : 'bad'">
-                            <span>Net Income (Spread)</span>
+                            <span>{{ tx('Net Income (Spread)') }}</span>
                             <b>{{ fmt(result.funding.net_income) }}</b>
-                            <span>Bank cost: {{ fmt(result.funding.total_bank_interest) }}</span>
+                            <span>{{ tx('Bank cost: {fmt}', { fmt: fmt(result.funding.total_bank_interest) }) }}</span>
                         </div>
                     </div>
 
                     <section class="card">
-                        <h3>Invoice Details</h3>
+                        <h3>{{ tx('Invoice Details') }}</h3>
                         <dl class="dc-details">
-                            <div><dt>Disbursement Date</dt><dd class="num">{{ result.invoice.disbursement_date }}</dd></div>
-                            <div><dt>Maturity Date</dt><dd class="num">{{ result.invoice.maturity_date }}</dd></div>
-                            <div><dt>Tenor (Days)</dt><dd class="num">{{ result.invoice.tenor_days }} days</dd></div>
-                            <div><dt>Term (Months)</dt><dd class="num">{{ result.invoice.term_months }}</dd></div>
-                            <div><dt>CBE Rate</dt><dd class="num">{{ fmtPct(result.invoice.cbe_rate_pct) }}</dd></div>
-                            <div><dt>Spread</dt><dd class="num">{{ fmtPct(result.invoice.spread_rate_pct) }}</dd></div>
-                            <div><dt>Face Value</dt><dd class="num dc-strong">{{ fmt(result.invoice.face_value) }}</dd></div>
-                            <div><dt>Net Disbursed</dt><dd class="num dc-blue">{{ fmt(result.invoice.net_disbursement) }}</dd></div>
-                            <div><dt>Discount Fee</dt><dd class="num t-amber">{{ fmt(result.invoice.discount_fee) }}</dd></div>
+                            <div><dt>{{ tx('Disbursement Date') }}</dt><dd class="num">{{ result.invoice.disbursement_date }}</dd></div>
+                            <div><dt>{{ tx('Maturity Date') }}</dt><dd class="num">{{ result.invoice.maturity_date }}</dd></div>
+                            <div><dt>{{ tx('Tenor (Days)') }}</dt><dd class="num">{{ tx('{tenor_days} days', { tenor_days: result.invoice.tenor_days }) }}</dd></div>
+                            <div><dt>{{ tx('Term (Months)') }}</dt><dd class="num">{{ result.invoice.term_months }}</dd></div>
+                            <div><dt>{{ tx('CBE Rate') }}</dt><dd class="num">{{ fmtPct(result.invoice.cbe_rate_pct) }}</dd></div>
+                            <div><dt>{{ tx('Spread') }}</dt><dd class="num">{{ fmtPct(result.invoice.spread_rate_pct) }}</dd></div>
+                            <div><dt>{{ tx('Face Value') }}</dt><dd class="num dc-strong">{{ fmt(result.invoice.face_value) }}</dd></div>
+                            <div><dt>{{ tx('Net Disbursed') }}</dt><dd class="num dc-blue">{{ fmt(result.invoice.net_disbursement) }}</dd></div>
+                            <div><dt>{{ tx('Discount Fee') }}</dt><dd class="num t-amber">{{ fmt(result.invoice.discount_fee) }}</dd></div>
                         </dl>
 
                         <div v-if="result.funding.mode !== 'self'" class="dc-funding">
-                            <div><span class="small mute">Funding Mode</span><b class="dc-mode" :class="result.funding.mode === 'bridge' ? 'pos' : 'dc-orange'">{{ result.funding.mode }}</b></div>
-                            <div><span class="small mute">Bank Principal</span><b class="num">{{ fmt(result.funding.bank_principal) }}</b></div>
-                            <div><span class="small mute">Bank Rate</span><b class="num">{{ fmtPct(result.funding.bank_rate_pct) }}</b></div>
-                            <div><span class="small mute">Total Bank Interest</span><b class="num neg">{{ fmt(result.funding.total_bank_interest) }}</b></div>
+                            <div><span class="small mute">{{ tx('Funding Mode') }}</span><b class="dc-mode" :class="result.funding.mode === 'bridge' ? 'pos' : 'dc-orange'">{{ result.funding.mode }}</b></div>
+                            <div><span class="small mute">{{ tx('Bank Principal') }}</span><b class="num">{{ fmt(result.funding.bank_principal) }}</b></div>
+                            <div><span class="small mute">{{ tx('Bank Rate') }}</span><b class="num">{{ fmtPct(result.funding.bank_rate_pct) }}</b></div>
+                            <div><span class="small mute">{{ tx('Total Bank Interest') }}</span><b class="num neg">{{ fmt(result.funding.total_bank_interest) }}</b></div>
                         </div>
                     </section>
 
                     <!-- the schedules -->
                     <section class="card dc-sched">
-                        <nav class="subtabs" aria-label="Schedules">
-                            <button type="button" :class="{ on: activeTab === 'deferred' }" :aria-pressed="String(activeTab === 'deferred')" @click="activeTab = 'deferred'">Deferred Revenue Schedule</button>
-                            <button v-if="showBankTab" type="button" :class="{ on: activeTab === 'bank' }" :aria-pressed="String(activeTab === 'bank')" @click="activeTab = 'bank'">{{ result.funding.mode === 'bridge' ? 'Bridge Schedule' : 'Overdraft Schedule' }}</button>
+                        <nav class="subtabs" :aria-label="tx('Schedules')">
+                            <button type="button" :class="{ on: activeTab === 'deferred' }" :aria-pressed="String(activeTab === 'deferred')" @click="activeTab = 'deferred'">{{ tx('Deferred Revenue Schedule') }}</button>
+                            <button v-if="showBankTab" type="button" :class="{ on: activeTab === 'bank' }" :aria-pressed="String(activeTab === 'bank')" @click="activeTab = 'bank'">{{ result.funding.mode === 'bridge' ? tx('Bridge Schedule') : tx('Overdraft Schedule') }}</button>
                         </nav>
 
                         <div v-if="activeTab === 'deferred'" class="tw nomax dc-deferred">
                             <table>
                                 <thead>
                                     <tr>
-                                        <th class="tc">Period</th>
-                                        <th>Month</th>
-                                        <th class="tc">Days</th>
-                                        <th class="num">Fee Recognised</th>
-                                        <th class="num">Deferred Balance</th>
+                                        <th class="tc">{{ tx('Period') }}</th>
+                                        <th>{{ tx('Month') }}</th>
+                                        <th class="tc">{{ tx('Days') }}</th>
+                                        <th class="num">{{ tx('Fee Recognised') }}</th>
+                                        <th class="num">{{ tx('Deferred Balance') }}</th>
                                     </tr>
                                 </thead>
                                 <tbody>
@@ -314,7 +315,7 @@ function reset() {
                                 </tbody>
                                 <tfoot>
                                     <tr class="tot">
-                                        <td colspan="3" class="right">Total Recognised</td>
+                                        <td colspan="3" class="right">{{ tx('Total Recognised') }}</td>
                                         <td class="num t-amber">{{ fmt(result.deferred_schedule.reduce((s,r) => s + r.recognised, 0)) }}</td>
                                         <td></td>
                                     </tr>
@@ -326,14 +327,14 @@ function reset() {
                             <table>
                                 <thead>
                                     <tr>
-                                        <th class="tc">Period</th>
-                                        <th>Date</th>
-                                        <th class="tc">Days</th>
-                                        <th class="num">Opening Bal</th>
-                                        <th class="num">Interest</th>
-                                        <th class="num">Installment</th>
-                                        <th class="num">Principal</th>
-                                        <th class="num">Closing Bal</th>
+                                        <th class="tc">{{ tx('Period') }}</th>
+                                        <th>{{ tx('Date') }}</th>
+                                        <th class="tc">{{ tx('Days') }}</th>
+                                        <th class="num">{{ tx('Opening Bal') }}</th>
+                                        <th class="num">{{ tx('Interest') }}</th>
+                                        <th class="num">{{ tx('Installment') }}</th>
+                                        <th class="num">{{ tx('Principal') }}</th>
+                                        <th class="num">{{ tx('Closing Bal') }}</th>
                                     </tr>
                                 </thead>
                                 <tbody>
@@ -350,7 +351,7 @@ function reset() {
                                 </tbody>
                                 <tfoot>
                                     <tr class="tot">
-                                        <td colspan="4" class="right">Total Bank Interest</td>
+                                        <td colspan="4" class="right">{{ tx('Total Bank Interest') }}</td>
                                         <td class="num neg">{{ fmt(result.funding.total_bank_interest) }}</td>
                                         <td colspan="3"></td>
                                     </tr>
@@ -362,11 +363,11 @@ function reset() {
                             <table>
                                 <thead>
                                     <tr>
-                                        <th class="tc">Period</th>
-                                        <th>Month</th>
-                                        <th class="num">Balance</th>
-                                        <th class="tc">Days</th>
-                                        <th class="num">Monthly Interest</th>
+                                        <th class="tc">{{ tx('Period') }}</th>
+                                        <th>{{ tx('Month') }}</th>
+                                        <th class="num">{{ tx('Balance') }}</th>
+                                        <th class="tc">{{ tx('Days') }}</th>
+                                        <th class="num">{{ tx('Monthly Interest') }}</th>
                                     </tr>
                                 </thead>
                                 <tbody>
@@ -380,7 +381,7 @@ function reset() {
                                 </tbody>
                                 <tfoot>
                                     <tr class="tot">
-                                        <td colspan="4" class="right">Total Overdraft Interest</td>
+                                        <td colspan="4" class="right">{{ tx('Total Overdraft Interest') }}</td>
                                         <td class="num neg">{{ fmt(result.funding.total_bank_interest) }}</td>
                                     </tr>
                                 </tfoot>
@@ -392,8 +393,8 @@ function reset() {
 
                 <!-- nothing typed yet -->
                 <div v-if="!hasResult && !liveNetDisb" class="empty">
-                    <strong>Enter invoice details to begin</strong>
-                    <p class="mute small mb0">Fill in the face value, tenor, rates and funding structure on the left, then click Calculate.</p>
+                    <strong>{{ tx('Enter invoice details to begin') }}</strong>
+                    <p class="mute small mb0">{{ tx('Fill in the face value, tenor, rates and funding structure on the left, then click Calculate.') }}</p>
                 </div>
 
             </div>

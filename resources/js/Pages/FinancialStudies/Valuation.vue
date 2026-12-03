@@ -1,13 +1,13 @@
 <template>
-  <Head :title="`Valuation — ${study.name}`" />
-  <ZaveroLayout accent="violet">
+  <Head :title="tx('Valuation — {name}', { name: study.name })" />
+  <ZaveroLayout accent="green">
 
     <div class="pagehead">
       <div>
-        <a :href="`/companies/${company.id}/financial-studies/${study.id}/results`" class="backlink">← Back to Financial Results</a>
-        <h2 class="mt2">💎 Company Valuation</h2>
+        <a :href="`/companies/${company.id}/financial-studies/${study.id}/results`" class="backlink">{{ tx('← Back to Financial Results') }}</a>
+        <h2 class="mt2">{{ tx('💎 Company Valuation') }}</h2>
         <p class="lead mb0">
-          {{ company.name }} · {{ study.name }} · {{ study.duration_years }}-Year Study · {{ study.study_currency }}
+          {{ tx('{name} · {name2} · {duration_years}-Year Study · {study_currency}', { name: company.name, name2: study.name, duration_years: study.duration_years, study_currency: study.study_currency }) }}
         </p>
       </div>
     </div>
@@ -19,10 +19,10 @@
 
           <!-- Method value cards (the colour of a method comes from its key) -->
           <div v-for="m in methods" :key="m.key" class="card va-method" :class="`mv-${m.key}`">
-            <p class="va-method-label">{{ m.label }}</p>
+            <p class="va-method-label">{{ tx(m.label) }}</p>
             <p class="va-method-value num">{{ fmtVal(m.value) }}</p>
             <div class="va-weight">
-              <span class="small mute">Weight</span>
+              <span class="small mute">{{ tx('Weight') }}</span>
               <b class="va-tone num">{{ m.weight.toFixed(1) }}%</b>
             </div>
             <!-- Weight bar -->
@@ -32,13 +32,13 @@
           <!-- Blended value hero card -->
           <div class="card va-blended">
             <div>
-              <p class="va-method-label">Blended Valuation</p>
+              <p class="va-method-label">{{ tx('Blended Valuation') }}</p>
               <p class="va-blended-value num">{{ fmtVal(blendedValue) }}</p>
               <p class="small mute mb0">{{ study.study_currency }}</p>
             </div>
             <!-- Weighted breakdown bar -->
             <div>
-              <p class="small mute mb2">Weight distribution</p>
+              <p class="small mute mb2">{{ tx('Weight distribution') }}</p>
               <div class="va-split">
                 <div v-for="m in methods" :key="m.key" class="va-split-part" :class="`mv-${m.key}`"
                   :style="{ flex: m.weight, minWidth: m.weight > 0 ? '2px' : '0' }"></div>
@@ -54,9 +54,9 @@
 
         <!-- ── ASSUMPTIONS STRIP ── -->
         <section class="card va-assumptions">
-          <p class="eyebrow mb0">Assumptions</p>
+          <p class="eyebrow mb0">{{ tx('Assumptions') }}</p>
           <div v-for="a in assumptionPills" :key="a.label" class="va-pill">
-            <span class="small mute">{{ a.label }}</span>
+            <span class="small mute">{{ tx(a.label) }}</span>
             <b class="num">{{ a.value }}</b>
           </div>
         </section>
@@ -66,37 +66,37 @@
 
           <!-- DCF Schedule Table -->
           <section class="card">
-            <h3 class="mb0">DCF Schedule</h3>
+            <h3 class="mb0">{{ tx('DCF Schedule') }}</h3>
             <p class="mute small">
-              Free Cash Flow = Net Profit + Depreciation &amp; Amortisation − CAPEX · Discount rate {{ assumptions.cost_of_equity_pct.toFixed(1) }}%
+              {{ tx('Free Cash Flow = Net Profit + Depreciation & Amortisation − CAPEX · Discount rate {n}%', { n: assumptions.cost_of_equity_pct.toFixed(1) }) }}
             </p>
             <div class="tw nomax">
               <table class="va-table">
                 <thead>
                   <tr>
-                    <th>Year</th>
-                    <th class="num">FCF</th>
-                    <th class="num">Disc. Factor</th>
-                    <th class="num">PV of FCF</th>
+                    <th>{{ tx('Year') }}</th>
+                    <th class="num">{{ tx('FCF') }}</th>
+                    <th class="num">{{ tx('Disc. Factor') }}</th>
+                    <th class="num">{{ tx('PV of FCF') }}</th>
                   </tr>
                 </thead>
                 <tbody>
                   <tr v-for="row in dcfData.rows" :key="row.year">
-                    <td class="mute">FY {{ row.year }}</td>
+                    <td class="mute">{{ tx('FY {year}', { year: row.year }) }}</td>
                     <td class="num" :class="row.fcf >= 0 ? 'c-pos' : 'c-neg'">{{ fmtCell(row.fcf) }}</td>
                     <td class="num mute">{{ row.df.toFixed(4) }}</td>
                     <td class="num" :class="row.pv >= 0 ? 'c-info' : 'c-neg'">{{ fmtCell(row.pv) }}</td>
                   </tr>
                   <!-- Terminal value row -->
                   <tr class="yt">
-                    <td class="c-k4">Terminal Value</td>
+                    <td class="c-k4">{{ tx('Terminal Value') }}</td>
                     <td class="num mute">{{ fmtCell(dcfData.terminal_value) }}</td>
-                    <td class="num mute">Gordon Growth</td>
+                    <td class="num mute">{{ tx('Gordon Growth') }}</td>
                     <td class="num c-k4">{{ fmtCell(dcfData.terminal_pv) }}</td>
                   </tr>
                   <!-- Totals -->
                   <tr class="tot">
-                    <td>Total DCF Value</td>
+                    <td>{{ tx('Total DCF Value') }}</td>
                     <td colspan="2"></td>
                     <td class="num c-info">{{ fmtCell(dcfData.total_dcf) }}</td>
                   </tr>
@@ -106,15 +106,15 @@
             <!-- DCF bridge: pre-terminal vs terminal split -->
             <div class="va-bridge">
               <div>
-                <p class="small mute mb0">PV of FCFs</p>
+                <p class="small mute mb0">{{ tx('PV of FCFs') }}</p>
                 <b class="num c-info">{{ fmtCell(dcfData.pre_terminal_pv) }}</b>
               </div>
               <div>
-                <p class="small mute mb0">PV of Terminal</p>
+                <p class="small mute mb0">{{ tx('PV of Terminal') }}</p>
                 <b class="num c-k4">{{ fmtCell(dcfData.terminal_pv) }}</b>
               </div>
               <div>
-                <p class="small mute mb0">Terminal % of Total</p>
+                <p class="small mute mb0">{{ tx('Terminal % of Total') }}</p>
                 <b class="num mute">{{ dcfData.total_dcf > 0 ? Math.round(dcfData.terminal_pv / dcfData.total_dcf * 100) : 0 }}%</b>
               </div>
             </div>
@@ -125,29 +125,29 @@
 
             <!-- Method breakdown table -->
             <section class="card">
-              <h3 class="mb0">Method Breakdown</h3>
-              <p class="mute small">Last year as base for multiples</p>
+              <h3 class="mb0">{{ tx('Method Breakdown') }}</h3>
+              <p class="mute small">{{ tx('Last year as base for multiples') }}</p>
               <div class="tw nomax">
                 <table class="va-table">
                   <thead>
                     <tr>
-                      <th>Method</th>
-                      <th class="num">Base</th>
-                      <th class="num">Multiple</th>
-                      <th class="num">Value</th>
-                      <th class="num">Wt.</th>
+                      <th>{{ tx('Method') }}</th>
+                      <th class="num">{{ tx('Base') }}</th>
+                      <th class="num">{{ tx('Multiple') }}</th>
+                      <th class="num">{{ tx('Value') }}</th>
+                      <th class="num">{{ tx('Wt.') }}</th>
                     </tr>
                   </thead>
                   <tbody>
                     <tr v-for="row in methodBreakdownRows" :key="row.key" :class="row.tone">
-                      <td><i class="va-dot" aria-hidden="true"></i><span class="mute">{{ row.label }}</span></td>
+                      <td><i class="va-dot" aria-hidden="true"></i><span class="mute">{{ tx(row.label) }}</span></td>
                       <td class="num mute">{{ fmtCell(row.base) }}</td>
                       <td class="num mute">{{ row.multiple }}</td>
                       <td class="num va-tone">{{ fmtCell(row.value) }}</td>
                       <td class="num mute">{{ row.weight.toFixed(1) }}%</td>
                     </tr>
                     <tr class="tot">
-                      <td colspan="3" class="wide-cell c-k4">Blended Valuation</td>
+                      <td colspan="3" class="wide-cell c-k4">{{ tx('Blended Valuation') }}</td>
                       <td class="num c-k4">{{ fmtCell(blendedValue) }}</td>
                       <td class="num mute">100%</td>
                     </tr>
@@ -158,19 +158,19 @@
 
             <!-- Year-by-year P&L for context -->
             <section class="card">
-              <h3 class="mb0">Annual P&amp;L Context</h3>
-              <p class="mute small">Key metrics used in valuation</p>
+              <h3 class="mb0">{{ tx('Annual P&L Context') }}</h3>
+              <p class="mute small">{{ tx('Key metrics used in valuation') }}</p>
               <div class="tw nomax">
                 <table class="va-table">
                   <thead>
                     <tr>
-                      <th>Metric</th>
-                      <th v-for="yr in years" :key="yr" class="num">FY {{ yr }}</th>
+                      <th>{{ tx('Metric') }}</th>
+                      <th v-for="yr in years" :key="yr" class="num">{{ tx('FY {yr}', { yr: yr }) }}</th>
                     </tr>
                   </thead>
                   <tbody>
                     <tr v-for="row in plContextRows" :key="row.key" :class="{ tot: row.isTotal }">
-                      <td :class="{ mute: !row.isTotal }">{{ row.label }}</td>
+                      <td :class="{ mute: !row.isTotal }">{{ tx(row.label) }}</td>
                       <td v-for="yr in years" :key="yr" class="num" :class="plContextColor(row, yr)">
                         {{ fmtCell(yearBuckets[yr]?.[row.key] ?? 0) }}
                       </td>
@@ -184,21 +184,21 @@
 
         <!-- ── SENSITIVITY TABLE ── -->
         <section class="card">
-          <h3 class="mb0">DCF Sensitivity Analysis</h3>
-          <p class="mute small">Discount rate (rows) vs. Perpetual growth rate (columns) — highlighted cell = base case</p>
+          <h3 class="mb0">{{ tx('DCF Sensitivity Analysis') }}</h3>
+          <p class="mute small">{{ tx('Discount rate (rows) vs. Perpetual growth rate (columns) — highlighted cell = base case') }}</p>
           <div class="tw nomax">
             <table class="va-sens">
               <thead>
                 <tr>
-                  <th class="tc">Disc. Rate ↓ / Growth →</th>
+                  <th class="tc">{{ tx('Disc. Rate ↓ / Growth →') }}</th>
                   <th v-for="(gl, ci) in sensitivity.growth_labels" :key="ci" class="num" :class="{ 'c-warn': ci === sensitivity.base_col }">
-                    g = {{ gl }}
+                    {{ tx('g = {gl}', { gl: gl }) }}
                   </th>
                 </tr>
               </thead>
               <tbody>
                 <tr v-for="(row, ri) in sensitivity.rows" :key="ri">
-                  <td class="tc" :class="ri === sensitivity.base_row ? 'c-warn' : 'mute'">r = {{ row.rate }}%</td>
+                  <td class="tc" :class="ri === sensitivity.base_row ? 'c-warn' : 'mute'">{{ tx('r = {rate}%', { rate: row.rate }) }}</td>
                   <td v-for="(val, ci) in row.cols" :key="ci" class="num"
                     :class="[sensitivityColor(val), { 'is-base': ri === sensitivity.base_row && ci === sensitivity.base_col }]">
                     {{ fmtCell(val) }}
@@ -209,39 +209,38 @@
           </div>
           <p class="small mute mt3 mb0">
             <i class="va-base-key" aria-hidden="true"></i>
-            Base case: discount rate {{ assumptions.cost_of_equity_pct.toFixed(1) }}% · growth {{ assumptions.perpetual_growth_rate_pct.toFixed(1) }}%
+            {{ tx('Base case: discount rate {n}% · growth {n2}%', { n: assumptions.cost_of_equity_pct.toFixed(1), n2: assumptions.perpetual_growth_rate_pct.toFixed(1) }) }}
           </p>
         </section>
 
         <!-- ── FOOTNOTES ── -->
         <section class="card">
-          <p class="eyebrow">Methodology Notes</p>
+          <p class="eyebrow">{{ tx('Methodology Notes') }}</p>
           <ul class="va-notes small mute">
             <li class="mv-dcf">
               <i class="va-dot" aria-hidden="true"></i>
-              <strong>DCF:</strong>
-              Free Cash Flow = Net Profit + Depreciation &amp; Amortisation − CAPEX. Terminal value uses Gordon Growth Model:
-              FCF × (1 + g) / (r − g). All future cash flows discounted at the cost of equity ({{ assumptions.cost_of_equity_pct.toFixed(1) }}%).
+              <strong>{{ tx('DCF:') }}</strong>
+              {{ tx('Free Cash Flow = Net Profit + Depreciation & Amortisation − CAPEX. Terminal value uses Gordon Growth Model: FCF × (1 + g) / (r − g). All future cash flows discounted at the cost of equity ({n}%).', { n: assumptions.cost_of_equity_pct.toFixed(1) }) }}
             </li>
             <li class="mv-rev">
               <i class="va-dot" aria-hidden="true"></i>
-              <strong>Revenue Multiple:</strong>
-              Last study year total revenue × {{ assumptions.rev_multiplier }}x. Suitable for early-stage or high-growth companies.
+              <strong>{{ tx('Revenue Multiple:') }}</strong>
+              {{ tx('Last study year total revenue × {rev_multiplier}x. Suitable for early-stage or high-growth companies.', { rev_multiplier: assumptions.rev_multiplier }) }}
             </li>
             <li class="mv-ebitda">
               <i class="va-dot" aria-hidden="true"></i>
-              <strong>EBITDA Multiple:</strong>
-              Last study year EBITDA after the ECL provision × {{ assumptions.ebitda_multiplier }}x. Industry standard for mature NBFIs.
+              <strong>{{ tx('EBITDA Multiple:') }}</strong>
+              {{ tx('Last study year EBITDA after the ECL provision × {ebitda_multiplier}x. Industry standard for mature NBFIs.', { ebitda_multiplier: assumptions.ebitda_multiplier }) }}
             </li>
             <li class="mv-pbv">
               <i class="va-dot" aria-hidden="true"></i>
-              <strong>P/BV Multiple:</strong>
-              Last study year book equity × {{ assumptions.pbv_multiplier }}x. Derived from end-of-year balance sheet (Total Assets − Total Liabilities).
+              <strong>{{ tx('P/BV Multiple:') }}</strong>
+              {{ tx('Last study year book equity × {pbv_multiplier}x. Derived from end-of-year balance sheet (Total Assets − Total Liabilities).', { pbv_multiplier: assumptions.pbv_multiplier }) }}
             </li>
             <li class="mv-dcf">
               <i class="va-dot" aria-hidden="true"></i>
-              <strong>Blended Value:</strong>
-              Weighted average of the four methods. DCF weight ({{ assumptions.dcf_weight.toFixed(1) }}%) is auto-computed as 100% minus the three multiplier weights set in Study Setup.
+              <strong>{{ tx('Blended Value:') }}</strong>
+              {{ tx('Weighted average of the four methods. DCF weight ({n}%) is auto-computed as 100% minus the three multiplier weights set in Study Setup.', { n: assumptions.dcf_weight.toFixed(1) }) }}
             </li>
           </ul>
         </section>
@@ -254,6 +253,7 @@
 import { computed } from 'vue'
 import { Head } from '@inertiajs/vue3'
 import ZaveroLayout from '@/Layouts/ZaveroLayout.vue'
+import { tx } from '@/i18n/tx'
 
 const props = defineProps({
   company:      { type: Object, required: true },
@@ -285,12 +285,12 @@ function fmtVal(v) {
 
 // ── Assumption pills ─────────────────────────────────────────────────────────
 const assumptionPills = computed(() => [
-  { label: 'Cost of Equity',      value: props.assumptions.cost_of_equity_pct.toFixed(1) + '%' },
-  { label: 'Perpetual Growth',    value: props.assumptions.perpetual_growth_rate_pct.toFixed(1) + '%' },
-  { label: 'Revenue Multiple',    value: props.assumptions.rev_multiplier + 'x  (' + props.assumptions.rev_weight.toFixed(0) + '%)' },
-  { label: 'EBITDA Multiple',     value: props.assumptions.ebitda_multiplier + 'x  (' + props.assumptions.ebitda_weight.toFixed(0) + '%)' },
-  { label: 'P/BV Multiple',       value: props.assumptions.pbv_multiplier + 'x  (' + props.assumptions.pbv_weight.toFixed(0) + '%)' },
-  { label: 'DCF Weight',          value: props.assumptions.dcf_weight.toFixed(1) + '%  (auto)' },
+  { label: tx('Cost of Equity'),      value: props.assumptions.cost_of_equity_pct.toFixed(1) + '%' },
+  { label: tx('Perpetual Growth'),    value: props.assumptions.perpetual_growth_rate_pct.toFixed(1) + '%' },
+  { label: tx('Revenue Multiple'),    value: props.assumptions.rev_multiplier + 'x  (' + props.assumptions.rev_weight.toFixed(0) + '%)' },
+  { label: tx('EBITDA Multiple'),     value: props.assumptions.ebitda_multiplier + 'x  (' + props.assumptions.ebitda_weight.toFixed(0) + '%)' },
+  { label: tx('P/BV Multiple'),       value: props.assumptions.pbv_multiplier + 'x  (' + props.assumptions.pbv_weight.toFixed(0) + '%)' },
+  { label: tx('DCF Weight'),          value: props.assumptions.dcf_weight.toFixed(1) + '%  (auto)' },
 ])
 
 // ── Method breakdown rows for the table ─────────────────────────────────────
@@ -305,22 +305,22 @@ const methodBreakdownRows = computed(() => {
   const pbv    = m.find(x => x.key === 'pbv')
 
   return [
-    { key: 'dcf',    label: 'DCF',             tone: 'mv-dcf', base: props.dcfData.total_dcf,  multiple: '—',                                              value: dcf?.value    ?? 0, weight: dcf?.weight    ?? 0 },
-    { key: 'rev',    label: 'Revenue',          tone: 'mv-rev', base: lb.total_revenue ?? 0,    multiple: props.assumptions.rev_multiplier + 'x',           value: rev?.value    ?? 0, weight: rev?.weight    ?? 0 },
+    { key: 'dcf',    label: tx('DCF'),             tone: 'mv-dcf', base: props.dcfData.total_dcf,  multiple: '—',                                              value: dcf?.value    ?? 0, weight: dcf?.weight    ?? 0 },
+    { key: 'rev',    label: tx('Revenue'),          tone: 'mv-rev', base: lb.total_revenue ?? 0,    multiple: props.assumptions.rev_multiplier + 'x',           value: rev?.value    ?? 0, weight: rev?.weight    ?? 0 },
     // the multiple is on the EBITDA after the ECL (ValuationController::buildYearBuckets): the income statement shows
     // the ECL below EBITDA, the valuation stays as it was before that change
-    { key: 'ebitda', label: 'EBITDA after ECL', tone: 'mv-ebitda', base: lb.ebitda_after_ecl ?? 0, multiple: props.assumptions.ebitda_multiplier + 'x',      value: ebitda?.value ?? 0, weight: ebitda?.weight ?? 0 },
-    { key: 'pbv',    label: 'P/BV (Equity)',    tone: 'mv-pbv', base: lb.last_equity   ?? 0,    multiple: props.assumptions.pbv_multiplier + 'x',           value: pbv?.value    ?? 0, weight: pbv?.weight    ?? 0 },
+    { key: 'ebitda', label: tx('EBITDA after ECL'), tone: 'mv-ebitda', base: lb.ebitda_after_ecl ?? 0, multiple: props.assumptions.ebitda_multiplier + 'x',      value: ebitda?.value ?? 0, weight: ebitda?.weight ?? 0 },
+    { key: 'pbv',    label: tx('P/BV (Equity)'),    tone: 'mv-pbv', base: lb.last_equity   ?? 0,    multiple: props.assumptions.pbv_multiplier + 'x',           value: pbv?.value    ?? 0, weight: pbv?.weight    ?? 0 },
   ]
 })
 
 // ── P&L context rows ─────────────────────────────────────────────────────────
 const plContextRows = [
-  { key: 'total_revenue',      label: 'Total Revenue',       isTotal: false },
-  { key: 'ebitda',             label: 'EBITDA',              isTotal: false, signColor: true },
-  { key: 'net_profit',         label: 'Net Profit',          isTotal: true,  signColor: true },
-  { key: 'last_equity',        label: 'Book Equity (EoY)',   isTotal: false },
-  { key: 'last_portfolio',     label: 'Loan Portfolio (EoY)',isTotal: false },
+  { key: 'total_revenue',      label: tx('Total Revenue'),       isTotal: false },
+  { key: 'ebitda',             label: tx('EBITDA'),              isTotal: false, signColor: true },
+  { key: 'net_profit',         label: tx('Net Profit'),          isTotal: true,  signColor: true },
+  { key: 'last_equity',        label: tx('Book Equity (EoY)'),   isTotal: false },
+  { key: 'last_portfolio',     label: tx('Loan Portfolio (EoY)'),isTotal: false },
 ]
 
 // the colour functions return a tone class of this page (see the style)

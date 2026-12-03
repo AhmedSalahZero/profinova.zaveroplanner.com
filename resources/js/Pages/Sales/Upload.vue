@@ -1,63 +1,61 @@
 <template>
-  <Head :title="`Upload Loan Data — ${company.name}`" />
+  <Head :title="tx('Upload Loan Data — {name}', { name: company.name })" />
   <ZaveroLayout accent="blue">
 
     <div class="pagehead">
       <div>
-        <h2>Upload Loan Data</h2>
-        <p class="lead mb0">Upload your filled Excel template to import loan data</p>
+        <h2>{{ tx('Upload Loan Data') }}</h2>
+        <p class="lead mb0">{{ tx('Upload your filled Excel template to import loan data') }}</p>
       </div>
       <FlowSteps :steps="[
-        { label: 'Field Mapping', href: `/companies/${company.id}/sales/field-mappings`, done: true },
-        { label: 'Upload Data', current: true },
-        { label: 'Reports' },
+        { label: tx('Field Mapping'), href: `/companies/${company.id}/sales/field-mappings`, done: true },
+        { label: tx('Upload Data'), current: true },
+        { label: tx('Reports') },
       ]" />
     </div>
 
     <!-- what the server said -->
     <div v-if="$page.props.flash?.success" class="note ok">✓ {{ $page.props.flash.success }}</div>
     <div v-if="$page.props.errors?.file" class="note bad">⚠ {{ $page.props.errors.file }}</div>
-    <div v-if="deleteSuccess" class="note ok">✓ Upload and all its data deleted successfully.</div>
+    <div v-if="deleteSuccess" class="note ok">{{ tx('✓ Upload and all its data deleted successfully.') }}</div>
 
     <div class="note info">
-      <strong>Upload Limits</strong><br>
-      Maximum <strong>50,000 rows</strong> per upload.
-      For larger datasets, split by date range into multiple uploads.
-      Supported formats: <strong>.xlsx, .xls</strong>
+      <strong>{{ tx('Upload Limits') }}</strong><br>
+      {{ tx('Maximum') }} <strong>{{ tx('50,000 rows') }}</strong> {{ tx('per upload. For larger datasets, split by date range into multiple uploads. Supported formats:') }} <strong>{{ tx('.xlsx, .xls') }}</strong>
     </div>
 
     <!-- the upload form -->
     <section class="card">
-      <p class="eyebrow">Upload New File</p>
+      <p class="eyebrow">{{ tx('Upload New File') }}</p>
 
       <form enctype="multipart/form-data" @submit.prevent="submit">
         <div class="drop" :class="{ over: dragOver }"
           @dragover.prevent="dragOver = true" @dragleave.prevent="dragOver = false" @drop.prevent="onDrop" @click="fileInput.click()">
           <input ref="fileInput" type="file" accept=".xlsx,.xls" hidden @change="onFileSelect" />
           <template v-if="!selectedFile">
-            <h3>Drop your Excel file here or click to browse</h3>
-            <p class="mute small mb0">Accepts .xlsx and .xls files</p>
+            <h3>{{ tx('Drop your Excel file here or click to browse') }}</h3>
+            <p class="mute small mb0">{{ tx('Accepts .xlsx and .xls files') }}</p>
           </template>
           <div v-else class="up-file">
             <div>
               <strong>{{ selectedFile.name }}</strong>
               <p class="mute small mb0">{{ formatFileSize(selectedFile.size) }}</p>
             </div>
-            <button type="button" class="xbtn" aria-label="Remove the file" @click.stop="clearFile">✕</button>
+            <button type="button" class="xbtn" :aria-label="tx('Remove the file')" @click.stop="clearFile">✕</button>
           </div>
         </div>
 
         <div class="up-grid mt3">
           <label class="fld">
-            <span class="fld-label">Period From</span>
+            <span class="fld-label">{{ tx('Period From') }}</span>
             <input v-model="form.period_from" type="date" class="inp" />
           </label>
           <label class="fld">
-            <span class="fld-label">Period To</span>
+            <span class="fld-label">{{ tx('Period To') }}</span>
             <input v-model="form.period_to" type="date" class="inp" />
           </label>
           <label class="fld">
-            <span class="fld-label">Date Format in File</span>
+            <span class="fld-label">{{ tx('Date Format in File') }}</span>
             <select v-model="form.date_format" class="sel">
               <option v-for="f in dateFormats" :key="f.value" :value="f.value">{{ f.value }} — {{ f.example }}</option>
             </select>
@@ -66,9 +64,9 @@
 
         <div class="row mt3">
           <button type="submit" class="btn" :disabled="form.processing || !selectedFile">
-            {{ form.processing ? 'Uploading & Processing...' : 'Upload & Import' }}
+            {{ form.processing ? tx('Uploading & Processing...') : tx('Upload & Import') }}
           </button>
-          <Link :href="`/companies/${company.id}/sales/reports`" class="btn btn-line">Go to Reports →</Link>
+          <Link :href="`/companies/${company.id}/sales/reports`" class="btn btn-line">{{ tx('Go to Reports →') }}</Link>
         </div>
       </form>
     </section>
@@ -76,19 +74,19 @@
     <!-- earlier uploads -->
     <section v-if="uploadList.length > 0" class="card">
       <div class="row up-head">
-        <p class="eyebrow mb0">Upload History</p>
-        <p class="mute small mb0">Click Delete to remove an upload and all its data rows</p>
+        <p class="eyebrow mb0">{{ tx('Upload History') }}</p>
+        <p class="mute small mb0">{{ tx('Click Delete to remove an upload and all its data rows') }}</p>
       </div>
       <div class="tw nomax mt3">
         <table>
           <thead>
             <tr>
-              <th>Period</th>
-              <th class="num">Rows</th>
-              <th>Format</th>
-              <th>Uploaded</th>
-              <th>Status</th>
-              <th><span class="vh">Actions</span></th>
+              <th>{{ tx('Period') }}</th>
+              <th class="num">{{ tx('Rows') }}</th>
+              <th>{{ tx('Format') }}</th>
+              <th>{{ tx('Uploaded') }}</th>
+              <th>{{ tx('Status') }}</th>
+              <th><span class="vh">{{ tx('Actions') }}</span></th>
             </tr>
           </thead>
           <tbody>
@@ -100,7 +98,7 @@
               <td><span :class="statusClass(upload.status)" class="up-status">{{ upload.status }}</span></td>
               <td class="right">
                 <button type="button" class="btn btn-line sm dng" :disabled="upload.deleting" @click="confirmDelete(upload)">
-                  {{ upload.deleting ? 'Deleting...' : 'Delete' }}
+                  {{ upload.deleting ? tx('Deleting...') : tx('Delete') }}
                 </button>
               </td>
             </tr>
@@ -110,12 +108,12 @@
     </section>
 
     <!-- the delete question -->
-    <ZvModal :open="!!deleteTarget" title="Delete Upload?" subtitle="This cannot be undone." @close="deleteTarget = null">
+    <ZvModal :open="!!deleteTarget" :title="tx('Delete Upload?')" :subtitle="tx('This cannot be undone.')" @close="deleteTarget = null">
       <p class="mb2"><strong>{{ deleteTarget?.period_from }} → {{ deleteTarget?.period_to }}</strong></p>
-      <div class="note bad mb0">⚠️ All {{ (deleteTarget?.row_count || 0).toLocaleString() }} data rows will be permanently deleted.</div>
+      <div class="note bad mb0">{{ tx('⚠️ All {n} data rows will be permanently deleted.', { n: (deleteTarget?.row_count || 0).toLocaleString() }) }}</div>
       <template #footer>
-        <button type="button" class="btn btn-line" @click="deleteTarget = null">Cancel</button>
-        <button type="button" class="btn btn-red" @click="executeDelete">Yes, Delete Everything</button>
+        <button type="button" class="btn btn-line" @click="deleteTarget = null">{{ tx('Cancel') }}</button>
+        <button type="button" class="btn btn-red" @click="executeDelete">{{ tx('Yes, Delete Everything') }}</button>
       </template>
     </ZvModal>
 
@@ -129,6 +127,7 @@ import ZaveroLayout from '@/Layouts/ZaveroLayout.vue'
 import ZvModal from '@/Components/Zavero/ZvModal.vue'
 import FlowSteps from '@/Components/Zavero/FlowSteps.vue'
 import axios from 'axios'
+import { tx } from '@/i18n/tx'
 
 const props = defineProps({
   company: Object,
@@ -144,12 +143,12 @@ const deleteTarget  = ref(null)
 const deleteSuccess = ref(false)
 
 const dateFormats = [
-  { value: 'DD/MM/YYYY', label: 'Day / Month / Year',  example: '25/02/2026' },
-  { value: 'MM/DD/YYYY', label: 'Month / Day / Year',  example: '02/25/2026' },
-  { value: 'YYYY/MM/DD', label: 'Year / Month / Day',  example: '2026/02/25' },
-  { value: 'DD-MM-YYYY', label: 'Day - Month - Year',  example: '25-02-2026' },
-  { value: 'MM-DD-YYYY', label: 'Month - Day - Year',  example: '02-25-2026' },
-  { value: 'YYYY-MM-DD', label: 'Year - Month - Day',  example: '2026-02-25' },
+  { value: 'DD/MM/YYYY', label: tx('Day / Month / Year'),  example: '25/02/2026' },
+  { value: 'MM/DD/YYYY', label: tx('Month / Day / Year'),  example: '02/25/2026' },
+  { value: 'YYYY/MM/DD', label: tx('Year / Month / Day'),  example: '2026/02/25' },
+  { value: 'DD-MM-YYYY', label: tx('Day - Month - Year'),  example: '25-02-2026' },
+  { value: 'MM-DD-YYYY', label: tx('Month - Day - Year'),  example: '02-25-2026' },
+  { value: 'YYYY-MM-DD', label: tx('Year - Month - Day'),  example: '2026-02-25' },
 ]
 
 const form = useForm({

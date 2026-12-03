@@ -1,5 +1,5 @@
 <template>
-  <Head title="Sign In" />
+  <Head :title="tx('Sign In')" />
 
   <div class="fv-root">
 
@@ -25,25 +25,25 @@
           </svg>
         </div>
         <div>
-          <div class="fv-brand-name">ProFinova</div>
-          <div class="fv-brand-sub">NBFS</div>
+          <div class="fv-brand-name">{{ tx('ProFinova') }}</div>
+          <div class="fv-brand-sub">{{ tx('NBFS') }}</div>
         </div>
       </div>
 
       <!-- MIDDLE: Headline + Features -->
      <div class="fv-mid">
-        <p class="fv-eyebrow">Tell Your Money What To Do Or It Will Leave</p>
+        <p class="fv-eyebrow">{{ tx('Tell Your Money What To Do Or It Will Leave') }}</p>
         <h1 class="fv-headline">
-         Non-Banking Financial Services<br/>
-          <span class="fv-headline-accent"> Financial Planning & Performance Intelligence</span>
+         {{ tx('Non-Banking Financial Services') }}<br/>
+          <span class="fv-headline-accent">{{ ' ' }}{{ tx('Financial Planning & Performance Intelligence') }}</span>
         </h1>
         <p class="fv-tagline">
-          The complete management platform for NBFS companies<br/>
-          Plan, Analyze, Monitor, and Grow.
+          {{ tx('The complete management platform for NBFS companies') }}<br/>
+          {{ tx('Plan, Analyze, Monitor, and Grow.') }}
         </p>
 
         <!-- NBFS Product Types -->
-       <p class="fv-modules-label">12 Modules</p>
+       <p class="fv-modules-label">{{ tx('12 Modules') }}</p>
         <div class="fv-modules-grid">
           <div v-for="mod in modules" :key="mod.name"
             class="fv-mod"
@@ -59,13 +59,13 @@
         <div class="fv-stats">
           <div v-for="stat in stats" :key="stat.label">
             <div class="fv-stat-num" :class="{ 'fv-stat-gold': stat.gold }">{{ stat.value }}</div>
-            <div class="fv-stat-label">{{ stat.label }}</div>
+            <div class="fv-stat-label">{{ tx(stat.label) }}</div>
           </div>
         </div>
         <p class="fv-footer-left">
-          © {{ year }} ProFinova · Built by
-          <span class="fv-footer-squad">SQUAD Business Consulting</span>
-          · Cairo, Egypt
+          {{ tx('© {year} ProFinova · Built by', { year: year }) }}
+          <span class="fv-footer-squad">{{ tx('SQUAD Business Consulting') }}</span>
+          {{ tx('· Cairo, Egypt') }}
         </p>
       </div>
 
@@ -80,7 +80,7 @@
       <div class="fv-logo-area">
         <img
           src="/images/finvero-logo12.png"
-          alt="ProFinova"
+          :alt="tx('ProFinova')"
           class="fv-logo-img"
         />
       </div>
@@ -91,14 +91,14 @@
 
           <!-- Mobile logo -->
           <div class="flex justify-center mb-4 lg:hidden">
-            <img src="/images/finvero-logo12.png" alt="ProFinova" class="h-36 w-auto" />
+            <img src="/images/finvero-logo12.png" :alt="tx('ProFinova')" class="h-36 w-auto" />
           </div>
 
           <!-- Header -->
           <div class="fv-form-header">
-            <h2 class="fv-welcome">Welcome back</h2>
+            <h2 class="fv-welcome">{{ tx('Welcome back') }}</h2>
             <div class="fv-welcome-line"></div>
-            <p class="fv-welcome-sub">Sign in to your workspace to continue</p>
+            <p class="fv-welcome-sub">{{ tx('Sign in to your workspace to continue') }}</p>
           </div>
 
           <!-- Form -->
@@ -109,12 +109,12 @@
 
             <!-- Email -->
             <div class="fv-field">
-              <label class="fv-label" for="email">Email Address</label>
+              <label class="fv-label" for="email">{{ tx('Email Address') }}</label>
               <input
                 id="email"
                 v-model="form.email"
                 type="email"
-                placeholder="your@email.com"
+                :placeholder="tx('your@email.com')"
                 autocomplete="username"
                 class="fv-input"
                 :aria-invalid="form.errors.email ? 'true' : null"
@@ -126,13 +126,13 @@
             <!-- Password -->
             <div class="fv-field">
               <div class="fv-pw-label-row">
-                <label class="fv-label" for="password">Password</label>
+                <label class="fv-label" for="password">{{ tx('Password') }}</label>
                 <Link
                   v-if="canResetPassword"
                   :href="route('password.request')"
                   class="fv-forgot"
                 >
-                  Forgot password?
+                  {{ tx('Forgot password?') }}
                 </Link>
               </div>
               <div class="fv-input-wrap">
@@ -150,7 +150,7 @@
                   type="button"
                   @click="showPassword = !showPassword"
                   class="fv-eye-btn"
-                  :aria-label="showPassword ? 'Hide password' : 'Show password'"
+                  :aria-label="showPassword ? tx('Hide password') : tx('Show password')"
                 >
                   <svg v-if="!showPassword" class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                     <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/>
@@ -179,7 +179,7 @@
                   <polyline points="20 6 9 17 4 12"/>
                 </svg>
               </button>
-              <label for="remember" class="fv-remember-text">Remember me</label>
+              <label for="remember" class="fv-remember-text">{{ tx('Remember me') }}</label>
             </div>
 
             <!-- Status message -->
@@ -197,7 +197,7 @@
                 <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/>
                 <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z"/>
               </svg>
-              {{ form.processing ? 'Signing in...' : 'Sign In to ProFinova' }}
+              {{ form.processing ? tx('Signing in...') : tx('Sign In to ProFinova') }}
             </button>
 
           </form>
@@ -207,12 +207,12 @@
           <div class="fv-access-note">
             <div class="fv-access-divider">
               <span class="fv-access-line"></span>
-              <span class="fv-access-text">invitation only</span>
+              <span class="fv-access-text">{{ tx('invitation only') }}</span>
               <span class="fv-access-line"></span>
             </div>
             <p class="fv-access-copy">
-              Access is by invitation only.<br/>
-              Contact your administrator if you need access.
+              {{ tx('Access is by invitation only.') }}<br/>
+              {{ tx('Contact your administrator if you need access.') }}
             </p>
           </div>
 
@@ -228,6 +228,7 @@
 <script setup>
 import { ref } from 'vue'
 import { Head, Link, useForm } from '@inertiajs/vue3'
+import { tx } from '@/i18n/tx'
 
 defineProps({
   canResetPassword: Boolean,
@@ -239,24 +240,24 @@ const year = new Date().getFullYear()
 const showPassword = ref(false)
 
 const modules = [
-  { name: 'Leasing' },
-  { name: 'Direct Factoring' },
-  { name: 'Reverse Factoring' },
-  { name: 'Ijara Mortgage' },
-  { name: 'Portfolio Mortgage' },
-  { name: 'Micro Finance'},
-  { name: 'Consumer Finance' },
-  { name: 'Sukuk' },
-  { name: 'Securitization' },
-  { name: 'Statistica' },
-  { name: 'Loan Calculator' },
-  { name: 'Best Product Mix' },
+  { name: tx('Leasing') },
+  { name: tx('Direct Factoring') },
+  { name: tx('Reverse Factoring') },
+  { name: tx('Ijara Mortgage') },
+  { name: tx('Portfolio Mortgage') },
+  { name: tx('Micro Finance')},
+  { name: tx('Consumer Finance') },
+  { name: tx('Sukuk') },
+  { name: tx('Securitization') },
+  { name: tx('Statistica') },
+  { name: tx('Loan Calculator') },
+  { name: tx('Best Product Mix') },
 ]
 
 const stats = [
-  { value: '12',   label: 'Modules' },
-  { value: '5',    label: 'User Roles' },
-  { value: '100%', label: 'Secure & Private', gold: true },
+  { value: '12',   label: tx('Modules') },
+  { value: '5',    label: tx('User Roles') },
+  { value: '100%', label: tx('Secure & Private'), gold: true },
 ]
 
 const form = useForm({

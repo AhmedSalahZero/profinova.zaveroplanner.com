@@ -1,151 +1,151 @@
 <template>
-  <Head title="My Tasks" />
+  <Head :title="tx('My Tasks')" />
   <ZaveroLayout accent="blue">
     <div class="pagehead">
       <div>
-        <h2><span aria-hidden="true">✅</span> My Tasks</h2>
-        <p class="lead mb0">{{ counts.total }} task{{ counts.total !== 1 ? 's' : '' }}<template v-if="counts.overdue > 0 || counts.due_today > 0"> · </template><strong v-if="counts.overdue > 0" class="neg">{{ counts.overdue }} overdue</strong><span v-if="counts.overdue > 0 && counts.due_today > 0"> · </span><strong v-if="counts.due_today > 0" class="t-amber">{{ counts.due_today }} due today</strong></p>
+        <h2><span aria-hidden="true">✅</span> {{ tx('My Tasks') }}</h2>
+        <p class="lead mb0">{{ tx('{total} task{v}', { total: counts.total, v: counts.total !== 1 ? 's' : '' }) }}<template v-if="counts.overdue > 0 || counts.due_today > 0"> · </template><strong v-if="counts.overdue > 0" class="neg">{{ tx('{overdue} overdue', { overdue: counts.overdue }) }}</strong><span v-if="counts.overdue > 0 && counts.due_today > 0"> · </span><strong v-if="counts.due_today > 0" class="t-amber">{{ tx('{due_today} due today', { due_today: counts.due_today }) }}</strong></p>
       </div>
       <div class="actions">
-        <button type="button" class="btn" @click="openModal()">+ New Task</button>
+        <button type="button" class="btn" @click="openModal()">{{ tx('+ New Task') }}</button>
       </div>
     </div>
 
-    <div class="tk-cards" role="group" aria-label="Show">
+    <div class="tk-cards" role="group" :aria-label="tx('Show')">
       <button v-for="card in kpiCards" :key="card.label" type="button" class="tk-card" :class="[card.color, { on: filterStatus === card.filter }]" :aria-pressed="String(filterStatus === card.filter)" @click="filterStatus = card.filter">
-        <span class="tk-card-label">{{ card.label }}</span>
+        <span class="tk-card-label">{{ tx(card.label) }}</span>
         <b class="num">{{ card.value }}</b>
       </button>
     </div>
 
     <div class="row tk-filters">
-      <div class="seg" role="group" aria-label="Status">
-        <button v-for="f in statusFilters" :key="f.value" type="button" class="btn sm" :class="{ 'btn-line': filterStatus !== f.value }" :aria-pressed="String(filterStatus === f.value)" @click="filterStatus = f.value">{{ f.label }}</button>
+      <div class="seg" role="group" :aria-label="tx('Status')">
+        <button v-for="f in statusFilters" :key="f.value" type="button" class="btn sm" :class="{ 'btn-line': filterStatus !== f.value }" :aria-pressed="String(filterStatus === f.value)" @click="filterStatus = f.value">{{ tx(f.label) }}</button>
       </div>
-      <div class="seg" role="group" aria-label="Priority">
-        <button v-for="f in priorityFilters" :key="f.value" type="button" class="btn sm" :class="{ 'btn-line': filterPriority !== f.value }" :aria-pressed="String(filterPriority === f.value)" @click="filterPriority = f.value">{{ f.label }}</button>
+      <div class="seg" role="group" :aria-label="tx('Priority')">
+        <button v-for="f in priorityFilters" :key="f.value" type="button" class="btn sm" :class="{ 'btn-line': filterPriority !== f.value }" :aria-pressed="String(filterPriority === f.value)" @click="filterPriority = f.value">{{ tx(f.label) }}</button>
       </div>
       <div class="fld tk-search">
-        <label for="tk-search" class="vh">Search tasks</label>
-        <input id="tk-search" v-model="search" type="search" placeholder="🔍 Search tasks..." class="inp" />
+        <label for="tk-search" class="vh">{{ tx('Search tasks') }}</label>
+        <input id="tk-search" v-model="search" type="search" :placeholder="tx('🔍 Search tasks...')" class="inp" />
       </div>
     </div>
 
     <div v-if="filteredTasks.length === 0" class="empty tk-empty">
       <span class="tk-empty-ic" aria-hidden="true">📋</span>
-      <strong>No tasks found</strong>
-      <p class="mute small mb0">{{ tasks.length === 0 ? 'Click "New Task" to add your first task.' : 'Try adjusting the filters.' }}</p>
-      <button v-if="tasks.length === 0" type="button" class="btn" @click="openModal()">+ Add First Task</button>
+      <strong>{{ tx('No tasks found') }}</strong>
+      <p class="mute small mb0">{{ tasks.length === 0 ? tx('Click "New Task" to add your first task.') : tx('Try adjusting the filters.') }}</p>
+      <button v-if="tasks.length === 0" type="button" class="btn" @click="openModal()">{{ tx('+ Add First Task') }}</button>
     </div>
 
     <div v-else class="tk-list">
       <article v-for="task in filteredTasks" :key="task.id" class="card tk-task" :class="{ 'tone-red': task.is_overdue, 'tone-amber': !task.is_overdue && task.is_due_today }">
-        <button type="button" class="tk-circle" :class="statusCircleClass(task.status)" :aria-label="'Move ' + task.title + ' to the next status'" @click="cycleStatus(task)"><span v-if="task.status === 'completed'" aria-hidden="true">✓</span></button>
+        <button type="button" class="tk-circle" :class="statusCircleClass(task.status)" :aria-label="tx('Move {title} to the next status', { title: task.title })" @click="cycleStatus(task)"><span v-if="task.status === 'completed'" aria-hidden="true">✓</span></button>
         <div class="tk-main">
           <div class="tk-top">
             <div class="tk-text">
-              <p class="mb0" :class="{ 'tk-struck': task.status === 'completed' }"><strong>{{ task.title }}</strong></p>
-              <p v-if="task.description" class="small mute mb0 tk-desc">{{ task.description }}</p>
+              <p class="mb0" :class="{ 'tk-struck': task.status === 'completed' }"><strong>{{ tx(task.title) }}</strong></p>
+              <p v-if="task.description" class="small mute mb0 tk-desc">{{ tx(task.description) }}</p>
             </div>
             <div class="row gap2 tk-badges">
               <span class="badge" :class="priorityBadge(task.priority)">{{ priorityLabel(task.priority) }}</span>
               <span class="badge" :class="statusBadge(task.status)">{{ statusLabel(task.status) }}</span>
-              <button type="button" class="tk-ic" :aria-label="'Edit ' + task.title" title="Edit" @click="openModal(task)">✎</button>
-              <button type="button" class="tk-ic dng" :aria-label="'Delete ' + task.title" title="Delete" @click="confirmDelete(task)">✕</button>
+              <button type="button" class="tk-ic" :aria-label="tx('Edit {title}', { title: task.title })" :title="tx('Edit')" @click="openModal(task)">✎</button>
+              <button type="button" class="tk-ic dng" :aria-label="tx('Delete {title}', { title: task.title })" :title="tx('Delete')" @click="confirmDelete(task)">✕</button>
             </div>
           </div>
           <p class="small mute mb0 tk-meta">
-            <span v-if="task.expected_end_date" :class="task.is_overdue ? 'neg tk-strong' : task.is_due_today ? 't-amber tk-strong' : ''">📅 Due: {{ formatDate(task.expected_end_date) }}<template v-if="task.is_overdue"> ⚠️ Overdue</template><template v-else-if="task.is_due_today"> ⏰ Today!</template></span>
-            <span v-if="task.expected_start_date">🚀 Start: {{ formatDate(task.expected_start_date) }}</span>
-            <span v-if="task.expected_duration_days">⏱ {{ task.expected_duration_days }}d planned</span>
+            <span v-if="task.expected_end_date" :class="task.is_overdue ? 'neg tk-strong' : task.is_due_today ? 't-amber tk-strong' : ''">{{ tx('📅 Due: {formatDate}', { formatDate: formatDate(task.expected_end_date) }) }}<template v-if="task.is_overdue"> {{ tx('⚠️ Overdue') }}</template><template v-else-if="task.is_due_today"> {{ tx('⏰ Today!') }}</template></span>
+            <span v-if="task.expected_start_date">{{ tx('🚀 Start: {formatDate}', { formatDate: formatDate(task.expected_start_date) }) }}</span>
+            <span v-if="task.expected_duration_days">{{ tx('⏱ {expected_duration_days}d planned', { expected_duration_days: task.expected_duration_days }) }}</span>
             <span v-if="task.company_name" class="tk-blue">🏢 {{ task.company_name }}</span>
-            <span v-if="task.delay_days != null && task.delay_days !== 0" :class="task.delay_days > 0 ? 'neg' : 'pos'">{{ task.delay_days > 0 ? `+${task.delay_days}d delay` : `${Math.abs(task.delay_days)}d early` }}</span>
-            <span v-if="task.actual_end_date && task.status === 'completed'" class="pos">✅ Completed: {{ formatDate(task.actual_end_date) }}</span>
+            <span v-if="task.delay_days != null && task.delay_days !== 0" :class="task.delay_days > 0 ? 'neg' : 'pos'">{{ task.delay_days > 0 ? tx('+{delay_days}d delay', { delay_days: task.delay_days }) : tx('{n}d early', { n: Math.abs(task.delay_days) }) }}</span>
+            <span v-if="task.actual_end_date && task.status === 'completed'" class="pos">{{ tx('✅ Completed: {formatDate}', { formatDate: formatDate(task.actual_end_date) }) }}</span>
           </p>
         </div>
       </article>
     </div>
 
     <!-- add or edit a task -->
-    <ZvModal :open="modal.open" :title="modal.editing ? 'Edit Task' : 'New Task'" wide dismiss="backdrop" @close="modal.open = false">
+    <ZvModal :open="modal.open" :title="modal.editing ? tx('Edit Task') : tx('New Task')" wide dismiss="backdrop" @close="modal.open = false">
       <div class="tk-form">
         <div class="fld">
-          <label class="fld-label" for="tk-title">Task Name *</label>
-          <input id="tk-title" v-model="form.title" placeholder="What needs to be done?" class="inp" :aria-invalid="errors.title ? 'true' : null" :aria-describedby="errors.title ? 'tk-title-error' : null" />
-          <p v-if="errors.title" id="tk-title-error" class="small neg mb0">{{ errors.title }}</p>
+          <label class="fld-label" for="tk-title">{{ tx('Task Name *') }}</label>
+          <input id="tk-title" v-model="form.title" :placeholder="tx('What needs to be done?')" class="inp" :aria-invalid="errors.title ? 'true' : null" :aria-describedby="errors.title ? 'tk-title-error' : null" />
+          <p v-if="errors.title" id="tk-title-error" class="small neg mb0">{{ tx(errors.title) }}</p>
         </div>
         <div class="fld">
-          <label class="fld-label" for="tk-desc">Description</label>
-          <textarea id="tk-desc" v-model="form.description" rows="3" placeholder="Add details, context, or links..." class="inp"></textarea>
+          <label class="fld-label" for="tk-desc">{{ tx('Description') }}</label>
+          <textarea id="tk-desc" v-model="form.description" rows="3" :placeholder="tx('Add details, context, or links...')" class="inp"></textarea>
         </div>
         <div class="tk-grid2">
           <div class="fld">
-            <label class="fld-label" for="tk-priority">Priority</label>
+            <label class="fld-label" for="tk-priority">{{ tx('Priority') }}</label>
             <select id="tk-priority" v-model="form.priority" class="sel">
-              <option value="low">🟢 Low</option>
-              <option value="medium">🟡 Medium</option>
-              <option value="high">🔴 High</option>
+              <option value="low">{{ tx('🟢 Low') }}</option>
+              <option value="medium">{{ tx('🟡 Medium') }}</option>
+              <option value="high">{{ tx('🔴 High') }}</option>
             </select>
           </div>
           <div class="fld">
-            <label class="fld-label" for="tk-status">Status</label>
+            <label class="fld-label" for="tk-status">{{ tx('Status') }}</label>
             <select id="tk-status" v-model="form.status" class="sel">
-              <option value="not_started">⭕ Not Started</option>
-              <option value="in_progress">🔵 In Progress</option>
-              <option value="completed">✅ Completed</option>
-              <option value="cancelled">❌ Cancelled</option>
+              <option value="not_started">{{ tx('⭕ Not Started') }}</option>
+              <option value="in_progress">{{ tx('🔵 In Progress') }}</option>
+              <option value="completed">{{ tx('✅ Completed') }}</option>
+              <option value="cancelled">{{ tx('❌ Cancelled') }}</option>
             </select>
           </div>
         </div>
         <div class="fld">
-          <label class="fld-label" for="tk-company">Related Company (optional)</label>
+          <label class="fld-label" for="tk-company">{{ tx('Related Company (optional)') }}</label>
           <select id="tk-company" v-model="form.company_id" class="sel">
-            <option :value="null">— None —</option>
+            <option :value="null">{{ tx('— None —') }}</option>
             <option v-for="co in userCompanies" :key="co.id" :value="co.id">{{ co.name }}</option>
           </select>
         </div>
         <fieldset class="tk-set">
-          <legend class="eyebrow">📅 Planned Timeline</legend>
+          <legend class="eyebrow">{{ tx('📅 Planned Timeline') }}</legend>
           <div class="tk-grid3">
-            <div class="fld"><label class="fld-label" for="tk-start">Start Date</label><input id="tk-start" v-model="form.expected_start_date" type="date" class="inp" @change="calcExpectedEnd" /></div>
-            <div class="fld"><label class="fld-label" for="tk-days">Duration (days)</label><input id="tk-days" v-model.number="form.expected_duration_days" type="number" min="1" placeholder="e.g. 7" class="inp" @input="calcExpectedEnd" /></div>
-            <div class="fld"><label class="fld-label" for="tk-end">End Date</label><input id="tk-end" v-model="form.expected_end_date" type="date" class="inp" /></div>
+            <div class="fld"><label class="fld-label" for="tk-start">{{ tx('Start Date') }}</label><input id="tk-start" v-model="form.expected_start_date" type="date" class="inp" @change="calcExpectedEnd" /></div>
+            <div class="fld"><label class="fld-label" for="tk-days">{{ tx('Duration (days)') }}</label><input id="tk-days" v-model.number="form.expected_duration_days" type="number" min="1" :placeholder="tx('e.g. 7')" class="inp" @input="calcExpectedEnd" /></div>
+            <div class="fld"><label class="fld-label" for="tk-end">{{ tx('End Date') }}</label><input id="tk-end" v-model="form.expected_end_date" type="date" class="inp" /></div>
           </div>
-          <p class="small mute mb0">💡 Fill Start Date + Duration and End Date auto-calculates — or set End Date directly.</p>
+          <p class="small mute mb0">{{ tx('💡 Fill Start Date + Duration and End Date auto-calculates — or set End Date directly.') }}</p>
         </fieldset>
         <fieldset v-if="modal.editing || form.status !== 'not_started'" class="tk-set">
-          <legend class="eyebrow">📊 Actual Timeline</legend>
+          <legend class="eyebrow">{{ tx('📊 Actual Timeline') }}</legend>
           <div class="tk-grid3">
-            <div class="fld"><label class="fld-label" for="tk-a-start">Actual Start</label><input id="tk-a-start" v-model="form.actual_start_date" type="date" class="inp" @change="calcActualEnd" /></div>
-            <div class="fld"><label class="fld-label" for="tk-a-days">Actual Duration</label><input id="tk-a-days" v-model.number="form.actual_duration_days" type="number" min="1" placeholder="e.g. 10" class="inp" @input="calcActualEnd" /></div>
-            <div class="fld"><label class="fld-label" for="tk-a-end">Actual End</label><input id="tk-a-end" v-model="form.actual_end_date" type="date" class="inp" /></div>
+            <div class="fld"><label class="fld-label" for="tk-a-start">{{ tx('Actual Start') }}</label><input id="tk-a-start" v-model="form.actual_start_date" type="date" class="inp" @change="calcActualEnd" /></div>
+            <div class="fld"><label class="fld-label" for="tk-a-days">{{ tx('Actual Duration') }}</label><input id="tk-a-days" v-model.number="form.actual_duration_days" type="number" min="1" :placeholder="tx('e.g. 10')" class="inp" @input="calcActualEnd" /></div>
+            <div class="fld"><label class="fld-label" for="tk-a-end">{{ tx('Actual End') }}</label><input id="tk-a-end" v-model="form.actual_end_date" type="date" class="inp" /></div>
           </div>
-          <p v-if="computedDelay !== null" class="small mb0 tk-strong" :class="computedDelay > 0 ? 'neg' : computedDelay < 0 ? 'pos' : 'mute'">{{ computedDelay > 0 ? `⚠️ ${computedDelay} day(s) behind schedule` : computedDelay < 0 ? `✅ ${Math.abs(computedDelay)} day(s) ahead of schedule` : '✅ On schedule' }}</p>
+          <p v-if="computedDelay !== null" class="small mb0 tk-strong" :class="computedDelay > 0 ? 'neg' : computedDelay < 0 ? 'pos' : 'mute'">{{ computedDelay > 0 ? tx('⚠️ {computedDelay} day(s) behind schedule', { computedDelay: computedDelay }) : computedDelay < 0 ? tx('✅ {n} day(s) ahead of schedule', { n: Math.abs(computedDelay) }) : tx('✅ On schedule') }}</p>
         </fieldset>
         <div v-if="form.status === 'completed'" class="fld">
-          <label class="fld-label" for="tk-notes">Completion Notes</label>
-          <textarea id="tk-notes" v-model="form.completion_notes" rows="2" placeholder="Any notes on how this was completed..." class="inp"></textarea>
+          <label class="fld-label" for="tk-notes">{{ tx('Completion Notes') }}</label>
+          <textarea id="tk-notes" v-model="form.completion_notes" rows="2" :placeholder="tx('Any notes on how this was completed...')" class="inp"></textarea>
         </div>
         <div class="row gap2">
           <input id="tk-reminder" v-model="form.reminder_enabled" type="checkbox" role="switch" class="tk-switch" />
-          <label for="tk-reminder" class="small">🔔 Alert me on the due date</label>
+          <label for="tk-reminder" class="small">{{ tx('🔔 Alert me on the due date') }}</label>
         </div>
       </div>
       <template #footer>
         <!-- next to the buttons, so it shows without scrolling the form -->
         <p v-if="errors.form" class="note bad small mb0 tk-form-error" role="alert">{{ errors.form }}</p>
-        <button type="button" class="btn btn-line" @click="modal.open = false">Cancel</button>
-        <button type="button" class="btn" :disabled="saving" @click="saveTask">{{ modal.editing ? 'Save Changes' : 'Create Task' }}</button>
+        <button type="button" class="btn btn-line" @click="modal.open = false">{{ tx('Cancel') }}</button>
+        <button type="button" class="btn" :disabled="saving" @click="saveTask">{{ modal.editing ? tx('Save Changes') : tx('Create Task') }}</button>
       </template>
     </ZvModal>
 
     <!-- the delete question -->
-    <ZvModal :open="!!deleteTarget" title="Delete this task?" @close="deleteTarget = null">
-      <p class="mb0">"{{ deleteTarget?.title }}"</p>
-      <p class="small neg mb0">This cannot be undone.</p>
+    <ZvModal :open="!!deleteTarget" :title="tx('Delete this task?')" @close="deleteTarget = null">
+      <p class="mb0">"{{ tx(deleteTarget?.title) }}"</p>
+      <p class="small neg mb0">{{ tx('This cannot be undone.') }}</p>
       <template #footer>
-        <button type="button" class="btn btn-line" @click="deleteTarget = null">Cancel</button>
-        <button type="button" class="btn btn-red" @click="deleteTask">Delete</button>
+        <button type="button" class="btn btn-line" @click="deleteTarget = null">{{ tx('Cancel') }}</button>
+        <button type="button" class="btn btn-red" @click="deleteTask">{{ tx('Delete') }}</button>
       </template>
     </ZvModal>
   </ZaveroLayout>
@@ -156,6 +156,7 @@ import { ref, computed, reactive } from 'vue'
 import { Head, usePage } from '@inertiajs/vue3'
 import ZaveroLayout from '@/Layouts/ZaveroLayout.vue'
 import ZvModal from '@/Components/Zavero/ZvModal.vue'
+import { tx } from '@/i18n/tx'
 
 const props = defineProps({
   tasks:     { type: Array,  default: () => [] },
@@ -197,17 +198,17 @@ const errors = reactive({})
 
 // ── Filters ─────────────────────────────────────────────────────────────────
 const statusFilters = [
-  { label: 'All',            value: 'all' },
-  { label: '⭕ Not Started', value: 'not_started' },
-  { label: '🔵 In Progress', value: 'in_progress' },
-  { label: '✅ Completed',   value: 'completed' },
-  { label: '🔴 Overdue',     value: 'overdue' },
+  { label: tx('All'),            value: 'all' },
+  { label: tx('⭕ Not Started'), value: 'not_started' },
+  { label: tx('🔵 In Progress'), value: 'in_progress' },
+  { label: tx('✅ Completed'),   value: 'completed' },
+  { label: tx('🔴 Overdue'),     value: 'overdue' },
 ]
 const priorityFilters = [
-  { label: 'All Priority', value: 'all' },
-  { label: '🔴 High',      value: 'high' },
-  { label: '🟡 Medium',    value: 'medium' },
-  { label: '🟢 Low',       value: 'low' },
+  { label: tx('All Priority'), value: 'all' },
+  { label: tx('🔴 High'),      value: 'high' },
+  { label: tx('🟡 Medium'),    value: 'medium' },
+  { label: tx('🟢 Low'),       value: 'low' },
 ]
 
 const filteredTasks = computed(() => {
@@ -227,11 +228,11 @@ const filteredTasks = computed(() => {
 // ── KPI Cards ───────────────────────────────────────────────────────────────
 const counts = ref({ ...props.counts })
 const kpiCards = computed(() => [
-  { label: 'Total',       value: counts.value.total,       color: '',           filter: 'all' },
-  { label: 'In Progress', value: counts.value.in_progress, color: 'tone-blue',  filter: 'in_progress' },
-  { label: 'Completed',   value: counts.value.completed,   color: 'tone-green', filter: 'completed' },
-  { label: 'Overdue',     value: counts.value.overdue,     color: 'tone-red',   filter: 'overdue' },
-  { label: 'Due Today',   value: counts.value.due_today,   color: 'tone-amber', filter: 'due_today' },
+  { label: tx('Total'),       value: counts.value.total,       color: '',           filter: 'all' },
+  { label: tx('In Progress'), value: counts.value.in_progress, color: 'tone-blue',  filter: 'in_progress' },
+  { label: tx('Completed'),   value: counts.value.completed,   color: 'tone-green', filter: 'completed' },
+  { label: tx('Overdue'),     value: counts.value.overdue,     color: 'tone-red',   filter: 'overdue' },
+  { label: tx('Due Today'),   value: counts.value.due_today,   color: 'tone-amber', filter: 'due_today' },
 ])
 
 // ── Helpers ──────────────────────────────────────────────────────────────────
@@ -336,7 +337,7 @@ function jsonHeaders() {
 
 async function saveTask() {
   clearErrors()
-  if (!form.title.trim()) { errors.title = 'Task name is required.'; return }
+  if (!form.title.trim()) { errors.title = tx('Task name is required.'); return }
   saving.value = true
   const url    = modal.editing ? `/tasks/${modal.id}` : '/tasks'
   const method = modal.editing ? 'PUT' : 'POST'
@@ -360,10 +361,10 @@ async function saveTask() {
       modal.open = false
     } else {
       const first = data.errors ? Object.values(data.errors).flat()[0] : null
-      errors.form = first || data.message || 'The task could not be saved. Please try again.'
+      errors.form = first || data.message || tx('The task could not be saved. Please try again.')
     }
   } catch (e) {
-    errors.form = 'The task could not be saved. Please try again.'
+    errors.form = tx('The task could not be saved. Please try again.')
   } finally {
     saving.value = false
   }

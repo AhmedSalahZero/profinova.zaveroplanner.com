@@ -1,4 +1,6 @@
 <script setup>
+import { tx } from '@/i18n/tx'
+
 /**
  * Number cell with optional suffix and "copy forward" (⋯) button.
  * Matches manufacturing-pro CopyInput: always white .inp (never yellow .in).
@@ -45,8 +47,8 @@ const emit = defineEmits(['change', 'copy', 'focus'])
       v-if="copy && !disabled"
       type="button"
       class="cin-dots"
-      title="Repeat this value for the rest of the row"
-      aria-label="Repeat this value for the rest of the row"
+      :title="tx('Repeat this value for the rest of the row')"
+      :aria-label="tx('Repeat this value for the rest of the row')"
       @click="emit('copy')"
     >
       ⋯

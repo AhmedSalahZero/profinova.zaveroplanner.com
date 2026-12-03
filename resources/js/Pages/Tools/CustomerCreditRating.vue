@@ -1,18 +1,18 @@
 <template>
-  <ZaveroLayout accent="blue" :title="'Customer Credit Rating — ' + company.name">
+  <ZaveroLayout accent="blue" :title="tx('Customer Credit Rating — {name}', { name: company.name })">
 
     <div class="pagehead">
       <div>
-        <p class="eyebrow">Tools</p>
-        <h2>Customer Credit Rating</h2>
-        <p class="lead mb0">Assess customer creditworthiness before lending</p>
+        <p class="eyebrow">{{ tx('Tools') }}</p>
+        <h2>{{ tx('Customer Credit Rating') }}</h2>
+        <p class="lead mb0">{{ tx('Assess customer creditworthiness before lending') }}</p>
       </div>
     </div>
 
-    <nav class="subtabs" aria-label="Customer credit rating">
-      <button type="button" :class="{ on: activeTab === 'assess' }" :aria-pressed="String(activeTab === 'assess')" @click="activeTab = 'assess'">New Assessment</button>
-      <button type="button" :class="{ on: activeTab === 'history' }" :aria-pressed="String(activeTab === 'history')" @click="activeTab = 'history'">History <span v-if="localSessions.length" class="badge cc-count">{{ localSessions.length }}</span></button>
-      <button type="button" :class="{ on: activeTab === 'compare' }" :aria-pressed="String(activeTab === 'compare')" @click="activeTab = 'compare'">Compare</button>
+    <nav class="subtabs" :aria-label="tx('Customer credit rating')">
+      <button type="button" :class="{ on: activeTab === 'assess' }" :aria-pressed="String(activeTab === 'assess')" @click="activeTab = 'assess'">{{ tx('New Assessment') }}</button>
+      <button type="button" :class="{ on: activeTab === 'history' }" :aria-pressed="String(activeTab === 'history')" @click="activeTab = 'history'">{{ tx('History') }} <span v-if="localSessions.length" class="badge cc-count">{{ localSessions.length }}</span></button>
+      <button type="button" :class="{ on: activeTab === 'compare' }" :aria-pressed="String(activeTab === 'compare')" @click="activeTab = 'compare'">{{ tx('Compare') }}</button>
     </nav>
 
     <!-- ── the new assessment ── -->
@@ -20,7 +20,7 @@
 
       <!-- step 1: the product -->
       <section class="card">
-        <h3>Step 1 — Select Product</h3>
+        <h3>{{ tx('Step 1 — Select Product') }}</h3>
         <div class="row gap2 cc-products">
           <button v-for="pt in productTypes" :key="pt" type="button" class="btn sm" :class="{ 'btn-line': selectedProduct !== pt }" :aria-pressed="String(selectedProduct === pt)" @click="selectProduct(pt)">{{ formatProductLabel(pt) }}</button>
         </div>
@@ -30,61 +30,61 @@
 
         <!-- step 2: the scorecard -->
         <section class="card">
-          <h3>Step 2 — Scorecard</h3>
-          <p class="mute small">Score each criterion from 1 (Very Poor) to 5 (Excellent)</p>
+          <h3>{{ tx('Step 2 — Scorecard') }}</h3>
+          <p class="mute small">{{ tx('Score each criterion from 1 (Very Poor) to 5 (Excellent)') }}</p>
 
-          <p class="cc-label">Universal Criteria</p>
+          <p class="cc-label">{{ tx('Universal Criteria') }}</p>
           <div class="cc-crits">
             <div v-for="c in universalCriteria" :key="c.key" class="cc-crit">
               <div>
-                <p class="cc-crit-label mb0">{{ c.label }}</p>
-                <p class="mute small mb0">{{ c.description }}</p>
+                <p class="cc-crit-label mb0">{{ tx(c.label) }}</p>
+                <p class="mute small mb0">{{ tx(c.description) }}</p>
               </div>
               <div class="row gap2 cc-crit-end">
                 <span class="badge cc-weight">{{ fmt(getWeight(c.key)) }}%</span>
                 <div class="cc-scores">
-                  <button v-for="s in [1,2,3,4,5]" :key="s" type="button" class="cc-score" :class="scoreFor(c.key) === s ? scoreClass(s) : ''" :aria-pressed="String(scoreFor(c.key) === s)" :aria-label="`${c.label} score ${s}`" @click="setScore(c.key, s)">{{ s }}</button>
+                  <button v-for="s in [1,2,3,4,5]" :key="s" type="button" class="cc-score" :class="scoreFor(c.key) === s ? scoreClass(s) : ''" :aria-pressed="String(scoreFor(c.key) === s)" :aria-label="tx('{label} score {s}', { label: c.label, s: s })" @click="setScore(c.key, s)">{{ s }}</button>
                 </div>
               </div>
-              <textarea v-model="criterionNotes[c.key]" class="inp cc-note" rows="1" placeholder="Optional notes…" :aria-label="`${c.label} notes`"></textarea>
+              <textarea v-model="criterionNotes[c.key]" class="inp cc-note" rows="1" :placeholder="tx('Optional notes…')" :aria-label="tx('{label} notes', { label: c.label })"></textarea>
             </div>
           </div>
 
-          <p class="cc-label">{{ formatProductLabel(selectedProduct) }} — Specific Criteria</p>
+          <p class="cc-label">{{ tx('{formatProductLabel} — Specific Criteria', { formatProductLabel: formatProductLabel(selectedProduct) }) }}</p>
           <div class="cc-crits">
             <div v-for="c in currentProductCriteria" :key="c.key" class="cc-crit">
               <div>
-                <p class="cc-crit-label mb0">{{ c.label }}</p>
-                <p class="mute small mb0">{{ c.description }}</p>
+                <p class="cc-crit-label mb0">{{ tx(c.label) }}</p>
+                <p class="mute small mb0">{{ tx(c.description) }}</p>
               </div>
               <div class="row gap2 cc-crit-end">
                 <span class="badge cc-weight">{{ fmt(getWeight(c.key)) }}%</span>
                 <div class="cc-scores">
-                  <button v-for="s in [1,2,3,4,5]" :key="s" type="button" class="cc-score" :class="scoreFor(c.key) === s ? scoreClass(s) : ''" :aria-pressed="String(scoreFor(c.key) === s)" :aria-label="`${c.label} score ${s}`" @click="setScore(c.key, s)">{{ s }}</button>
+                  <button v-for="s in [1,2,3,4,5]" :key="s" type="button" class="cc-score" :class="scoreFor(c.key) === s ? scoreClass(s) : ''" :aria-pressed="String(scoreFor(c.key) === s)" :aria-label="tx('{label} score {s}', { label: c.label, s: s })" @click="setScore(c.key, s)">{{ s }}</button>
                 </div>
               </div>
-              <textarea v-model="criterionNotes[c.key]" class="inp cc-note" rows="1" placeholder="Optional notes…" :aria-label="`${c.label} notes`"></textarea>
+              <textarea v-model="criterionNotes[c.key]" class="inp cc-note" rows="1" :placeholder="tx('Optional notes…')" :aria-label="tx('{label} notes', { label: c.label })"></textarea>
             </div>
           </div>
 
-          <p class="cc-total small mb0" :class="weightTotalOk ? 'pos' : 't-amber'"><span aria-hidden="true">{{ weightTotalOk ? '✓' : '⚠' }}</span> Total weight: {{ fmt(totalWeight) }}% {{ weightTotalOk ? '(balanced)' : '— weights should sum to 100%' }}</p>
+          <p class="cc-total small mb0" :class="weightTotalOk ? 'pos' : 't-amber'"><span aria-hidden="true">{{ weightTotalOk ? '✓' : '⚠' }}</span> {{ tx('Total weight: {fmt}% {v}', { fmt: fmt(totalWeight), v: weightTotalOk ? '(balanced)' : '— weights should sum to 100%' }) }}</p>
         </section>
 
         <!-- step 3: the KPI policy check -->
         <section class="card cc-kpis-card">
-          <h3>Step 3 — KPI Policy Check</h3>
-          <p class="mute small">Enter actual values — thresholds from Company Settings (overridable)</p>
-          <p v-if="overriddenCount > 0" class="note">{{ overriddenCount }} threshold(s) overridden from company defaults in this session</p>
+          <h3>{{ tx('Step 3 — KPI Policy Check') }}</h3>
+          <p class="mute small">{{ tx('Enter actual values — thresholds from Company Settings (overridable)') }}</p>
+          <p v-if="overriddenCount > 0" class="note">{{ tx('{overriddenCount} threshold(s) overridden from company defaults in this session', { overriddenCount: overriddenCount }) }}</p>
 
           <div class="tw nomax cc-kpis">
             <table>
               <thead>
                 <tr>
-                  <th>KPI</th>
-                  <th>Operator</th>
-                  <th>Threshold</th>
-                  <th>Actual Value</th>
-                  <th>Result</th>
+                  <th>{{ tx('KPI') }}</th>
+                  <th>{{ tx('Operator') }}</th>
+                  <th>{{ tx('Threshold') }}</th>
+                  <th>{{ tx('Actual Value') }}</th>
+                  <th>{{ tx('Result') }}</th>
                 </tr>
               </thead>
               <tbody>
@@ -93,13 +93,13 @@
                   <td><span class="num">{{ kpi.threshold_operator === 'gte' ? '≥' : '≤' }}</span></td>
                   <td>
                     <div class="row cc-thr">
-                      <input v-model.number="kpi.threshold_value" type="number" step="0.01" class="inp" :aria-label="`${kpi.kpi_label} threshold`" @input="markOverridden(kpi)" />
-                      <span v-if="kpi.threshold_overridden" class="cc-mark" title="Overridden from default">*</span>
+                      <input v-model.number="kpi.threshold_value" type="number" step="0.01" class="inp" :aria-label="tx('{kpi_label} threshold', { kpi_label: kpi.kpi_label })" @input="markOverridden(kpi)" />
+                      <span v-if="kpi.threshold_overridden" class="cc-mark" :title="tx('Overridden from default')">*</span>
                     </div>
                   </td>
-                  <td><input v-model.number="kpi.actual_value" type="number" step="0.01" class="inp" placeholder="—" :aria-label="`${kpi.kpi_label} actual value`" /></td>
+                  <td><input v-model.number="kpi.actual_value" type="number" step="0.01" class="inp" placeholder="—" :aria-label="tx('{kpi_label} actual value', { kpi_label: kpi.kpi_label })" /></td>
                   <td>
-                    <span v-if="kpi.actual_value !== null && kpi.actual_value !== ''" :class="kpiPassClass(kpi)">{{ kpiPassed(kpi) ? '✅ Pass' : '❌ Fail' }}</span>
+                    <span v-if="kpi.actual_value !== null && kpi.actual_value !== ''" :class="kpiPassClass(kpi)">{{ kpiPassed(kpi) ? tx('✅ Pass') : tx('❌ Fail') }}</span>
                     <span v-else class="mute">—</span>
                   </td>
                 </tr>
@@ -111,45 +111,45 @@
         <!-- step 4: run and save -->
         <section class="card cc-actions">
           <div class="row gap2">
-            <button type="button" class="btn" :disabled="calculating" @click="runCalculation">{{ calculating ? 'Calculating…' : 'Run Assessment' }}</button>
+            <button type="button" class="btn" :disabled="calculating" @click="runCalculation">{{ calculating ? tx('Calculating…') : tx('Run Assessment') }}</button>
             <template v-if="result">
-              <input v-model="sessionName" type="text" class="inp cc-name" placeholder="Session name to save…" aria-label="Session name" />
-              <button type="button" class="btn" :disabled="saving || !sessionName.trim()" @click="saveSession">{{ saving ? 'Saving…' : 'Save' }}</button>
+              <input v-model="sessionName" type="text" class="inp cc-name" :placeholder="tx('Session name to save…')" :aria-label="tx('Session name')" />
+              <button type="button" class="btn" :disabled="saving || !sessionName.trim()" @click="saveSession">{{ saving ? tx('Saving…') : tx('Save') }}</button>
             </template>
           </div>
         </section>
 
-        <div v-if="error" class="note bad row cc-error">{{ error }} <button type="button" class="cc-x" aria-label="Dismiss" @click="error = null">✕</button></div>
+        <div v-if="error" class="note bad row cc-error">{{ error }} <button type="button" class="cc-x" :aria-label="tx('Dismiss')" @click="error = null">✕</button></div>
 
         <!-- step 5: the result -->
         <section v-if="result" class="card cc-results">
           <div class="row cc-results-head">
-            <h3 class="mb0">Assessment Results</h3>
+            <h3 class="mb0">{{ tx('Assessment Results') }}</h3>
             <div class="row gap2">
-              <button type="button" class="btn btn-line sm" @click="printResults">Print</button>
-              <span v-if="!lastSavedSession" class="btn btn-line sm cc-off" aria-disabled="true" title="Save the session first to export Excel">Export Excel</span>
-              <a v-else :href="route('company.customer-credit.export', { company: company.id, sessionId: parseInt(lastSavedSession.id) })" class="btn btn-line sm">Export Excel</a>
+              <button type="button" class="btn btn-line sm" @click="printResults">{{ tx('Print') }}</button>
+              <span v-if="!lastSavedSession" class="btn btn-line sm cc-off" aria-disabled="true" :title="tx('Save the session first to export Excel')">{{ tx('Export Excel') }}</span>
+              <a v-else :href="route('company.customer-credit.export', { company: company.id, sessionId: parseInt(lastSavedSession.id) })" class="btn btn-line sm">{{ tx('Export Excel') }}</a>
             </div>
           </div>
 
           <div class="tiles cc-tiles">
             <div class="tile">
-              <span>Credit Score</span>
+              <span>{{ tx('Credit Score') }}</span>
               <b>{{ fmt(result.overall_score) }}</b>
               <span><span class="num">/ 100</span></span>
             </div>
             <div class="tile cc-grade" :class="gradeColor(result.overall_grade)">
-              <span>Grade</span>
+              <span>{{ tx('Grade') }}</span>
               <b>{{ result.overall_grade }}</b>
             </div>
             <div class="tile cc-rec">
-              <span>Recommendation</span>
+              <span>{{ tx('Recommendation') }}</span>
               <b class="t-sm">{{ result.recommendation }}</b>
             </div>
             <div class="tile" :class="result.red_flags_count > 0 ? 'warn' : 'ok'">
-              <span>Policy Flags</span>
-              <b>{{ result.red_flags_count }} KPI{{ result.red_flags_count !== 1 ? 's' : '' }}</b>
-              <span>{{ result.red_flags_count > 0 ? 'below threshold' : 'all clear' }}</span>
+              <span>{{ tx('Policy Flags') }}</span>
+              <b>{{ tx('{red_flags_count} KPI{v}', { red_flags_count: result.red_flags_count, v: result.red_flags_count !== 1 ? 's' : '' }) }}</b>
+              <span>{{ result.red_flags_count > 0 ? tx('below threshold') : tx('all clear') }}</span>
             </div>
           </div>
 
@@ -169,12 +169,12 @@
           <!-- the KPI policy flags (informational) -->
           <template v-if="result.red_flags_count > 0">
             <div class="row gap2 cc-flags-head">
-              <strong class="t-amber">{{ result.red_flags_count }} KPI threshold{{ result.red_flags_count > 1 ? 's' : '' }} not met</strong>
-              <span class="badge b-amber">Policy check — informational only</span>
+              <strong class="t-amber">{{ tx('{red_flags_count} KPI threshold{v} not met', { red_flags_count: result.red_flags_count, v: result.red_flags_count > 1 ? 's' : '' }) }}</strong>
+              <span class="badge b-amber">{{ tx('Policy check — informational only') }}</span>
             </div>
             <div v-for="kpi in failedKpis" :key="kpi.kpi_key" class="row cc-flag">
               <strong>{{ kpiLabel(kpi.kpi_key) }}</strong>
-              <span class="small mute">Required <span class="num">{{ kpi.threshold_operator === 'gte' ? '≥' : '≤' }}</span> <b class="t-amber">{{ fmt(kpi.threshold_value) }}</b> · Actual: <b class="cc-ink">{{ fmt(kpi.actual_value) }}</b></span>
+              <span class="small mute">{{ tx('Required') }} <span class="num">{{ kpi.threshold_operator === 'gte' ? '≥' : '≤' }}</span> <b class="t-amber">{{ fmt(kpi.threshold_value) }}</b> {{ tx('· Actual:') }} <b class="cc-ink">{{ fmt(kpi.actual_value) }}</b></span>
             </div>
           </template>
         </section>
@@ -184,7 +184,7 @@
 
     <!-- ── the saved sessions ── -->
     <template v-if="activeTab === 'history'">
-      <div v-if="!localSessions.length" class="empty">No saved sessions yet. Run and save an assessment to see it here.</div>
+      <div v-if="!localSessions.length" class="empty">{{ tx('No saved sessions yet. Run and save an assessment to see it here.') }}</div>
       <div v-else class="cc-sessions">
         <section v-for="s in localSessions" :key="s.id" class="card cc-session">
           <div class="row cc-session-main">
@@ -194,23 +194,23 @@
             </div>
             <div class="row cc-stats">
               <div class="cc-stat">
-                <span class="mute small">Score</span>
+                <span class="mute small">{{ tx('Score') }}</span>
                 <strong class="num">{{ fmt(s.overall_score) }}</strong>
               </div>
               <div class="cc-stat">
-                <span class="mute small">Grade</span>
+                <span class="mute small">{{ tx('Grade') }}</span>
                 <strong class="cc-rated" :class="gradeColor(s.overall_grade)">{{ s.overall_grade }}</strong>
               </div>
               <div class="cc-stat">
-                <span class="mute small">Red Flags</span>
+                <span class="mute small">{{ tx('Red Flags') }}</span>
                 <strong :class="s.red_flags_count > 0 ? 'neg' : 'pos'">{{ s.red_flags_count }}</strong>
               </div>
             </div>
           </div>
           <div class="row gap2 cc-session-actions">
-            <button type="button" class="btn btn-line sm" @click="reloadSession(s)">Load &amp; Edit</button>
-            <a :href="route('company.customer-credit.export', { company: company.id, sessionId: parseInt(s.id) })" class="btn btn-line sm">Export Excel</a>
-            <button type="button" class="btn btn-line sm dng" @click="confirmDelete(s)">Delete</button>
+            <button type="button" class="btn btn-line sm" @click="reloadSession(s)">{{ tx('Load & Edit') }}</button>
+            <a :href="route('company.customer-credit.export', { company: company.id, sessionId: parseInt(s.id) })" class="btn btn-line sm">{{ tx('Export Excel') }}</a>
+            <button type="button" class="btn btn-line sm dng" @click="confirmDelete(s)">{{ tx('Delete') }}</button>
           </div>
         </section>
       </div>
@@ -219,19 +219,19 @@
     <!-- ── two sessions side by side ── -->
     <template v-if="activeTab === 'compare'">
       <section class="card">
-        <h3>Select Two Sessions to Compare</h3>
+        <h3>{{ tx('Select Two Sessions to Compare') }}</h3>
         <div class="cc-picks">
           <div class="fld">
-            <label class="fld-label" for="cc-compare-a">Session A</label>
+            <label class="fld-label" for="cc-compare-a">{{ tx('Session A') }}</label>
             <select id="cc-compare-a" v-model="compareA" class="sel">
-              <option value="">— Session A —</option>
+              <option value="">{{ tx('— Session A —') }}</option>
               <option v-for="s in localSessions" :key="s.id" :value="s.id">{{ s.session_name }}</option>
             </select>
           </div>
           <div class="fld">
-            <label class="fld-label" for="cc-compare-b">Session B</label>
+            <label class="fld-label" for="cc-compare-b">{{ tx('Session B') }}</label>
             <select id="cc-compare-b" v-model="compareB" class="sel">
-              <option value="">— Session B —</option>
+              <option value="">{{ tx('— Session B —') }}</option>
               <option v-for="s in localSessions" :key="s.id" :value="s.id">{{ s.session_name }}</option>
             </select>
           </div>
@@ -249,22 +249,22 @@
           </thead>
           <tbody>
             <tr v-for="field in compareFields" :key="field.key">
-              <td class="name-cell cc-field">{{ field.label }}</td>
+              <td class="name-cell cc-field">{{ tx(field.label) }}</td>
               <td :class="compareValueClass(field, sessionA, sessionB)"><span class="num">{{ field.format(sessionA) }}</span></td>
               <td :class="compareValueClass(field, sessionB, sessionA)"><span class="num">{{ field.format(sessionB) }}</span></td>
             </tr>
           </tbody>
         </table>
       </div>
-      <div v-else class="empty">Select two sessions above to compare them side by side.</div>
+      <div v-else class="empty">{{ tx('Select two sessions above to compare them side by side.') }}</div>
     </template>
 
     <!-- the delete question -->
-    <ZvModal :open="!!deleteTarget" title="Delete Session?" @close="deleteTarget = null">
-      <p class="mb0">"{{ deleteTarget?.session_name }}" will be permanently deleted.</p>
+    <ZvModal :open="!!deleteTarget" :title="tx('Delete Session?')" @close="deleteTarget = null">
+      <p class="mb0">{{ tx('"{session_name}" will be permanently deleted.', { session_name: deleteTarget?.session_name }) }}</p>
       <template #footer>
-        <button type="button" class="btn btn-line" @click="deleteTarget = null">Cancel</button>
-        <button type="button" class="btn btn-red" @click="deleteSession">Delete</button>
+        <button type="button" class="btn btn-line" @click="deleteTarget = null">{{ tx('Cancel') }}</button>
+        <button type="button" class="btn btn-red" @click="deleteSession">{{ tx('Delete') }}</button>
       </template>
     </ZvModal>
 
@@ -277,6 +277,7 @@ import { router } from '@inertiajs/vue3'
 import ZaveroLayout from '@/Layouts/ZaveroLayout.vue'
 import ZvModal from '@/Components/Zavero/ZvModal.vue'
 import axios from 'axios'
+import { tx } from '@/i18n/tx'
 
 const props = defineProps({
   company:           { type: Object,  required: true },
@@ -451,7 +452,7 @@ async function runCalculation() {
   } catch (e) {
     error.value = e.response?.data?.message
       || Object.values(e.response?.data?.errors ?? {}).flat().join(' | ')
-      || 'Calculation failed. Please check inputs.'
+      || tx('Calculation failed. Please check inputs.')
   } finally {
     calculating.value = false
   }
@@ -481,7 +482,7 @@ async function saveSession() {
   } catch (e) {
     error.value = e.response?.data?.message
       || Object.values(e.response?.data?.errors ?? {}).flat().join(' | ')
-      || 'Save failed. Please try again.'
+      || tx('Save failed. Please try again.')
   } finally {
     saving.value = false
   }
@@ -541,19 +542,19 @@ async function deleteSession() {
     localSessions.value = localSessions.value.filter(x => x.id !== s.id)
     deleteTarget.value = null
   } catch (e) {
-    error.value = 'Delete failed. Please try again.'
+    error.value = tx('Delete failed. Please try again.')
     deleteTarget.value = null
   }
 }
 
 // ── Compare helpers ────────────────────────────────────────────────
 const compareFields = [
-  { key: 'product_type',    label: 'Product',       format: s => formatProductLabel(s.product_type) },
-  { key: 'overall_score',   label: 'Score',         format: s => fmt(s.overall_score) + ' / 100' },
-  { key: 'overall_grade',   label: 'Grade',         format: s => s.overall_grade },
-  { key: 'recommendation',  label: 'Recommendation',format: s => s.recommendation },
-  { key: 'red_flags_count', label: 'Red Flags',     format: s => s.red_flags_count + ' KPI(s)' },
-  { key: 'created_at',      label: 'Date',          format: s => s.created_at },
+  { key: 'product_type',    label: tx('Product'),       format: s => formatProductLabel(s.product_type) },
+  { key: 'overall_score',   label: tx('Score'),         format: s => fmt(s.overall_score) + ' / 100' },
+  { key: 'overall_grade',   label: tx('Grade'),         format: s => s.overall_grade },
+  { key: 'recommendation',  label: tx('Recommendation'),format: s => s.recommendation },
+  { key: 'red_flags_count', label: tx('Red Flags'),     format: s => s.red_flags_count + ' KPI(s)' },
+  { key: 'created_at',      label: tx('Date'),          format: s => s.created_at },
 ]
 
 // the better score and the fewer red flags in green
@@ -580,12 +581,12 @@ function gradeColor(grade) {
 function formatProductLabel(pt) {
   const map = {
     leasing:           'Leasing',
-    ijara_mortgage:    'Ijara Mortgage',
-    direct_factoring:  'Direct Factoring',
-    reverse_factoring: 'Reverse Factoring',
-    portfolio_mortgage:'Portfolio Mortgage',
+    ijara_mortgage:    tx('Ijara Mortgage'),
+    direct_factoring:  tx('Direct Factoring'),
+    reverse_factoring: tx('Reverse Factoring'),
+    portfolio_mortgage:tx('Portfolio Mortgage'),
     micro_finance:     'Microfinance',
-    consumer_finance:  'Consumer Finance',
+    consumer_finance:  tx('Consumer Finance'),
     sukuk:             'Sukuk',
     securitization:    'Securitization',
   }

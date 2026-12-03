@@ -1,5 +1,6 @@
 <script setup>
 import { Link } from '@inertiajs/vue3'
+import { tx } from '@/i18n/tx'
 
 // The steps of an analysis module (map the fields, upload the data, read the reports) in a page head.
 // steps: [{ label, href?, done?, current? }] — a step with an href is a link; the current step is marked for screen readers.
@@ -18,10 +19,10 @@ defineProps({
       :aria-current="step.current ? 'step' : undefined"
     >
       <Link v-if="step.href" :href="step.href" class="flow-step">
-        <span class="flow-no" aria-hidden="true">{{ step.done ? '✓' : i + 1 }}</span>{{ step.label }}
+        <span class="flow-no" aria-hidden="true">{{ step.done ? '✓' : i + 1 }}</span>{{ tx(step.label) }}
       </Link>
       <span v-else class="flow-step">
-        <span class="flow-no" aria-hidden="true">{{ step.done ? '✓' : i + 1 }}</span>{{ step.label }}
+        <span class="flow-no" aria-hidden="true">{{ step.done ? '✓' : i + 1 }}</span>{{ tx(step.label) }}
       </span>
     </li>
   </ol>

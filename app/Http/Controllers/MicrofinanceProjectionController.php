@@ -592,6 +592,23 @@ class MicrofinanceProjectionController extends Controller
             }
         }
 
+        // ── A product that should lend (loans × mix % > 0) but has no average loan amount would silently
+        // disburse nothing — stop and say so instead of reporting a "successful" calculation.
+        foreach ($rows as $row) {
+            $mixCheck = json_decode($row->product_mix_monthly ?? '[]', true) ?? [];
+            $avgCheck = json_decode($row->avg_amount_monthly ?? '[]', true) ?? [];
+            for ($mi = $operationStart; $mi < $totalMonths; $mi++) {
+                $wouldLend = self::productLoans((float) $monthlyTotalLoans[$mi], (float)($mixCheck[$mi] ?? 0) / 100) > 0;
+                if ($wouldLend && (float)($avgCheck[$mi] ?? 0) <= 0) {
+                    throw ValidationException::withMessages([
+                        'avg_loan_amount' => 'Enter an Average Loan Amount for "' . ($row->product_name ?? 'the product')
+                            . '" — it is 0 in ' . $studyStart->copy()->addMonths($mi)->format('M Y')
+                            . ', so that month would have no disbursements.',
+                    ]);
+                }
+            }
+        }
+
         // ── Accumulator ───────────────────────────────────────────────────────
         // Use a loop (not array_fill) to avoid PHP shared-reference bug with array values.
         $acc = [];
@@ -863,8 +880,14 @@ class MicrofinanceProjectionController extends Controller
         $mfCcKey = fn(string $cc): string =>
             'manpower_cc_' . strtolower(preg_replace('/[^a-zA-Z0-9]+/', '_', trim($cc)));
 
+        // A title that appears in both the staff list (Section 2) and the loan-officer list (Section 3) is the same
+        // people: pay it once, from the loan-officer list (which also drives the cases).
+        $loTitlesExisting = array_map(fn($lo) => (string)($lo['title'] ?? ''), json_decode($config->loan_officers_hiring ?? '[]', true) ?? []);
         $allStaffExisting = array_merge(
-            json_decode($config->manpower_hiring ?? '[]', true) ?? [],
+            array_values(array_filter(
+                json_decode($config->manpower_hiring ?? '[]', true) ?? [],
+                fn($pos) => !in_array((string)($pos['title'] ?? ''), $loTitlesExisting, true)
+            )),
             json_decode($config->loan_officers_hiring ?? '[]', true) ?? []
         );
         foreach ($allStaffExisting as $pos) {
@@ -1616,6 +1639,9 @@ class MicrofinanceProjectionController extends Controller
 
             $nbManpower    = json_decode($newBranchCfg->manpower_hiring ?? '[]', true) ?? [];
             $nbLOForSalary = json_decode($newBranchCfg->new_loan_officers_hiring ?? '[]', true) ?? [];
+            // same title in both lists = same people: pay it once, from the loan-officer list
+            $nbLoTitles = array_map(fn($lo) => (string)($lo['title'] ?? $lo['position'] ?? ''), $nbLOForSalary);
+            $nbManpower = array_values(array_filter($nbManpower, fn($pos) => !in_array((string)($pos['title'] ?? $pos['position'] ?? ''), $nbLoTitles, true)));
             foreach (array_merge($nbManpower, $nbLOForSalary) as $pos) {
                 $netSalary    = (float)($pos['net_salary'] ?? 0);
                 $initialCount = (int)($pos['initial_count'] ?? 0);

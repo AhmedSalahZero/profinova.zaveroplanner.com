@@ -52,7 +52,7 @@ function mountMenu({ enabledFeatures = null, userOverrides = {}, path: address =
   window.history.pushState({}, '', address)
   return mount(ZaveroLayout, {
     global: {
-      plugins: [i18n, createPinia()],
+      plugins: [createPinia()],
       stubs: { SubscriptionNote: true },
       config: { warnHandler: () => {} },
     },

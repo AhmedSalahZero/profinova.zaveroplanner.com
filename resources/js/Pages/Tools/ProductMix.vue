@@ -5,6 +5,7 @@ import ZaveroLayout from '@/Layouts/ZaveroLayout.vue'
 import ZvDrawer from '@/Components/Zavero/ZvDrawer.vue'
 import { chartColours, cssColour, onThemeChange } from '@/Utils/zvChartColors.js'
 import axios from 'axios'
+import { tx } from '@/i18n/tx'
 
 // ── Props ──────────────────────────────────────────────────────────────────────
 const props = defineProps({
@@ -65,12 +66,12 @@ const strategy     = ref('score')
 const discountRate = ref(15)   // global PV discount rate (user's cost of money)
 
 const liquidityBands = ref([
-    { label: '< 6 months',     max_tenor: 6,    multiplier: 1.00 },
-    { label: '6–18 months',    max_tenor: 18,   multiplier: 0.90 },
-    { label: '18–36 months',   max_tenor: 36,   multiplier: 0.80 },
-    { label: '36–60 months',   max_tenor: 60,   multiplier: 0.70 },
-    { label: '60–84 months',   max_tenor: 84,   multiplier: 0.60 },
-    { label: '> 84 months',    max_tenor: 9999, multiplier: 0.50 },
+    { label: tx('< 6 months'),     max_tenor: 6,    multiplier: 1.00 },
+    { label: tx('6–18 months'),    max_tenor: 18,   multiplier: 0.90 },
+    { label: tx('18–36 months'),   max_tenor: 36,   multiplier: 0.80 },
+    { label: tx('36–60 months'),   max_tenor: 60,   multiplier: 0.70 },
+    { label: tx('60–84 months'),   max_tenor: 84,   multiplier: 0.60 },
+    { label: tx('> 84 months'),    max_tenor: 9999, multiplier: 0.50 },
 ])
 
 const productRows = ref(
@@ -141,7 +142,7 @@ const liveScores = computed(() => {
             netSpread: netSpread.toFixed(2),
             multiplier: mult,
             score: (netSpread * mult).toFixed(2),
-            note: isEngineProduct(p.key) ? '(preview — engine run on Calculate)' : '',
+            note: isEngineProduct(p.key) ? tx('(preview — engine run on Calculate)') : '',
         }
     })
 })
@@ -203,7 +204,7 @@ async function calculate() {
         error.value = e.response?.data?.error
             || e.response?.data?.message
             || Object.values(e.response?.data?.errors ?? {}).flat().join(' | ')
-            || 'Calculation failed. Please check inputs.'
+            || tx('Calculation failed. Please check inputs.')
     } finally {
         loading.value = false
     }
@@ -250,7 +251,7 @@ async function exportXlsx() {
     } catch (e) {
         // the answer of a file request is a Blob, also when it is the reason of a refusal
         const answer = await e.response?.data?.text?.().then(JSON.parse).catch(() => null)
-        alert(answer?.message || 'Export failed. Please calculate first.')
+        alert(answer?.message || tx('Export failed. Please calculate first.'))
     }
     finally { exporting.value = false }
 }
@@ -261,12 +262,12 @@ function reset() {
     strategy.value     = 'score'
     discountRate.value = 15
     liquidityBands.value = [
-        { label: '< 6 months',   max_tenor: 6,    multiplier: 1.00 },
-        { label: '6–18 months',  max_tenor: 18,   multiplier: 0.90 },
-        { label: '18–36 months', max_tenor: 36,   multiplier: 0.80 },
-        { label: '36–60 months', max_tenor: 60,   multiplier: 0.70 },
-        { label: '60–84 months', max_tenor: 84,   multiplier: 0.60 },
-        { label: '> 84 months',  max_tenor: 9999, multiplier: 0.50 },
+        { label: tx('< 6 months'),   max_tenor: 6,    multiplier: 1.00 },
+        { label: tx('6–18 months'),  max_tenor: 18,   multiplier: 0.90 },
+        { label: tx('18–36 months'), max_tenor: 36,   multiplier: 0.80 },
+        { label: tx('36–60 months'), max_tenor: 60,   multiplier: 0.70 },
+        { label: tx('60–84 months'), max_tenor: 84,   multiplier: 0.60 },
+        { label: tx('> 84 months'),  max_tenor: 9999, multiplier: 0.50 },
     ]
     productRows.value = Object.entries(PRODUCT_DEFAULTS).map(([key, d]) => ({
         key, label: props.products[key]?.label ?? key,
@@ -316,7 +317,7 @@ function drawDonut() {
     ctx.textAlign = 'center'
     ctx.fillText('EGP ' + fmtM(total), cx, cy - 4)
     ctx.fillStyle = c.text; ctx.font = '9px Inter,sans-serif'
-    ctx.fillText('New Disbursement', cx, cy + 13)
+    ctx.fillText(tx('New Disbursement'), cx, cy + 13)
 }
 
 watch(activeTab, v => { if (v === 'allocation' && hasResult.value) nextTick(drawDonut) })
@@ -328,18 +329,18 @@ onBeforeUnmount(() => stopThemeWatch())
 </script>
 
 <template>
-    <Head title="Best Product Mix" />
+    <Head :title="tx('Best Product Mix')" />
     <ZaveroLayout accent="blue">
         <div class="pagehead">
             <div>
-                <p class="eyebrow">Tools</p>
-                <h2>Best Product Mix Calculator</h2>
-                <p class="lead mb0">Engine-driven income projection — Leasing, Ijara &amp; other amortising products run through LoanEngine</p>
+                <p class="eyebrow">{{ tx('Tools') }}</p>
+                <h2>{{ tx('Best Product Mix Calculator') }}</h2>
+                <p class="lead mb0">{{ tx('Engine-driven income projection — Leasing, Ijara & other amortising products run through LoanEngine') }}</p>
             </div>
             <div class="actions">
-                <button type="button" class="btn btn-line" title="How this calculator works" @click="showInfo = true; infoTab = 'formula'">How it works</button>
-                <button v-if="hasResult" type="button" class="btn btn-line" :disabled="exporting" @click="exportXlsx">{{ exporting ? 'Exporting…' : 'Export XLSX' }}</button>
-                <button type="button" class="btn btn-line" @click="reset">Reset</button>
+                <button type="button" class="btn btn-line" :title="tx('How this calculator works')" @click="showInfo = true; infoTab = 'formula'">{{ tx('How it works') }}</button>
+                <button v-if="hasResult" type="button" class="btn btn-line" :disabled="exporting" @click="exportXlsx">{{ exporting ? tx('Exporting…') : tx('Export XLSX') }}</button>
+                <button type="button" class="btn btn-line" @click="reset">{{ tx('Reset') }}</button>
             </div>
         </div>
 
@@ -349,42 +350,40 @@ onBeforeUnmount(() => stopThemeWatch())
 
                 <!-- the target, the strategy and the discount rate -->
                 <section class="card">
-                    <h3>Disbursement Target, Strategy &amp; Discount Rate</h3>
+                    <h3>{{ tx('Disbursement Target, Strategy & Discount Rate') }}</h3>
                     <div class="pm-fields">
                         <div class="fld">
-                            <label class="fld-label" for="pm-target">Total Target Amount (EGP)</label>
-                            <input id="pm-target" v-model="target" type="number" min="1" step="1000000" placeholder="e.g. 500,000,000" class="inp pm-strong" aria-describedby="pm-target-words" />
-                            <p id="pm-target-words" class="mute small mb0">{{ fmt(target) }}<span v-if="totalCarryOn > 0"> · Carry-On: {{ fmtM(totalCarryOn) }} · Grand: {{ fmtM((parseFloat(target) || 0) + totalCarryOn) }}</span></p>
+                            <label class="fld-label" for="pm-target">{{ tx('Total Target Amount (EGP)') }}</label>
+                            <input id="pm-target" v-model="target" type="number" min="1" step="1000000" :placeholder="tx('e.g. 500,000,000')" class="inp pm-strong" aria-describedby="pm-target-words" />
+                            <p id="pm-target-words" class="mute small mb0">{{ fmt(target) }}<span v-if="totalCarryOn > 0"> {{ tx('· Carry-On: {fmtM} · Grand: {fmtM2}', { fmtM: fmtM(totalCarryOn), fmtM2: fmtM((parseFloat(target) || 0) + totalCarryOn) }) }}</span></p>
                         </div>
 
                         <div class="pm-rate">
                             <div class="fld">
-                                <label class="fld-label" for="pm-discount">PV Discount Rate % (Cost of Money)</label>
+                                <label class="fld-label" for="pm-discount">{{ tx('PV Discount Rate % (Cost of Money)') }}</label>
                                 <input id="pm-discount" v-model="discountRate" type="number" min="0" max="100" step="0.5" class="inp pm-strong" />
                             </div>
                             <div class="pm-rate-value">
                                 <b class="num">{{ fmtPct(discountRate) }}</b>
-                                <span class="small">applied to years 2+</span>
+                                <span class="small">{{ tx('applied to years 2+') }}</span>
                             </div>
                             <p class="small mb0 pm-rate-note">
-                                This is your company's cost of capital — the rate used to discount Year 2, 3, 4+ interest back to present value.
-                                Leasing, Ijara, Portfolio Mortgage, Consumer Finance, and Microfinance run through
-                                <strong>LoanEngine</strong> to compute true amortising interest.
-                                Direct Factoring and Reverse Factoring use simple interest.
+                                {{ tx('This is your company\'s cost of capital — the rate used to discount Year 2, 3, 4+ interest back to present value. Leasing, Ijara, Portfolio Mortgage, Consumer Finance, and Microfinance run through') }}
+                                <strong>{{ tx('LoanEngine') }}</strong> {{ tx('to compute true amortising interest. Direct Factoring and Reverse Factoring use simple interest.') }}
                             </p>
                         </div>
 
                         <div class="fld">
-                            <p id="pm-strategy-label" class="fld-label mb0">Optimization Strategy</p>
+                            <p id="pm-strategy-label" class="fld-label mb0">{{ tx('Optimization Strategy') }}</p>
                             <div class="pm-strategies" role="group" aria-labelledby="pm-strategy-label">
-                                <button type="button" class="btn pm-strategy" :class="{ 'btn-line': strategy !== 'score' }" :aria-pressed="String(strategy === 'score')" @click="strategy = 'score'"><span aria-hidden="true">📈</span> <b>Max Score</b> <span class="small">Option C</span></button>
-                                <button type="button" class="btn pm-strategy" :class="{ 'btn-line': strategy !== 'equal' }" :aria-pressed="String(strategy === 'equal')" @click="strategy = 'equal'"><span aria-hidden="true">⚖️</span> <b>Equal Split</b> <span class="small">Then cap</span></button>
-                                <button type="button" class="btn pm-strategy" :class="{ 'btn-line': strategy !== 'manual' }" :aria-pressed="String(strategy === 'manual')" @click="strategy = 'manual'"><span aria-hidden="true">🎯</span> <b>By Weight</b> <span class="small">Manual</span></button>
+                                <button type="button" class="btn pm-strategy" :class="{ 'btn-line': strategy !== 'score' }" :aria-pressed="String(strategy === 'score')" @click="strategy = 'score'"><span aria-hidden="true">📈</span> <b>{{ tx('Max Score') }}</b> <span class="small">{{ tx('Option C') }}</span></button>
+                                <button type="button" class="btn pm-strategy" :class="{ 'btn-line': strategy !== 'equal' }" :aria-pressed="String(strategy === 'equal')" @click="strategy = 'equal'"><span aria-hidden="true">⚖️</span> <b>{{ tx('Equal Split') }}</b> <span class="small">{{ tx('Then cap') }}</span></button>
+                                <button type="button" class="btn pm-strategy" :class="{ 'btn-line': strategy !== 'manual' }" :aria-pressed="String(strategy === 'manual')" @click="strategy = 'manual'"><span aria-hidden="true">🎯</span> <b>{{ tx('By Weight') }}</b> <span class="small">{{ tx('Manual') }}</span></button>
                             </div>
                             <p class="mute small mb0">
-                                <template v-if="strategy === 'score'">Fills highest Final Score products first, respecting each product's ceiling. Minimum floors guaranteed.</template>
-                                <template v-else-if="strategy === 'equal'">Splits target equally across enabled products, then enforces ceilings and floors.</template>
-                                <template v-else>Uses the Weight field — higher weight = larger share before ceiling enforcement.</template>
+                                <template v-if="strategy === 'score'">{{ tx('Fills highest Final Score products first, respecting each product\'s ceiling. Minimum floors guaranteed.') }}</template>
+                                <template v-else-if="strategy === 'equal'">{{ tx('Splits target equally across enabled products, then enforces ceilings and floors.') }}</template>
+                                <template v-else>{{ tx('Uses the Weight field — higher weight = larger share before ceiling enforcement.') }}</template>
                             </p>
                         </div>
                     </div>
@@ -393,28 +392,28 @@ onBeforeUnmount(() => stopThemeWatch())
                 <!-- the liquidity preference bands -->
                 <section class="card">
                     <div class="row pm-head">
-                        <h3 class="mb0">Liquidity Preference Bands</h3>
-                        <button type="button" class="btn btn-line sm" @click="showInfo = true; infoTab = 'formula'">How this works ›</button>
+                        <h3 class="mb0">{{ tx('Liquidity Preference Bands') }}</h3>
+                        <button type="button" class="btn btn-line sm" @click="showInfo = true; infoTab = 'formula'">{{ tx('How this works ›') }}</button>
                     </div>
-                    <p class="mute small">Products with longer tenors get penalised by their multiplier. <strong>1.0 = no penalty · 0.5 = 50% discount on score.</strong></p>
+                    <p class="mute small">{{ tx('Products with longer tenors get penalised by their multiplier.') }} <strong>{{ tx('1.0 = no penalty · 0.5 = 50% discount on score.') }}</strong></p>
                     <div class="pm-bands">
                         <div v-for="(band, idx) in liquidityBands" :key="idx" class="pm-band">
                             <div class="pm-band-name">
-                                <span class="row gap2"><i class="pm-dot" :class="BAND_TONES[idx]" aria-hidden="true"></i><strong class="small" dir="auto">{{ band.label }}</strong></span>
-                                <span class="pm-band-max mute small" dir="auto">≤ {{ band.max_tenor >= 9000 ? '∞' : band.max_tenor }} months</span>
+                                <span class="row gap2"><i class="pm-dot" :class="BAND_TONES[idx]" aria-hidden="true"></i><strong class="small" dir="auto">{{ tx(band.label) }}</strong></span>
+                                <span class="pm-band-max mute small" dir="auto">{{ tx('≤ {v} months', { v: band.max_tenor >= 9000 ? '∞' : band.max_tenor }) }}</span>
                             </div>
                             <div class="fld">
                                 <template v-if="band.max_tenor < 9000">
-                                    <label class="fld-label" :for="'pm-band-tenor-' + idx">Max Tenor (m)</label>
+                                    <label class="fld-label" :for="'pm-band-tenor-' + idx">{{ tx('Max Tenor (m)') }}</label>
                                     <input :id="'pm-band-tenor-' + idx" v-model="band.max_tenor" type="number" min="1" step="1" class="inp" />
                                 </template>
                                 <template v-else>
-                                    <span class="fld-label">Max Tenor (m)</span>
+                                    <span class="fld-label">{{ tx('Max Tenor (m)') }}</span>
                                     <span class="mute small">∞</span>
                                 </template>
                             </div>
                             <div class="fld">
-                                <label class="fld-label" :for="'pm-band-mult-' + idx">Multiplier</label>
+                                <label class="fld-label" :for="'pm-band-mult-' + idx">{{ tx('Multiplier') }}</label>
                                 <input :id="'pm-band-mult-' + idx" v-model="band.multiplier" type="number" min="0" max="2" step="0.05" class="inp pm-mult" :class="BAND_TONES[idx]" />
                             </div>
                         </div>
@@ -424,17 +423,17 @@ onBeforeUnmount(() => stopThemeWatch())
                 <!-- the products -->
                 <section class="card">
                     <div class="row pm-head">
-                        <h3 class="mb0">Products</h3>
+                        <h3 class="mb0">{{ tx('Products') }}</h3>
                         <div class="row gap2">
-                            <span class="badge">⚙ Engine</span>
-                            <span class="badge pm-simple">∫ Simple</span>
-                            <span class="badge">{{ enabledCount }} active</span>
+                            <span class="badge">{{ tx('⚙ Engine') }}</span>
+                            <span class="badge pm-simple">{{ tx('∫ Simple') }}</span>
+                            <span class="badge">{{ tx('{enabledCount} active', { enabledCount: enabledCount }) }}</span>
                         </div>
                     </div>
                     <div class="pm-products">
                         <div v-for="p in productRows" :key="p.key" class="pm-product" :class="[productTone(p.key), { off: !p.enabled }]" :data-key="p.key">
-                            <button type="button" class="pm-product-head" :aria-pressed="String(p.enabled)" :title="p.enabled ? 'Switch off' : 'Switch on'" @click="p.enabled = !p.enabled">
-                                <span class="pm-product-name"><i class="pm-dot" aria-hidden="true"></i><strong>{{ p.label }}</strong><span class="badge pm-kind" :class="{ 'pm-simple': !isEngineProduct(p.key) }">{{ isEngineProduct(p.key) ? '⚙ Engine' : '∫ Simple' }}</span></span>
+                            <button type="button" class="pm-product-head" :aria-pressed="String(p.enabled)" :title="p.enabled ? tx('Switch off') : tx('Switch on')" @click="p.enabled = !p.enabled">
+                                <span class="pm-product-name"><i class="pm-dot" aria-hidden="true"></i><strong>{{ tx(p.label) }}</strong><span class="badge pm-kind" :class="{ 'pm-simple': !isEngineProduct(p.key) }">{{ isEngineProduct(p.key) ? tx('⚙ Engine') : tx('∫ Simple') }}</span></span>
                                 <span class="pm-product-state">
                                     <span v-if="p.enabled" class="badge pm-score num">{{ (liveScores.find(s => s?.key === p.key)?.score ?? '—') }}%</span>
                                     <span class="pm-switch" :class="{ on: p.enabled }" aria-hidden="true"></span>
@@ -444,59 +443,59 @@ onBeforeUnmount(() => stopThemeWatch())
                             <div v-if="p.enabled" class="pm-product-body">
                                 <div class="pm-pair">
                                     <div class="fld pm-wide">
-                                        <label class="fld-label" :for="'pm-' + p.key + '-carry'">Carry-On Portfolio (EGP)</label>
+                                        <label class="fld-label" :for="'pm-' + p.key + '-carry'">{{ tx('Carry-On Portfolio (EGP)') }}</label>
                                         <input :id="'pm-' + p.key + '-carry'" v-model="p.carry_on" type="number" min="0" step="1000000" placeholder="0" class="inp" />
                                     </div>
                                     <div class="fld">
-                                        <label class="fld-label" :for="'pm-' + p.key + '-remaining'">Remaining Tenor (m)</label>
+                                        <label class="fld-label" :for="'pm-' + p.key + '-remaining'">{{ tx('Remaining Tenor (m)') }}</label>
                                         <input :id="'pm-' + p.key + '-remaining'" v-model="p.carry_on_remaining_months" type="number" min="1" step="1" :placeholder="p.avg_tenor_months" class="inp" :disabled="!parseFloat(p.carry_on)" />
                                     </div>
                                 </div>
 
                                 <div v-if="isEngineProduct(p.key)" class="fld">
-                                    <span class="fld-label">Installment Interval</span>
-                                    <div class="seg pm-intervals" role="group" :aria-label="'Installment interval for ' + p.label">
+                                    <span class="fld-label">{{ tx('Installment Interval') }}</span>
+                                    <div class="seg pm-intervals" role="group" :aria-label="tx('Installment interval for {label}', { label: p.label })">
                                         <button v-for="iv in allowedIntervals(p.key)" :key="iv" type="button" class="btn sm" :class="{ 'btn-line': p.installment_interval !== iv }" :aria-pressed="String(p.installment_interval === iv)" @click="p.installment_interval = iv">{{ INTERVAL_LABELS[iv] }}</button>
                                     </div>
                                 </div>
 
                                 <div class="pm-pair">
                                     <div class="fld">
-                                        <label class="fld-label" :for="'pm-' + p.key + '-yield'">Yield % p.a.</label>
+                                        <label class="fld-label" :for="'pm-' + p.key + '-yield'">{{ tx('Yield % p.a.') }}</label>
                                         <input :id="'pm-' + p.key + '-yield'" v-model="p.yield_pct" type="number" step="0.25" min="0" class="inp pm-yield" />
                                     </div>
                                     <div class="fld">
-                                        <label class="fld-label" :for="'pm-' + p.key + '-ecl'">ECL % p.a.</label>
+                                        <label class="fld-label" :for="'pm-' + p.key + '-ecl'">{{ tx('ECL % p.a.') }}</label>
                                         <input :id="'pm-' + p.key + '-ecl'" v-model="p.ecl_pct" type="number" step="0.25" min="0" class="inp pm-ecl" />
                                     </div>
                                     <div class="fld">
-                                        <label class="fld-label" :for="'pm-' + p.key + '-fcost'">Fund. Cost %</label>
+                                        <label class="fld-label" :for="'pm-' + p.key + '-fcost'">{{ tx('Fund. Cost %') }}</label>
                                         <input :id="'pm-' + p.key + '-fcost'" v-model="p.funding_cost_pct" type="number" step="0.25" min="0" class="inp" />
                                     </div>
                                     <div class="fld">
-                                        <label class="fld-label" :for="'pm-' + p.key + '-fratio'">Fund. Ratio %</label>
+                                        <label class="fld-label" :for="'pm-' + p.key + '-fratio'">{{ tx('Fund. Ratio %') }}</label>
                                         <input :id="'pm-' + p.key + '-fratio'" v-model="p.funding_ratio_pct" type="number" step="5" min="0" max="100" class="inp" />
                                     </div>
                                     <div class="fld">
-                                        <label class="fld-label" :for="'pm-' + p.key + '-tenor'">Tenor (months)</label>
+                                        <label class="fld-label" :for="'pm-' + p.key + '-tenor'">{{ tx('Tenor (months)') }}</label>
                                         <input :id="'pm-' + p.key + '-tenor'" v-model="p.avg_tenor_months" type="number" step="1" min="1" class="inp" />
                                     </div>
                                     <div class="fld">
-                                        <span class="fld-label">Liq. Band</span>
+                                        <span class="fld-label">{{ tx('Liq. Band') }}</span>
                                         <span class="pm-band-tag" :class="getBandTone(parseFloat(p.avg_tenor_months) || 12)">{{ getTenorBandLabel(parseFloat(p.avg_tenor_months) || 12) }}</span>
                                     </div>
                                     <div class="fld">
-                                        <label class="fld-label" :for="'pm-' + p.key + '-min'">Min %</label>
+                                        <label class="fld-label" :for="'pm-' + p.key + '-min'">{{ tx('Min %') }}</label>
                                         <input :id="'pm-' + p.key + '-min'" v-model="p.min_pct" type="number" step="1" min="0" max="100" class="inp" />
                                     </div>
                                     <div class="fld">
-                                        <label class="fld-label" :for="'pm-' + p.key + '-max'">Max %</label>
+                                        <label class="fld-label" :for="'pm-' + p.key + '-max'">{{ tx('Max %') }}</label>
                                         <input :id="'pm-' + p.key + '-max'" v-model="p.max_pct" type="number" step="1" min="0" max="100" class="inp" :class="{ 'pm-capped': parseFloat(p.max_pct) < 100 }" />
                                     </div>
                                 </div>
 
                                 <div v-if="strategy === 'manual'" class="fld">
-                                    <label class="fld-label" :for="'pm-' + p.key + '-weight'">Weight / Priority</label>
+                                    <label class="fld-label" :for="'pm-' + p.key + '-weight'">{{ tx('Weight / Priority') }}</label>
                                     <input :id="'pm-' + p.key + '-weight'" v-model="p.weight" type="number" min="0.1" step="0.1" class="inp" />
                                 </div>
                             </div>
@@ -507,129 +506,129 @@ onBeforeUnmount(() => stopThemeWatch())
                 <!-- the constraint health, live -->
                 <section class="card pm-health">
                     <div class="row pm-head">
-                        <h3 class="mb0">Constraint Health</h3>
+                        <h3 class="mb0">{{ tx('Constraint Health') }}</h3>
                         <div class="row gap2">
-                            <span v-if="liveConstraintSummary.impossible" class="badge b-red">✕ Cannot allocate</span>
-                            <span v-else-if="liveConstraintSummary.tightFloors" class="badge b-amber">⚠ Tight floors</span>
-                            <span v-if="liveConstraintSummary.ceilingTight" class="badge b-red">⚠ Ceilings &lt; 100%</span>
-                            <span v-if="!liveConstraintSummary.impossible && !liveConstraintSummary.tightFloors && !liveConstraintSummary.ceilingTight" class="badge b-green">✓ Ready</span>
+                            <span v-if="liveConstraintSummary.impossible" class="badge b-red">{{ tx('✕ Cannot allocate') }}</span>
+                            <span v-else-if="liveConstraintSummary.tightFloors" class="badge b-amber">{{ tx('⚠ Tight floors') }}</span>
+                            <span v-if="liveConstraintSummary.ceilingTight" class="badge b-red">{{ tx('⚠ Ceilings < 100%') }}</span>
+                            <span v-if="!liveConstraintSummary.impossible && !liveConstraintSummary.tightFloors && !liveConstraintSummary.ceilingTight" class="badge b-green">{{ tx('✓ Ready') }}</span>
                         </div>
                     </div>
                     <div class="pm-meter-block">
                         <div class="row pm-meter-head">
-                            <span class="fld-label">Min Floors</span>
-                            <b class="small" :class="liveConstraintSummary.impossible ? 'neg' : liveConstraintSummary.tightFloors ? 't-amber' : 'pm-blue'">{{ liveConstraintSummary.totalMin }}% locked · {{ liveConstraintSummary.freeToScore }}% free for scoring</b>
+                            <span class="fld-label">{{ tx('Min Floors') }}</span>
+                            <b class="small" :class="liveConstraintSummary.impossible ? 'neg' : liveConstraintSummary.tightFloors ? 't-amber' : 'pm-blue'">{{ tx('{totalMin}% locked · {freeToScore}% free for scoring', { totalMin: liveConstraintSummary.totalMin, freeToScore: liveConstraintSummary.freeToScore }) }}</b>
                         </div>
                         <div class="pm-meter"><span :class="liveConstraintSummary.impossible ? 'tone-red' : liveConstraintSummary.tightFloors ? 'tone-amber' : 'tone-blue'" :style="{ width: Math.min(liveConstraintSummary.totalMin, 100) + '%' }"></span></div>
                         <div v-if="liveConstraintSummary.hasFloors" class="row pm-amounts">
-                            <span class="mute small">EGP {{ fmt(liveConstraintSummary.minAmt) }} guaranteed to floors</span>
-                            <span class="mute small">EGP {{ fmt(liveConstraintSummary.freeAmt) }} distributed by score</span>
+                            <span class="mute small">{{ tx('EGP {fmt} guaranteed to floors', { fmt: fmt(liveConstraintSummary.minAmt) }) }}</span>
+                            <span class="mute small">{{ tx('EGP {fmt} distributed by score', { fmt: fmt(liveConstraintSummary.freeAmt) }) }}</span>
                         </div>
-                        <p v-if="liveConstraintSummary.impossible" class="small neg mb0">✕ Floors total {{ liveConstraintSummary.totalMin }}% — reduce some minimum % values before calculating.</p>
+                        <p v-if="liveConstraintSummary.impossible" class="small neg mb0">{{ tx('✕ Floors total {totalMin}% — reduce some minimum % values before calculating.', { totalMin: liveConstraintSummary.totalMin }) }}</p>
                     </div>
                     <div class="pm-meter-block">
                         <div class="row pm-meter-head">
-                            <span class="fld-label">Max Ceilings Total</span>
-                            <b class="small" :class="liveConstraintSummary.ceilingTight ? 'neg' : 'pos'">{{ liveConstraintSummary.totalMax }}%<span v-if="liveConstraintSummary.ceilingTight"> — target cannot be fully absorbed</span><span v-else> — target can be fully absorbed</span></b>
+                            <span class="fld-label">{{ tx('Max Ceilings Total') }}</span>
+                            <b class="small" :class="liveConstraintSummary.ceilingTight ? 'neg' : 'pos'">{{ liveConstraintSummary.totalMax }}%<span v-if="liveConstraintSummary.ceilingTight">{{ ' ' }}{{ tx('— target cannot be fully absorbed') }}</span><span v-else>{{ ' ' }}{{ tx('— target can be fully absorbed') }}</span></b>
                         </div>
                         <div class="pm-meter"><span :class="liveConstraintSummary.ceilingTight ? 'tone-red' : 'tone-green'" :style="{ width: Math.min(liveConstraintSummary.totalMax, 100) + '%' }"></span></div>
                     </div>
                 </section>
 
-                <button type="button" class="btn pm-calc" :disabled="loading || !target || enabledCount === 0" @click="calculate">{{ loading ? 'Running LoanEngine…' : 'Calculate Optimal Mix' }}<span v-if="!loading" aria-hidden="true"> ›</span></button>
+                <button type="button" class="btn pm-calc" :disabled="loading || !target || enabledCount === 0" @click="calculate">{{ loading ? tx('Running LoanEngine…') : tx('Calculate Optimal Mix') }}<span v-if="!loading" aria-hidden="true"> ›</span></button>
                 <p v-if="error" class="note bad mb0">{{ error }}</p>
             </div>
 
             <!-- ══ the results ══ -->
             <div class="pm-results">
                 <div v-if="!hasResult && !loading" class="empty pm-empty">
-                    <strong>No Results Yet</strong>
-                    <p class="mute small mb0">Configure your target, set the PV discount rate, choose installment intervals for Leasing and Ijara, then click <strong>Calculate Optimal Mix</strong>.</p>
-                    <p class="mute small mb0">Engine products compute true amortising income via LoanEngine — no simple-rate approximation.</p>
-                    <button type="button" class="btn btn-line sm" @click="showInfo = true; infoTab = 'formula'">Learn how the engine works ›</button>
+                    <strong>{{ tx('No Results Yet') }}</strong>
+                    <p class="mute small mb0">{{ tx('Configure your target, set the PV discount rate, choose installment intervals for Leasing and Ijara, then click') }} <strong>{{ tx('Calculate Optimal Mix') }}</strong>.</p>
+                    <p class="mute small mb0">{{ tx('Engine products compute true amortising income via LoanEngine — no simple-rate approximation.') }}</p>
+                    <button type="button" class="btn btn-line sm" @click="showInfo = true; infoTab = 'formula'">{{ tx('Learn how the engine works ›') }}</button>
                 </div>
 
                 <section v-if="loading" class="card pm-loading" role="status">
-                    <p class="mute mb0">Running LoanEngine schedules…</p>
+                    <p class="mute mb0">{{ tx('Running LoanEngine schedules…') }}</p>
                 </section>
 
                 <template v-if="hasResult">
                     <div class="tiles pm-tiles">
                         <div class="tile">
-                            <span>New Disbursement</span>
+                            <span>{{ tx('New Disbursement') }}</span>
                             <b>{{ fmtM(result.summary.total_allocated) }}</b>
-                            <span>EGP {{ fmt(result.summary.total_allocated) }}</span>
+                            <span>{{ tx('EGP {fmt}', { fmt: fmt(result.summary.total_allocated) }) }}</span>
                         </div>
                         <div class="tile pm-k4">
-                            <span>Grand Portfolio</span>
+                            <span>{{ tx('Grand Portfolio') }}</span>
                             <b>{{ fmtM(result.summary.grand_portfolio) }}</b>
-                            <span>Carry-On: {{ fmtM(result.summary.total_carry_on) }}</span>
+                            <span>{{ tx('Carry-On: {fmtM}', { fmtM: fmtM(result.summary.total_carry_on) }) }}</span>
                         </div>
                         <div class="tile pm-k2">
-                            <span>Gross Income / Year (PV)</span>
+                            <span>{{ tx('Gross Income / Year (PV)') }}</span>
                             <b>{{ fmtM(result.summary.total_income_year) }}</b>
-                            <span>Avg Score: {{ fmtPct(result.summary.weighted_avg_score) }}</span>
+                            <span>{{ tx('Avg Score: {fmtPct}', { fmtPct: fmtPct(result.summary.weighted_avg_score) }) }}</span>
                         </div>
                         <div class="tile" :class="result.summary.net_income_year >= 0 ? 'ok' : 'bad'">
-                            <span>Net Income / Year (PV)</span>
+                            <span>{{ tx('Net Income / Year (PV)') }}</span>
                             <b>{{ fmtM(result.summary.net_income_year) }}</b>
-                            <span>ECL+Funding: {{ fmtM(result.summary.total_ecl_cost + result.summary.total_funding_cost) }}</span>
+                            <span>{{ tx('ECL+Funding: {fmtM}', { fmtM: fmtM(result.summary.total_ecl_cost + result.summary.total_funding_cost) }) }}</span>
                         </div>
                     </div>
 
-                    <p class="note info small mb0 pm-pv">Income is <strong>PV of full-life LoanEngine interest</strong> discounted at <strong class="num">{{ fmtPct(result.summary.discount_rate) }}</strong> p.a. — then annualised by dividing by tenor years. Carry-on uses remaining tenor entered per product.</p>
+                    <p class="note info small mb0 pm-pv">{{ tx('Income is') }} <strong>{{ tx('PV of full-life LoanEngine interest') }}</strong> {{ tx('discounted at') }} <strong class="num">{{ fmtPct(result.summary.discount_rate) }}</strong> {{ tx('p.a. — then annualised by dividing by tenor years. Carry-on uses remaining tenor entered per product.') }}</p>
 
                     <div v-if="warnings.length > 0" class="pm-warnings">
                         <div v-for="(w, idx) in warnings" :key="idx" class="note small" :class="w.type === 'ceiling' ? 'bad' : 'warn'">
-                            <strong>{{ w.type === 'ceiling' ? 'Ceiling Constraint' : 'Floor Constraint' }}</strong>
-                            <span>{{ w.message }}</span>
+                            <strong>{{ w.type === 'ceiling' ? tx('Ceiling Constraint') : tx('Floor Constraint') }}</strong>
+                            <span>{{ tx(w.message) }}</span>
                         </div>
                     </div>
 
                     <section v-if="result.constraint_summary" class="card">
                         <dl class="pm-cs">
                             <div>
-                                <dt>Min Floors</dt>
+                                <dt>{{ tx('Min Floors') }}</dt>
                                 <dd class="num" :class="result.constraint_summary.total_min_pct > 70 ? 't-amber' : 'pm-blue'">{{ result.constraint_summary.total_min_pct }}%</dd>
-                                <dd class="small mute">EGP {{ fmt(result.constraint_summary.total_min_amt) }}</dd>
+                                <dd class="small mute">{{ tx('EGP {fmt}', { fmt: fmt(result.constraint_summary.total_min_amt) }) }}</dd>
                             </div>
                             <div>
-                                <dt>Free to Score</dt>
+                                <dt>{{ tx('Free to Score') }}</dt>
                                 <dd class="num" :class="result.constraint_summary.free_to_score_pct < 30 ? 't-amber' : 'pos'">{{ result.constraint_summary.free_to_score_pct }}%</dd>
-                                <dd class="small mute">EGP {{ fmt(result.summary.target * result.constraint_summary.free_to_score_pct / 100) }}</dd>
+                                <dd class="small mute">{{ tx('EGP {fmt}', { fmt: fmt(result.summary.target * result.constraint_summary.free_to_score_pct / 100) }) }}</dd>
                             </div>
                             <div>
-                                <dt>Max Ceilings</dt>
+                                <dt>{{ tx('Max Ceilings') }}</dt>
                                 <dd class="num" :class="result.constraint_summary.total_max_pct < 100 ? 'neg' : 'pos'">{{ result.constraint_summary.total_max_pct }}%</dd>
-                                <dd class="small" :class="result.constraint_summary.total_max_pct < 100 ? 'neg' : 'mute'">{{ result.constraint_summary.total_max_pct < 100 ? 'Cannot absorb full target' : 'Full target absorbable' }}</dd>
+                                <dd class="small" :class="result.constraint_summary.total_max_pct < 100 ? 'neg' : 'mute'">{{ result.constraint_summary.total_max_pct < 100 ? tx('Cannot absorb full target') : tx('Full target absorbable') }}</dd>
                             </div>
                         </dl>
                     </section>
 
                     <section class="card">
                         <div class="pm-tabbar">
-                            <nav class="subtabs" aria-label="Results">
-                                <button type="button" :class="{ on: activeTab === 'allocation' }" :aria-pressed="String(activeTab === 'allocation')" @click="activeTab = 'allocation'">Allocation</button>
-                                <button type="button" :class="{ on: activeTab === 'yield' }" :aria-pressed="String(activeTab === 'yield')" @click="activeTab = 'yield'">Yield Comparison</button>
-                                <button type="button" :class="{ on: activeTab === 'sensitivity' }" :aria-pressed="String(activeTab === 'sensitivity')" @click="activeTab = 'sensitivity'">Sensitivity</button>
+                            <nav class="subtabs" :aria-label="tx('Results')">
+                                <button type="button" :class="{ on: activeTab === 'allocation' }" :aria-pressed="String(activeTab === 'allocation')" @click="activeTab = 'allocation'">{{ tx('Allocation') }}</button>
+                                <button type="button" :class="{ on: activeTab === 'yield' }" :aria-pressed="String(activeTab === 'yield')" @click="activeTab = 'yield'">{{ tx('Yield Comparison') }}</button>
+                                <button type="button" :class="{ on: activeTab === 'sensitivity' }" :aria-pressed="String(activeTab === 'sensitivity')" @click="activeTab = 'sensitivity'">{{ tx('Sensitivity') }}</button>
                             </nav>
-                            <button type="button" class="btn btn-line sm" @click="showInfo = true; infoTab = hasResult ? 'live' : 'formula'">How it works</button>
+                            <button type="button" class="btn btn-line sm" @click="showInfo = true; infoTab = hasResult ? 'live' : 'formula'">{{ tx('How it works') }}</button>
                         </div>
 
                         <!-- the allocation -->
                         <div v-if="activeTab === 'allocation'">
                             <div class="pm-alloc">
-                                <canvas ref="canvasRef" class="pm-donut" width="220" height="220" role="img" aria-label="New disbursement by product"></canvas>
+                                <canvas ref="canvasRef" class="pm-donut" width="220" height="220" role="img" :aria-label="tx('New disbursement by product')"></canvas>
                                 <ul class="pm-legend">
                                     <li v-for="row in result.rows" :key="row.key" :class="productTone(row.key)">
                                         <div class="row pm-legend-head">
-                                            <span class="row gap2"><i class="pm-dot" aria-hidden="true"></i><span class="pm-legend-name">{{ row.label }}</span></span>
+                                            <span class="row gap2"><i class="pm-dot" aria-hidden="true"></i><span class="pm-legend-name">{{ tx(row.label) }}</span></span>
                                             <b class="num pm-tone-text">{{ fmtPct(row.pct_of_new) }}</b>
                                         </div>
                                         <div class="pm-bar"><span :style="{ width: Math.min(row.pct_of_new, 100) + '%' }"></span></div>
                                         <div class="row pm-legend-foot">
-                                            <span class="mute small">EGP {{ fmt(row.new_disbursement) }}</span>
-                                            <span class="mute small">Score: <strong>{{ fmtPct(row.final_score) }}</strong></span>
+                                            <span class="mute small">{{ tx('EGP {fmt}', { fmt: fmt(row.new_disbursement) }) }}</span>
+                                            <span class="mute small">{{ tx('Score:') }} <strong>{{ fmtPct(row.final_score) }}</strong></span>
                                         </div>
                                     </li>
                                 </ul>
@@ -639,20 +638,20 @@ onBeforeUnmount(() => stopThemeWatch())
                                 <table>
                                     <thead>
                                         <tr>
-                                            <th>Product</th>
-                                            <th class="num">New Disb.</th>
-                                            <th class="num">Total Port.</th>
-                                            <th class="num">% of New</th>
-                                            <th class="num">Net Spread</th>
-                                            <th class="num">Liq.×</th>
-                                            <th class="num">Score</th>
-                                            <th class="num">Net Inc./Yr</th>
-                                            <th class="num">Ceiling</th>
+                                            <th>{{ tx('Product') }}</th>
+                                            <th class="num">{{ tx('New Disb.') }}</th>
+                                            <th class="num">{{ tx('Total Port.') }}</th>
+                                            <th class="num">{{ tx('% of New') }}</th>
+                                            <th class="num">{{ tx('Net Spread') }}</th>
+                                            <th class="num">{{ tx('Liq.×') }}</th>
+                                            <th class="num">{{ tx('Score') }}</th>
+                                            <th class="num">{{ tx('Net Inc./Yr') }}</th>
+                                            <th class="num">{{ tx('Ceiling') }}</th>
                                         </tr>
                                     </thead>
                                     <tbody>
                                         <tr v-for="row in result.rows" :key="row.key" :class="productTone(row.key)">
-                                            <td class="name-cell"><span class="pm-prod"><i class="pm-dot" aria-hidden="true"></i><strong>{{ row.label }}</strong><span class="badge pm-kind" :class="{ 'pm-simple': !row.is_engine }" :title="row.is_engine ? 'Engine' : 'Simple'">{{ row.is_engine ? '⚙' : '∫' }}</span></span></td>
+                                            <td class="name-cell"><span class="pm-prod"><i class="pm-dot" aria-hidden="true"></i><strong>{{ tx(row.label) }}</strong><span class="badge pm-kind" :class="{ 'pm-simple': !row.is_engine }" :title="row.is_engine ? tx('Engine') : tx('Simple')">{{ row.is_engine ? '⚙' : '∫' }}</span></span></td>
                                             <td class="num pm-blue pm-strong">{{ fmt(row.new_disbursement) }}</td>
                                             <td class="num pm-violet">{{ fmt(row.total_portfolio) }}</td>
                                             <td class="num pm-tone-text pm-strong">{{ fmtPct(row.pct_of_new) }}</td>
@@ -665,7 +664,7 @@ onBeforeUnmount(() => stopThemeWatch())
                                     </tbody>
                                     <tfoot>
                                         <tr class="tot">
-                                            <td>TOTAL</td>
+                                            <td>{{ tx('TOTAL') }}</td>
                                             <td class="num pm-blue">{{ fmt(result.summary.total_allocated) }}</td>
                                             <td class="num pm-violet">{{ fmt(result.summary.grand_portfolio) }}</td>
                                             <td class="num pm-blue">100.00%</td>
@@ -682,27 +681,27 @@ onBeforeUnmount(() => stopThemeWatch())
 
                         <!-- the yield comparison -->
                         <div v-if="activeTab === 'yield'">
-                            <p class="mute small">For engine products: <strong>Effective Yield</strong> = PV(LoanEngine interest) ÷ Principal ÷ (Tenor ÷ 12). Vs. the simple rate you entered. Difference shows how much a flat-rate estimate overstates the true return.</p>
+                            <p class="mute small">{{ tx('For engine products:') }} <strong>{{ tx('Effective Yield') }}</strong> {{ tx('= PV(LoanEngine interest) ÷ Principal ÷ (Tenor ÷ 12). Vs. the simple rate you entered. Difference shows how much a flat-rate estimate overstates the true return.') }}</p>
                             <div class="tw nomax pm-yield-table">
                                 <table>
                                     <thead>
                                         <tr>
-                                            <th>Product</th>
-                                            <th>Method</th>
-                                            <th>Interval</th>
-                                            <th class="num">Tenor (m)</th>
-                                            <th class="num">Rate Yield %</th>
-                                            <th class="num">Eff. Yield % p.a.</th>
-                                            <th class="num">Δ vs Rate</th>
-                                            <th class="num">Full-Life Income</th>
+                                            <th>{{ tx('Product') }}</th>
+                                            <th>{{ tx('Method') }}</th>
+                                            <th>{{ tx('Interval') }}</th>
+                                            <th class="num">{{ tx('Tenor (m)') }}</th>
+                                            <th class="num">{{ tx('Rate Yield %') }}</th>
+                                            <th class="num">{{ tx('Eff. Yield % p.a.') }}</th>
+                                            <th class="num">{{ tx('Δ vs Rate') }}</th>
+                                            <th class="num">{{ tx('Full-Life Income') }}</th>
                                         </tr>
                                     </thead>
                                     <tbody>
                                         <tr v-for="row in result.rows" :key="row.key" :class="productTone(row.key)">
-                                            <td class="name-cell"><span class="pm-prod"><i class="pm-dot" aria-hidden="true"></i><strong>{{ row.label }}</strong></span></td>
-                                            <td><span class="badge" :class="{ 'pm-simple': !row.is_engine }">{{ row.is_engine ? '⚙ Engine' : '∫ Simple' }}</span></td>
+                                            <td class="name-cell"><span class="pm-prod"><i class="pm-dot" aria-hidden="true"></i><strong>{{ tx(row.label) }}</strong></span></td>
+                                            <td><span class="badge" :class="{ 'pm-simple': !row.is_engine }">{{ row.is_engine ? tx('⚙ Engine') : tx('∫ Simple') }}</span></td>
                                             <td class="mute">{{ row.installment_interval ? row.installment_interval.replace('_', '-') : '—' }}</td>
-                                            <td class="num mute">{{ row.avg_tenor_months }}m</td>
+                                            <td class="num mute">{{ tx('{avg_tenor_months}m', { avg_tenor_months: row.avg_tenor_months }) }}</td>
                                             <td class="num t-amber">{{ fmtPct(row.yield_pct) }}</td>
                                             <td class="num pm-strong" :class="row.effective_yield_pct < row.yield_pct ? 'neg' : 'pos'">{{ fmtPct(row.effective_yield_pct) }}</td>
                                             <td class="num"><span class="pm-strong" :class="(row.effective_yield_pct - row.yield_pct) >= 0 ? 'pos' : 'neg'">{{ ((row.effective_yield_pct - row.yield_pct) >= 0 ? '+' : '') }}{{ fmtPct(row.effective_yield_pct - row.yield_pct) }}</span></td>
@@ -711,34 +710,34 @@ onBeforeUnmount(() => stopThemeWatch())
                                     </tbody>
                                     <tfoot>
                                         <tr class="tot">
-                                            <td colspan="7">TOTAL Full-Life Income (PV)</td>
+                                            <td colspan="7">{{ tx('TOTAL Full-Life Income (PV)') }}</td>
                                             <td class="num pm-cyan">{{ fmt(result.rows.reduce((s, r) => s + r.yield_income_life, 0)) }}</td>
                                         </tr>
                                     </tfoot>
                                 </table>
                             </div>
-                            <p class="note small mb0 pm-after-table"><span aria-hidden="true">📌</span> Full-Life Income = PV of all interest over the entire contract life. Annual figures in Allocation tab = Full-Life ÷ Tenor Years. For short tenors (Direct Factoring 3m, Reverse Factoring 2m) simple interest is used — the difference vs LoanEngine is negligible.</p>
+                            <p class="note small mb0 pm-after-table"><span aria-hidden="true">📌</span> {{ tx('Full-Life Income = PV of all interest over the entire contract life. Annual figures in Allocation tab = Full-Life ÷ Tenor Years. For short tenors (Direct Factoring 3m, Reverse Factoring 2m) simple interest is used — the difference vs LoanEngine is negligible.') }}</p>
                         </div>
 
                         <!-- the sensitivity -->
                         <div v-if="activeTab === 'sensitivity'">
-                            <p class="mute small">How annualised PV income and net income change if the disbursement target moves ±30%, keeping the same strategy and product constraints.</p>
+                            <p class="mute small">{{ tx('How annualised PV income and net income change if the disbursement target moves ±30%, keeping the same strategy and product constraints.') }}</p>
                             <div class="tw nomax pm-sens-table">
                                 <table>
                                     <thead>
                                         <tr>
-                                            <th>Scenario</th>
-                                            <th class="num">Target</th>
-                                            <th class="num">Gross Income</th>
-                                            <th class="num">ECL Cost</th>
-                                            <th class="num">Funding Cost</th>
-                                            <th class="num">Net Income</th>
-                                            <th class="num">vs Base</th>
+                                            <th>{{ tx('Scenario') }}</th>
+                                            <th class="num">{{ tx('Target') }}</th>
+                                            <th class="num">{{ tx('Gross Income') }}</th>
+                                            <th class="num">{{ tx('ECL Cost') }}</th>
+                                            <th class="num">{{ tx('Funding Cost') }}</th>
+                                            <th class="num">{{ tx('Net Income') }}</th>
+                                            <th class="num">{{ tx('vs Base') }}</th>
                                         </tr>
                                     </thead>
                                     <tbody>
                                         <tr v-for="s in result.sensitivity" :key="s.delta_pct" :class="{ 'pm-base': s.delta_pct === 0 }">
-                                            <td><span class="pm-strong" :class="s.delta_pct === 0 ? 'pm-blue' : (s.delta_pct > 0 ? 'pos' : 'neg')">{{ s.delta_pct === 0 ? '▶ Base' : (s.delta_pct > 0 ? '▲ +' : '▼ ') + s.delta_pct + '%' }}</span></td>
+                                            <td><span class="pm-strong" :class="s.delta_pct === 0 ? 'pm-blue' : (s.delta_pct > 0 ? 'pos' : 'neg')">{{ s.delta_pct === 0 ? tx('▶ Base') : (s.delta_pct > 0 ? '▲ +' : '▼ ') + s.delta_pct + '%' }}</span></td>
                                             <td class="num">{{ fmt(s.target) }}</td>
                                             <td class="num t-amber">{{ fmt(s.gross_income) }}</td>
                                             <td class="num neg">{{ fmt(s.ecl_cost) }}</td>
@@ -756,25 +755,25 @@ onBeforeUnmount(() => stopThemeWatch())
         </div>
 
         <!-- ══ how the calculator works ══ -->
-        <ZvDrawer :open="showInfo" title="How This Calculator Works" @close="showInfo = false">
-            <nav class="subtabs pm-info-tabs" aria-label="How it works">
-                <button type="button" :class="{ on: infoTab === 'formula' }" :aria-pressed="String(infoTab === 'formula')" @click="infoTab = 'formula'">The Formula</button>
-                <button type="button" :class="{ on: infoTab === 'engine' }" :aria-pressed="String(infoTab === 'engine')" @click="infoTab = 'engine'">Engine Logic</button>
-                <button type="button" :class="{ on: infoTab === 'live' }" :aria-pressed="String(infoTab === 'live')" :disabled="!hasResult" @click="infoTab = 'live'">My Numbers</button>
+        <ZvDrawer :open="showInfo" :title="tx('How This Calculator Works')" @close="showInfo = false">
+            <nav class="subtabs pm-info-tabs" :aria-label="tx('How it works')">
+                <button type="button" :class="{ on: infoTab === 'formula' }" :aria-pressed="String(infoTab === 'formula')" @click="infoTab = 'formula'">{{ tx('The Formula') }}</button>
+                <button type="button" :class="{ on: infoTab === 'engine' }" :aria-pressed="String(infoTab === 'engine')" @click="infoTab = 'engine'">{{ tx('Engine Logic') }}</button>
+                <button type="button" :class="{ on: infoTab === 'live' }" :aria-pressed="String(infoTab === 'live')" :disabled="!hasResult" @click="infoTab = 'live'">{{ tx('My Numbers') }}</button>
             </nav>
 
             <!-- the formula -->
             <div v-if="infoTab === 'formula'" class="pm-info">
                 <div class="pm-formula">
-                    <p class="eyebrow">Scoring Formula (Option C)</p>
+                    <p class="eyebrow">{{ tx('Scoring Formula (Option C)') }}</p>
                     <div class="pm-mono">
-                        Final Score =<br>
-                        &nbsp;&nbsp;( Effective Yield% p.a.<br>
-                        &nbsp;&nbsp;&nbsp;&nbsp;− ECL% p.a.<br>
-                        &nbsp;&nbsp;&nbsp;&nbsp;− Funding Cost% × Funding Ratio%<br>
+                        {{ tx('Final Score =') }}<br>
+                        {{ tx('( Effective Yield% p.a.') }}<br>
+                        {{ tx('− ECL% p.a.') }}<br>
+                        {{ tx('− Funding Cost% × Funding Ratio%') }}<br>
                         &nbsp;&nbsp;)<br>
-                        &nbsp;&nbsp;× Liquidity Multiplier(Tenor)<br><br>
-                        <span class="small">Effective Yield% = PV(Engine Interest) / Principal / (Tenor/12)</span>
+                        {{ tx('× Liquidity Multiplier(Tenor)') }}<br><br>
+                        <span class="small">{{ tx('Effective Yield% = PV(Engine Interest) / Principal / (Tenor/12)') }}</span>
                     </div>
                 </div>
 
@@ -782,39 +781,39 @@ onBeforeUnmount(() => stopThemeWatch())
                     <li>
                         <span class="pm-step-num tone-violet" aria-hidden="true">1</span>
                         <div>
-                            <p class="small mb0"><strong>Yield % p.a. → LoanEngine</strong></p>
-                            <p class="small mute mb0">For Leasing, Ijara, Portfolio Mortgage, Consumer Finance, and Microfinance: the yield % is the <em>client interest rate</em> fed into LoanEngine. It generates a full amortisation schedule and we sum the actual interest row by row.</p>
+                            <p class="small mb0"><strong>{{ tx('Yield % p.a. → LoanEngine') }}</strong></p>
+                            <p class="small mute mb0">{{ tx('For Leasing, Ijara, Portfolio Mortgage, Consumer Finance, and Microfinance: the yield % is the') }} <em>{{ tx('client interest rate') }}</em> {{ tx('fed into LoanEngine. It generates a full amortisation schedule and we sum the actual interest row by row.') }}</p>
                         </div>
                     </li>
                     <li>
                         <span class="pm-step-num tone-blue" aria-hidden="true">2</span>
                         <div>
-                            <p class="small mb0"><strong>PV Discounting (Years 2+)</strong></p>
-                            <p class="small mute mb0">Year 1 interest is taken at face value. Year 2 interest is discounted by (1 + DR)¹, Year 3 by (1 + DR)², etc. This reflects that money received in year 3 on a 5-year Leasing deal is worth less than money received next year — using <em>your</em> cost of capital as the discount rate.</p>
+                            <p class="small mb0"><strong>{{ tx('PV Discounting (Years 2+)') }}</strong></p>
+                            <p class="small mute mb0">{{ tx('Year 1 interest is taken at face value. Year 2 interest is discounted by (1 + DR)¹, Year 3 by (1 + DR)², etc. This reflects that money received in year 3 on a 5-year Leasing deal is worth less than money received next year — using') }} <em>{{ tx('your') }}</em> {{ tx('cost of capital as the discount rate.') }}</p>
                         </div>
                     </li>
                     <li>
                         <span class="pm-step-num tone-amber" aria-hidden="true">3</span>
                         <div>
-                            <p class="small mb0"><strong>Effective Annual Yield</strong></p>
-                            <p class="small mute mb0">PV(total interest) ÷ Principal ÷ (Tenor ÷ 12). This is comparable across products of different tenors. A 60-month Leasing at 22% might have an effective yield of ~13–14% once discounting is applied — making it directly comparable to a 3-month Direct Factoring deal.</p>
+                            <p class="small mb0"><strong>{{ tx('Effective Annual Yield') }}</strong></p>
+                            <p class="small mute mb0">{{ tx('PV(total interest) ÷ Principal ÷ (Tenor ÷ 12). This is comparable across products of different tenors. A 60-month Leasing at 22% might have an effective yield of ~13–14% once discounting is applied — making it directly comparable to a 3-month Direct Factoring deal.') }}</p>
                         </div>
                     </li>
                     <li>
                         <span class="pm-step-num tone-green" aria-hidden="true">4</span>
                         <div>
-                            <p class="small mb0"><strong>Simple Products (DF / RF)</strong></p>
-                            <p class="small mute mb0">Direct Factoring (lump discount at maturity) and Reverse Factoring (daily ODA interest) have tenors &lt; 6 months and no amortisation. Simple interest is used: Principal × Rate × (Tenor ÷ 12). No discounting is material at such short tenors.</p>
+                            <p class="small mb0"><strong>{{ tx('Simple Products (DF / RF)') }}</strong></p>
+                            <p class="small mute mb0">{{ tx('Direct Factoring (lump discount at maturity) and Reverse Factoring (daily ODA interest) have tenors < 6 months and no amortisation. Simple interest is used: Principal × Rate × (Tenor ÷ 12). No discounting is material at such short tenors.') }}</p>
                         </div>
                     </li>
                     <li>
                         <span class="pm-step-num tone-violet" aria-hidden="true">5</span>
                         <div>
-                            <p class="small mb0"><strong>× Liquidity Multiplier</strong></p>
-                            <p class="small mute mb0">Applied on top of the effective yield spread — reflecting capital velocity preference. Same bands as before, fully user-editable.</p>
+                            <p class="small mb0"><strong>{{ tx('× Liquidity Multiplier') }}</strong></p>
+                            <p class="small mute mb0">{{ tx('Applied on top of the effective yield spread — reflecting capital velocity preference. Same bands as before, fully user-editable.') }}</p>
                             <ul class="pm-band-mults">
                                 <li v-for="(band, i) in liquidityBands" :key="i">
-                                    <span class="small" dir="auto">{{ band.label }}</span>
+                                    <span class="small" dir="auto">{{ tx(band.label) }}</span>
                                     <b class="small num pm-tone-text" :class="BAND_TONES[i]">× {{ band.multiplier }}</b>
                                 </li>
                             </ul>
@@ -826,13 +825,13 @@ onBeforeUnmount(() => stopThemeWatch())
             <!-- the engine logic -->
             <div v-if="infoTab === 'engine'" class="pm-info">
                 <div>
-                    <p class="small mb0 pm-info-title"><strong>⚙ Engine Products</strong></p>
+                    <p class="small mb0 pm-info-title"><strong>{{ tx('⚙ Engine Products') }}</strong></p>
                     <div class="tw nomax">
                         <table>
                             <thead>
                                 <tr>
-                                    <th>Product</th>
-                                    <th>Allowed Intervals</th>
+                                    <th>{{ tx('Product') }}</th>
+                                    <th>{{ tx('Allowed Intervals') }}</th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -851,68 +850,68 @@ onBeforeUnmount(() => stopThemeWatch())
                     </div>
                 </div>
                 <div class="note ok small">
-                    <strong>∫ Simple Products</strong>
-                    <span><strong>Direct Factoring, Reverse Factoring</strong> — short-tenor products where simple interest is a faithful approximation. No LoanEngine call. No discounting needed.</span>
+                    <strong>{{ tx('∫ Simple Products') }}</strong>
+                    <span><strong>{{ tx('Direct Factoring, Reverse Factoring') }}</strong> {{ tx('— short-tenor products where simple interest is a faithful approximation. No LoanEngine call. No discounting needed.') }}</span>
                 </div>
                 <div>
-                    <p class="small mb0 pm-info-title"><strong>Income Calculation (Engine Products)</strong></p>
+                    <p class="small mb0 pm-info-title"><strong>{{ tx('Income Calculation (Engine Products)') }}</strong></p>
                     <div class="pm-mono">
-                        New Disb. Income = LoanEngine(principal=1M,<br>
-                        &nbsp;&nbsp;rate=yield_pct, tenor=avg_tenor_months,<br>
-                        &nbsp;&nbsp;interval=selected)<br>
-                        → sum interest year by year<br>
-                        → discount years 2+ at discount_rate<br>
-                        → PV_income_per_1M<br><br>
-                        Eff.Yield = PV_income_per_1M / 1M / (tenor/12)<br><br>
-                        ECL Cost  = Portfolio × ECL% × (tenor/12)<br>
-                        Funding   = New × ratio% × cost% × (tenor/12)<br>
-                        Net Inc.  = (Income − ECL − Funding) / (tenor/12)
+                        {{ tx('New Disb. Income = LoanEngine(principal=1M,') }}<br>
+                        {{ tx('rate=yield_pct, tenor=avg_tenor_months,') }}<br>
+                        {{ tx('interval=selected)') }}<br>
+                        {{ tx('→ sum interest year by year') }}<br>
+                        {{ tx('→ discount years 2+ at discount_rate') }}<br>
+                        {{ tx('→ PV_income_per_1M') }}<br><br>
+                        {{ tx('Eff.Yield = PV_income_per_1M / 1M / (tenor/12)') }}<br><br>
+                        {{ tx('ECL Cost = Portfolio × ECL% × (tenor/12)') }}<br>
+                        {{ tx('Funding = New × ratio% × cost% × (tenor/12)') }}<br>
+                        {{ tx('Net Inc. = (Income − ECL − Funding) / (tenor/12)') }}
                     </div>
-                    <p class="small mute mb0">Carry-on income uses the <em>remaining tenor</em> you enter per product — the engine runs again with that shorter horizon.</p>
+                    <p class="small mute mb0">{{ tx('Carry-on income uses the') }} <em>{{ tx('remaining tenor') }}</em> {{ tx('you enter per product — the engine runs again with that shorter horizon.') }}</p>
                 </div>
                 <div class="note bad small">
-                    <strong>⚠️ Assumptions</strong>
+                    <strong>{{ tx('⚠️ Assumptions') }}</strong>
                     <ul class="pm-assumptions">
-                        <li>Schedule type is always <strong>normal (fixed installment)</strong> — step-up, grace, etc. are not modelled here</li>
-                        <li>No CBE corridor changes — uses the flat client rate throughout</li>
-                        <li>Full deployment assumed on Day 1 — no origination phasing</li>
-                        <li>Carry-on income uses remaining tenor entered — if left blank, avg_tenor_months is used as default</li>
-                        <li>All income figures are annual equivalents (PV total ÷ tenor years)</li>
+                        <li>{{ tx('Schedule type is always') }} <strong>{{ tx('normal (fixed installment)') }}</strong> {{ tx('— step-up, grace, etc. are not modelled here') }}</li>
+                        <li>{{ tx('No CBE corridor changes — uses the flat client rate throughout') }}</li>
+                        <li>{{ tx('Full deployment assumed on Day 1 — no origination phasing') }}</li>
+                        <li>{{ tx('Carry-on income uses remaining tenor entered — if left blank, avg_tenor_months is used as default') }}</li>
+                        <li>{{ tx('All income figures are annual equivalents (PV total ÷ tenor years)') }}</li>
                     </ul>
                 </div>
             </div>
 
             <!-- my numbers -->
             <div v-if="infoTab === 'live' && hasResult" class="pm-info">
-                <p class="small mute mb0">Live breakdown from your last calculation. Shows rate yield vs effective yield side by side.</p>
+                <p class="small mute mb0">{{ tx('Live breakdown from your last calculation. Shows rate yield vs effective yield side by side.') }}</p>
                 <div v-for="row in result.rows" :key="row.key" class="pm-live" :class="productTone(row.key)">
                     <div class="row pm-live-head">
                         <span class="row gap2">
                             <i class="pm-dot" aria-hidden="true"></i>
-                            <strong class="small">{{ row.label }}</strong>
-                            <span class="small mute">{{ row.avg_tenor_months }}m · {{ row.installment_interval?.replace('_', '-') }}</span>
-                            <span class="badge pm-kind" :class="{ 'pm-simple': !row.is_engine }">{{ row.is_engine ? '⚙ Engine' : '∫ Simple' }}</span>
+                            <strong class="small">{{ tx(row.label) }}</strong>
+                            <span class="small mute">{{ tx('{avg_tenor_months}m · {v}', { avg_tenor_months: row.avg_tenor_months, v: row.installment_interval?.replace('_', '-') }) }}</span>
+                            <span class="badge pm-kind" :class="{ 'pm-simple': !row.is_engine }">{{ row.is_engine ? tx('⚙ Engine') : tx('∫ Simple') }}</span>
                         </span>
                         <b class="num pm-tone-text">{{ fmtPct(row.final_score) }}</b>
                     </div>
                     <dl class="pm-lines">
-                        <div><dt>Rate Yield % p.a.</dt><dd class="num t-amber">{{ fmtPct(row.yield_pct) }}</dd></div>
-                        <div><dt>Eff. Yield % p.a. (PV engine)</dt><dd class="num pm-strong" :class="row.effective_yield_pct < row.yield_pct ? 'neg' : 'pos'">{{ fmtPct(row.effective_yield_pct) }}</dd></div>
-                        <div><dt>− ECL %</dt><dd class="num neg">− {{ fmtPct(row.ecl_pct) }}</dd></div>
-                        <div><dt>− Funding Drag ({{ row.funding_cost_pct }}% × {{ row.funding_ratio_pct }}%)</dt><dd class="num neg">− {{ fmtPct(row.funding_drag) }}</dd></div>
-                        <div class="pm-sum"><dt>= Net Spread</dt><dd class="num pos pm-strong">{{ fmtPct(row.net_spread) }}</dd></div>
-                        <div><dt>× Liquidity Multiplier</dt><dd class="num pm-violet">× {{ row.liquidity_multiplier }}</dd></div>
-                        <div class="pm-sum"><dt>= Final Score</dt><dd class="num pm-tone-text pm-strong">{{ fmtPct(row.final_score) }}</dd></div>
+                        <div><dt>{{ tx('Rate Yield % p.a.') }}</dt><dd class="num t-amber">{{ fmtPct(row.yield_pct) }}</dd></div>
+                        <div><dt>{{ tx('Eff. Yield % p.a. (PV engine)') }}</dt><dd class="num pm-strong" :class="row.effective_yield_pct < row.yield_pct ? 'neg' : 'pos'">{{ fmtPct(row.effective_yield_pct) }}</dd></div>
+                        <div><dt>{{ tx('− ECL %') }}</dt><dd class="num neg">− {{ fmtPct(row.ecl_pct) }}</dd></div>
+                        <div><dt>{{ tx('− Funding Drag ({funding_cost_pct}% × {funding_ratio_pct}%)', { funding_cost_pct: row.funding_cost_pct, funding_ratio_pct: row.funding_ratio_pct }) }}</dt><dd class="num neg">− {{ fmtPct(row.funding_drag) }}</dd></div>
+                        <div class="pm-sum"><dt>{{ tx('= Net Spread') }}</dt><dd class="num pos pm-strong">{{ fmtPct(row.net_spread) }}</dd></div>
+                        <div><dt>{{ tx('× Liquidity Multiplier') }}</dt><dd class="num pm-violet">× {{ row.liquidity_multiplier }}</dd></div>
+                        <div class="pm-sum"><dt>{{ tx('= Final Score') }}</dt><dd class="num pm-tone-text pm-strong">{{ fmtPct(row.final_score) }}</dd></div>
                     </dl>
                     <div class="pm-live-foot">
-                        <span class="small">Allocated: <b class="num pm-blue">{{ fmtPct(row.pct_of_new) }}</b></span>
-                        <span class="small">Net Inc./Yr: <b class="num" :class="row.net_income >= 0 ? 'pos' : 'neg'">{{ fmtM(row.net_income) }}</b></span>
-                        <span class="small pm-live-life">Full-Life Income (PV): <b class="num pm-cyan">{{ fmt(row.yield_income_life) }}</b></span>
+                        <span class="small">{{ tx('Allocated:') }} <b class="num pm-blue">{{ fmtPct(row.pct_of_new) }}</b></span>
+                        <span class="small">{{ tx('Net Inc./Yr:') }} <b class="num" :class="row.net_income >= 0 ? 'pos' : 'neg'">{{ fmtM(row.net_income) }}</b></span>
+                        <span class="small pm-live-life">{{ tx('Full-Life Income (PV):') }} <b class="num pm-cyan">{{ fmt(row.yield_income_life) }}</b></span>
                     </div>
                 </div>
             </div>
 
-            <p v-if="infoTab === 'live' && !hasResult" class="mute">Run a calculation first to see live numbers.</p>
+            <p v-if="infoTab === 'live' && !hasResult" class="mute">{{ tx('Run a calculation first to see live numbers.') }}</p>
         </ZvDrawer>
     </ZaveroLayout>
 </template>

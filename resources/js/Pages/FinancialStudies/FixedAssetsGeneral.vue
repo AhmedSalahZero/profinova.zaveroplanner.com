@@ -1,23 +1,23 @@
 <template>
-  <Head :title="`Fixed Assets (General) — ${study.name}`" />
-  <ZaveroLayout accent="violet">
+  <Head :title="tx('Fixed Assets (General) — {name}', { name: study.name })" />
+  <ZaveroLayout accent="green">
     <template #subnav><StudyBar :company-id="company.id" :study-id="study.id" :study-name="study.name" current-page="fixed_assets_general" :streams="revenueStreams" :statuses="sectionStatuses" /></template>
 
     <div class="pagehead">
       <div>
-        <Link :href="`/companies/${company.id}/financial-studies`" class="backlink">← Back to Studies</Link>
+        <Link :href="`/companies/${company.id}/financial-studies`" class="backlink">{{ tx('← Back to Studies') }}</Link>
         <div class="row gap2 mt2">
-          <p class="eyebrow">Fixed Assets</p>
+          <p class="eyebrow">{{ tx('Fixed Assets') }}</p>
           <span :class="statusBadgeClass">{{ statusLabel }}</span>
         </div>
-        <h2>General Fixed Assets Projection</h2>
+        <h2>{{ tx('General Fixed Assets Projection') }}</h2>
         <p class="lead mb0">{{ company.name }} · {{ study.name }}</p>
         <p v-if="assets.length > 0" class="small mute mt2 mb0">
-          <bdi>Assets: <b class="num">{{ assets.length }}</b></bdi> ·
-          <bdi>Total CAPEX: <b class="num">{{ fmt(totalCapex) }}</b></bdi>
+          <bdi>{{ tx('Assets:') }} <b class="num">{{ assets.length }}</b></bdi> ·
+          <bdi>{{ tx('Total CAPEX:') }} <b class="num">{{ fmt(totalCapex) }}</b></bdi>
         </p>
         <button type="button" class="btn btn-line sm mt2" @click="writeupOpen = true">
-          <ZvIcon name="report" :size="15" /> Write-up
+          <ZvIcon name="report" :size="15" /> {{ tx('Write-up') }}
         </button>
       </div>
     </div>
@@ -26,73 +26,73 @@
 
         <!-- ── no general assets in company settings ── -->
         <div v-if="generalAssetSettings.length === 0" class="note">
-          <strong>No General Fixed Assets Configured</strong><br>
-          Go to <strong>Company Settings → Fixed Assets</strong> and add general assets first (items not tagged as Employee or Branch assets).
+          <strong>{{ tx('No General Fixed Assets Configured') }}</strong><br>
+          {{ tx('Go to') }} <strong>{{ tx('Company Settings → Fixed Assets') }}</strong> {{ tx('and add general assets first (items not tagged as Employee or Branch assets).') }}
         </div>
 
         <div class="section-head">
-          <p class="mute small mb0">Define each general fixed asset — depreciation, product allocation, and funding structure.</p>
-          <button type="button" class="btn sm" @click="addAsset">+ Add Asset</button>
+          <p class="mute small mb0">{{ tx('Define each general fixed asset — depreciation, product allocation, and funding structure.') }}</p>
+          <button type="button" class="btn sm" @click="addAsset">{{ tx('+ Add Asset') }}</button>
         </div>
 
         <!-- Empty state -->
         <div v-if="assets.length === 0" class="empty">
           <span class="empty-icon" aria-hidden="true">🏗️</span>
-          <p class="mute small mb0">No assets yet. Click "Add Asset" to start planning.</p>
+          <p class="mute small mb0">{{ tx('No assets yet. Click "Add Asset" to start planning.') }}</p>
         </div>
 
         <!-- ── Asset Cards ── -->
         <section v-for="(asset, idx) in assets" :key="asset._uid" class="card asset-card">
           <div class="section-head">
             <div class="row gap2">
-              <p class="eyebrow mb0">Asset #{{ idx + 1 }}</p>
+              <p class="eyebrow mb0">{{ tx('Asset #{v}', { v: idx + 1 }) }}</p>
               <strong v-if="asset.asset_name">— {{ asset.asset_name }}</strong>
               <span v-if="asset.total > 0" class="badge b-amber num">{{ fmt(asset.total) }}</span>
             </div>
-            <button type="button" class="xbtn" title="Remove asset" aria-label="Remove asset" @click="removeAsset(idx)">✕</button>
+            <button type="button" class="xbtn" :title="tx('Remove asset')" :aria-label="tx('Remove asset')" @click="removeAsset(idx)">✕</button>
           </div>
 
           <!-- ROW 1: Core fields -->
           <div class="fa-grid">
             <label class="fld span2">
-              <span class="fld-label">Asset Name</span>
+              <span class="fld-label">{{ tx('Asset Name') }}</span>
               <select v-model="asset.asset_name" @change="calcTotal(asset)" class="sel">
-                <option value="">— Select Asset —</option>
+                <option value="">{{ tx('— Select Asset —') }}</option>
                 <option v-for="a in generalAssetSettings" :key="a.id" :value="a.asset_name">{{ a.asset_name }}</option>
               </select>
             </label>
             <label class="fld">
-              <span class="fld-label">Count</span>
+              <span class="fld-label">{{ tx('Count') }}</span>
               <input type="number" min="0" step="1" v-model.number="asset.count" @input="calcTotal(asset)" class="inp" />
             </label>
             <label class="fld">
-              <span class="fld-label">Unit Amount</span>
+              <span class="fld-label">{{ tx('Unit Amount') }}</span>
               <input type="number" min="0" step="0.01" v-model.number="asset.unit_amount" @input="calcTotal(asset)" class="inp" />
             </label>
             <label class="fld">
-              <span class="fld-label">Unit Amt. Inc. %</span>
+              <span class="fld-label">{{ tx('Unit Amt. Inc. %') }}</span>
               <span class="cin">
                 <input type="number" min="0" max="100" step="0.1" v-model.number="asset.unit_amount_increase_pct" class="inp" placeholder="0" />
                 <span class="cin-suffix">%</span>
               </span>
             </label>
             <div class="fld">
-              <span class="fld-label">Total</span>
+              <span class="fld-label">{{ tx('Total') }}</span>
               <span class="calc-box amber num">{{ fmt(asset.total) }}</span>
             </div>
             <label class="fld">
-              <span class="fld-label">Dep. Duration</span>
+              <span class="fld-label">{{ tx('Dep. Duration') }}</span>
               <select v-model.number="asset.depreciation_duration" class="sel">
-                <option :value="0">No Depreciation</option>
-                <option v-for="y in 20" :key="y" :value="y">{{ y }} Year{{ y > 1 ? 's' : '' }}</option>
+                <option :value="0">{{ tx('No Depreciation') }}</option>
+                <option v-for="y in 20" :key="y" :value="y">{{ tx('{y} Year{v}', { y: y, v: y > 1 ? 's' : '' }) }}</option>
               </select>
             </label>
             <label class="fld">
-              <span class="fld-label">Start Date</span>
+              <span class="fld-label">{{ tx('Start Date') }}</span>
               <input type="month" v-model="asset.start_date" class="inp" />
             </label>
             <label class="fld">
-              <span class="fld-label">End Date</span>
+              <span class="fld-label">{{ tx('End Date') }}</span>
               <input type="month" v-model="asset.end_date" class="inp" />
             </label>
           </div>
@@ -100,83 +100,83 @@
           <!-- ROW 2: Dep split + Allocation + Replacement + Payment -->
           <div class="fa-grid">
             <label class="fld">
-              <span class="fld-label">Admin Dep. %</span>
+              <span class="fld-label">{{ tx('Admin Dep. %') }}</span>
               <span class="cin">
                 <input type="number" min="0" max="100" step="0.1" v-model.number="asset.admin_dep_pct" @input="syncCosDep(asset)" class="inp" />
                 <span class="cin-suffix">%</span>
               </span>
             </label>
             <div class="fld">
-              <span class="fld-label">Cost of Service Dep. %</span>
+              <span class="fld-label">{{ tx('Cost of Service Dep. %') }}</span>
               <span class="calc-box num">{{ asset.cos_dep_pct.toFixed(1) }}<span class="cin-suffix">%</span></span>
             </div>
             <div class="fld">
-              <span class="fld-label">CoS Dep. Allocation</span>
+              <span class="fld-label">{{ tx('CoS Dep. Allocation') }}</span>
               <button type="button" class="btn btn-line wide-btn" :class="{ 'is-set': asset.product_allocation && asset.product_allocation.length > 0 }"
                 @click="openAllocModal(idx)">
                 {{ asset.product_allocation && asset.product_allocation.length > 0
-                  ? (asset.alloc_mode === 'revenue' ? 'By Revenue % ✓' : 'Manual ✓')
-                  : 'Allocate' }}
+                  ? (asset.alloc_mode === 'revenue' ? tx('By Revenue % ✓') : tx('Manual ✓'))
+                  : tx('Allocate') }}
               </button>
             </div>
             <label class="fld">
-              <span class="fld-label">Replacement Cost %</span>
+              <span class="fld-label">{{ tx('Replacement Cost %') }}</span>
               <span class="cin">
                 <input type="number" min="0" max="100" step="0.1" v-model.number="asset.replacement_cost_pct" class="inp" />
                 <span class="cin-suffix">%</span>
               </span>
             </label>
             <label class="fld">
-              <span class="fld-label">Replacement Interval</span>
+              <span class="fld-label">{{ tx('Replacement Interval') }}</span>
               <select v-model="asset.replacement_interval" class="sel">
-                <option value="1y">1 Year</option>
-                <option value="2y">2 Years</option>
-                <option value="3y">3 Years</option>
-                <option value="4y">4 Years</option>
-                <option value="5y">5 Years</option>
+                <option value="1y">{{ tx('1 Year') }}</option>
+                <option value="2y">{{ tx('2 Years') }}</option>
+                <option value="3y">{{ tx('3 Years') }}</option>
+                <option value="4y">{{ tx('4 Years') }}</option>
+                <option value="5y">{{ tx('5 Years') }}</option>
               </select>
             </label>
             <div class="fld span2">
-              <span class="fld-label">Payment Term</span>
+              <span class="fld-label">{{ tx('Payment Term') }}</span>
               <span class="cin">
-                <select v-model="asset.payment_term" @change="onPaymentTermChange(asset, idx)" class="sel" aria-label="Payment Term">
-                  <option value="cash">Cash</option>
-                  <option value="installment">Installment</option>
-                  <option value="customize">Customize</option>
+                <select v-model="asset.payment_term" @change="onPaymentTermChange(asset, idx)" class="sel" :aria-label="tx('Payment Term')">
+                  <option value="cash">{{ tx('Cash') }}</option>
+                  <option value="installment">{{ tx('Installment') }}</option>
+                  <option value="customize">{{ tx('Customize') }}</option>
                 </select>
                 <button v-if="asset.payment_term !== 'cash'" type="button" class="btn btn-line sm edit-btn" :class="{ 'is-set': hasPaymentConfig(asset) }"
-                  aria-label="Edit payment terms" title="Edit payment terms" @click="openPaymentModal(idx)">✎</button>
+                  :aria-label="tx('Edit payment terms')" :title="tx('Edit payment terms')" @click="openPaymentModal(idx)">✎</button>
               </span>
             </div>
           </div>
 
           <!-- ROW 3: Funding Structure -->
-          <p class="eyebrow fa-sub">Funding Structure</p>
+          <p class="eyebrow fa-sub">{{ tx('Funding Structure') }}</p>
           <div class="fa-grid">
             <label class="fld">
-              <span class="fld-label">Equity Funding %</span>
+              <span class="fld-label">{{ tx('Equity Funding %') }}</span>
               <span class="cin">
                 <input type="number" min="0" max="100" step="0.1" v-model.number="asset.equity_pct" @input="calcDebtPct(asset)" class="inp" />
                 <span class="cin-suffix">%</span>
               </span>
             </label>
             <div class="fld">
-              <span class="fld-label">Debt Funding %</span>
+              <span class="fld-label">{{ tx('Debt Funding %') }}</span>
               <span class="calc-box num">{{ asset.debt_pct.toFixed(1) }}<span class="cin-suffix">%</span></span>
             </div>
             <label class="fld">
-              <span class="fld-label">Interest %</span>
+              <span class="fld-label">{{ tx('Interest %') }}</span>
               <span class="cin">
                 <input type="number" min="0" max="100" step="0.01" v-model.number="asset.interest_pct" :disabled="asset.debt_pct <= 0" class="inp" />
                 <span class="cin-suffix">%</span>
               </span>
             </label>
             <label class="fld">
-              <span class="fld-label">Grace Period (Months)</span>
+              <span class="fld-label">{{ tx('Grace Period (Months)') }}</span>
               <input type="number" min="0" step="1" v-model.number="asset.grace_months" :disabled="asset.debt_pct <= 0" class="inp" />
             </label>
             <label class="fld">
-              <span class="fld-label">Tenor (Months)</span>
+              <span class="fld-label">{{ tx('Tenor (Months)') }}</span>
               <input type="number" min="0" step="1" v-model.number="asset.tenor_months" :disabled="asset.debt_pct <= 0" class="inp" />
             </label>
           </div>
@@ -184,42 +184,42 @@
 
         <!-- Grand Total Summary -->
         <section v-if="assets.length > 0" class="card">
-          <p class="eyebrow">CAPEX Summary</p>
+          <p class="eyebrow">{{ tx('CAPEX Summary') }}</p>
           <div class="tiles mt3">
-            <div class="tile"><span>Total Assets</span><b class="num t-sm">{{ assets.length }} asset{{ assets.length !== 1 ? 's' : '' }}</b></div>
-            <div class="tile"><span>Total CAPEX</span><b class="num t-sm">{{ fmt(totalCapex) }}</b></div>
-            <div class="tile"><span>Equity Financed</span><b class="num t-sm">{{ fmt(totalEquity) }}</b></div>
-            <div class="tile"><span>Debt Financed</span><b class="num t-sm">{{ fmt(totalDebt) }}</b></div>
+            <div class="tile"><span>{{ tx('Total Assets') }}</span><b class="num t-sm">{{ tx('{n} asset{v}', { n: assets.length, v: assets.length !== 1 ? 's' : '' }) }}</b></div>
+            <div class="tile"><span>{{ tx('Total CAPEX') }}</span><b class="num t-sm">{{ fmt(totalCapex) }}</b></div>
+            <div class="tile"><span>{{ tx('Equity Financed') }}</span><b class="num t-sm">{{ fmt(totalEquity) }}</b></div>
+            <div class="tile"><span>{{ tx('Debt Financed') }}</span><b class="num t-sm">{{ fmt(totalDebt) }}</b></div>
           </div>
           <div class="sum-line">
-            <span class="mute">Total Investment in General Fixed Assets</span>
+            <span class="mute">{{ tx('Total Investment in General Fixed Assets') }}</span>
             <b class="num">{{ fmt(totalCapex) }}</b>
           </div>
         </section>
 
         <div class="toolbar">
           <button type="button" class="btn btn-line" :disabled="saving || calculating" @click="saveRows">
-            {{ saving ? 'Saving…' : 'Save' }}
+            {{ saving ? tx('Saving…') : tx('Save') }}
           </button>
           <button type="button" class="btn" :disabled="calculating || saving || assets.length === 0" @click="calculate">
-            <ZvIcon name="calculator" :size="15" /> {{ calculating ? 'Calculating…' : 'Calculate' }}
+            <ZvIcon name="calculator" :size="15" /> {{ calculating ? tx('Calculating…') : tx('Calculate') }}
           </button>
           <button type="button" class="btn" :disabled="saving || calculating" @click="saveAndNext">
-            Save &amp; Next › <span class="small">Per-Employee Assets</span>
+            {{ tx('Save & Next ›') }} <span class="small">{{ tx('Per-Employee Assets') }}</span>
           </button>
         </div>
 
     </div>
 
     <!-- ══ DIALOG: CoS Dep Allocation ═══════════════════════════════════════ -->
-    <ZvModal :open="allocModal.open" title="Allocate CoS Depreciation"
-      :subtitle="`Distribute the CoS Dep. ${allocModal.cosDep}% across revenue streams`" dismiss="backdrop" @close="allocModal.open = false">
-      <div class="seg mb3" role="group" aria-label="Allocation">
-        <button type="button" class="btn sm" :class="{ 'btn-line': allocModal.mode !== 'revenue' }" :aria-pressed="allocModal.mode === 'revenue'" @click="setAllocMode('revenue')">By Revenue %</button>
-        <button type="button" class="btn sm" :class="{ 'btn-line': allocModal.mode !== 'manual' }" :aria-pressed="allocModal.mode === 'manual'" @click="setAllocMode('manual')">Manual</button>
+    <ZvModal :open="allocModal.open" :title="tx('Allocate CoS Depreciation')"
+      :subtitle="tx('Distribute the CoS Dep. {cosDep}% across revenue streams', { cosDep: allocModal.cosDep })" dismiss="backdrop" @close="allocModal.open = false">
+      <div class="seg mb3" role="group" :aria-label="tx('Allocation')">
+        <button type="button" class="btn sm" :class="{ 'btn-line': allocModal.mode !== 'revenue' }" :aria-pressed="allocModal.mode === 'revenue'" @click="setAllocMode('revenue')">{{ tx('By Revenue %') }}</button>
+        <button type="button" class="btn sm" :class="{ 'btn-line': allocModal.mode !== 'manual' }" :aria-pressed="allocModal.mode === 'manual'" @click="setAllocMode('manual')">{{ tx('Manual') }}</button>
       </div>
 
-      <p v-if="products.length === 0" class="mute tc">No revenue streams selected for this study.</p>
+      <p v-if="products.length === 0" class="mute tc">{{ tx('No revenue streams selected for this study.') }}</p>
       <div v-else class="tw nomax">
         <table class="alloc-table">
           <tbody>
@@ -234,7 +234,7 @@
               </td>
             </tr>
             <tr class="tot">
-              <td>Total</td>
+              <td>{{ tx('Total') }}</td>
               <td class="num">
                 <span class="badge" :class="allocTotal === 100 ? 'b-green' : 'b-red'">{{ allocTotal.toFixed(2) }}%</span>
               </td>
@@ -244,49 +244,49 @@
       </div>
 
       <template #footer>
-        <button type="button" class="btn btn-line" @click="allocModal.open = false">Cancel</button>
-        <button type="button" class="btn" :disabled="allocTotal !== 100" @click="saveAlloc">Save Allocation</button>
+        <button type="button" class="btn btn-line" @click="allocModal.open = false">{{ tx('Cancel') }}</button>
+        <button type="button" class="btn" :disabled="allocTotal !== 100" @click="saveAlloc">{{ tx('Save Allocation') }}</button>
       </template>
     </ZvModal>
 
     <!-- ══ DIALOG: Payment Config ═══════════════════════════════════════════ -->
-    <ZvModal :open="payModal.open" :title="`${assets[payModal.assetIdx]?.payment_term === 'installment' ? 'Installment' : 'Custom'} Payment`"
+    <ZvModal :open="payModal.open" :title="tx('{v} Payment', { v: assets[payModal.assetIdx]?.payment_term === 'installment' ? 'Installment' : 'Custom' })"
       dismiss="backdrop" @close="payModal.open = false">
       <!-- Installment config -->
       <template v-if="assets[payModal.assetIdx]?.payment_term === 'installment'">
         <div class="pair-grid">
           <label class="fld">
-            <span class="fld-label">Reservation %</span>
+            <span class="fld-label">{{ tx('Reservation %') }}</span>
             <input type="number" min="0" max="100" step="1" v-model.number="payModal.form.reservation_pct" @input="calcPayRemaining" data-test="reservation-pct" class="inp" />
           </label>
           <label class="fld">
-            <span class="fld-label">Contractual %</span>
+            <span class="fld-label">{{ tx('Contractual %') }}</span>
             <input type="number" min="0" max="100" step="1" v-model.number="payModal.form.contractual_pct" @input="calcPayRemaining" data-test="contractual-pct" class="inp" />
           </label>
           <label class="fld">
-            <span class="fld-label">After Months</span>
+            <span class="fld-label">{{ tx('After Months') }}</span>
             <input type="number" min="0" step="1" v-model.number="payModal.form.after_months" class="inp" />
           </label>
           <label class="fld">
-            <span class="fld-label">Grace Period (Months)</span>
+            <span class="fld-label">{{ tx('Grace Period (Months)') }}</span>
             <input type="number" min="0" step="1" v-model.number="payModal.form.grace_period" class="inp" />
           </label>
           <label class="fld">
-            <span class="fld-label">Installment Count</span>
+            <span class="fld-label">{{ tx('Installment Count') }}</span>
             <input type="number" min="1" step="1" v-model.number="payModal.form.count" class="inp" />
           </label>
           <label class="fld">
-            <span class="fld-label">Interval</span>
+            <span class="fld-label">{{ tx('Interval') }}</span>
             <select v-model="payModal.form.interval" class="sel">
-              <option value="monthly">Monthly</option>
-              <option value="quarterly">Quarterly</option>
-              <option value="semi-annual">Semi-Annual</option>
-              <option value="annual">Annual</option>
+              <option value="monthly">{{ tx('Monthly') }}</option>
+              <option value="quarterly">{{ tx('Quarterly') }}</option>
+              <option value="semi-annual">{{ tx('Semi-Annual') }}</option>
+              <option value="annual">{{ tx('Annual') }}</option>
             </select>
           </label>
         </div>
         <p class="mt3 mb0">
-          Remaining: <span class="badge" :class="payModal.remaining < 0 ? 'b-red' : 'b-green'">{{ payModal.remaining.toFixed(1) }}%</span>
+          {{ tx('Remaining:') }} <span class="badge" :class="payModal.remaining < 0 ? 'b-red' : 'b-green'">{{ payModal.remaining.toFixed(1) }}%</span>
         </p>
       </template>
 
@@ -294,52 +294,52 @@
       <template v-else>
         <div v-for="(t, ti) in payModal.tranches" :key="ti" class="tranche-grid">
           <label class="fld">
-            <span class="fld-label">Tranche {{ ti + 1 }} %</span>
+            <span class="fld-label">{{ tx('Tranche {v} %', { v: ti + 1 }) }}</span>
             <input type="number" min="0" max="100" step="1" v-model.number="t.rate" class="inp" />
           </label>
           <label class="fld">
-            <span class="fld-label">Days</span>
+            <span class="fld-label">{{ tx('Days') }}</span>
             <input type="number" min="0" step="1" v-model.number="t.days" class="inp" />
           </label>
           <label class="fld">
-            <span class="fld-label">Basis</span>
+            <span class="fld-label">{{ tx('Basis') }}</span>
             <select v-model="t.basis" class="sel">
-              <option value="execution">Execution</option>
-              <option value="delivery">Delivery</option>
+              <option value="execution">{{ tx('Execution') }}</option>
+              <option value="delivery">{{ tx('Delivery') }}</option>
             </select>
           </label>
         </div>
         <p class="mt2 mb0">
-          Total: <span class="badge" :class="customPayTotal === 100 ? 'b-green' : 'b-red'">{{ customPayTotal }}%</span>
+          {{ tx('Total:') }} <span class="badge" :class="customPayTotal === 100 ? 'b-green' : 'b-red'">{{ customPayTotal }}%</span>
         </p>
       </template>
 
       <template #footer>
-        <button type="button" class="btn btn-line" @click="payModal.open = false">Cancel</button>
-        <button type="button" class="btn" @click="savePayConfig">Save</button>
+        <button type="button" class="btn btn-line" @click="payModal.open = false">{{ tx('Cancel') }}</button>
+        <button type="button" class="btn" @click="savePayConfig">{{ tx('Save') }}</button>
       </template>
     </ZvModal>
 
     <!-- ══ WRITE-UP DRAWER ═══════════════════════════════════════════════════ -->
-    <ZvDrawer :open="writeupOpen" title="Fixed Assets Write-up" eyebrow="🏗️ Write-up" :subtitle="`General Assets · ${study.name}`" @close="writeupOpen = false">
-      <h4>Asset Summary</h4>
+    <ZvDrawer :open="writeupOpen" :title="tx('Fixed Assets Write-up')" :eyebrow="tx('🏗️ Write-up')" :subtitle="tx('General Assets · {name}', { name: study.name })" @close="writeupOpen = false">
+      <h4>{{ tx('Asset Summary') }}</h4>
       <div class="tw nomax mb3">
         <table class="writeup-table">
           <thead>
             <tr>
-              <th>Asset</th>
-              <th class="num">Total Cost</th>
-              <th class="num">Funding</th>
+              <th>{{ tx('Asset') }}</th>
+              <th class="num">{{ tx('Total Cost') }}</th>
+              <th class="num">{{ tx('Funding') }}</th>
             </tr>
           </thead>
           <tbody>
             <tr v-for="(asset, i) in assets" :key="i">
-              <td>{{ asset.asset_name || '(unnamed)' }}</td>
+              <td>{{ asset.asset_name || tx('(unnamed)') }}</td>
               <td class="num">{{ fmt(asset.total) }}</td>
-              <td class="num small mute">{{ asset.equity_pct }}% Eq / {{ asset.debt_pct }}% Debt</td>
+              <td class="num small mute">{{ tx('{equity_pct}% Eq / {debt_pct}% Debt', { equity_pct: asset.equity_pct, debt_pct: asset.debt_pct }) }}</td>
             </tr>
             <tr v-if="assets.length > 0" class="tot">
-              <td>TOTAL</td>
+              <td>{{ tx('TOTAL') }}</td>
               <td class="num">{{ fmt(totalCapex) }}</td>
               <td></td>
             </tr>
@@ -347,14 +347,14 @@
         </table>
       </div>
 
-      <h4>Narrative</h4>
+      <h4>{{ tx('Narrative') }}</h4>
       <textarea v-model="writeupText" rows="8" class="pin writeup-notes"
-        placeholder="Add commentary about the fixed assets plan, procurement timeline, and investment rationale…"></textarea>
+        :placeholder="tx('Add commentary about the fixed assets plan, procurement timeline, and investment rationale…')"></textarea>
 
       <template #footer>
-        <button type="button" class="btn btn-line" @click="writeupOpen = false">Close</button>
+        <button type="button" class="btn btn-line" @click="writeupOpen = false">{{ tx('Close') }}</button>
         <button type="button" class="btn" :disabled="savingWriteup" @click="saveWriteup">
-          {{ savingWriteup ? 'Saving…' : 'Save Write-up' }}
+          {{ savingWriteup ? tx('Saving…') : tx('Save Write-up') }}
         </button>
       </template>
     </ZvDrawer>
@@ -371,6 +371,7 @@ import ZvDrawer from '@/Components/Zavero/ZvDrawer.vue'
 import ZvIcon from '@/Components/Zavero/ZvIcon.vue'
 import ZvModal from '@/Components/Zavero/ZvModal.vue'
 import { useZvToast } from '@/Utils/zvToast.js'
+import { tx } from '@/i18n/tx'
 
 const props = defineProps({
   company:              Object,
@@ -584,9 +585,9 @@ async function saveRows() {
       { method: 'POST', body: JSON.stringify({ fixed_assets_data: payload }) }
     )
     const json = await res.json()
-    if (json.success) showFlash('Saved successfully.')
-    else showFlash(json.message || 'Save failed.', 'error')
-  } catch (e) { showFlash('Save failed.', 'error') }
+    if (json.success) showFlash(tx('Saved successfully.'))
+    else showFlash(json.message || tx('Save failed.'), 'error')
+  } catch (e) { showFlash(tx('Save failed.'), 'error') }
   finally { saving.value = false }
 }
 
@@ -599,9 +600,9 @@ async function calculate() {
       { method: 'POST', body: JSON.stringify({ fixed_assets_data: payload }) }
     )
     const json = await res.json()
-    if (json.success) showFlash('Calculated successfully.')
-    else showFlash(json.message || 'Calculation failed.', 'error')
-  } catch (e) { showFlash('Calculation failed.', 'error') }
+    if (json.success) showFlash(tx('Calculated successfully.'))
+    else showFlash(json.message || tx('Calculation failed.'), 'error')
+  } catch (e) { showFlash(tx('Calculation failed.'), 'error') }
   finally { calculating.value = false }
 }
 
@@ -618,8 +619,8 @@ async function saveAndNext() {
     if (json.success) {
       leaving = true
       router.visit(`/companies/${props.company.id}/financial-studies/${props.study.id}/fixed-assets/per-employee`, { onFinish: () => { saving.value = false } })
-    } else showFlash(json.message || 'Save failed.', 'error')
-  } catch (e) { showFlash('Save failed.', 'error') }
+    } else showFlash(json.message || tx('Save failed.'), 'error')
+  } catch (e) { showFlash(tx('Save failed.'), 'error') }
   finally { if (!leaving) saving.value = false }
 }
 
@@ -636,8 +637,8 @@ async function saveWriteup() {
       { method: 'POST', body: JSON.stringify({ step: 'fixed_assets_general', text: writeupText.value }) }
     )
     writeupOpen.value = false
-    showFlash('Write-up saved.')
-  } catch (e) { showFlash('Write-up save failed.', 'error') }
+    showFlash(tx('Write-up saved.'))
+  } catch (e) { showFlash(tx('Write-up save failed.'), 'error') }
   finally { savingWriteup.value = false }
 }
 </script>

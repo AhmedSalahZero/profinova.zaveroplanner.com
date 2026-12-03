@@ -1,48 +1,47 @@
 <template>
-  <Head :title="`Financial Analysis — ${company.name}`" />
+  <Head :title="tx('Financial Analysis — {name}', { name: company.name })" />
   <ZaveroLayout accent="blue">
 
     <div class="pagehead">
       <div>
-        <Link :href="`/companies/${company.id}/financial-statements`" class="backlink">← Back to Statements</Link>
-        <p class="eyebrow mt2">Financial Statements</p>
-        <h2>📊 Financial Analysis</h2>
+        <Link :href="`/companies/${company.id}/financial-statements`" class="backlink">{{ tx('← Back to Statements') }}</Link>
+        <p class="eyebrow mt2">{{ tx('Financial Statements') }}</p>
+        <h2>{{ tx('📊 Financial Analysis') }}</h2>
         <p class="lead mb0">
           {{ company.name }} · <strong>{{ formatDate(statement.period_from) }}</strong> <span class="mute" aria-hidden="true">→</span> <strong>{{ formatDate(statement.period_to) }}</strong>
-          <span class="badge st-status" :class="statement.status === 'final' ? 'b-green' : 'b-amber'">{{ statement.status === 'final' ? '✓ Final' : '✏ Draft' }}</span>
+          <span class="badge st-status" :class="statement.status === 'final' ? 'b-green' : 'b-amber'">{{ statement.status === 'final' ? tx('✓ Final') : tx('✏ Draft') }}</span>
         </p>
       </div>
       <div class="actions">
-        <Link :href="`/companies/${company.id}/financial-statements/${statement.id}/edit`" class="btn btn-line">Edit</Link>
-        <a :href="`/companies/${company.id}/financial-statements/${statement.id}/export`" class="btn">Export Excel</a>
+        <Link :href="`/companies/${company.id}/financial-statements/${statement.id}/edit`" class="btn btn-line">{{ tx('Edit') }}</Link>
+        <a :href="`/companies/${company.id}/financial-statements/${statement.id}/export`" class="btn">{{ tx('Export Excel') }}</a>
       </div>
     </div>
 
     <!-- the statements -->
-    <nav class="subtabs" aria-label="Statements">
+    <nav class="subtabs" :aria-label="tx('Statements')">
       <button v-for="tab in viewTabs" :key="tab.key" type="button" :class="{ on: activeTab === tab.key }" :aria-pressed="String(activeTab === tab.key)" @click="activeTab = tab.key">
-        {{ tab.icon }} {{ tab.label }}
+        {{ tab.icon }} {{ tx(tab.label) }}
       </button>
     </nav>
 
     <!-- does the balance sheet balance -->
     <p v-if="bsBalance && activeTab === 'balance_sheet'" class="note" :class="bsBalance.balanced ? 'ok' : 'bad'">
       <span aria-hidden="true">{{ bsBalance.balanced ? '✅' : '⚠️' }}</span>
-      <span v-if="bsBalance.balanced">Balance sheet is balanced — Total Assets = Total Liabilities &amp; Equity</span>
+      <span v-if="bsBalance.balanced">{{ tx('Balance sheet is balanced — Total Assets = Total Liabilities & Equity') }}</span>
       <span v-else>
-        Out of balance by <strong>{{ formatNum(bsBalance.difference) }} {{ statement.currency }}</strong>.
-        Total Assets must equal Total Liabilities + Equity.
+        {{ tx('Out of balance by') }} <strong>{{ formatNum(bsBalance.difference) }} {{ statement.currency }}</strong>{{ tx('. Total Assets must equal Total Liabilities + Equity.') }}
       </span>
     </p>
 
     <!-- the common-size column -->
     <div v-if="activeTab === 'income' || activeTab === 'balance_sheet'" class="row st-cs">
       <p class="mute small mb0">
-        <span v-if="activeTab === 'income'">% column = each line as % of Sales Revenue</span>
-        <span v-else>% column = each section as % of Total Assets</span>
+        <span v-if="activeTab === 'income'">{{ tx('% column = each line as % of Sales Revenue') }}</span>
+        <span v-else>{{ tx('% column = each section as % of Total Assets') }}</span>
       </p>
       <label class="row gap2 st-cs-toggle">
-        <span class="small">Show Common-Size %</span>
+        <span class="small">{{ tx('Show Common-Size %') }}</span>
         <input v-model="showCommonSize" type="checkbox" role="switch" class="st-switch" />
       </label>
     </div>
@@ -50,25 +49,25 @@
     <!-- one statement: income, balance sheet or cash flow -->
     <template v-for="kind in statementKinds" :key="kind.key">
       <template v-if="activeTab === kind.key">
-        <div v-if="!sections[kind.key] || !sections[kind.key].length" class="empty">{{ kind.empty }}</div>
+        <div v-if="!sections[kind.key] || !sections[kind.key].length" class="empty">{{ tx(kind.empty) }}</div>
         <div v-else class="tw nomax st-table">
           <table>
             <thead>
               <tr>
-                <th>Description</th>
-                <th class="num">Amount ({{ statement.currency }})</th>
+                <th>{{ tx('Description') }}</th>
+                <th class="num">{{ tx('Amount ({currency})', { currency: statement.currency }) }}</th>
                 <th v-if="kind.commonSize && showCommonSize" class="num">%</th>
               </tr>
             </thead>
             <tbody>
               <template v-for="sec in sections[kind.key]" :key="sec.section_key">
                 <tr :class="sec.is_computed ? 'sub' : 'st-sec'">
-                  <td class="name-cell"><span v-if="sec.is_computed" class="badge st-auto-badge">AUTO</span>{{ sec.display_name }}</td>
+                  <td class="name-cell"><span v-if="sec.is_computed" class="badge st-auto-badge">{{ tx('AUTO') }}</span>{{ sec.display_name }}</td>
                   <td class="num" :class="sectionTotalClass(sec)">{{ formatNum(sec.total) }}</td>
                   <td v-if="kind.commonSize && showCommonSize" class="num">{{ sec.common_size !== null ? sec.common_size + '%' : '—' }}</td>
                 </tr>
                 <tr v-for="li in sec.line_items" :key="li.label" class="st-li">
-                  <td class="name-cell">→ {{ li.label }}</td>
+                  <td class="name-cell">→ {{ tx(li.label) }}</td>
                   <td class="num">{{ formatNum(li.amount) }}</td>
                   <td v-if="kind.commonSize && showCommonSize"></td>
                 </tr>
@@ -82,30 +81,28 @@
     <!-- the ratios -->
     <template v-if="activeTab === 'ratios'">
       <div v-if="!ratios || !Object.keys(ratios).length" class="empty">
-        Ratios appear once Income Statement and Balance Sheet data are saved.
+        {{ tx('Ratios appear once Income Statement and Balance Sheet data are saved.') }}
       </div>
       <div v-else class="dgrid st-ratios">
         <section v-for="(groupRatios, groupName) in ratios" :key="groupName" class="card">
-          <h3><span aria-hidden="true">{{ groupIcon(groupName) }}</span> <span class="st-group">{{ groupName }}</span> Ratios</h3>
+          <h3><span aria-hidden="true">{{ groupIcon(groupName) }}</span> <span class="st-group">{{ groupName }}</span> {{ tx('Ratios') }}</h3>
           <div v-for="ratio in groupRatios" :key="ratio.key" class="st-ratio">
             <div>
-              <p class="mb0">{{ ratio.label }}</p>
+              <p class="mb0">{{ tx(ratio.label) }}</p>
               <p class="mute small mb0">{{ ratioHint(ratio.key) }}</p>
             </div>
             <span v-if="ratio.value !== null" class="st-ratio-value num" :class="ratioColor(ratio.key, ratio.value)">{{ formatRatio(ratio.key, ratio.value) }}</span>
-            <span v-else class="st-ratio-value mute small"><i>Need data</i></span>
+            <span v-else class="st-ratio-value mute small"><i>{{ tx('Need data') }}</i></span>
           </div>
         </section>
       </div>
 
       <p class="note info">
-        💡 <strong>NBFS Ratios</strong> are computed from your Income Statement and Balance Sheet totals.
-        Portfolio metrics use <em>Gross Portfolio</em> (Performing + Non-Performing before ECL).
-        NIM = Gross Profit ÷ Gross Portfolio · Capital Adequacy = Equity ÷ Gross Portfolio.
+        💡 <strong>{{ tx('NBFS Ratios') }}</strong> {{ tx('are computed from your Income Statement and Balance Sheet totals. Portfolio metrics use') }} <em>{{ tx('Gross Portfolio') }}</em> {{ tx('(Performing + Non-Performing before ECL). NIM = Gross Profit ÷ Gross Portfolio · Capital Adequacy = Equity ÷ Gross Portfolio.') }}
       </p>
 
       <section v-if="statement.notes" class="card st-notes">
-        <p class="eyebrow">Analyst Notes</p>
+        <p class="eyebrow">{{ tx('Analyst Notes') }}</p>
         <p class="mb0">{{ statement.notes }}</p>
       </section>
     </template>
@@ -117,6 +114,7 @@
 import { ref } from 'vue'
 import { Head, Link } from '@inertiajs/vue3'
 import ZaveroLayout from '@/Layouts/ZaveroLayout.vue'
+import { tx } from '@/i18n/tx'
 
 const props = defineProps({
   company:   Object,
@@ -130,17 +128,17 @@ const activeTab      = ref('income')
 const showCommonSize = ref(true)
 
 const viewTabs = [
-  { key: 'income',        label: 'Income Statement', icon: '📊' },
-  { key: 'balance_sheet', label: 'Balance Sheet',    icon: '⚖️' },
-  { key: 'cashflow',      label: 'Cash Flow',        icon: '💧' },
-  { key: 'ratios',        label: 'Ratios & Analysis',icon: '📐' },
+  { key: 'income',        label: tx('Income Statement'), icon: '📊' },
+  { key: 'balance_sheet', label: tx('Balance Sheet'),    icon: '⚖️' },
+  { key: 'cashflow',      label: tx('Cash Flow'),        icon: '💧' },
+  { key: 'ratios',        label: tx('Ratios & Analysis'),icon: '📐' },
 ]
 
 // the three statements share one table; the cash flow has no common-size column
 const statementKinds = [
-  { key: 'income',        empty: 'No income statement data entered yet.', commonSize: true },
-  { key: 'balance_sheet', empty: 'No balance sheet data entered yet.',    commonSize: true },
-  { key: 'cashflow',      empty: 'No cash flow data entered yet.',        commonSize: false },
+  { key: 'income',        empty: tx('No income statement data entered yet.'), commonSize: true },
+  { key: 'balance_sheet', empty: tx('No balance sheet data entered yet.'),    commonSize: true },
+  { key: 'cashflow',      empty: tx('No cash flow data entered yet.'),        commonSize: false },
 ]
 
 // the colour of a section total, as a ZAVERO class: red below zero, blue for a computed one, green otherwise
@@ -162,30 +160,30 @@ function groupIcon(group) {
 function ratioHint(key) {
   const hints = {
     // Profitability
-    gross_margin_pct:     'Gross Profit ÷ Revenue',
-    ebitda_margin_pct:    'EBITDA ÷ Revenue',
-    net_margin_pct:       'Net Profit ÷ Revenue',
-    roa:                  'Net Profit ÷ Total Assets',
-    roe:                  'Net Profit ÷ Total Equity',
+    gross_margin_pct:     tx('Gross Profit ÷ Revenue'),
+    ebitda_margin_pct:    tx('EBITDA ÷ Revenue'),
+    net_margin_pct:       tx('Net Profit ÷ Revenue'),
+    roa:                  tx('Net Profit ÷ Total Assets'),
+    roe:                  tx('Net Profit ÷ Total Equity'),
     // Portfolio Quality (NBFS)
-    portfolio_yield:      'Revenue ÷ Gross Portfolio',
-    nim:                  'Gross Profit ÷ Gross Portfolio',
-    funding_cost_ratio:   'Finance Expenses ÷ Revenue',
-    ecl_coverage:         'ECL Reserve ÷ Gross Portfolio',
-    portfolio_to_equity:  'Gross Portfolio ÷ Total Equity',
-    funding_ratio:        'Funding Loans ÷ Gross Portfolio',
+    portfolio_yield:      tx('Revenue ÷ Gross Portfolio'),
+    nim:                  tx('Gross Profit ÷ Gross Portfolio'),
+    funding_cost_ratio:   tx('Finance Expenses ÷ Revenue'),
+    ecl_coverage:         tx('ECL Reserve ÷ Gross Portfolio'),
+    portfolio_to_equity:  tx('Gross Portfolio ÷ Total Equity'),
+    funding_ratio:        tx('Funding Loans ÷ Gross Portfolio'),
     // Efficiency
     cost_income_ratio:    '(OpEx + Dep) ÷ Revenue',
-    opex_ratio:           'Operating Expenses ÷ Revenue',
-    dep_revenue_ratio:    'Depreciation ÷ Revenue',
+    opex_ratio:           tx('Operating Expenses ÷ Revenue'),
+    dep_revenue_ratio:    tx('Depreciation ÷ Revenue'),
     // Liquidity
-    cash_to_st_liab:      'Cash & Banks ÷ Other Creditors',
-    liquid_assets_ratio:  'Cash & Banks ÷ Total Assets',
+    cash_to_st_liab:      tx('Cash & Banks ÷ Other Creditors'),
+    liquid_assets_ratio:  tx('Cash & Banks ÷ Total Assets'),
     // Leverage
-    debt_to_equity:       'Total Liabilities ÷ Total Equity',
-    equity_ratio:         'Total Equity ÷ Total Assets',
-    interest_coverage:    'EBIT ÷ Finance Expenses',
-    capital_adequacy:     'Total Equity ÷ Gross Portfolio',
+    debt_to_equity:       tx('Total Liabilities ÷ Total Equity'),
+    equity_ratio:         tx('Total Equity ÷ Total Assets'),
+    interest_coverage:    tx('EBIT ÷ Finance Expenses'),
+    capital_adequacy:     tx('Total Equity ÷ Gross Portfolio'),
   }
   return hints[key] ?? ''
 }

@@ -25,7 +25,7 @@ class ExpenseDataImport implements ToCollection, WithHeadingRow, WithChunkReadin
         $this->dateFormat = $dateFormat;
     }
 
-    public function collection(Collection $rows)
+    public function collection(Collection $rows): void
     {
         if ($this->rowCount >= $this->maxRows) return;
 

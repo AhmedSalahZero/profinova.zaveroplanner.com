@@ -1,16 +1,16 @@
 <template>
-  <Head :title="`Securitization — ${study.name}`" />
-  <ZaveroLayout accent="violet">
+  <Head :title="tx('Securitization — {name}', { name: study.name })" />
+  <ZaveroLayout accent="green">
     <template #subnav><StudyBar :company-id="company.id" :study-id="study.id" :study-name="study.name" current-page="securitization" :streams="revenueStreams" :statuses="sectionStatuses" /></template>
 
     <div class="pagehead">
       <div>
-        <Link :href="`/companies/${company.id}/financial-studies`" class="backlink">← Back to Studies</Link>
+        <Link :href="`/companies/${company.id}/financial-studies`" class="backlink">{{ tx('← Back to Studies') }}</Link>
         <div class="row gap2 mt2">
-          <p class="eyebrow">Securitization</p>
+          <p class="eyebrow">{{ tx('Securitization') }}</p>
           <span :class="statusBadgeClass">{{ statusLabel }}</span>
         </div>
-        <h2>Securitization Projection</h2>
+        <h2>{{ tx('Securitization Projection') }}</h2>
         <p class="lead mb0">{{ company.name }} · {{ study.name }}</p>
       </div>
     </div>
@@ -20,35 +20,33 @@
         <!-- ══ SECTION 1 — INPUT GRID ════════════════════════════════════════ -->
         <section class="card">
           <div class="row gap2">
-            <h3 class="mb0">Section 1 — Securitization Entries</h3>
-            <span class="badge b-red">Last Step — Always</span>
+            <h3 class="mb0">{{ tx('Section 1 — Securitization Entries') }}</h3>
+            <span class="badge b-red">{{ tx('Last Step — Always') }}</span>
           </div>
 
           <!-- No streams warning -->
           <p v-if="eligibleStreams.length === 0" class="empty-state">
-            No eligible revenue streams found for this study.
-            Securitization is available for: Leasing, Ijara Mortgage, Portfolio Mortgage, Microfinance, Direct Factoring, Consumer Finance.
+            {{ tx('No eligible revenue streams found for this study. Securitization is available for: Leasing, Ijara Mortgage, Portfolio Mortgage, Microfinance, Direct Factoring, Consumer Finance.') }}
           </p>
 
           <!-- Duplicate warning banner -->
           <div v-if="hasDuplicates" class="note dup-note mt3">
-            <strong>Duplicate entries detected.</strong>
-            Two or more rows share the same Revenue Stream and Disbursement Month — this would cause double-counting in the calculation.
-            Please change the stream or disbursement month on the highlighted rows before saving.
+            <strong>{{ tx('Duplicate entries detected.') }}</strong>
+            {{ tx('Two or more rows share the same Revenue Stream and Disbursement Month — this would cause double-counting in the calculation. Please change the stream or disbursement month on the highlighted rows before saving.') }}
           </div>
 
           <div class="tw nomax mt3">
             <table class="entry-table">
               <thead>
                 <tr>
-                  <th class="action-col"><span class="vh">Remove</span></th>
-                  <th>Revenue Stream</th>
-                  <th>Disbursement Date</th>
-                  <th>Securitization Date</th>
-                  <th class="num">Annual Discount Rate %</th>
-                  <th class="num">Collection Revenue Rate %</th>
-                  <th class="num">MTLs Early Settlement Rate %</th>
-                  <th class="num">Securitization Expense (EGP)</th>
+                  <th class="action-col"><span class="vh">{{ tx('Remove') }}</span></th>
+                  <th>{{ tx('Revenue Stream') }}</th>
+                  <th>{{ tx('Disbursement Date') }}</th>
+                  <th>{{ tx('Securitization Date') }}</th>
+                  <th class="num">{{ tx('Annual Discount Rate %') }}</th>
+                  <th class="num">{{ tx('Collection Revenue Rate %') }}</th>
+                  <th class="num">{{ tx('MTLs Early Settlement Rate %') }}</th>
+                  <th class="num">{{ tx('Securitization Expense (EGP)') }}</th>
                 </tr>
               </thead>
               <tbody>
@@ -56,29 +54,29 @@
                   <tr :class="{ 'dup-row': duplicateWarnings[idx] }">
                     <!-- Delete -->
                     <td class="tc">
-                      <button type="button" class="xbtn" title="Remove entry" @click="askRemoveRow(idx)">✕</button>
+                      <button type="button" class="xbtn" :title="tx('Remove entry')" @click="askRemoveRow(idx)">✕</button>
                     </td>
 
                     <!-- Revenue Stream dropdown -->
                     <td>
                       <select v-model="row.revenue_stream" data-test="sec-stream" class="sel wide-select">
-                        <option v-for="s in eligibleStreamOptions" :key="s.key" :value="s.key">{{ s.label }}</option>
+                        <option v-for="s in eligibleStreamOptions" :key="s.key" :value="s.key">{{ tx(s.label) }}</option>
                       </select>
                     </td>
 
                     <!-- Disbursement Date (month picker) -->
                     <td>
                       <select v-model="row.disbursement_date" class="sel wide-select">
-                        <option value="">— Select month —</option>
-                        <option v-for="m in studyMonths" :key="m.value" :value="m.value" :disabled="m.beforeOperation" :title="m.beforeOperation ? beforeOperationTitle(study) : undefined">{{ m.label }}</option>
+                        <option value="">{{ tx('— Select month —') }}</option>
+                        <option v-for="m in studyMonths" :key="m.value" :value="m.value" :disabled="m.beforeOperation" :title="m.beforeOperation ? beforeOperationTitle(study) : undefined">{{ tx(m.label) }}</option>
                       </select>
                     </td>
 
                     <!-- Securitization Date -->
                     <td>
                       <select v-model="row.securitization_date" class="sel wide-select">
-                        <option value="">— Select month —</option>
-                        <option v-for="m in studyMonths" :key="m.value" :value="m.value + '-01'" :disabled="m.beforeOperation || soldBeforeLent(row, m)" :title="m.beforeOperation ? beforeOperationTitle(study) : (soldBeforeLent(row, m) ? 'Loans are sold once they are lent: choose the disbursement month or a later one.' : undefined)">{{ m.label }}</option>
+                        <option value="">{{ tx('— Select month —') }}</option>
+                        <option v-for="m in studyMonths" :key="m.value" :value="m.value + '-01'" :disabled="m.beforeOperation || soldBeforeLent(row, m)" :title="m.beforeOperation ? beforeOperationTitle(study) : (soldBeforeLent(row, m) ? tx('Loans are sold once they are lent: choose the disbursement month or a later one.') : undefined)">{{ tx(m.label) }}</option>
                       </select>
                     </td>
 
@@ -101,8 +99,8 @@
                   <!-- Inline duplicate warning for this row -->
                   <tr v-if="duplicateWarnings[idx]" class="dup-warning-row">
                     <td colspan="8">
-                      ⚠ Duplicate: another row already uses <strong>{{ streamLabel(row.revenue_stream) }}</strong> with disbursement month
-                      <strong>{{ row.disbursement_date }}</strong>. Change the stream or disbursement month to resolve.
+                      {{ tx('⚠ Duplicate: another row already uses') }} <strong>{{ streamLabel(row.revenue_stream) }}</strong> {{ tx('with disbursement month') }}
+                      <strong>{{ row.disbursement_date }}</strong>{{ tx('. Change the stream or disbursement month to resolve.') }}
                     </td>
                   </tr>
                 </template>
@@ -110,45 +108,42 @@
                 <!-- Empty state -->
                 <tr v-if="rows.length === 0">
                   <td colspan="8" class="empty-state">
-                    No securitization entries yet. Click "+ Add Stream" to begin.
+                    {{ tx('No securitization entries yet. Click "+ Add Stream" to begin.') }}
                   </td>
                 </tr>
               </tbody>
             </table>
           </div>
-          <button type="button" class="btn btn-line sm mt3" @click="addRow">+ Add Stream</button>
+          <button type="button" class="btn btn-line sm mt3" @click="addRow">{{ tx('+ Add Stream') }}</button>
 
           <!-- Info box -->
           <div class="note bad mt3">
-            <strong>How securitization works:</strong>
-            Select a revenue stream and the month loans were disbursed. Enter the securitization date — all installments
-            from that date onward will be discounted to NPV. Once calculated, the affected loans are virtually tagged:
-            their future interest income, outstanding portfolio, and bank facility balances are zeroed in all financial
-            statements. Deleting a row here fully reverts everything to normal.
+            <strong>{{ tx('How securitization works:') }}</strong>
+            {{ tx('Select a revenue stream and the month loans were disbursed. Enter the securitization date — all installments from that date onward will be discounted to NPV. Once calculated, the affected loans are virtually tagged: their future interest income, outstanding portfolio, and bank facility balances are zeroed in all financial statements. Deleting a row here fully reverts everything to normal.') }}
           </div>
         </section>
 
         <!-- ══ SECTION 2 — RESULTS TABLE ═════════════════════════════════════ -->
         <section v-if="hasResults" class="card">
-          <h3>Section 2 — Securitization Calculation Results</h3>
+          <h3>{{ tx('Section 2 — Securitization Calculation Results') }}</h3>
           <button type="button" class="btn btn-line sm mt2" @click="resultsVisible = !resultsVisible">
-            {{ resultsVisible ? 'Hide' : 'Show' }}
+            {{ resultsVisible ? tx('Hide') : tx('Show') }}
           </button>
 
           <div v-show="resultsVisible" class="tw nomax mt3">
             <table class="results-table">
               <thead>
                 <tr>
-                  <th>Revenue Stream</th>
-                  <th class="tc">Disb. Month</th>
-                  <th class="num">Disbursement Amount</th>
-                  <th class="num">Schedule Amounts</th>
-                  <th class="tc">Sec. Date</th>
-                  <th class="num">Net Present Value</th>
-                  <th class="num">Profit / Loss</th>
-                  <th class="num">Collection Revenue</th>
-                  <th class="num">Settlement Expense</th>
-                  <th class="num">Sec. Expense</th>
+                  <th>{{ tx('Revenue Stream') }}</th>
+                  <th class="tc">{{ tx('Disb. Month') }}</th>
+                  <th class="num">{{ tx('Disbursement Amount') }}</th>
+                  <th class="num">{{ tx('Schedule Amounts') }}</th>
+                  <th class="tc">{{ tx('Sec. Date') }}</th>
+                  <th class="num">{{ tx('Net Present Value') }}</th>
+                  <th class="num">{{ tx('Profit / Loss') }}</th>
+                  <th class="num">{{ tx('Collection Revenue') }}</th>
+                  <th class="num">{{ tx('Settlement Expense') }}</th>
+                  <th class="num">{{ tx('Sec. Expense') }}</th>
                 </tr>
               </thead>
               <tbody>
@@ -180,7 +175,7 @@
                   <!-- Monthly collection revenue breakdown (expandable) -->
                   <tr v-if="expandedColl[idx] && res.collection_revenue_total > 0" class="coll-row">
                     <td colspan="10">
-                      <p class="eyebrow mb2">Monthly Collection Revenue Breakdown</p>
+                      <p class="eyebrow mb2">{{ tx('Monthly Collection Revenue Breakdown') }}</p>
                       <div class="coll-scroll">
                         <table class="coll-table">
                           <thead>
@@ -201,7 +196,7 @@
 
                 <!-- Grand Total row -->
                 <tr class="tot">
-                  <td colspan="2">TOTAL</td>
+                  <td colspan="2">{{ tx('TOTAL') }}</td>
                   <td class="num">{{ fmt(totals.disbursement_amount) }}</td>
                   <td class="num">{{ fmt(totals.schedule_amounts) }}</td>
                   <td></td>
@@ -220,41 +215,41 @@
           <!-- Impact Note -->
           <div v-show="resultsVisible" class="impact-grid mt3">
             <div class="note bad">
-              <strong>Balance Sheet Impact</strong>
-              <p>Outstanding portfolio and bank facility balances are zeroed from the securitization date onward for all securitized cohorts.</p>
+              <strong>{{ tx('Balance Sheet Impact') }}</strong>
+              <p>{{ tx('Outstanding portfolio and bank facility balances are zeroed from the securitization date onward for all securitized cohorts.') }}</p>
             </div>
             <div class="note bad">
-              <strong>Income Statement Impact</strong>
-              <p>All future interest income and bank interest expense for securitized loans are zeroed. Collection revenue and P&amp;L gain/loss are recorded instead.</p>
+              <strong>{{ tx('Income Statement Impact') }}</strong>
+              <p>{{ tx('All future interest income and bank interest expense for securitized loans are zeroed. Collection revenue and P&L gain/loss are recorded instead.') }}</p>
             </div>
             <div class="note bad">
-              <strong>Early Settlement Cost</strong>
-              <p>MTL early settlement fees are expensed in full in the securitization month. This is a one-time P&amp;L charge per facility settled.</p>
+              <strong>{{ tx('Early Settlement Cost') }}</strong>
+              <p>{{ tx('MTL early settlement fees are expensed in full in the securitization month. This is a one-time P&L charge per facility settled.') }}</p>
             </div>
           </div>
         </section>
 
         <div class="toolbar">
           <button type="button" class="btn btn-line" :disabled="busy || hasDuplicates" @click="saveRows">
-            {{ saving ? 'Saving…' : 'Save' }}
+            {{ saving ? tx('Saving…') : tx('Save') }}
           </button>
           <button type="button" class="btn" :disabled="busy || rows.length === 0 || hasDuplicates" @click="calculate">
-            <ZvIcon name="calculator" :size="15" /> {{ calculating ? 'Calculating…' : 'Calculate' }}
+            <ZvIcon name="calculator" :size="15" /> {{ calculating ? tx('Calculating…') : tx('Calculate') }}
           </button>
           <!-- Save & Next → Manpower (Securitization is always the last stream) -->
           <button type="button" class="btn" :disabled="busy || hasDuplicates" @click="saveAndNext">
-            Save &amp; Next
-            <span class="small">{{ nextStream.label }}</span>
+            {{ tx('Save & Next') }}
+            <span class="small">{{ tx(nextStream.label) }}</span>
           </button>
         </div>
 
     </div>
 
-    <ZvModal :open="removeIndex !== null" title="Remove entry" @close="removeIndex = null">
-      <p class="mute">Remove this securitization entry?</p>
+    <ZvModal :open="removeIndex !== null" :title="tx('Remove entry')" @close="removeIndex = null">
+      <p class="mute">{{ tx('Remove this securitization entry?') }}</p>
       <template #footer>
-        <button type="button" class="btn btn-line" @click="removeIndex = null">Cancel</button>
-        <button type="button" class="btn" @click="confirmRemoveRow">Remove</button>
+        <button type="button" class="btn btn-line" @click="removeIndex = null">{{ tx('Cancel') }}</button>
+        <button type="button" class="btn" @click="confirmRemoveRow">{{ tx('Remove') }}</button>
       </template>
     </ZvModal>
   </ZaveroLayout>
@@ -271,6 +266,7 @@ import ZvModal from '@/Components/Zavero/ZvModal.vue'
 import { useZvToast } from '@/Utils/zvToast.js'
 import { nextStepAfter } from '@/Utils/streamOrder.js'
 import { operationStartIndex, beforeOperationTitle, studyTotalMonths } from '@/Utils/studyCalendar.js'
+import { tx } from '@/i18n/tx'
 
 // ── Props ─────────────────────────────────────────────────────────────────────
 const props = defineProps({
@@ -286,12 +282,12 @@ const props = defineProps({
 // ── Stream metadata ───────────────────────────────────────────────────────────
 // each stream's badge colour is its class s-<key> (the style block); an unknown stream is a plain badge
 const STREAM_META = {
-  leasing:            { label: 'Leasing' },
-  ijara_mortgage:     { label: 'Ijara Mortgage' },
-  portfolio_mortgage: { label: 'Portfolio Mortgage' },
-  micro_finance:      { label: 'Microfinance' },
-  direct_factoring:   { label: 'Direct Factoring' },
-  consumer_finance:   { label: 'Consumer Finance' },
+  leasing:            { label: tx('Leasing') },
+  ijara_mortgage:     { label: tx('Ijara Mortgage') },
+  portfolio_mortgage: { label: tx('Portfolio Mortgage') },
+  micro_finance:      { label: tx('Microfinance') },
+  direct_factoring:   { label: tx('Direct Factoring') },
+  consumer_finance:   { label: tx('Consumer Finance') },
 }
 
 const streamLabel = (key) => STREAM_META[key]?.label ?? key
@@ -377,11 +373,11 @@ const statusBadgeClass = computed(() => {
 
 const statusLabel = computed(() => {
   const s = props.sectionStatuses?.securitization
-  if (!s) return 'Not Started'
+  if (!s) return tx('Not Started')
   if (s.is_calculated && !s.needs_recalculation) return 'Calculated'
-  if (s.needs_recalculation) return 'Needs Recalculation'
+  if (s.needs_recalculation) return tx('Needs Recalculation')
   if (s.is_saved) return 'Saved'
-  return 'Not Started'
+  return tx('Not Started')
 })
 
 // ── Duplicate validation ──────────────────────────────────────────────────────
@@ -450,8 +446,8 @@ function saveRows() {
       // reloaded from the server when saved; kept as typed when the server refuses it (with false the page was rebuilt
       // from the saved rows and the rows typed were lost)
       preserveState:  'errors',
-      onSuccess: () => showFlash('Securitization configuration saved.'),
-      onError:   (e) => showFlash(Object.values(e)[0] ?? 'Save failed.', 'error'),
+      onSuccess: () => showFlash(tx('Securitization configuration saved.')),
+      onError:   (e) => showFlash(Object.values(e)[0] ?? tx('Save failed.'), 'error'),
       onFinish:  () => { saving.value = false },
     }
   )
@@ -473,7 +469,7 @@ function saveAndNext() {
         leaving = true
         router.visit(nextStream.value.url, { onFinish: () => { savingAndNext.value = false } })
       },
-      onError:   (e) => showFlash(Object.values(e)[0] ?? 'Save failed.', 'error'),
+      onError:   (e) => showFlash(Object.values(e)[0] ?? tx('Save failed.'), 'error'),
       onFinish:  () => { if (!leaving) savingAndNext.value = false },
     }
   )
@@ -487,8 +483,8 @@ function calculate() {
     {
       preserveScroll: false,
       preserveState:  false,
-      onSuccess: () => showFlash('Securitization calculated successfully.'),
-      onError:   (e) => showFlash(Object.values(e)[0] ?? 'Calculation failed.', 'error'),
+      onSuccess: () => showFlash(tx('Securitization calculated successfully.')),
+      onError:   (e) => showFlash(Object.values(e)[0] ?? tx('Calculation failed.'), 'error'),
       onFinish:  () => { calculating.value = false },
     }
   )

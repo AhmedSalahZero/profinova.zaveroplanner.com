@@ -19,7 +19,7 @@ class SuperAdminSeeder extends Seeder
                 'is_super_admin' => true,
                 'is_active'      => true,
                 'job_title'      => 'Founder & Super Admin',
-                'theme'          => 'dark',
+                'theme'          => 'light',
             ]
         );
 

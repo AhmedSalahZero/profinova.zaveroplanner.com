@@ -1,19 +1,19 @@
 <template>
-  <Head :title="`General Assumptions — ${study.name}`" />
-  <ZaveroLayout accent="violet">
+  <Head :title="tx('General Assumptions — {name}', { name: study.name })" />
+  <ZaveroLayout accent="green">
     <template #subnav><StudyBar :company-id="company.id" :study-id="study.id" :study-name="study.name" current-page="general_assumptions" :streams="revenueStreams" :statuses="sectionStatuses" /></template>
 
     <div class="pagehead">
       <div>
-        <Link :href="`/companies/${company.id}/financial-studies`" class="backlink">← Back to Studies</Link>
-        <h2 class="mt2">General Assumptions</h2>
+        <Link :href="`/companies/${company.id}/financial-studies`" class="backlink">{{ tx('← Back to Studies') }}</Link>
+        <h2 class="mt2">{{ tx('General Assumptions') }}</h2>
         <p class="lead mb0">{{ company.name }} · {{ study.name }}</p>
         <div class="mt2">
           <!-- Write-up slide panel -->
           <StudyWriteup
             :study-name="study.name"
             step-key="general_assumptions"
-            step-label="General Assumptions"
+            :step-label="tx('General Assumptions')"
             step-icon="📋"
             :saved-text="writeupText"
             :saved-lang="writeupLang"
@@ -34,53 +34,53 @@
 
         <!-- ══ SECTION 1 — RESERVE ASSUMPTION ══════════════════════════════════ -->
         <section class="card">
-          <h3>Reserve Assumption</h3>
-          <p class="mute small">Statutory and FRA regulatory reserve rates applied to net profit.</p>
+          <h3>{{ tx('Reserve Assumption') }}</h3>
+          <p class="mute small">{{ tx('Statutory and FRA regulatory reserve rates applied to net profit.') }}</p>
           <button type="button" class="btn btn-line sm mt2" @click="sections.reserve = !sections.reserve">
-            {{ sections.reserve ? 'Hide' : 'Show' }}
+            {{ sections.reserve ? tx('Hide') : tx('Show') }}
           </button>
           <div v-show="sections.reserve" class="reserve-grid mt3">
             <label v-for="f in reserveFields" :key="f.key" class="fld">
-              <span>{{ f.label }}</span>
+              <span>{{ tx(f.label) }}</span>
               <span class="cin">
                 <input type="number" step="0.01" min="0" max="100" v-model="form.reserve[f.key]" class="inp wide-num" placeholder="0.00" />
                 <span class="cin-suffix">%</span>
               </span>
-              <small class="mute">{{ f.hint }}</small>
+              <small class="mute">{{ tx(f.hint) }}</small>
             </label>
           </div>
         </section>
 
         <!-- ══ SECTION 2 — PROFIT DISTRIBUTION ════════════════════════════════ -->
         <section class="card">
-          <h3>Profit Distribution Assumption</h3>
-          <p class="mute small">Annual profit sharing between employees, board, and shareholders.</p>
+          <h3>{{ tx('Profit Distribution Assumption') }}</h3>
+          <p class="mute small">{{ tx('Annual profit sharing between employees, board, and shareholders.') }}</p>
           <button type="button" class="btn btn-line sm mt2" @click="sections.profit = !sections.profit">
-            {{ sections.profit ? 'Hide' : 'Show' }}
+            {{ sections.profit ? tx('Hide') : tx('Show') }}
           </button>
           <div v-show="sections.profit" class="tw nomax mt3">
             <table class="ga-table">
               <thead>
                 <tr>
-                  <th class="item-col">Item</th>
-                  <th v-for="yr in studyYears" :key="yr" class="tc year-col">Yr-{{ yr }}</th>
+                  <th class="item-col">{{ tx('Item') }}</th>
+                  <th v-for="yr in studyYears" :key="yr" class="tc year-col">{{ tx('Yr-{yr}', { yr: yr }) }}</th>
                 </tr>
               </thead>
               <tbody>
                 <tr v-for="row in profitRows" :key="row.key">
-                  <td class="item-col"><strong>{{ row.label }}</strong></td>
+                  <td class="item-col"><strong>{{ tx(row.label) }}</strong></td>
                   <td v-for="(yr, yi) in studyYears" :key="yr" class="tc">
                     <div class="cell-stack">
                       <select v-if="row.type === 'select'" v-model="form.profit[row.key][yi]" class="sel wide-select">
-                        <option value="cash">In Cash</option>
-                        <option value="shares">In Shares</option>
-                        <option value="mixed">Mixed</option>
+                        <option value="cash">{{ tx('In Cash') }}</option>
+                        <option value="shares">{{ tx('In Shares') }}</option>
+                        <option value="mixed">{{ tx('Mixed') }}</option>
                       </select>
                       <!-- Mixed weights: shown inline below the select -->
                       <div v-if="row.type === 'select' && form.profit[row.key][yi] === 'mixed'" class="mix-box">
                         <div class="mix-inputs">
                           <label class="cin">
-                            <span class="small mute">Cash</span>
+                            <span class="small mute">{{ tx('Cash') }}</span>
                             <input type="number" min="0" max="100" step="1"
                               v-model.number="form.profit.mixed_cash_pct[yi]"
                               :data-test="yi === 0 ? 'mixed-cash-pct' : undefined"
@@ -89,7 +89,7 @@
                             <span class="cin-suffix">%</span>
                           </label>
                           <label class="cin">
-                            <span class="small mute">Shares</span>
+                            <span class="small mute">{{ tx('Shares') }}</span>
                             <input type="number" min="0" max="100" step="1"
                               v-model.number="form.profit.mixed_shares_pct[yi]"
                               @input="form.profit.mixed_cash_pct[yi] = Math.max(0, 100 - (Number(form.profit.mixed_shares_pct[yi]) || 0))"
@@ -107,7 +107,7 @@
                         <span class="cin-suffix">%</span>
                       </span>
                       <!-- Copy to subsequent years -->
-                      <button type="button" class="cin-dots" title="Copy this value to all following years" @click="fillAcross('profit', row.key, yi)">⋯</button>
+                      <button type="button" class="cin-dots" :title="tx('Copy this value to all following years')" @click="fillAcross('profit', row.key, yi)">⋯</button>
                     </div>
                   </td>
                 </tr>
@@ -118,25 +118,25 @@
 
         <!-- ══ SECTION 3 — CBE CORRIDOR & LENDING MARGINS ═════════════════════ -->
         <section class="card">
-          <h3>CBE Corridor &amp; Banks Lending Margins &amp; Interest Rates</h3>
-          <p class="mute small">Monthly CBE rates + product lending margins. Net CBE = Corridor + Changes (auto-calculated).</p>
+          <h3>{{ tx('CBE Corridor & Banks Lending Margins & Interest Rates') }}</h3>
+          <p class="mute small">{{ tx('Monthly CBE rates + product lending margins. Net CBE = Corridor + Changes (auto-calculated).') }}</p>
           <button type="button" class="btn btn-line sm mt2" @click="sections.cbe = !sections.cbe">
-            {{ sections.cbe ? 'Hide' : 'Show' }}
+            {{ sections.cbe ? tx('Hide') : tx('Show') }}
           </button>
           <div v-show="sections.cbe" class="tw nomax mt3">
             <table class="ga-table">
               <thead>
                 <tr>
-                  <th class="item-col wide-item">Item</th>
+                  <th class="item-col wide-item">{{ tx('Item') }}</th>
                   <template v-for="yr in studyYears" :key="yr">
                     <th v-for="(mo, mi) in monthsForYear(yr)" :key="`h-${yr}-${mi}`" class="tc month-col" :class="{ 'yr-start': mi === 0 }">{{ mo }}</th>
-                    <th class="tc yt avg-col">Yr.{{ yr }}</th>
+                    <th class="tc yt avg-col">{{ tx('Yr.{yr}', { yr: yr }) }}</th>
                   </template>
                 </tr>
               </thead>
               <tbody>
                 <tr v-for="row in cbeRows" :key="row.key" :class="{ 'computed-row': row.computed }">
-                  <td class="item-col" :class="{ 'computed-label': row.computed }"><strong>{{ row.label }}</strong></td>
+                  <td class="item-col" :class="{ 'computed-label': row.computed }"><strong>{{ tx(row.label) }}</strong></td>
                   <template v-for="(yr, yi) in studyYears" :key="yr">
                     <td v-for="(mo, mi) in monthsForYear(yr)" :key="`${yr}-${mi}`" class="tc" :class="{ 'yr-start': mi === 0 }">
                       <!-- Computed: Net CBE -->
@@ -147,7 +147,7 @@
                           <input type="number" step="0.01" v-model="form.cbe[row.key][idx(yi, mi)]" class="inp compact-number" placeholder="0" />
                           <span class="cin-suffix">%</span>
                         </span>
-                        <button type="button" class="cin-dots" title="Copy to all subsequent months" @click="fillMonthsFrom('cbe', row.key, idx(yi, mi))">⋯</button>
+                        <button type="button" class="cin-dots" :title="tx('Copy to all subsequent months')" @click="fillMonthsFrom('cbe', row.key, idx(yi, mi))">⋯</button>
                       </div>
                     </td>
                     <!-- Year average -->
@@ -163,17 +163,17 @@
 
         <!-- ══ SECTION 4 — MINIMUM CASH BALANCE POLICY ═══════════════════════ -->
         <section class="card">
-          <h3>Minimum Cash Balance Policy</h3>
-          <p class="mute small">Monthly minimum cash reserves to maintain throughout the study period.</p>
+          <h3>{{ tx('Minimum Cash Balance Policy') }}</h3>
+          <p class="mute small">{{ tx('Monthly minimum cash reserves to maintain throughout the study period.') }}</p>
           <button type="button" class="btn btn-line sm mt2" @click="sections.cash = !sections.cash">
-            {{ sections.cash ? 'Hide' : 'Show' }}
+            {{ sections.cash ? tx('Hide') : tx('Show') }}
           </button>
           <div v-show="sections.cash" class="tw nomax mt3">
             <table class="ga-table">
               <thead>
                 <tr>
-                  <th class="item-col">Item</th>
-                  <th class="tc of-col">OF</th>
+                  <th class="item-col">{{ tx('Item') }}</th>
+                  <th class="tc of-col">{{ tx('OF') }}</th>
                   <template v-for="yr in studyYears" :key="yr">
                     <th v-for="(mo, mi) in monthsForYear(yr)" :key="`ch-${yr}-${mi}`" class="tc month-col cash-col" :class="{ 'yr-start': mi === 0 }">{{ mo }}</th>
                   </template>
@@ -182,10 +182,10 @@
               <tbody>
                 <!-- Rows 1 and 2: a share of the next months' disbursement / of all costs -->
                 <tr v-for="r in CASH_SHARE_ROWS" :key="r.key">
-                  <td class="item-col"><strong>{{ r.label }}</strong></td>
+                  <td class="item-col"><strong>{{ tx(r.label) }}</strong></td>
                   <td class="tc">
                     <select v-model="form.cash[r.of]" class="sel wide-select">
-                      <option v-for="p in CASH_PERIODS" :key="p.value" :value="p.value">{{ p.label }}</option>
+                      <option v-for="p in CASH_PERIODS" :key="p.value" :value="p.value">{{ tx(p.label) }}</option>
                     </select>
                   </td>
                   <template v-for="(yr, yi) in studyYears" :key="yr">
@@ -195,7 +195,7 @@
                           <input type="number" step="0.01" min="0" v-model="form.cash[r.key][idx(yi, mi)]" class="inp compact-number" placeholder="0" />
                           <span class="cin-suffix">%</span>
                         </span>
-                        <button type="button" class="cin-dots" title="Copy to all subsequent months" @click="fillMonthsFrom('cash', r.key, idx(yi, mi))">⋯</button>
+                        <button type="button" class="cin-dots" :title="tx('Copy to all subsequent months')" @click="fillMonthsFrom('cash', r.key, idx(yi, mi))">⋯</button>
                       </div>
                     </td>
                   </template>
@@ -203,7 +203,7 @@
 
                 <!-- Row 3: Fixed Amount -->
                 <tr>
-                  <td class="item-col"><strong>Fixed Amount</strong></td>
+                  <td class="item-col"><strong>{{ tx('Fixed Amount') }}</strong></td>
                   <td class="tc mute">—</td>
                   <template v-for="(yr, yi) in studyYears" :key="yr">
                     <td v-for="(mo, mi) in monthsForYear(yr)" :key="`${yr}-${mi}`" class="tc" :class="{ 'yr-start': mi === 0 }">
@@ -215,7 +215,7 @@
                           @blur="e => { form.cash.fixed[idx(yi, mi)] = parseRaw(e.target.value); e.target.value = fmtFixed(form.cash.fixed[idx(yi, mi)]) }"
                           @input="e => form.cash.fixed[idx(yi, mi)] = parseRaw(e.target.value)"
                           class="inp amt-input" placeholder="0" />
-                        <button type="button" class="cin-dots" title="Copy to all subsequent months" @click="fillMonthsFrom('cash', 'fixed', idx(yi, mi))">⋯</button>
+                        <button type="button" class="cin-dots" :title="tx('Copy to all subsequent months')" @click="fillMonthsFrom('cash', 'fixed', idx(yi, mi))">⋯</button>
                       </div>
                     </td>
                   </template>
@@ -227,12 +227,12 @@
 
         <!-- ── BOTTOM BAR ── -->
         <div class="toolbar">
-          <span class="mute small toolbar-note">All assumptions can be updated at any time before generating results.</span>
+          <span class="mute small toolbar-note">{{ tx('All assumptions can be updated at any time before generating results.') }}</span>
           <button type="button" class="btn btn-line" :disabled="saving" @click="submitForm('save')">
-            Save &amp; Exit
+            {{ tx('Save & Exit') }}
           </button>
           <button type="button" class="btn" :disabled="saving" @click="submitForm('next')">
-            {{ saving ? 'Saving…' : 'Save & Next →' }}
+            {{ saving ? tx('Saving…') : tx('Save & Next →') }}
           </button>
         </div>
 
@@ -248,6 +248,7 @@ import StudyWriteup from '@/Pages/FinancialStudies/StudyWriteup.vue'
 import StudyBar from '@/Components/Zavero/StudyBar.vue'
 import { restoreSeries } from '@/Utils/restoreSeries.js'
 import { studyTotalMonths, studyCalendarYears, studyMonthIndex, studyMonthsOfYear } from '@/Utils/studyCalendar.js'
+import { tx } from '@/i18n/tx'
 
 // ── Props ─────────────────────────────────────────────────────────────────────
 const props = defineProps({
@@ -271,9 +272,9 @@ const writeupLang = ref(props.existingWriteup?.lang ?? 'en')
 
 // ── Write-up smart summary (auto-generated from form state) ──────────────────
 const writeupSummaryColumns = [
-  { key: 'item',  label: 'Item' },
-  { key: 'value', label: 'Value' },
-  { key: 'note',  label: 'Note' },
+  { key: 'item',  label: tx('Item') },
+  { key: 'value', label: tx('Value') },
+  { key: 'note',  label: tx('Note') },
 ]
 
 const writeupSummaryRows = computed(() => {
@@ -282,44 +283,44 @@ const writeupSummaryRows = computed(() => {
 
   // ── Section 1: Reserve ───────────────────────────────────────────────────
   rows.push({ item: '— Reserve & Regulatory', value: '', note: '', _section: true })
-  rows.push({ item: 'Legal Reserve Rate',  value: pct(form.reserve.legal_reserve_rate), note: `Max ${form.reserve.max_legal_reserve ?? '—'}%` })
-  rows.push({ item: 'FRA Reserve Rate',    value: pct(form.reserve.fra_reserve_rate),   note: `Max ${form.reserve.max_fra_reserve ?? '—'}%` })
+  rows.push({ item: tx('Legal Reserve Rate'),  value: pct(form.reserve.legal_reserve_rate), note: tx('Max {v}%', { v: form.reserve.max_legal_reserve ?? '—' }) })
+  rows.push({ item: tx('FRA Reserve Rate'),    value: pct(form.reserve.fra_reserve_rate),   note: tx('Max {v}%', { v: form.reserve.max_fra_reserve ?? '—' }) })
 
   // ── Section 2: Profit Distribution — Y1 snapshot ────────────────────────
   const y1 = studyYears.value[0]
   if (y1) {
     rows.push({ item: `— Profit Distribution (Y${y1})`, value: '', note: '', _section: true })
-    rows.push({ item: 'Employee Share',  value: pct(form.profit.employee_share[0]),  note: '' })
-    rows.push({ item: 'BOD Share',       value: pct(form.profit.bod_share[0]),       note: '' })
-    rows.push({ item: 'First Dividend',  value: pct(form.profit.first_dividend[0]),  note: '' })
+    rows.push({ item: tx('Employee Share'),  value: pct(form.profit.employee_share[0]),  note: '' })
+    rows.push({ item: tx('BOD Share'),       value: pct(form.profit.bod_share[0]),       note: '' })
+    rows.push({ item: tx('First Dividend'),  value: pct(form.profit.first_dividend[0]),  note: '' })
     const dtype = form.profit.dividend_type[0]
-    rows.push({ item: 'Dividend Payout', value: pct(form.profit.dividend_payout[0]),
+    rows.push({ item: tx('Dividend Payout'), value: pct(form.profit.dividend_payout[0]),
       note: dtype ? dtype.charAt(0).toUpperCase() + dtype.slice(1) : '—' })
   }
 
   // ── Section 3: CBE Corridor — M1 snapshot ───────────────────────────────
   const netCBE = (parseFloat(form.cbe.cbe_corridor[0]) || 0) + (parseFloat(form.cbe.cbe_changes[0]) || 0)
   rows.push({ item: '— CBE Rates (Month 1)', value: '', note: '', _section: true })
-  rows.push({ item: 'CBE Corridor',    value: pct(form.cbe.cbe_corridor[0]), note: '' })
-  rows.push({ item: 'CBE Changes',     value: pct(form.cbe.cbe_changes[0]),  note: '' })
-  rows.push({ item: 'Net CBE Rate',    value: `${netCBE}%`,                  note: 'Corridor + Changes' })
+  rows.push({ item: tx('CBE Corridor'),    value: pct(form.cbe.cbe_corridor[0]), note: '' })
+  rows.push({ item: tx('CBE Changes'),     value: pct(form.cbe.cbe_changes[0]),  note: '' })
+  rows.push({ item: tx('Net CBE Rate'),    value: `${netCBE}%`,                  note: tx('Corridor + Changes') })
 
   // ── Section 4: MTLs Lending Margins — M1 per active product ─────────────
   const marginMap = {
-    leasing:            { key: 'margin_leasing',            label: 'Leasing' },
-    direct_factoring:   { key: 'margin_direct_factoring',   label: 'Direct Factoring' },
-    reverse_factoring:  { key: 'margin_reverse_factoring',  label: 'Reverse Factoring' },
-    ijara_mortgage:     { key: 'margin_ijara_mortgage',     label: 'Ijara Mortgage' },
-    portfolio_mortgage: { key: 'margin_portfolio_mortgage', label: 'Portfolio Mortgage' },
-    micro_finance:      { key: 'margin_micro',              label: 'Microfinance' },
-    consumer_finance:   { key: 'margin_consumer',           label: 'Consumer Finance' },
-     sukuk:             { key: 'margin_sukuk', label: 'Sukuk Purchase' },
+    leasing:            { key: 'margin_leasing',            label: tx('Leasing') },
+    direct_factoring:   { key: 'margin_direct_factoring',   label: tx('Direct Factoring') },
+    reverse_factoring:  { key: 'margin_reverse_factoring',  label: tx('Reverse Factoring') },
+    ijara_mortgage:     { key: 'margin_ijara_mortgage',     label: tx('Ijara Mortgage') },
+    portfolio_mortgage: { key: 'margin_portfolio_mortgage', label: tx('Portfolio Mortgage') },
+    micro_finance:      { key: 'margin_micro',              label: tx('Microfinance') },
+    consumer_finance:   { key: 'margin_consumer',           label: tx('Consumer Finance') },
+     sukuk:             { key: 'margin_sukuk', label: tx('Sukuk Purchase') },
 //
 //  (The issuance margin appears automatically in the CBE table rows already,
 //   no extra writeup row needed — the table labels make it self-explanatory.)
 
 
-    securitization:     { key: 'margin_securitization',     label: 'Securitization' },
+    securitization:     { key: 'margin_securitization',     label: tx('Securitization') },
   }
   const activeMargins = props.products.filter(p => marginMap[p])
   if (activeMargins.length) {
@@ -332,14 +333,14 @@ const writeupSummaryRows = computed(() => {
 
   // ── Section 5: ODAs + Credit Interest — M1 ──────────────────────────────
   rows.push({ item: '— Other Rates (Month 1)', value: '', note: '', _section: true })
-  rows.push({ item: 'ODAs Banks Lending Margin',       value: pct(form.cbe.odas_margin?.[0]),    note: '' })
-  rows.push({ item: 'Credit Interest (Surplus Cash)',  value: pct(form.cbe.credit_interest?.[0]), note: '' })
+  rows.push({ item: tx('ODAs Banks Lending Margin'),       value: pct(form.cbe.odas_margin?.[0]),    note: '' })
+  rows.push({ item: tx('Credit Interest (Surplus Cash)'),  value: pct(form.cbe.credit_interest?.[0]), note: '' })
 
   // ── Section 6: Minimum Cash Balance — M1 ────────────────────────────────
   rows.push({ item: '— Minimum Cash Balance (Month 1)', value: '', note: '', _section: true })
   rows.push({ item: '% of Disbursement', value: pct(form.cash.disbursement[0]), note: cashPeriodLabel(form.cash.disbursement_of) })
   rows.push({ item: '% of Costs',        value: pct(form.cash.costs[0]),        note: cashPeriodLabel(form.cash.costs_of) })
-  rows.push({ item: 'Fixed Amount',      value: form.cash.fixed[0] ? Number(form.cash.fixed[0]).toLocaleString() : '—', note: '' })
+  rows.push({ item: tx('Fixed Amount'),      value: form.cash.fixed[0] ? Number(form.cash.fixed[0]).toLocaleString() : '—', note: '' })
 
   return rows
 })
@@ -348,15 +349,15 @@ const writeupSummaryPills = computed(() => {
   // Show active NBFS services
   // tone: the ZAVERO chart colour of the pill (StudyWriteup.vue)
   const serviceLabels = {
-    leasing:            { label: 'Leasing',            tone: 'k1' },
-    direct_factoring:   { label: 'Direct Factoring',   tone: 'k4' },
-    reverse_factoring:  { label: 'Reverse Factoring',  tone: 'k5' },
-    ijara_mortgage:     { label: 'Ijara Mortgage',     tone: 'k6' },
-    portfolio_mortgage: { label: 'Portfolio Mortgage', tone: 'k2' },
-    micro_finance:      { label: 'Microfinance',       tone: 'k3' },
-    consumer_finance:   { label: 'Consumer Finance',   tone: 'k2' },
-    sukuk:              { label: 'Sukuk',              tone: 'k4' },
-    securitization:     { label: 'Securitization',     tone: 'red' },
+    leasing:            { label: tx('Leasing'),            tone: 'k1' },
+    direct_factoring:   { label: tx('Direct Factoring'),   tone: 'k4' },
+    reverse_factoring:  { label: tx('Reverse Factoring'),  tone: 'k5' },
+    ijara_mortgage:     { label: tx('Ijara Mortgage'),     tone: 'k6' },
+    portfolio_mortgage: { label: tx('Portfolio Mortgage'), tone: 'k2' },
+    micro_finance:      { label: tx('Microfinance'),       tone: 'k3' },
+    consumer_finance:   { label: tx('Consumer Finance'),   tone: 'k2' },
+    sukuk:              { label: tx('Sukuk'),              tone: 'k4' },
+    securitization:     { label: tx('Securitization'),     tone: 'red' },
   }
   return props.products
     .filter(p => serviceLabels[p])
@@ -385,67 +386,67 @@ function idx(yi, mi) {
 
 // ── Field definitions ─────────────────────────────────────────────────────────
 const reserveFields = [
-  { key: 'legal_reserve_rate', label: 'Legal Reserve Rate %',
-    hint: 'Deducted annually until max is reached' },
-  { key: 'max_legal_reserve',  label: 'Max Legal Reserve % (From Paid Up Capital)',
-    hint: 'Typically 50% of issued capital' },
-  { key: 'fra_reserve_rate',   label: 'Financial Regulatory Authority Reserve (FRA %)',
-    hint: 'Mandatory for licensed NBFS entities' },
-  { key: 'max_fra_reserve',    label: 'Max FRA Reserve %',
-    hint: 'Cap per FRA regulation (from paid-up capital)' },
+  { key: 'legal_reserve_rate', label: tx('Legal Reserve Rate %'),
+    hint: tx('Deducted annually until max is reached') },
+  { key: 'max_legal_reserve',  label: tx('Max Legal Reserve % (From Paid Up Capital)'),
+    hint: tx('Typically 50% of issued capital') },
+  { key: 'fra_reserve_rate',   label: tx('Financial Regulatory Authority Reserve (FRA %)'),
+    hint: tx('Mandatory for licensed NBFS entities') },
+  { key: 'max_fra_reserve',    label: tx('Max FRA Reserve %'),
+    hint: tx('Cap per FRA regulation (from paid-up capital)') },
 ]
 
 // the two rows of the cash policy that are a share of the next months (their months are % inputs)
 const CASH_SHARE_ROWS = [
-  { key: 'disbursement', of: 'disbursement_of', label: 'From Disbursement of' },
-  { key: 'costs',        of: 'costs_of',        label: 'As % of All Costs & Expenses' },
+  { key: 'disbursement', of: 'disbursement_of', label: tx('From Disbursement of') },
+  { key: 'costs',        of: 'costs_of',        label: tx('As % of All Costs & Expenses') },
 ]
 // how many months ahead those two rows cover; the write-up summary names the choice with the same words
 const CASH_PERIODS = [
-  { value: 'next_1', label: 'Next Month' },
-  { value: 'next_2', label: 'Next 2 Months' },
-  { value: 'next_3', label: 'Next 3 Months' },
+  { value: 'next_1', label: tx('Next Month') },
+  { value: 'next_2', label: tx('Next 2 Months') },
+  { value: 'next_3', label: tx('Next 3 Months') },
 ]
 const cashPeriodLabel = (value) => CASH_PERIODS.find((p) => p.value === value)?.label ?? '—'
 
 const profitRows = [
-  { key: 'employee_share',  label: 'Employee Profit Share Rate',             type: 'pct'    },
-  { key: 'bod_share',       label: 'Board of Directors Profit Share Rate',    type: 'pct'    },
-  { key: 'first_dividend',  label: 'Shareholders First Dividend Portion',     type: 'pct'    },
-  { key: 'dividend_payout', label: 'Shareholders Dividend Payout Ratio %',    type: 'pct'    },
-  { key: 'dividend_type',   label: 'Shareholders Dividend (In Cash or Shares)', type: 'select' },
+  { key: 'employee_share',  label: tx('Employee Profit Share Rate'),             type: 'pct'    },
+  { key: 'bod_share',       label: tx('Board of Directors Profit Share Rate'),    type: 'pct'    },
+  { key: 'first_dividend',  label: tx('Shareholders First Dividend Portion'),     type: 'pct'    },
+  { key: 'dividend_payout', label: tx('Shareholders Dividend Payout Ratio %'),    type: 'pct'    },
+  { key: 'dividend_type',   label: tx('Shareholders Dividend (In Cash or Shares)'), type: 'select' },
 ]
 
 // CBE rows — each product gets its OWN separate margin row (not merged)
 const cbeRows = computed(() => {
   const p = props.products
   const rows = [
-    { key: 'cbe_corridor',     label: 'CBE Lending Corridor %',         computed: false },
-    { key: 'cbe_changes',      label: 'CBE Corridor Changes %',          computed: false },
-    { key: 'net_cbe',          label: 'Net CBE Lending Corridor %',      computed: true  },
+    { key: 'cbe_corridor',     label: tx('CBE Lending Corridor %'),         computed: false },
+    { key: 'cbe_changes',      label: tx('CBE Corridor Changes %'),          computed: false },
+    { key: 'net_cbe',          label: tx('Net CBE Lending Corridor %'),      computed: true  },
   ]
   if (p.includes('leasing'))
-    rows.push({ key: 'margin_leasing',          label: 'Leasing MTLs Banks Lending Margin %',                computed: false })
+    rows.push({ key: 'margin_leasing',          label: tx('Leasing MTLs Banks Lending Margin %'),                computed: false })
   if (p.includes('direct_factoring'))
-    rows.push({ key: 'margin_direct_factoring', label: 'Direct Factoring MTLs Banks Lending Margin %',       computed: false })
+    rows.push({ key: 'margin_direct_factoring', label: tx('Direct Factoring MTLs Banks Lending Margin %'),       computed: false })
   if (p.includes('reverse_factoring'))
-    rows.push({ key: 'margin_reverse_factoring',label: 'Reverse Factoring MTLs Banks Lending Margin %',      computed: false })
+    rows.push({ key: 'margin_reverse_factoring',label: tx('Reverse Factoring MTLs Banks Lending Margin %'),      computed: false })
   if (p.includes('ijara_mortgage'))
-    rows.push({ key: 'margin_ijara_mortgage',   label: 'Ijara Mortgage MTLs Banks Lending Margin %',         computed: false })
+    rows.push({ key: 'margin_ijara_mortgage',   label: tx('Ijara Mortgage MTLs Banks Lending Margin %'),         computed: false })
   if (p.includes('portfolio_mortgage'))
-    rows.push({ key: 'margin_portfolio_mortgage',label: 'Portfolio Mortgage MTLs Banks Lending Margin %',    computed: false })
+    rows.push({ key: 'margin_portfolio_mortgage',label: tx('Portfolio Mortgage MTLs Banks Lending Margin %'),    computed: false })
   if (p.includes('micro_finance'))
-    rows.push({ key: 'margin_micro',            label: 'Microfinance MTLs Banks Lending Margin %',           computed: false })
+    rows.push({ key: 'margin_micro',            label: tx('Microfinance MTLs Banks Lending Margin %'),           computed: false })
   if (p.includes('consumer_finance'))
-    rows.push({ key: 'margin_consumer',         label: 'Consumer Finance MTLs Banks Lending Margin %',       computed: false })
+    rows.push({ key: 'margin_consumer',         label: tx('Consumer Finance MTLs Banks Lending Margin %'),       computed: false })
   if (p.includes('sukuk')) {
-    rows.push({ key: 'margin_sukuk',          label: 'Sukuk Purchase MTLs Banks Lending Margin %',         computed: false })
-    rows.push({ key: 'margin_sukuk_issuance', label: 'Sukuk Issuance Distribution Margin % (over CBE)',    computed: false })
+    rows.push({ key: 'margin_sukuk',          label: tx('Sukuk Purchase MTLs Banks Lending Margin %'),         computed: false })
+    rows.push({ key: 'margin_sukuk_issuance', label: tx('Sukuk Issuance Distribution Margin % (over CBE)'),    computed: false })
   }
   if (p.includes('securitization'))
-    rows.push({ key: 'margin_securitization',   label: 'Securitization MTLs Banks Lending Margin %',         computed: false })
-  rows.push({ key: 'odas_margin',      label: 'ODAs Banks Lending Margin Rate %',                 computed: false })
-  rows.push({ key: 'credit_interest',  label: 'Credit Interest Rate For Surplus Cash %',          computed: false })
+    rows.push({ key: 'margin_securitization',   label: tx('Securitization MTLs Banks Lending Margin %'),         computed: false })
+  rows.push({ key: 'odas_margin',      label: tx('ODAs Banks Lending Margin Rate %'),                 computed: false })
+  rows.push({ key: 'credit_interest',  label: tx('Credit Interest Rate For Surplus Cash %'),          computed: false })
   return rows
 })
 

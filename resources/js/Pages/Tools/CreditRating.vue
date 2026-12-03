@@ -1,26 +1,26 @@
 <template>
-  <ZaveroLayout accent="blue" :title="'Portfolio Credit Rating'">
+  <ZaveroLayout accent="blue" :title="tx('Portfolio Credit Rating')">
 
     <div class="pagehead">
       <div>
-        <p class="eyebrow">Tools</p>
-        <h2>Portfolio Credit Rating</h2>
-        <p class="lead mb0">Assess your actual lending portfolio risk — independent of any study</p>
+        <p class="eyebrow">{{ tx('Tools') }}</p>
+        <h2>{{ tx('Portfolio Credit Rating') }}</h2>
+        <p class="lead mb0">{{ tx('Assess your actual lending portfolio risk — independent of any study') }}</p>
       </div>
       <div v-if="savedSessions.length" class="actions">
-        <button type="button" class="btn btn-line" :aria-expanded="String(showHistory)" @click="showHistory = !showHistory">History ({{ savedSessions.length }})</button>
+        <button type="button" class="btn btn-line" :aria-expanded="String(showHistory)" @click="showHistory = !showHistory">{{ tx('History ({n})', { n: savedSessions.length }) }}</button>
       </div>
     </div>
 
     <!-- the saved sessions -->
     <section v-if="showHistory" class="card">
       <div class="row cr-head">
-        <h3 class="mb0">Saved Sessions</h3>
+        <h3 class="mb0">{{ tx('Saved Sessions') }}</h3>
         <div v-if="compareMode" class="row gap2">
-          <span class="mute small">Select 2 sessions to compare</span>
-          <button type="button" class="btn btn-line sm dng" @click="exitCompare">Cancel</button>
+          <span class="mute small">{{ tx('Select 2 sessions to compare') }}</span>
+          <button type="button" class="btn btn-line sm dng" @click="exitCompare">{{ tx('Cancel') }}</button>
         </div>
-        <button v-else type="button" class="btn btn-line sm" :disabled="savedSessions.length < 2" :title="savedSessions.length < 2 ? 'Save at least two sessions to compare' : null" @click="compareMode = true">Compare two sessions</button>
+        <button v-else type="button" class="btn btn-line sm" :disabled="savedSessions.length < 2" :title="savedSessions.length < 2 ? tx('Save at least two sessions to compare') : null" @click="compareMode = true">{{ tx('Compare two sessions') }}</button>
       </div>
       <div class="cr-sessions">
         <div v-for="session in savedSessions" :key="session.id" class="cr-session" :class="{ on: compareSelected.includes(session.id) }" @click="compareMode ? toggleCompare(session.id) : loadSession(session)">
@@ -28,32 +28,32 @@
             <div>
               <p class="mb0"><strong>{{ session.session_name }}</strong></p>
               <p class="mute small mb0">{{ session.created_at }}</p>
-              <p class="mute small mb0">{{ session.model_type === 'ifrs9' ? 'IFRS 9 Staging' : 'NPL Scorecard' }}</p>
+              <p class="mute small mb0">{{ session.model_type === 'ifrs9' ? tx('IFRS 9 Staging') : tx('NPL Scorecard') }}</p>
             </div>
             <div class="cr-end">
               <span class="cr-grade cr-rated" :class="ratingColor(session.overall_rating)">{{ session.overall_rating }}</span>
-              <p class="small mb0">{{ session.overall_ecl.toFixed(2) }}% ECL</p>
+              <p class="small mb0">{{ tx('{n}% ECL', { n: session.overall_ecl.toFixed(2) }) }}</p>
             </div>
           </div>
           <div class="row gap2 mt2">
-            <button type="button" class="btn btn-line sm" @click.stop="loadSession(session)">Load &amp; Edit</button>
-            <a :href="route('company.credit-rating.export', { company: company.id, session: session.id })" class="btn btn-line sm" @click.stop>Export XLSX</a>
-            <button type="button" class="btn btn-line sm dng cr-del" @click.stop="deleteSession(session.id)">Delete</button>
+            <button type="button" class="btn btn-line sm" @click.stop="loadSession(session)">{{ tx('Load & Edit') }}</button>
+            <a :href="route('company.credit-rating.export', { company: company.id, session: session.id })" class="btn btn-line sm" @click.stop>{{ tx('Export XLSX') }}</a>
+            <button type="button" class="btn btn-line sm dng cr-del" @click.stop="deleteSession(session.id)">{{ tx('Delete') }}</button>
           </div>
         </div>
       </div>
       <div v-if="compareMode && compareSelected.length === 2" class="cr-compare">
         <div class="cr-cmp">
-          <h3>Side-by-Side Comparison</h3>
+          <h3>{{ tx('Side-by-Side Comparison') }}</h3>
           <div class="cr-cmp-grid">
             <div v-for="s in compareSessionObjects" :key="s.id" class="cr-cmp-col">
               <div class="cr-cmp-card">
                 <p class="mb0"><strong>{{ s.session_name }}</strong></p>
-                <p class="mute small mb0">{{ s.created_at }} · {{ s.model_type === 'ifrs9' ? 'IFRS 9' : 'NPL' }}</p>
+                <p class="mute small mb0">{{ s.created_at }} · {{ s.model_type === 'ifrs9' ? tx('IFRS 9') : tx('NPL') }}</p>
                 <div class="row gap2 mt2">
                   <span class="cr-big cr-rated" :class="ratingColor(s.overall_rating)">{{ s.overall_rating }}</span>
                   <div>
-                    <p class="mute small mb0">Blended ECL</p>
+                    <p class="mute small mb0">{{ tx('Blended ECL') }}</p>
                     <p class="mb0"><strong>{{ s.overall_ecl.toFixed(2) }}%</strong></p>
                   </div>
                 </div>
@@ -70,61 +70,61 @@
 
     <!-- step 1: the model -->
     <section class="card">
-      <h3>Step 1 — Select Rating Model</h3>
+      <h3>{{ tx('Step 1 — Select Rating Model') }}</h3>
       <div class="cr-models">
         <button type="button" class="cr-model" :class="{ on: modelType === 'ifrs9' }" :aria-pressed="String(modelType === 'ifrs9')" @click="modelType = 'ifrs9'">
-          <strong>IFRS 9 Staging</strong>
-          <span class="small">Classify each stream's portfolio into Stage 1 / 2 / 3 buckets with individual ECL rates. Produces a precise blended ECL %.</span>
-          <span class="row gap2"><span class="badge b-green">Quantitative</span><span class="badge">IFRS compliant</span></span>
+          <strong>{{ tx('IFRS 9 Staging') }}</strong>
+          <span class="small">{{ tx('Classify each stream\'s portfolio into Stage 1 / 2 / 3 buckets with individual ECL rates. Produces a precise blended ECL %.') }}</span>
+          <span class="row gap2"><span class="badge b-green">{{ tx('Quantitative') }}</span><span class="badge">{{ tx('IFRS compliant') }}</span></span>
         </button>
         <button type="button" class="cr-model" :class="{ on: modelType === 'npl' }" :aria-pressed="String(modelType === 'npl')" @click="modelType = 'npl'">
-          <strong>NPL Scorecard</strong>
-          <span class="small">Score your portfolio across 6 risk indicators. Weighted score maps to a rating grade and suggested ECL range.</span>
-          <span class="row gap2"><span class="badge cr-violet">Qualitative + Quantitative</span><span class="badge b-amber">Advisory</span></span>
+          <strong>{{ tx('NPL Scorecard') }}</strong>
+          <span class="small">{{ tx('Score your portfolio across 6 risk indicators. Weighted score maps to a rating grade and suggested ECL range.') }}</span>
+          <span class="row gap2"><span class="badge cr-violet">{{ tx('Qualitative + Quantitative') }}</span><span class="badge b-amber">{{ tx('Advisory') }}</span></span>
         </button>
       </div>
     </section>
 
     <!-- step 2: the data per stream -->
     <section v-if="modelType" class="card">
-      <h3>Step 2 — Enter Portfolio Data per Stream <span class="mute small cr-count">({{ activeStreams.length }} active streams)</span></h3>
+      <h3>{{ tx('Step 2 — Enter Portfolio Data per Stream') }} <span class="mute small cr-count">{{ tx('({n} active streams)', { n: activeStreams.length }) }}</span></h3>
 
       <div v-for="stream in activeStreams" :key="stream.key" class="cr-stream">
         <button type="button" class="cr-acc" :class="{ open: openStreams.includes(stream.key) }" :aria-expanded="String(openStreams.includes(stream.key))" @click="toggleStream(stream.key)">
-          <span class="row gap2"><strong>{{ stream.label }}</strong><span v-if="streamHasData(stream.key)" class="badge b-green">Data entered</span></span>
+          <span class="row gap2"><strong>{{ tx(stream.label) }}</strong><span v-if="streamHasData(stream.key)" class="badge b-green">{{ tx('Data entered') }}</span></span>
           <span class="cr-chev" aria-hidden="true">⌄</span>
         </button>
 
         <!-- IFRS 9 -->
         <div v-if="openStreams.includes(stream.key) && modelType === 'ifrs9'" class="cr-panel">
           <div class="fld">
-            <label class="fld-label" :for="`cr-${stream.key}-total`">Total Portfolio Balance (EGP)</label>
+            <label class="fld-label" :for="`cr-${stream.key}-total`">{{ tx('Total Portfolio Balance (EGP)') }}</label>
             <input :id="`cr-${stream.key}-total`" v-model.number="inputs[stream.key].total_portfolio" type="number" class="inp" placeholder="0.00" />
           </div>
           <div class="cr-stages">
             <div v-for="stage in ifrs9Stages" :key="stage.key" class="cr-stage">
-              <p class="cr-stage-title" :class="stage.color">{{ stage.label }}</p>
+              <p class="cr-stage-title" :class="stage.color">{{ tx(stage.label) }}</p>
               <div class="fld">
-                <label class="fld-label" :for="`cr-${stream.key}-${stage.key}-bal`">Balance (EGP)</label>
+                <label class="fld-label" :for="`cr-${stream.key}-${stage.key}-bal`">{{ tx('Balance (EGP)') }}</label>
                 <input :id="`cr-${stream.key}-${stage.key}-bal`" v-model.number="inputs[stream.key][stage.key + '_balance']" type="number" class="inp" placeholder="0.00" />
               </div>
               <div class="fld mt2">
-                <label class="fld-label" :for="`cr-${stream.key}-${stage.key}-ecl`">ECL Rate (%)</label>
+                <label class="fld-label" :for="`cr-${stream.key}-${stage.key}-ecl`">{{ tx('ECL Rate (%)') }}</label>
                 <input :id="`cr-${stream.key}-${stage.key}-ecl`" v-model.number="inputs[stream.key][stage.key + '_ecl_rate']" type="number" step="0.01" class="inp" placeholder="0.00" />
               </div>
             </div>
           </div>
           <div v-if="inputs[stream.key].total_portfolio > 0" class="mt3">
-            <p class="small mb0">Stage Distribution</p>
+            <p class="small mb0">{{ tx('Stage Distribution') }}</p>
             <div class="cr-dist" aria-hidden="true">
               <span class="tone-green" :style="{ width: stagePct(stream.key, 'stage1') + '%' }"></span>
               <span class="tone-amber" :style="{ width: stagePct(stream.key, 'stage2') + '%' }"></span>
               <span class="tone-red" :style="{ width: stagePct(stream.key, 'stage3') + '%' }"></span>
             </div>
             <div class="chart-leg mt1">
-              <span><i class="sq cr-s1"></i>S1: {{ stagePct(stream.key, 'stage1').toFixed(1) }}%</span>
-              <span><i class="sq cr-s2"></i>S2: {{ stagePct(stream.key, 'stage2').toFixed(1) }}%</span>
-              <span><i class="sq cr-s3"></i>S3: {{ stagePct(stream.key, 'stage3').toFixed(1) }}%</span>
+              <span><i class="sq cr-s1"></i>{{ tx('S1: {n}%', { n: stagePct(stream.key, 'stage1').toFixed(1) }) }}</span>
+              <span><i class="sq cr-s2"></i>{{ tx('S2: {n}%', { n: stagePct(stream.key, 'stage2').toFixed(1) }) }}</span>
+              <span><i class="sq cr-s3"></i>{{ tx('S3: {n}%', { n: stagePct(stream.key, 'stage3').toFixed(1) }) }}</span>
             </div>
           </div>
         </div>
@@ -132,15 +132,15 @@
         <!-- NPL scorecard -->
         <div v-if="openStreams.includes(stream.key) && modelType === 'npl'" class="cr-panel">
           <div class="fld">
-            <label class="fld-label" :for="`cr-${stream.key}-npl-total`">Total Portfolio Balance (EGP) — for weighting only</label>
+            <label class="fld-label" :for="`cr-${stream.key}-npl-total`">{{ tx('Total Portfolio Balance (EGP) — for weighting only') }}</label>
             <input :id="`cr-${stream.key}-npl-total`" v-model.number="inputs[stream.key].total_portfolio" type="number" class="inp" placeholder="0.00" />
           </div>
           <div class="cr-inds">
             <div v-for="ind in nplIndicators" :key="ind.key" class="cr-stage">
               <div class="row cr-head">
                 <div>
-                  <label class="fld-label" :for="`cr-${stream.key}-${ind.key}`">{{ ind.label }}</label>
-                  <p class="mute small mb0">Weight: {{ (ind.weight * 100).toFixed(0) }}%</p>
+                  <label class="fld-label" :for="`cr-${stream.key}-${ind.key}`">{{ tx(ind.label) }}</label>
+                  <p class="mute small mb0">{{ tx('Weight: {n}%', { n: (ind.weight * 100).toFixed(0) }) }}</p>
                 </div>
                 <span class="cr-score cr-rated" :class="scoreColor(inputs[stream.key][ind.key] || 1)">{{ inputs[stream.key][ind.key] || 1 }}</span>
               </div>
@@ -154,8 +154,8 @@
 
     <!-- run and save -->
     <div v-if="modelType && activeStreams.length" class="row gap2 cr-actions">
-      <button type="button" class="btn" :disabled="calculating" @click="runCalculation">{{ calculating ? 'Calculating...' : 'Run Calculation' }}</button>
-      <button type="button" class="btn btn-line" :disabled="!results || calculating" @click="showSaveModal = true">Save Session</button>
+      <button type="button" class="btn" :disabled="calculating" @click="runCalculation">{{ calculating ? tx('Calculating...') : tx('Run Calculation') }}</button>
+      <button type="button" class="btn btn-line" :disabled="!results || calculating" @click="showSaveModal = true">{{ tx('Save Session') }}</button>
     </div>
 
     <!-- the results -->
@@ -163,14 +163,14 @@
       <section class="card cr-overall cr-rated" :class="ratingBorder(results.overall_rating)">
         <div class="row cr-head">
           <div>
-            <p class="mute small mb0">Overall Portfolio Rating</p>
+            <p class="mute small mb0">{{ tx('Overall Portfolio Rating') }}</p>
             <p class="cr-big">{{ results.overall_rating }}</p>
-            <p class="small mb0">Blended ECL: <strong>{{ results.overall_ecl.toFixed(2) }}%</strong></p>
-            <p class="small mb0">Total Portfolio: <strong>{{ formatNum(results.total_portfolio) }} EGP</strong></p>
+            <p class="small mb0">{{ tx('Blended ECL:') }} <strong>{{ results.overall_ecl.toFixed(2) }}%</strong></p>
+            <p class="small mb0">{{ tx('Total Portfolio:') }} <strong>{{ tx('{formatNum} EGP', { formatNum: formatNum(results.total_portfolio) }) }}</strong></p>
           </div>
           <div class="cr-end">
-            <p class="eyebrow">Model Used</p>
-            <span class="badge" :class="modelType === 'ifrs9' ? 'b-green' : 'cr-violet'">{{ modelType === 'ifrs9' ? 'IFRS 9 Staging' : 'NPL Scorecard' }}</span>
+            <p class="eyebrow">{{ tx('Model Used') }}</p>
+            <span class="badge" :class="modelType === 'ifrs9' ? 'b-green' : 'cr-violet'">{{ modelType === 'ifrs9' ? tx('IFRS 9 Staging') : tx('NPL Scorecard') }}</span>
           </div>
         </div>
       </section>
@@ -182,9 +182,9 @@
             <span class="cr-grade cr-rated" :class="ratingColor(stream.rating)">{{ stream.rating }}</span>
           </div>
           <dl class="cr-facts small">
-            <div><dt>Portfolio Balance</dt><dd>{{ formatNum(stream.portfolio_balance) }}</dd></div>
-            <div><dt>Weighted ECL</dt><dd class="cr-rated" :class="ratingColor(stream.rating)"><strong>{{ stream.weighted_ecl.toFixed(2) }}%</strong></dd></div>
-            <div><dt>ECL Range</dt><dd>{{ stream.suggested_ecl_min }}% – {{ stream.suggested_ecl_max }}%</dd></div>
+            <div><dt>{{ tx('Portfolio Balance') }}</dt><dd>{{ formatNum(stream.portfolio_balance) }}</dd></div>
+            <div><dt>{{ tx('Weighted ECL') }}</dt><dd class="cr-rated" :class="ratingColor(stream.rating)"><strong>{{ stream.weighted_ecl.toFixed(2) }}%</strong></dd></div>
+            <div><dt>{{ tx('ECL Range') }}</dt><dd>{{ stream.suggested_ecl_min }}% – {{ stream.suggested_ecl_max }}%</dd></div>
           </dl>
           <div v-if="modelType === 'ifrs9' && stream.inputs.total_portfolio > 0" class="cr-dist thin" aria-hidden="true">
             <span class="tone-green" :style="{ width: stagePct(stream.stream_key, 'stage1') + '%' }"></span>
@@ -192,14 +192,14 @@
             <span class="tone-red" :style="{ width: stagePct(stream.stream_key, 'stage3') + '%' }"></span>
           </div>
           <div v-if="modelType === 'npl'" class="mt2">
-            <div class="row cr-head mute small"><span>Risk Score</span><span>{{ stream.weighted_score ? stream.weighted_score.toFixed(2) : '—' }} / 5.00</span></div>
+            <div class="row cr-head mute small"><span>{{ tx('Risk Score') }}</span><span>{{ stream.weighted_score ? stream.weighted_score.toFixed(2) : '—' }} / 5.00</span></div>
             <div class="cr-scorebar" aria-hidden="true"><span :class="ratingBgColor(stream.rating)" :style="{ width: ((stream.weighted_score || 0) / 5 * 100) + '%' }"></span></div>
           </div>
         </section>
       </div>
 
       <section class="card">
-        <p class="eyebrow">Rating Scale Reference</p>
+        <p class="eyebrow">{{ tx('Rating Scale Reference') }}</p>
         <div class="cr-bands">
           <span v-for="band in ratingBands" :key="band.rating" class="cr-band"><strong class="cr-rated" :class="ratingColor(band.rating)">{{ band.rating }}</strong> {{ band.ecl_range }}</span>
         </div>
@@ -207,14 +207,14 @@
     </template>
 
     <!-- save a session -->
-    <ZvModal :open="showSaveModal" title="Save Session" dismiss="none" @close="showSaveModal = false">
+    <ZvModal :open="showSaveModal" :title="tx('Save Session')" dismiss="none" @close="showSaveModal = false">
       <div class="fld">
-        <label class="fld-label" for="cr-session-name">Session Name</label>
-        <input id="cr-session-name" v-model="sessionName" type="text" class="inp" placeholder="e.g. Q1 2025 Actual Review" @keyup.enter="saveSession" />
+        <label class="fld-label" for="cr-session-name">{{ tx('Session Name') }}</label>
+        <input id="cr-session-name" v-model="sessionName" type="text" class="inp" :placeholder="tx('e.g. Q1 2025 Actual Review')" @keyup.enter="saveSession" />
       </div>
       <template #footer>
-        <button type="button" class="btn btn-line" @click="showSaveModal = false">Cancel</button>
-        <button type="button" class="btn" :disabled="saving || !sessionName.trim()" @click="saveSession">{{ saving ? 'Saving...' : 'Save' }}</button>
+        <button type="button" class="btn btn-line" @click="showSaveModal = false">{{ tx('Cancel') }}</button>
+        <button type="button" class="btn" :disabled="saving || !sessionName.trim()" @click="saveSession">{{ saving ? tx('Saving...') : tx('Save') }}</button>
       </template>
     </ZvModal>
 
@@ -227,6 +227,7 @@ import { router } from '@inertiajs/vue3'
 import axios from 'axios'
 import ZaveroLayout from '@/Layouts/ZaveroLayout.vue'
 import ZvModal from '@/Components/Zavero/ZvModal.vue'
+import { tx } from '@/i18n/tx'
 
 // ── Props ────────────────────────────────────────────────────────────────────
 const props = defineProps({
@@ -258,18 +259,18 @@ props.activeStreams.forEach(s => {
 
 // ── Static config ─────────────────────────────────────────────────────────────
 const ifrs9Stages = [
-  { key: 'stage1', label: 'Stage 1 — Performing (0–29 DPD)',    color: 'tone-green' },
-  { key: 'stage2', label: 'Stage 2 — Watch List (30–89 DPD)',   color: 'tone-amber' },
-  { key: 'stage3', label: 'Stage 3 — Non-Performing (90+ DPD)', color: 'tone-red'   },
+  { key: 'stage1', label: tx('Stage 1 — Performing (0–29 DPD)'),    color: 'tone-green' },
+  { key: 'stage2', label: tx('Stage 2 — Watch List (30–89 DPD)'),   color: 'tone-amber' },
+  { key: 'stage3', label: tx('Stage 3 — Non-Performing (90+ DPD)'), color: 'tone-red'   },
 ]
 
 const nplIndicators = [
-  { key: 'npl_ratio',            label: 'NPL Ratio',              weight: 0.30, low: 'Low (<2%)',        high: 'High (>15%)'       },
-  { key: 'days_past_due',        label: 'Days Past Due Dist.',    weight: 0.20, low: 'Mostly current',   high: 'Mostly 90+ DPD'    },
-  { key: 'collateral_coverage',  label: 'Collateral Coverage',    weight: 0.15, low: 'Fully secured',    high: 'Unsecured'         },
-  { key: 'client_concentration', label: 'Client Concentration',   weight: 0.15, low: 'Diversified',      high: 'Top 3 > 60%'       },
-  { key: 'portfolio_vintage',    label: 'Portfolio Vintage',      weight: 0.10, low: '>3yr seasoned',    high: '<6mo new book'     },
-  { key: 'sector_concentration', label: 'Sector Concentration',   weight: 0.10, low: 'Multi-sector',     high: 'Single sector'     },
+  { key: 'npl_ratio',            label: tx('NPL Ratio'),              weight: 0.30, low: tx('Low (<2%)'),        high: tx('High (>15%)')       },
+  { key: 'days_past_due',        label: tx('Days Past Due Dist.'),    weight: 0.20, low: tx('Mostly current'),   high: tx('Mostly 90+ DPD')    },
+  { key: 'collateral_coverage',  label: tx('Collateral Coverage'),    weight: 0.15, low: tx('Fully secured'),    high: 'Unsecured'         },
+  { key: 'client_concentration', label: tx('Client Concentration'),   weight: 0.15, low: 'Diversified',      high: tx('Top 3 > 60%')       },
+  { key: 'portfolio_vintage',    label: tx('Portfolio Vintage'),      weight: 0.10, low: '>3yr seasoned',    high: '<6mo new book'     },
+  { key: 'sector_concentration', label: tx('Sector Concentration'),   weight: 0.10, low: 'Multi-sector',     high: tx('Single sector')     },
 ]
 
 const ratingBands = [
@@ -339,7 +340,7 @@ const runCalculation = async () => {
     )
     results.value = data
   } catch (e) {
-    console.error('Calculate error:', e.response?.data ?? e)
+    console.error(tx('Calculate error:'), e.response?.data ?? e)
   } finally {
     calculating.value = false
   }
@@ -359,7 +360,7 @@ const saveSession = async () => {
     sessionName.value = ''
     showHistory.value = true
   } catch (e) {
-    console.error('Save error:', e.response?.data ?? e)
+    console.error(tx('Save error:'), e.response?.data ?? e)
   } finally {
     saving.value = false
   }
@@ -379,7 +380,7 @@ const loadSession = session => {
 
 // ── Delete ────────────────────────────────────────────────────────────────────
 const deleteSession = async id => {
-  if (!confirm('Delete this session?')) return
+  if (!confirm(tx('Delete this session?'))) return
   try {
     await axios.delete(
       route('company.credit-rating.destroy', { company: props.company.id, session: id })
@@ -391,7 +392,7 @@ const deleteSession = async id => {
     if (savedSessions.value.length < 2) exitCompare()
     if (!savedSessions.value.length) showHistory.value = false
   } catch (e) {
-    console.error('Delete error:', e.response?.data ?? e)
+    console.error(tx('Delete error:'), e.response?.data ?? e)
   }
 }
 

@@ -50,7 +50,7 @@ describe('shared rules', () => {
   it('every dialog the user types into says what may close it', () => {
     const silent = pages().flatMap((file) => [...read(file).matchAll(/<ZvModal\b([\s\S]*?)>\n([\s\S]*?)<\/ZvModal>/g)]
       .filter(([, attrs, inner]) => /<(input|textarea|CopyInput)\b/.test(inner) && !/dismiss="(none|backdrop)"/.test(attrs))
-      .map(([, attrs]) => `${file}: ${attrs.match(/title="([^"]*)"/)?.[1]}`))
+      .map(([, attrs]) => `${file}: ${attrs.match(/title="([^"]*)"/)?.[1]?.replace(/^tx\('(.*)'\)$/, '$1')}`))
     // the old dialog of this one also closed on a press outside and on Esc
     expect(silent).toEqual(['js/Pages/Profile/Partials/DeleteUserForm.vue: Are you sure you want to delete your account?'])
   })

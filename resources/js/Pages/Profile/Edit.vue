@@ -4,6 +4,7 @@ import DeleteUserForm from './Partials/DeleteUserForm.vue';
 import UpdatePasswordForm from './Partials/UpdatePasswordForm.vue';
 import UpdateProfileInformationForm from './Partials/UpdateProfileInformationForm.vue';
 import { Head } from '@inertiajs/vue3';
+import { tx } from '@/i18n/tx'
 
 defineProps({
     mustVerifyEmail: {
@@ -16,13 +17,13 @@ defineProps({
 </script>
 
 <template>
-    <Head title="Profile" />
+    <Head :title="tx('Profile')" />
 
     <ZaveroLayout accent="blue">
         <div class="pagehead">
             <div>
-                <p class="eyebrow">Account</p>
-                <h2 class="mb0">Profile</h2>
+                <p class="eyebrow">{{ tx('Account') }}</p>
+                <h2 class="mb0">{{ tx('Profile') }}</h2>
             </div>
         </div>
 

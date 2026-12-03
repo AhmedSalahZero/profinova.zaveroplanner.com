@@ -1,22 +1,22 @@
 <template>
-    <ZaveroLayout accent="blue" :title="'Multivariate Forecast — ' + company.name">
+    <ZaveroLayout accent="blue" :title="tx('Multivariate Forecast — {name}', { name: company.name })">
         <div class="pagehead">
             <div>
-                <Link :href="route('company.statistica.index', { company: company.id })" class="small sx-back">← Statistica</Link>
-                <h2 class="mb0">Multivariate Forecast</h2>
+                <Link :href="route('company.statistica.index', { company: company.id })" class="small sx-back">{{ tx('← Statistica') }}</Link>
+                <h2 class="mb0">{{ tx('Multivariate Forecast') }}</h2>
             </div>
         </div>
 
         <div class="sx-page">
-            <p class="note info small mb0"><strong>How it works:</strong> Select a <strong>target series</strong> (the one you want to forecast) and one or more <strong>predictor series</strong> (series whose movements historically influence the target). The engine fits an OLS regression on the overlapping historical data, then applies those coefficients to each predictor's own Holt-Winters forecast to adjust the target's projection.</p>
+            <p class="note info small mb0"><strong>{{ tx('How it works:') }}</strong> {{ tx('Select a') }} <strong>{{ tx('target series') }}</strong> {{ tx('(the one you want to forecast) and one or more') }} <strong>{{ tx('predictor series') }}</strong> {{ tx('(series whose movements historically influence the target). The engine fits an OLS regression on the overlapping historical data, then applies those coefficients to each predictor\'s own Holt-Winters forecast to adjust the target\'s projection.') }}</p>
 
             <!-- the series to use -->
             <section class="card">
-                <h3>Configure Forecast</h3>
+                <h3>{{ tx('Configure Forecast') }}</h3>
                 <div class="sx-config">
                     <div class="fld">
-                        <p id="sx-target-label" class="fld-label mb0">Target Series <span class="neg">*</span></p>
-                        <p class="mute small mb0">The series you want to forecast</p>
+                        <p id="sx-target-label" class="fld-label mb0">{{ tx('Target Series') }} <span class="neg">*</span></p>
+                        <p class="mute small mb0">{{ tx('The series you want to forecast') }}</p>
                         <div class="sx-choices" role="radiogroup" aria-labelledby="sx-target-label">
                             <label v-for="s in allSeries" :key="'t-' + s.id" class="sx-choice" :class="{ on: selectedTarget === s.id }" :style="{ '--series': s.color }">
                                 <input v-model="selectedTarget" type="radio" :value="s.id" />
@@ -28,8 +28,8 @@
                     </div>
 
                     <div class="fld">
-                        <p id="sx-predictors-label" class="fld-label mb0">Predictor Series <span class="neg">*</span></p>
-                        <p class="mute small mb0">Series whose movements influence the target</p>
+                        <p id="sx-predictors-label" class="fld-label mb0">{{ tx('Predictor Series') }} <span class="neg">*</span></p>
+                        <p class="mute small mb0">{{ tx('Series whose movements influence the target') }}</p>
                         <div class="sx-choices" role="group" aria-labelledby="sx-predictors-label">
                             <label v-for="s in predictorCandidates" :key="'p-' + s.id" class="sx-choice sx-pred" :class="{ on: selectedPredictors.includes(s.id) }" :style="{ '--series': s.color }">
                                 <input v-model="selectedPredictors" type="checkbox" :value="s.id" />
@@ -37,14 +37,14 @@
                                 <span class="sx-choice-name">{{ s.name }}</span>
                                 <span class="small mute">{{ s.unit }}</span>
                             </label>
-                            <p v-if="predictorCandidates.length === 0" class="mute small mb0">Select a target series first</p>
+                            <p v-if="predictorCandidates.length === 0" class="mute small mb0">{{ tx('Select a target series first') }}</p>
                         </div>
                     </div>
                 </div>
 
                 <div class="row gap3 sx-run">
-                    <button type="button" class="btn" :disabled="!canRun" @click="runForecast">Run Forecast<span aria-hidden="true"> ›</span></button>
-                    <span v-if="!canRun && selectedTarget" class="mute small">Select at least one predictor series</span>
+                    <button type="button" class="btn" :disabled="!canRun" @click="runForecast">{{ tx('Run Forecast') }}<span aria-hidden="true"> ›</span></button>
+                    <span v-if="!canRun && selectedTarget" class="mute small">{{ tx('Select at least one predictor series') }}</span>
                 </div>
             </section>
 
@@ -53,29 +53,29 @@
             <template v-if="result">
                 <div class="tiles sx-tiles">
                     <div class="tile">
-                        <span>Target Series</span>
+                        <span>{{ tx('Target Series') }}</span>
                         <b class="t-sm">{{ result.target.name }}</b>
                     </div>
                     <div class="tile">
-                        <span>R² (Fit Quality)</span>
+                        <span>{{ tx('R² (Fit Quality)') }}</span>
                         <b class="num" :class="rSquaredColor">{{ (result.r_squared * 100).toFixed(1) }}%</b>
                         <span>{{ rSquaredLabel }}</span>
                     </div>
                     <div class="tile">
-                        <span>Overlap Points</span>
+                        <span>{{ tx('Overlap Points') }}</span>
                         <b class="num">{{ result.overlap_count }}</b>
-                        <span>shared historical dates</span>
+                        <span>{{ tx('shared historical dates') }}</span>
                     </div>
                     <div class="tile">
-                        <span>Predictors Used</span>
+                        <span>{{ tx('Predictors Used') }}</span>
                         <b class="num">{{ result.predictors.length }}</b>
-                        <span>series</span>
+                        <span>{{ tx('series') }}</span>
                     </div>
                 </div>
 
                 <!-- the regression coefficients -->
                 <section class="card">
-                    <h3>Regression Coefficients</h3>
+                    <h3>{{ tx('Regression Coefficients') }}</h3>
                     <div class="sx-coefs">
                         <div v-for="c in result.coefficients" :key="c.series_id" class="sx-coef" :style="{ '--series': predictorColor(c.series_id) }">
                             <i class="sx-dot" aria-hidden="true"></i>
@@ -85,29 +85,29 @@
                             </div>
                         </div>
                     </div>
-                    <p class="mute small mb0 sx-after">A coefficient of +0.5 means: for every 1-unit increase in that predictor (historically), the target moved +0.5 units. Applied to each predictor's future forecast delta.</p>
+                    <p class="mute small mb0 sx-after">{{ tx('A coefficient of +0.5 means: for every 1-unit increase in that predictor (historically), the target moved +0.5 units. Applied to each predictor\'s future forecast delta.') }}</p>
                 </section>
 
                 <!-- the chart -->
                 <section class="card">
                     <div class="row sx-head">
-                        <h3 class="mb0">{{ result.target.name }} — Adjusted Forecast</h3>
+                        <h3 class="mb0">{{ tx('{name} — Adjusted Forecast', { name: result.target.name }) }}</h3>
                         <div class="chart-leg">
-                            <span class="mv-leg-hist"><i aria-hidden="true"></i>Historical</span>
-                            <span class="mv-leg-base"><i aria-hidden="true"></i>Baseline (HW only)</span>
-                            <span class="mv-leg-fc"><i aria-hidden="true"></i>Adjusted Forecast</span>
-                            <span class="mv-leg-band"><i aria-hidden="true"></i>Confidence Band</span>
+                            <span class="mv-leg-hist"><i aria-hidden="true"></i>{{ tx('Historical') }}</span>
+                            <span class="mv-leg-base"><i aria-hidden="true"></i>{{ tx('Baseline (HW only)') }}</span>
+                            <span class="mv-leg-fc"><i aria-hidden="true"></i>{{ tx('Adjusted Forecast') }}</span>
+                            <span class="mv-leg-band"><i aria-hidden="true"></i>{{ tx('Confidence Band') }}</span>
                         </div>
                     </div>
                     <div class="sx-scroll">
-                        <svg ref="mainChart" class="sx-chart-svg" :height="chartHeight" :viewBox="`0 0 ${chartWidth} ${chartHeight}`" preserveAspectRatio="none" role="img" :aria-label="result.target.name + ' history and adjusted forecast'">
+                        <svg ref="mainChart" class="sx-chart-svg" :height="chartHeight" :viewBox="`0 0 ${chartWidth} ${chartHeight}`" preserveAspectRatio="none" role="img" :aria-label="tx('{name} history and adjusted forecast', { name: result.target.name })">
                             <path :d="confidenceBandPath" class="mv-band" />
                             <polyline :points="historicalPoints" class="mv-hist" />
                             <polyline :points="baselinePoints" class="mv-base" />
                             <polyline :points="forecastPoints" class="mv-fc" />
                             <line v-if="dividerX !== null" :x1="dividerX" y1="20" :x2="dividerX" :y2="chartHeight - 30" class="mv-div" />
                             <text v-for="(tick, i) in yTicks" :key="'y' + i" :x="chartPad.left - 6" :y="yScale(tick) + 4" text-anchor="end" font-size="10" class="sx-axis">{{ formatTick(tick) }}</text>
-                            <text v-for="(label, i) in xLabels" :key="'x' + i" :x="label.x" :y="chartHeight - 6" text-anchor="middle" font-size="10" class="sx-axis">{{ label.text }}</text>
+                            <text v-for="(label, i) in xLabels" :key="'x' + i" :x="label.x" :y="chartHeight - 6" text-anchor="middle" font-size="10" class="sx-axis">{{ tx(label.text) }}</text>
                         </svg>
                     </div>
                 </section>
@@ -115,19 +115,19 @@
                 <!-- the forecast values -->
                 <section class="card">
                     <div class="row sx-head">
-                        <h3 class="mb0">Forecast Values — {{ result.target.name }}</h3>
+                        <h3 class="mb0">{{ tx('Forecast Values — {name}', { name: result.target.name }) }}</h3>
                         <span class="small mute">{{ result.target.unit }}</span>
                     </div>
                     <div class="tw nomax mv-table">
                         <table>
                             <thead>
                                 <tr>
-                                    <th>Date</th>
-                                    <th class="num">Baseline (HW)</th>
-                                    <th class="num">Adjusted Forecast</th>
-                                    <th class="num">Upper Band</th>
-                                    <th class="num">Lower Band</th>
-                                    <th class="num">Δ vs Baseline</th>
+                                    <th>{{ tx('Date') }}</th>
+                                    <th class="num">{{ tx('Baseline (HW)') }}</th>
+                                    <th class="num">{{ tx('Adjusted Forecast') }}</th>
+                                    <th class="num">{{ tx('Upper Band') }}</th>
+                                    <th class="num">{{ tx('Lower Band') }}</th>
+                                    <th class="num">{{ tx('Δ vs Baseline') }}</th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -150,16 +150,16 @@
                         <div class="row gap2 sx-pred-head">
                             <i class="sx-dot" aria-hidden="true"></i>
                             <strong>{{ p.name }}</strong>
-                            <span class="small mute sx-pred-unit">{{ p.unit }} · predictor forecast</span>
+                            <span class="small mute sx-pred-unit">{{ tx('{unit} · predictor forecast', { unit: p.unit }) }}</span>
                         </div>
                         <div class="tw sx-pred-table">
                             <table>
                                 <thead>
                                     <tr>
-                                        <th>Date</th>
-                                        <th class="num">Forecast</th>
-                                        <th class="num">Upper</th>
-                                        <th class="num">Lower</th>
+                                        <th>{{ tx('Date') }}</th>
+                                        <th class="num">{{ tx('Forecast') }}</th>
+                                        <th class="num">{{ tx('Upper') }}</th>
+                                        <th class="num">{{ tx('Lower') }}</th>
                                     </tr>
                                 </thead>
                                 <tbody>
@@ -170,7 +170,7 @@
                                         <td class="num small mute">{{ fmt(row.lower) }}</td>
                                     </tr>
                                     <tr v-if="!p.forecast || p.forecast.length === 0">
-                                        <td colspan="4" class="tc small mute">Not enough data to forecast this predictor</td>
+                                        <td colspan="4" class="tc small mute">{{ tx('Not enough data to forecast this predictor') }}</td>
                                     </tr>
                                 </tbody>
                             </table>
@@ -186,6 +186,7 @@
 import { ref, computed } from 'vue'
 import { Head, Link, router } from '@inertiajs/vue3'
 import ZaveroLayout from '@/Layouts/ZaveroLayout.vue'
+import { tx } from '@/i18n/tx'
 
 const props = defineProps({
     company:      { type: Object, required: true },
@@ -243,10 +244,10 @@ const rSquaredColor = computed(() => {
 })
 const rSquaredLabel = computed(() => {
     const r = props.result?.r_squared ?? 0
-    if (r >= 0.75) return 'Strong fit'
-    if (r >= 0.50) return 'Moderate fit'
-    if (r >= 0.25) return 'Weak fit'
-    return 'Poor fit'
+    if (r >= 0.75) return tx('Strong fit')
+    if (r >= 0.50) return tx('Moderate fit')
+    if (r >= 0.25) return tx('Weak fit')
+    return tx('Poor fit')
 })
 
 // ── SVG chart calculations ────────────────────────────────────────────────

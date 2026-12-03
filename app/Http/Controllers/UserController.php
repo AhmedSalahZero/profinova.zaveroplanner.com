@@ -61,12 +61,24 @@ class UserController extends Controller
             $companies = Company::where('id', $authUser->company_id)->get(['id', 'name']);
         }
 
+        // Super admin opening "Add User" from inside a company (?company_id=5): the new user belongs
+        // to that company, so the company is fixed and the form does not ask for it.
+        $lockedCompanyId = null;
+        if ($authUser->is_super_admin && request()->filled('company_id')) {
+            $lockedCompany = Company::where('is_active', true)->find((int) request('company_id'), ['id', 'name']);
+            if ($lockedCompany) {
+                $lockedCompanyId = $lockedCompany->id;
+                $companies       = collect([$lockedCompany]);
+            }
+        }
+
         // For company admins: pass their limit and the current company user count
         // so the frontend can show a usage indicator.
         $userLimit = $authUser->is_super_admin ? null : $authUser->max_users;
         $userCount = $authUser->is_super_admin ? 0    : $authUser->companyUserCount();
 
         return Inertia::render('Users/Create', [
+            'lockedCompanyId' => $lockedCompanyId,
             'companies'   => $companies,
             'roles'       => $this->roleOptions($authUser),
             'authRole'    => $authUser->is_super_admin ? 'super_admin' : $authUser->role,
@@ -126,6 +138,13 @@ class UserController extends Controller
                                 ? ($data['max_users'] ?? null)
                                 : null,
         ]);
+
+        // Added from inside a company: go back to that company's page
+        $backToCompany = (int) $request->input('return_to_company');
+        if ($authUser->is_super_admin && $backToCompany > 0 && $backToCompany === (int) $data['company_id']) {
+            return redirect()->route('companies.show', $backToCompany)
+                ->with('success', 'User created successfully.');
+        }
 
         return redirect()->route('users.index')
             ->with('success', 'User created successfully.');

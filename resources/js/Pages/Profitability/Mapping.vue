@@ -1,26 +1,26 @@
 <template>
-  <Head :title="`P&L Mapping — ${company.name}`" />
+  <Head :title="tx('P&L Mapping — {name}', { name: company.name })" />
   <ZaveroLayout accent="blue">
 
     <div class="pagehead">
       <div>
-        <Link :href="`/companies/${company.id}`" class="backlink">← Back to {{ company.name }}</Link>
-        <h2 class="mt2">P&amp;L Category Mapping</h2>
-        <p class="lead mb0">{{ company.name }} — Assign each expense category to its P&amp;L line. Done once, reused everywhere.</p>
+        <Link :href="`/companies/${company.id}`" class="backlink">{{ tx('← Back to {name}', { name: company.name }) }}</Link>
+        <h2 class="mt2">{{ tx('P&L Category Mapping') }}</h2>
+        <p class="lead mb0">{{ tx('{name} — Assign each expense category to its P&L line. Done once, reused everywhere.', { name: company.name }) }}</p>
       </div>
       <div class="actions">
-        <Link :href="`/companies/${company.id}/profitability`" class="btn btn-line">← Back to Dashboard</Link>
+        <Link :href="`/companies/${company.id}/profitability`" class="btn btn-line">{{ tx('← Back to Dashboard') }}</Link>
         <button type="button" class="btn" :disabled="saving" @click="saveAll">
-          {{ saving ? 'Saving...' : 'Save Mappings' }}
+          {{ saving ? tx('Saving...') : tx('Save Mappings') }}
         </button>
       </div>
     </div>
 
-    <div v-if="saved" class="note ok">✓ Mappings saved successfully!</div>
+    <div v-if="saved" class="note ok">{{ tx('✓ Mappings saved successfully!') }}</div>
 
     <!-- the P&L lines and how they add up -->
     <section class="card">
-      <p class="eyebrow">How the P&amp;L waterfall is built</p>
+      <p class="eyebrow">{{ tx('How the P&L waterfall is built') }}</p>
       <div class="pl-keys">
         <div v-for="(label, key) in plLines" :key="key" class="pl-key" :class="lineColor(key)">
           <span class="pl-dot" aria-hidden="true"></span>
@@ -31,28 +31,24 @@
         </div>
       </div>
       <p class="mute small mt3 mb0">
-        <strong class="pl-ink">Formula:</strong>
-        Revenue − COGS = <b class="pl-term tone-green">Gross Profit</b> →
-        − OpEx − Other = <b class="pl-term tone-blue">EBITDA</b> →
-        − D&amp;A = <b class="pl-term tone-violet">EBIT</b> →
-        − Interest = <b class="pl-term tone-amber">EBT</b> →
-        − Tax = <b class="pl-term tone-green">Net Profit</b>
+        <strong class="pl-ink">{{ tx('Formula:') }}</strong>
+        {{ tx('Revenue − COGS =') }} <b class="pl-term tone-green">{{ tx('Gross Profit') }}</b> {{ tx('→ − OpEx − Other =') }} <b class="pl-term tone-blue">{{ tx('EBITDA') }}</b> {{ tx('→ − D&A =') }} <b class="pl-term tone-violet">{{ tx('EBIT') }}</b> {{ tx('→ − Interest =') }} <b class="pl-term tone-amber">{{ tx('EBT') }}</b> {{ tx('→ − Tax =') }} <b class="pl-term tone-green">{{ tx('Net Profit') }}</b>
       </p>
     </section>
 
     <!-- every category on one line -->
     <div class="row pl-bulk">
-      <span class="eyebrow mb0">Bulk assign:</span>
+      <span class="eyebrow mb0">{{ tx('Bulk assign:') }}</span>
       <button v-for="(label, key) in plLines" :key="key" type="button" class="pl-pill" :class="lineColor(key)" @click="assignAll(key)">
-        All → {{ lineShort(key) }}
+        {{ tx('All → {lineShort}', { lineShort: lineShort(key) }) }}
       </button>
     </div>
 
     <!-- the categories -->
     <section class="card">
       <div class="row pl-head">
-        <p class="eyebrow mb0">{{ categories.length }} Expense Categories</p>
-        <p class="mute small mb0 pl-count">{{ unmappedCount }} unmapped</p>
+        <p class="eyebrow mb0">{{ tx('{n} Expense Categories', { n: categories.length }) }}</p>
+        <p class="mute small mb0 pl-count">{{ tx('{unmappedCount} unmapped', { unmappedCount: unmappedCount }) }}</p>
       </div>
 
       <div v-for="cat in categories" :key="cat" class="pl-row">
@@ -60,7 +56,7 @@
           <span class="pl-dot" :class="localMappings[cat] ? lineColor(localMappings[cat]) : ''" aria-hidden="true"></span>
           <strong>{{ cat }}</strong>
         </div>
-        <div class="pl-pills" role="group" :aria-label="`P&L line of ${cat}`">
+        <div class="pl-pills" role="group" :aria-label="tx('P&L line of {cat}', { cat: cat })">
           <button v-for="(label, key) in plLines" :key="key" type="button" class="pl-pill" :class="[lineColor(key), { on: localMappings[cat] === key }]"
             :aria-pressed="String(localMappings[cat] === key)" @click="localMappings[cat] = key">
             {{ lineShort(key) }}
@@ -71,7 +67,7 @@
 
     <div class="toolbar pl-bar">
       <button type="button" class="btn" :disabled="saving" @click="saveAll">
-        {{ saving ? 'Saving...' : 'Save All Mappings' }}
+        {{ saving ? tx('Saving...') : tx('Save All Mappings') }}
       </button>
     </div>
 
@@ -83,6 +79,7 @@ import { ref, computed, reactive } from 'vue'
 import { Head, Link } from '@inertiajs/vue3'
 import ZaveroLayout from '@/Layouts/ZaveroLayout.vue'
 import axios from 'axios'
+import { tx } from '@/i18n/tx'
 
 const props = defineProps({
   company:    Object,

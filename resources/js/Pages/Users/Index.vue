@@ -27,7 +27,7 @@
         <label for="us-role" class="vh">{{ t('users.allRoles') }}</label>
         <select id="us-role" v-model="filterRole" class="sel">
           <option value="">{{ t('users.allRoles') }}</option>
-          <option v-for="r in roleOptions" :key="r.value" :value="r.value">{{ r.label }}</option>
+          <option v-for="r in roleOptions" :key="r.value" :value="r.value">{{ tx(r.label) }}</option>
         </select>
       </div>
       <div class="fld">
@@ -87,6 +87,7 @@ import { useI18n } from 'vue-i18n'
 import { Head, Link, router } from '@inertiajs/vue3'
 import ZaveroLayout from '@/Layouts/ZaveroLayout.vue'
 import ZvModal from '@/Components/Zavero/ZvModal.vue'
+import { tx } from '@/i18n/tx'
 
 const { t } = useI18n()
 

@@ -1,59 +1,59 @@
 <template>
-  <Head :title="`Revenues Reports — ${company.name}`" />
+  <Head :title="tx('Revenues Reports — {name}', { name: company.name })" />
   <ZaveroLayout accent="blue">
 
     <div class="pagehead">
       <div>
-        <Link :href="`/companies/${company.id}`" class="backlink">← Back to {{ company.name }}</Link>
-        <p class="eyebrow mt2">Revenues Analysis</p>
-        <h2>Revenues Reports</h2>
-        <p class="lead mb0">Build and run analytical reports on your revenues data</p>
+        <Link :href="`/companies/${company.id}`" class="backlink">{{ tx('← Back to {name}', { name: company.name }) }}</Link>
+        <p class="eyebrow mt2">{{ tx('Revenues Analysis') }}</p>
+        <h2>{{ tx('Revenues Reports') }}</h2>
+        <p class="lead mb0">{{ tx('Build and run analytical reports on your revenues data') }}</p>
       </div>
-      <Link :href="`/companies/${company.id}/revenues/upload`" class="btn btn-line">Upload Data</Link>
+      <Link :href="`/companies/${company.id}/revenues/upload`" class="btn btn-line">{{ tx('Upload Data') }}</Link>
     </div>
 
     <!-- no data yet -->
     <div v-if="!hasData" class="empty">
-      <h3 class="mb0">No Revenues Data Yet</h3>
-      <p class="mute mb0">Upload your revenues data first before running reports</p>
-      <Link :href="`/companies/${company.id}/revenues/upload`" class="btn">Upload Data Now</Link>
+      <h3 class="mb0">{{ tx('No Revenues Data Yet') }}</h3>
+      <p class="mute mb0">{{ tx('Upload your revenues data first before running reports') }}</p>
+      <Link :href="`/companies/${company.id}/revenues/upload`" class="btn">{{ tx('Upload Data Now') }}</Link>
     </div>
 
     <template v-else>
 
       <!-- the report builder -->
       <section class="card">
-        <p class="eyebrow">Report Builder</p>
+        <p class="eyebrow">{{ tx('Report Builder') }}</p>
 
-        <p class="fld-label mb2">Report Type</p>
-        <div class="rp-types" role="group" aria-label="Report Type">
+        <p class="fld-label mb2">{{ tx('Report Type') }}</p>
+        <div class="rp-types" role="group" :aria-label="tx('Report Type')">
           <button v-for="rt in reportTypes" :key="rt.key" type="button" class="rp-type" :class="{ on: params.report_type === rt.key }"
             :aria-pressed="String(params.report_type === rt.key)" @click="params.report_type = rt.key">
-            <strong>{{ rt.label }}</strong>
-            <span v-if="rt.description" class="mute small">{{ rt.description }}</span>
+            <strong>{{ tx(rt.label) }}</strong>
+            <span v-if="rt.description" class="mute small">{{ tx(rt.description) }}</span>
           </button>
         </div>
 
         <div class="rp-grid mt3">
           <label class="fld">
-            <span class="fld-label">Date From</span>
+            <span class="fld-label">{{ tx('Date From') }}</span>
             <input v-model="params.date_from" type="date" class="inp" />
           </label>
           <label class="fld">
-            <span class="fld-label">Date To</span>
+            <span class="fld-label">{{ tx('Date To') }}</span>
             <input v-model="params.date_to" type="date" class="inp" />
           </label>
           <label v-if="showPeriodSelector" class="fld">
-            <span class="fld-label">Period Group</span>
+            <span class="fld-label">{{ tx('Period Group') }}</span>
             <select v-model="params.period" class="sel">
-              <option value="monthly">Monthly</option>
-              <option value="quarterly">Quarterly (Q1–Q4)</option>
-              <option value="semi_annually">Semi-Annually (H1–H2)</option>
-              <option value="annually">Annually</option>
+              <option value="monthly">{{ tx('Monthly') }}</option>
+              <option value="quarterly">{{ tx('Quarterly (Q1–Q4)') }}</option>
+              <option value="semi_annually">{{ tx('Semi-Annually (H1–H2)') }}</option>
+              <option value="annually">{{ tx('Annually') }}</option>
             </select>
           </label>
           <label class="fld">
-            <span class="fld-label">Metric</span>
+            <span class="fld-label">{{ tx('Metric') }}</span>
             <select v-model="params.metric" class="sel">
               <option v-for="(label, key) in metricFields" :key="key" :value="key">{{ label }}</option>
             </select>
@@ -77,25 +77,25 @@
 
         <div v-if="params.report_type === 'period_comparison'" class="rp-grid mt3">
           <label class="fld">
-            <span class="fld-label">Compare Period From</span>
+            <span class="fld-label">{{ tx('Compare Period From') }}</span>
             <input v-model="params.compare_from" type="date" class="inp" />
           </label>
           <label class="fld">
-            <span class="fld-label">Compare Period To</span>
+            <span class="fld-label">{{ tx('Compare Period To') }}</span>
             <input v-model="params.compare_to" type="date" class="inp" />
           </label>
         </div>
 
         <label v-if="params.report_type === 'single_dimension'" class="fld rp-topn mt3">
-          <span class="fld-label">Top N Results</span>
+          <span class="fld-label">{{ tx('Top N Results') }}</span>
           <input v-model.number="params.top_n" type="number" min="1" max="500" class="inp" />
         </label>
 
         <div class="row mt3">
           <button type="button" class="btn" :disabled="running || !params.report_type || !params.date_from || !params.date_to" @click="runReport">
-            {{ running ? 'Running...' : 'Run Report' }}
+            {{ running ? tx('Running...') : tx('Run Report') }}
           </button>
-          <button v-if="result" type="button" class="btn btn-line" @click="result = null">Clear Results</button>
+          <button v-if="result" type="button" class="btn btn-line" @click="result = null">{{ tx('Clear Results') }}</button>
         </div>
       </section>
 
@@ -108,7 +108,7 @@
           </div>
           <button type="button" class="btn btn-line" :disabled="exporting" @click="exportToExcel">
             <ZvIcon name="download" :size="16" />
-            {{ exporting ? 'Exporting...' : 'Export to Excel' }}
+            {{ exporting ? tx('Exporting...') : tx('Export to Excel') }}
           </button>
         </div>
 
@@ -124,15 +124,15 @@
                 <th>#</th>
                 <th>{{ fields[result.dimension] || result.dimension }}</th>
                 <th class="num">{{ metricFields[result.metric] || result.metric }}</th>
-                <th class="num">Records</th>
-                <th class="num">% Share</th>
-                <th>Bar</th>
+                <th class="num">{{ tx('Records') }}</th>
+                <th class="num">{{ tx('% Share') }}</th>
+                <th>{{ tx('Bar') }}</th>
               </tr>
             </thead>
             <tbody>
               <tr v-for="(row, i) in result.rows" :key="i">
                 <td>{{ i + 1 }}</td>
-                <td class="name-cell">{{ row.label }}</td>
+                <td class="name-cell">{{ tx(row.label) }}</td>
                 <td class="num">{{ fmt(row.value) }}</td>
                 <td class="num">{{ Number(row.transactions).toLocaleString() }}</td>
                 <td class="num">{{ getShare(row.value, result.rows).toFixed(1) }}%</td>
@@ -141,7 +141,7 @@
             </tbody>
             <tfoot>
               <tr class="tot">
-                <td colspan="2">Total</td>
+                <td colspan="2">{{ tx('Total') }}</td>
                 <td class="num">{{ fmt(result.rows.reduce((s,r)=>s+parseFloat(r.value||0),0)) }}</td>
                 <td class="num">{{ result.rows.reduce((s,r)=>s+parseInt(r.transactions||0),0).toLocaleString() }}</td>
                 <td colspan="2" class="num">100%</td>
@@ -155,9 +155,9 @@
           <table>
             <thead>
               <tr>
-                <th>Period</th>
+                <th>{{ tx('Period') }}</th>
                 <th class="num">{{ metricFields[result.metric] || result.metric }}</th>
-                <th class="num">vs Previous</th>
+                <th class="num">{{ tx('vs Previous') }}</th>
               </tr>
             </thead>
             <tbody>
@@ -180,12 +180,12 @@
               <tr>
                 <th>{{ fields[result.dim1] || result.dim1 }}</th>
                 <th v-for="col in result.columns" :key="col" class="num">{{ col }}</th>
-                <th class="num">Total</th>
+                <th class="num">{{ tx('Total') }}</th>
               </tr>
             </thead>
             <tbody>
               <tr v-for="(row, i) in result.rows" :key="i">
-                <td class="name-cell">{{ row.label }}</td>
+                <td class="name-cell">{{ tx(row.label) }}</td>
                 <td v-for="col in result.columns" :key="col" class="num">{{ fmt(row[col] || 0) }}</td>
                 <td class="num rp-total">{{ fmt(result.columns.reduce((s,c)=>s+(row[c]||0), 0)) }}</td>
               </tr>
@@ -198,21 +198,21 @@
           <table>
             <thead>
               <tr>
-                <th>Label</th>
-                <th class="num">Period 1</th>
-                <th class="num">Period 2</th>
-                <th class="num">Change %</th>
+                <th>{{ tx('Label') }}</th>
+                <th class="num">{{ tx('Period 1') }}</th>
+                <th class="num">{{ tx('Period 2') }}</th>
+                <th class="num">{{ tx('Change %') }}</th>
               </tr>
             </thead>
             <tbody>
               <tr v-for="(row, i) in result.rows" :key="i">
-                <td class="name-cell">{{ row.label }}</td>
+                <td class="name-cell">{{ tx(row.label) }}</td>
                 <td class="num">{{ fmt(row.period1) }}</td>
                 <td class="num">{{ fmt(row.period2) }}</td>
                 <td v-if="row.change !== null" class="num" :class="row.change >= 0 ? 'pos' : 'neg'">
                   {{ row.change >= 0 ? '▲' : '▼' }} {{ Math.abs(row.change) }}%
                 </td>
-                <td v-else class="num dim">N/A</td>
+                <td v-else class="num dim">{{ tx('N/A') }}</td>
               </tr>
             </tbody>
           </table>
@@ -225,7 +225,7 @@
               <tr>
                 <th>{{ fields[result.dim1] || result.dim1 }} / {{ fields[result.dim2] || result.dim2 }}</th>
                 <th v-for="p in result.periods" :key="p" class="num">{{ p }}</th>
-                <th class="num">Total</th>
+                <th class="num">{{ tx('Total') }}</th>
               </tr>
             </thead>
             <tbody>
@@ -233,7 +233,7 @@
                 <tr class="sub rp-parent" @click="toggleExpand(parent.label)">
                   <td class="name-cell">
                     <button type="button" class="rp-toggle" :aria-expanded="String(expanded.has(parent.label))" @click.stop="toggleExpand(parent.label)">
-                      <span aria-hidden="true">{{ expanded.has(parent.label) ? '▾' : '▸' }}</span> {{ parent.label }}
+                      <span aria-hidden="true">{{ expanded.has(parent.label) ? '▾' : '▸' }}</span> {{ tx(parent.label) }}
                     </button>
                   </td>
                   <td v-for="p in result.periods" :key="p" class="num">
@@ -246,7 +246,7 @@
                 </tr>
                 <template v-if="expanded.has(parent.label)">
                   <tr v-for="(child, ci) in parent.children" :key="ci">
-                    <td class="name-cell rp-child">{{ child.label }}</td>
+                    <td class="name-cell rp-child">{{ tx(child.label) }}</td>
                     <td v-for="p in result.periods" :key="p" class="num">{{ fmt(child.cells[p]?.value || 0) }}</td>
                     <td class="num">{{ fmt(child.total) }}</td>
                   </tr>
@@ -269,6 +269,7 @@ import { loadChart } from '@/Utils/loadChart.js'
 import ZvIcon from '@/Components/Zavero/ZvIcon.vue'
 import { chartColours, seriesColour, withAlpha, onThemeChange } from '@/Utils/zvChartColors.js'
 import axios from 'axios'
+import { tx } from '@/i18n/tx'
 
 const props = defineProps({
   company:         Object,
@@ -341,7 +342,7 @@ function renderChart(data) {
     const rows = [...data.rows].slice(0, 20)
     chartInstance = new Chart(ctx, {
       type: 'bar',
-      data: { labels: rows.map(r => r.label), datasets: [{ label: 'Value', data: rows.map(r => parseFloat(r.value)||0), backgroundColor: rows.map((_,i) => withAlpha(col(i), 0.85)), borderColor: rows.map((_,i) => col(i)), borderWidth:1, borderRadius:4 }] },
+      data: { labels: rows.map(r => r.label), datasets: [{ label: tx('Value'), data: rows.map(r => parseFloat(r.value)||0), backgroundColor: rows.map((_,i) => withAlpha(col(i), 0.85)), borderColor: rows.map((_,i) => col(i)), borderWidth:1, borderRadius:4 }] },
       options: { ...chartDefaults(c), indexAxis:'y', scales: horizontalScales(c), plugins:{ ...chartDefaults(c).plugins, legend:{display:false} } }
     })
   } else if (data.type === 'trend') {
@@ -367,8 +368,8 @@ function renderChart(data) {
     chartInstance = new Chart(ctx, {
       type: 'bar',
       data: { labels: rows.map(r=>r.label), datasets: [
-        { label:`Period 1 (${data.period1.from} → ${data.period1.to})`, data:rows.map(r=>parseFloat(r.period1)||0), backgroundColor:withAlpha(c.tone.blue,0.8), borderColor:c.tone.blue, borderWidth:1, borderRadius:3 },
-        { label:`Period 2 (${data.period2.from} → ${data.period2.to})`, data:rows.map(r=>parseFloat(r.period2)||0), backgroundColor:withAlpha(c.tone.green,0.8), borderColor:c.tone.green, borderWidth:1, borderRadius:3 }
+        { label:tx('Period 1 ({from} → {to})', { from: data.period1.from, to: data.period1.to }), data:rows.map(r=>parseFloat(r.period1)||0), backgroundColor:withAlpha(c.tone.blue,0.8), borderColor:c.tone.blue, borderWidth:1, borderRadius:3 },
+        { label:tx('Period 2 ({from} → {to})', { from: data.period2.from, to: data.period2.to }), data:rows.map(r=>parseFloat(r.period2)||0), backgroundColor:withAlpha(c.tone.green,0.8), borderColor:c.tone.green, borderWidth:1, borderRadius:3 }
       ]},
       options: chartDefaults(c)
     })
@@ -393,9 +394,9 @@ const params = ref({
 const showPeriodSelector = computed(() => ['trend','two_factors_trend'].includes(params.value.report_type))
 const showDimension1     = computed(() => ['single_dimension','matrix','period_comparison','two_factors_trend'].includes(params.value.report_type))
 const showDimension2     = computed(() => ['matrix','two_factors_trend'].includes(params.value.report_type))
-const dimension1Label    = computed(() => ({ matrix:'Dimension 1 (Rows)', two_factors_trend:'Factor 1 (Parent Rows)' }[params.value.report_type] ?? 'Dimension'))
-const dimension2Label    = computed(() => ({ matrix:'Dimension 2 (Columns)', two_factors_trend:'Factor 2 (Sub Rows)' }[params.value.report_type] ?? 'Dimension 2'))
-const resultTitle        = computed(() => props.reportTypes.find(r => r.key === params.value.report_type)?.label ?? 'Report Results')
+const dimension1Label    = computed(() => ({ matrix:tx('Dimension 1 (Rows)'), two_factors_trend:tx('Factor 1 (Parent Rows)') }[params.value.report_type] ?? 'Dimension'))
+const dimension2Label    = computed(() => ({ matrix:tx('Dimension 2 (Columns)'), two_factors_trend:tx('Factor 2 (Sub Rows)') }[params.value.report_type] ?? tx('Dimension 2')))
+const resultTitle        = computed(() => props.reportTypes.find(r => r.key === params.value.report_type)?.label ?? tx('Report Results'))
 
 async function runReport() {
   running.value = true; result.value = null; expanded.value = new Set()

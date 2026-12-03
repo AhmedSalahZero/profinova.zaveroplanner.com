@@ -19,6 +19,9 @@ export function setLocale(locale) {
     i18n.global.locale.value = locale
     localStorage.setItem('fv_locale', locale)
 
+    // Also keep the language in a cookie so the server can send Arabic messages
+    document.cookie = 'fv_locale=' + locale + '; path=/; max-age=31536000; SameSite=Lax'
+
     // Set HTML dir and lang attributes for RTL support
     document.documentElement.setAttribute('dir',  locale === 'ar' ? 'rtl' : 'ltr')
     document.documentElement.setAttribute('lang', locale)

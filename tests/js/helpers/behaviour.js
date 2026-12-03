@@ -57,7 +57,7 @@ export async function openPage(name, { props = {}, locale = 'en', page = {} } = 
     props: { ...defaultProps(name, component), ...props },
     attachTo: document.body,
     global: {
-      plugins: [i18n, createPinia()],
+      plugins: [createPinia()],
       mocks: { route: globalThis.route, $page: inertia.page },
       stubs: { ZaveroLayout: Shell, GuestLayout: Shell, StudyBar: true },
       config: { warnHandler: () => {}, errorHandler: (e) => problems.push(e?.stack ?? String(e)) },

@@ -138,7 +138,7 @@ class FinancialStudyController extends Controller
     $rules = [
         'name'                   => 'required|string|max:255',
         'study_currency'         => 'required|string|in:EGP,USD,EUR,GBP,SAR,AED',
-        'start_date'             => 'required|string',
+        'start_date'             => ['required', 'string', 'regex:/^(20\d{2}|2100)-(0[1-9]|1[0-2])$/'],
         'duration_years'         => 'required|integer|min:1|max:20',
         'corporate_tax_rate'     => 'required|numeric|min:0|max:100',
         'salary_tax_rate'        => 'required|numeric|min:0|max:100',
@@ -163,7 +163,7 @@ class FinancialStudyController extends Controller
         $rules['perpetual_growth_rate_pct']  = 'required|numeric|min:0|max:20';
     }
 
-    $request->validate($rules);
+    $request->validate($rules, ['start_date.regex' => 'The study start must be a month and year between 2000 and 2100.']);
 
     // The gross salary is net ÷ (1 − salary tax − social insurance) (SalaryGrossUp): the two must stay below 100%.
     if ($salaryRatesMessage = SalaryGrossUp::invalidRatesMessage($request->salary_tax_rate, $request->social_insurance_rate)) {
@@ -342,7 +342,7 @@ class FinancialStudyController extends Controller
     $rules = [
         'name'                   => 'required|string|max:255',
         'study_currency'         => 'required|string|in:EGP,USD,EUR,GBP,SAR,AED',
-        'start_date'             => 'required|string',
+        'start_date'             => ['required', 'string', 'regex:/^(20\d{2}|2100)-(0[1-9]|1[0-2])$/'],
         'duration_years'         => 'required|integer|min:1|max:20',
         'corporate_tax_rate'     => 'required|numeric|min:0|max:100',
         'salary_tax_rate'        => 'required|numeric|min:0|max:100',
@@ -366,7 +366,7 @@ class FinancialStudyController extends Controller
         $rules['perpetual_growth_rate_pct']  = 'required|numeric|min:0|max:20';
     }
 
-    $request->validate($rules);
+    $request->validate($rules, ['start_date.regex' => 'The study start must be a month and year between 2000 and 2100.']);
 
     // The gross salary is net ÷ (1 − salary tax − social insurance) (SalaryGrossUp): the two must stay below 100%.
     if ($salaryRatesMessage = SalaryGrossUp::invalidRatesMessage($request->salary_tax_rate, $request->social_insurance_rate)) {
@@ -651,7 +651,7 @@ public function setActiveDashboardStudy($companyId, $studyId)
             $rules["assumptions.{$key}"]   = 'nullable|array';
             $rules["assumptions.{$key}.*"] = $key === 'profit_dividend_type' ? 'nullable|string|in:cash,shares,mixed' : 'nullable|numeric';
         }
-        $request->validate($rules);
+        $request->validate($rules, ['start_date.regex' => 'The study start must be a month and year between 2000 and 2100.']);
 
         // ── Save assumptions ──────────────────────────────────────────────────
         $existing = json_decode($study->general_assumptions ?? '{}', true) ?? [];

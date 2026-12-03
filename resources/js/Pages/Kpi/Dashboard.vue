@@ -1,17 +1,17 @@
 <template>
-  <Head :title="`KPI Dashboard — ${company.name}`" />
+  <Head :title="tx('KPI Dashboard — {name}', { name: company.name })" />
   <ZaveroLayout accent="blue">
 
     <div class="pagehead">
       <div>
-        <Link :href="`/companies/${company.id}`" class="backlink">← Back to {{ company.name }}</Link>
-        <p class="eyebrow mt2">KPIs</p>
-        <h2>KPI Dashboard</h2>
-        <p class="lead mb0">{{ company.name }} — Performance tracking</p>
+        <Link :href="`/companies/${company.id}`" class="backlink">{{ tx('← Back to {name}', { name: company.name }) }}</Link>
+        <p class="eyebrow mt2">{{ tx('KPIs') }}</p>
+        <h2>{{ tx('KPI Dashboard') }}</h2>
+        <p class="lead mb0">{{ tx('{name} — Performance tracking', { name: company.name }) }}</p>
       </div>
       <div class="actions">
-        <Link :href="route('company.kpis.entry', { company: company.id, period_type: selectedType, period_label: selectedLabel })" class="btn">Enter / Edit KPIs</Link>
-        <Link :href="route('company.kpis.library', company.id)" class="btn btn-line">KPI Library</Link>
+        <Link :href="route('company.kpis.entry', { company: company.id, period_type: selectedType, period_label: selectedLabel })" class="btn">{{ tx('Enter / Edit KPIs') }}</Link>
+        <Link :href="route('company.kpis.library', company.id)" class="btn btn-line">{{ tx('KPI Library') }}</Link>
       </div>
     </div>
 
@@ -20,45 +20,45 @@
     <!-- the period and the filter -->
     <section class="card row kpi-bar">
       <div class="fld">
-        <label class="fld-label" for="kpi-type">Period Type</label>
+        <label class="fld-label" for="kpi-type">{{ tx('Period Type') }}</label>
         <select id="kpi-type" v-model="selectedType" class="sel" @change="onTypeChange">
-          <option value="monthly">Monthly</option>
-          <option value="quarterly">Quarterly</option>
-          <option value="annual">Annual</option>
+          <option value="monthly">{{ tx('Monthly') }}</option>
+          <option value="quarterly">{{ tx('Quarterly') }}</option>
+          <option value="annual">{{ tx('Annual') }}</option>
         </select>
       </div>
       <div class="fld">
-        <label class="fld-label" for="kpi-period">Period</label>
+        <label class="fld-label" for="kpi-period">{{ tx('Period') }}</label>
         <input v-if="selectedType === 'monthly'" id="kpi-period" v-model="selectedLabel" type="month" class="inp" @change="onPeriodChange" />
         <input v-else-if="selectedType === 'annual'" id="kpi-period" v-model="selectedLabel" type="number" min="2000" max="2100" placeholder="2025" class="inp kpi-year" @change="onPeriodChange" />
         <select v-else id="kpi-period" v-model="selectedLabel" class="sel" @change="onPeriodChange">
           <option v-for="q in quarterOptions" :key="q" :value="q">{{ q }}</option>
         </select>
       </div>
-      <div class="seg kpi-filter" role="group" aria-label="Category">
+      <div class="seg kpi-filter" role="group" :aria-label="tx('Category')">
         <button v-for="cat in ['all', 'financial', 'non_financial']" :key="cat" type="button" class="btn sm" :class="{ 'btn-line': localFilterCat !== cat }" :aria-pressed="String(localFilterCat === cat)" @click="localFilterCat = cat">
-          {{ cat === 'all' ? 'All' : cat === 'financial' ? '💰 Financial' : '📋 Non-Financial' }}
+          {{ cat === 'all' ? tx('All') : cat === 'financial' ? tx('💰 Financial') : tx('📋 Non-Financial') }}
         </button>
       </div>
     </section>
 
     <!-- the cards -->
-    <p class="eyebrow">Performance Overview</p>
-    <p v-if="filteredCards.length === 0" class="mute small tc">No KPIs to display for this filter.</p>
+    <p class="eyebrow">{{ tx('Performance Overview') }}</p>
+    <p v-if="filteredCards.length === 0" class="mute small tc">{{ tx('No KPIs to display for this filter.') }}</p>
     <div class="kpi-cards">
       <section v-for="card in filteredCards" :key="card.id" class="card kpi-card">
         <div class="row kpi-card-head">
-          <span class="kpi-cat" :class="card.category === 'financial' ? 'tone-blue' : 'tone-violet'">{{ card.category === 'financial' ? 'Financial' : 'Non-Financial' }}</span>
+          <span class="kpi-cat" :class="card.category === 'financial' ? 'tone-blue' : 'tone-violet'">{{ card.category === 'financial' ? tx('Financial') : tx('Non-Financial') }}</span>
           <span class="kpi-dot" :class="statusDot(card.status)" :title="statusLabel(card.status)"></span>
         </div>
-        <p class="kpi-name">{{ card.name }}</p>
+        <p class="kpi-name">{{ tx(card.name) }}</p>
         <p class="kpi-actual"><span class="num">{{ formatValue(card.actual, card.unit) }}</span></p>
-        <p class="kpi-target pos">Target: <span class="num">{{ formatValue(card.target, card.unit) }}</span></p>
+        <p class="kpi-target pos">{{ tx('Target:') }} <span class="num">{{ formatValue(card.target, card.unit) }}</span></p>
         <div v-if="card.actual !== null && card.target !== null" class="row gap2">
           <span class="badge num" :class="varianceBadge(card.status)">{{ card.variance_pct !== null ? (card.variance_pct > 0 ? '+' : '') + card.variance_pct.toFixed(1) + '%' : '—' }}</span>
           <span class="kpi-status" :class="statusText(card.status)">{{ statusLabel(card.status) }}</span>
         </div>
-        <p v-else class="mute small mb0"><i>No data entered</i></p>
+        <p v-else class="mute small mb0"><i>{{ tx('No data entered') }}</i></p>
         <div class="kpi-spark" aria-hidden="true">
           <span v-for="(t, i) in card.trend" :key="i" :class="t.actual !== null ? 'kpi-v' : 'kpi-gap'" :style="{ height: sparkHeight(t.actual, card.trend) + '%' }"></span>
         </div>
@@ -66,24 +66,24 @@
     </div>
 
     <!-- the detail table -->
-    <p class="eyebrow">Detailed Breakdown</p>
+    <p class="eyebrow">{{ tx('Detailed Breakdown') }}</p>
     <div class="tw nomax">
       <table>
         <thead>
           <tr>
-            <th>KPI</th>
-            <th>Category</th>
-            <th class="num">Target</th>
-            <th class="num">Actual</th>
-            <th class="num">Variance</th>
-            <th class="tc">Status</th>
-            <th>Source</th>
+            <th>{{ tx('KPI') }}</th>
+            <th>{{ tx('Category') }}</th>
+            <th class="num">{{ tx('Target') }}</th>
+            <th class="num">{{ tx('Actual') }}</th>
+            <th class="num">{{ tx('Variance') }}</th>
+            <th class="tc">{{ tx('Status') }}</th>
+            <th>{{ tx('Source') }}</th>
           </tr>
         </thead>
         <tbody>
           <tr v-for="card in filteredCards" :key="'t' + card.id">
-            <td class="name-cell"><strong>{{ card.name }}</strong></td>
-            <td><span class="badge kpi-tone" :class="card.category === 'financial' ? 'tone-blue' : 'tone-violet'">{{ card.category === 'financial' ? 'Financial' : 'Non-Financial' }}</span></td>
+            <td class="name-cell"><strong>{{ tx(card.name) }}</strong></td>
+            <td><span class="badge kpi-tone" :class="card.category === 'financial' ? 'tone-blue' : 'tone-violet'">{{ card.category === 'financial' ? tx('Financial') : tx('Non-Financial') }}</span></td>
             <td class="num mute">{{ formatValue(card.target, card.unit) }}</td>
             <td class="num"><strong>{{ formatValue(card.actual, card.unit) }}</strong></td>
             <td class="num">
@@ -91,7 +91,7 @@
               <span v-else class="mute">—</span>
             </td>
             <td class="tc"><span :class="statusBadge(card.status)">{{ statusLabel(card.status) }}</span></td>
-            <td><span class="badge kpi-tone" :class="card.source === 'auto_fs' ? 'tone-cyan' : 'kpi-plain'">{{ card.source === 'auto_fs' ? '⚡ Auto' : '✏️ Manual' }}</span></td>
+            <td><span class="badge kpi-tone" :class="card.source === 'auto_fs' ? 'tone-cyan' : 'kpi-plain'">{{ card.source === 'auto_fs' ? tx('⚡ Auto') : tx('✏️ Manual') }}</span></td>
           </tr>
         </tbody>
       </table>
@@ -104,6 +104,7 @@
 import { ref, computed } from 'vue'
 import { Head, Link, router, usePage } from '@inertiajs/vue3'
 import ZaveroLayout from '@/Layouts/ZaveroLayout.vue'
+import { tx } from '@/i18n/tx'
 
 const page = usePage()
 const props = defineProps({
@@ -204,7 +205,7 @@ function statusText(s) {
   return { on_track: 'pos', watch: 't-amber', at_risk: 'neg', no_data: 'mute' }[s] ?? 'mute'
 }
 function statusLabel(s) {
-  return { on_track: 'On Track', watch: 'Watch', at_risk: 'At Risk', no_data: 'No Data' }[s] ?? '—'
+  return { on_track: tx('On Track'), watch: 'Watch', at_risk: tx('At Risk'), no_data: tx('No Data') }[s] ?? '—'
 }
 function statusBadge(s) {
   return { on_track: 'badge b-green', watch: 'badge b-amber', at_risk: 'badge b-red' }[s] ?? 'badge kpi-plain'

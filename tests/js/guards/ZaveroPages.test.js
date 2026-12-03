@@ -23,7 +23,8 @@ function vueFiles(dir) {
 }
 
 const read = (file) => fs.readFileSync(file, 'utf8').replace(/<!--[\s\S]*?-->/g, '')
-const rel = (file) => path.relative(ROOT, file)
+// always with forward slashes: on Windows path.relative gives backslashes and the lists below would never match
+const rel = (file) => path.relative(ROOT, file).split(path.sep).join('/')
 const templateOf = (src) => {
   const start = src.indexOf('<template>')
   return start < 0 ? '' : src.slice(start, src.lastIndexOf('</template>'))
@@ -56,9 +57,9 @@ describe('every page is on the ZAVERO shell', () => {
     expect(pages.filter((p) => /<StudyNav\b/.test(p.src)).map((p) => p.file)).toEqual([])
   })
 
-  // 72 pages are on the shell (two dead pages were deleted), and every one of them is fully ported
+  // 70 pages are on the shell (the old Cash Forecast and Data Room pages were deleted too), and every one of them is fully ported
   it('finds the pages, and none of them is still marked legacy', () => {
-    expect(legacy.length + ported.length).toBeGreaterThanOrEqual(72)
+    expect(legacy.length + ported.length).toBeGreaterThanOrEqual(70)
     expect(legacy.map((p) => p.file)).toEqual([])
   })
 
@@ -92,7 +93,7 @@ describe('every page is on the ZAVERO shell', () => {
       'resources/js/Pages/Tools/CustomerCreditRating.vue', 'resources/js/Pages/Tools/DiscountCalculator.vue',
       'resources/js/Pages/Tools/ProductMix.vue',
       'resources/js/Pages/Statistica/Index.vue', 'resources/js/Pages/Statistica/Show.vue', 'resources/js/Pages/Statistica/Compare.vue',
-      'resources/js/Pages/Statistica/MultivariateForcast.vue', 'resources/js/Pages/CashForecast/Index.vue', 'resources/js/Pages/Documents/DataRoom.vue',
+      'resources/js/Pages/Statistica/MultivariateForcast.vue',
       'resources/js/Pages/Dashboard/Index.vue', 'resources/js/Pages/Companies/Index.vue', 'resources/js/Pages/Companies/Show.vue',
       'resources/js/Pages/Companies/Create.vue', 'resources/js/Pages/Companies/Edit.vue',
       'resources/js/Pages/Users/Index.vue', 'resources/js/Pages/Users/Create.vue', 'resources/js/Pages/Users/Edit.vue',

@@ -10,7 +10,7 @@
         </div>
         <div class="fld">
           <label class="fld-label" for="ufm-email">{{ t('users.emailAddress') }} <span class="neg">*</span></label>
-          <input id="ufm-email" v-model="form.email" type="email" class="inp" :aria-invalid="errors.email ? 'true' : null" :aria-describedby="errors.email ? 'ufm-email-error' : null" placeholder="ahmed@company.com" />
+          <input id="ufm-email" v-model="form.email" type="email" class="inp" :aria-invalid="errors.email ? 'true' : null" :aria-describedby="errors.email ? 'ufm-email-error' : null" :placeholder="tx('ahmed@company.com')" />
           <p v-if="errors.email" id="ufm-email-error" class="small neg mb0">{{ errors.email }}</p>
         </div>
         <div class="fld">
@@ -19,7 +19,7 @@
         </div>
         <div class="fld">
           <label class="fld-label" for="ufm-phone">{{ t('common.phone') }}</label>
-          <input id="ufm-phone" v-model="form.phone" type="text" class="inp" placeholder="+20 10 xxxx xxxx" />
+          <input id="ufm-phone" v-model="form.phone" type="text" class="inp" :placeholder="tx('+20 10 xxxx xxxx')" />
         </div>
       </div>
     </section>
@@ -29,7 +29,7 @@
       <div class="ufm-grid">
         <div class="fld">
           <label class="fld-label" for="ufm-company">{{ t('users.company') }} <span class="neg">*</span></label>
-          <select id="ufm-company" v-model="form.company_id" class="sel" :aria-invalid="errors.company_id ? 'true' : null" :aria-describedby="errors.company_id ? 'ufm-company-error' : null" :disabled="authRole !== 'super_admin'">
+          <select id="ufm-company" v-model="form.company_id" class="sel" :aria-invalid="errors.company_id ? 'true' : null" :aria-describedby="errors.company_id ? 'ufm-company-error' : null" :disabled="authRole !== 'super_admin' || companyLocked">
             <option :value="null">{{ t('users.selectCompany') }}</option>
             <option v-for="c in companies" :key="c.id" :value="c.id">{{ c.name }}</option>
           </select>
@@ -83,7 +83,7 @@
           <label class="fld-label" for="ufm-password">{{ isEdit ? t('users.newPassword') : t('users.password') }} {{ !isEdit ? '*' : '' }}</label>
           <div class="ufm-pw">
             <input id="ufm-password" v-model="form.password" :type="showPw ? 'text' : 'password'" class="inp" :aria-invalid="errors.password ? 'true' : null" :aria-describedby="errors.password ? 'ufm-password-error' : null" :placeholder="t('users.minChars')" />
-            <button type="button" class="ufm-eye" :aria-label="showPw ? 'Hide password' : 'Show password'" :aria-pressed="String(showPw)" @click="showPw = !showPw">
+            <button type="button" class="ufm-eye" :aria-label="showPw ? tx('Hide password') : tx('Show password')" :aria-pressed="String(showPw)" @click="showPw = !showPw">
               <svg viewBox="0 0 24 24" aria-hidden="true">
                 <path v-if="!showPw" d="M15 12a3 3 0 11-6 0 3 3 0 016 0zm-3-9C6.477 3 2 12 2 12s4.477 9 10 9 10-9 10-9S17.523 3 12 3z" />
                 <path v-else d="M13.875 18.825A10.05 10.05 0 0112 19c-5.523 0-10-9-10-9a18.66 18.66 0 015.23-6.268M9.879 9.879A3 3 0 0114.12 14.12M3 3l18 18" />
@@ -108,7 +108,7 @@
     </section>
 
     <div class="row gap2 ufm-actions">
-      <Link :href="route('users.index')" class="btn btn-line">{{ t('common.cancel') }}</Link>
+      <Link :href="cancelHref || route('users.index')" class="btn btn-line">{{ t('common.cancel') }}</Link>
       <button type="button" class="btn" :disabled="processing || isAtLimit" :title="isAtLimit ? t('users.limitTooltip') : ''" @click="$emit('submit')">{{ submitLabel || t('common.save') }}</button>
     </div>
   </div>
@@ -118,6 +118,7 @@
 import { ref, computed } from 'vue'
 import { Link } from '@inertiajs/vue3'
 import { useI18n } from 'vue-i18n'
+import { tx } from '@/i18n/tx'
 
 const { t, te, locale } = useI18n()
 
@@ -130,6 +131,8 @@ const props = defineProps({
   isEdit:      { type: Boolean, default: false },
   submitLabel: { type: String, default: '' },
   processing:  Boolean,
+  companyLocked: { type: Boolean, default: false },   // super admin adding a user from a company page: company is fixed
+  cancelHref:  { type: String, default: null },
   adminCount:  { type: Number, default: 0 },
   // Quota props — only populated for company_admin auth users
   userLimit:   { type: Number, default: null },   // null = unlimited

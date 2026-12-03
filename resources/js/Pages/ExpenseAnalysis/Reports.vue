@@ -1,19 +1,19 @@
 <template>
-  <Head title="Expense Reports" />
+  <Head :title="tx('Expense Reports')" />
   <ZaveroLayout accent="blue">
 
     <div class="pagehead">
       <div>
-        <h2>Expense Reports</h2>
+        <h2>{{ tx('Expense Reports') }}</h2>
         <p class="lead mb0">{{ company.name }}</p>
       </div>
       <div class="actions">
-        <nav class="seg" aria-label="Expense Analysis">
-          <a :href="`/companies/${company.id}/expenses/dashboard`" class="btn btn-line sm">Dashboard</a>
-          <a :href="`/companies/${company.id}/expenses`" class="btn btn-line sm">Upload</a>
-          <span class="btn sm" aria-current="page">Reports</span>
+        <nav class="seg" :aria-label="tx('Expense Analysis')">
+          <a :href="`/companies/${company.id}/expenses/dashboard`" class="btn btn-line sm">{{ tx('Dashboard') }}</a>
+          <a :href="`/companies/${company.id}/expenses`" class="btn btn-line sm">{{ tx('Upload') }}</a>
+          <span class="btn sm" aria-current="page">{{ tx('Reports') }}</span>
         </nav>
-        <a :href="`/companies/${company.id}/expenses/breakeven`" class="btn btn-amber sm">📊 Breakeven</a>
+        <a :href="`/companies/${company.id}/expenses/breakeven`" class="btn btn-amber sm">{{ tx('📊 Breakeven') }}</a>
       </div>
     </div>
 
@@ -22,72 +22,72 @@
       <!-- the choices -->
       <aside class="ex-side">
         <section class="card">
-          <p class="eyebrow">Report Type</p>
-          <div class="ex-types" role="group" aria-label="Report Type">
+          <p class="eyebrow">{{ tx('Report Type') }}</p>
+          <div class="ex-types" role="group" :aria-label="tx('Report Type')">
             <button v-for="rt in reportTypes" :key="rt.value" type="button" class="rp-type" :class="{ on: form.report_type === rt.value }"
-              :aria-pressed="String(form.report_type === rt.value)" @click="form.report_type = rt.value">{{ rt.label }}</button>
+              :aria-pressed="String(form.report_type === rt.value)" @click="form.report_type = rt.value">{{ tx(rt.label) }}</button>
           </div>
         </section>
 
         <section class="card">
-          <p class="eyebrow">{{ form.report_type === 'period_comparison' ? 'Period 1' : 'Date Range' }}</p>
+          <p class="eyebrow">{{ form.report_type === 'period_comparison' ? tx('Period 1') : tx('Date Range') }}</p>
           <label class="fld">
-            <span class="fld-label">From</span>
+            <span class="fld-label">{{ tx('From') }}</span>
             <input v-model="form.date_from" type="date" :min="minDate" :max="maxDate" class="inp" />
           </label>
           <label class="fld mt2">
-            <span class="fld-label">To</span>
+            <span class="fld-label">{{ tx('To') }}</span>
             <input v-model="form.date_to" type="date" :min="minDate" :max="maxDate" class="inp" />
           </label>
         </section>
 
         <section v-if="form.report_type === 'period_comparison'" class="card">
-          <p class="eyebrow">Period 2</p>
+          <p class="eyebrow">{{ tx('Period 2') }}</p>
           <label class="fld">
-            <span class="fld-label">Compare From</span>
+            <span class="fld-label">{{ tx('Compare From') }}</span>
             <input v-model="form.compare_from" type="date" :min="minDate" :max="maxDate" class="inp" />
           </label>
           <label class="fld mt2">
-            <span class="fld-label">Compare To</span>
+            <span class="fld-label">{{ tx('Compare To') }}</span>
             <input v-model="form.compare_to" type="date" :min="minDate" :max="maxDate" class="inp" />
           </label>
         </section>
 
         <section v-if="form.report_type === 'period_comparison'" class="card">
           <label class="fld">
-            <span class="eyebrow">Compare By</span>
+            <span class="eyebrow">{{ tx('Compare By') }}</span>
             <select v-model="form.compare_by" class="sel">
-              <option value="category">Expense Category</option>
-              <option value="sub_category">Sub Category</option>
-              <option value="item">Expense Item</option>
+              <option value="category">{{ tx('Expense Category') }}</option>
+              <option value="sub_category">{{ tx('Sub Category') }}</option>
+              <option value="item">{{ tx('Expense Item') }}</option>
             </select>
           </label>
         </section>
 
         <section v-if="form.report_type === 'trend'" class="card">
           <label class="fld">
-            <span class="eyebrow">Period Group</span>
+            <span class="eyebrow">{{ tx('Period Group') }}</span>
             <select v-model="form.period" class="sel">
-              <option value="monthly">Monthly</option>
-              <option value="quarterly">Quarterly (Q1-Q4)</option>
-              <option value="semi_annually">Semi-Annually (H1-H2)</option>
-              <option value="annually">Annually</option>
+              <option value="monthly">{{ tx('Monthly') }}</option>
+              <option value="quarterly">{{ tx('Quarterly (Q1-Q4)') }}</option>
+              <option value="semi_annually">{{ tx('Semi-Annually (H1-H2)') }}</option>
+              <option value="annually">{{ tx('Annually') }}</option>
             </select>
           </label>
         </section>
 
         <section v-if="showCategoryFilter" class="card">
           <label class="fld">
-            <span class="eyebrow">Filter by Category</span>
+            <span class="eyebrow">{{ tx('Filter by Category') }}</span>
             <select v-model="form.category" class="sel">
-              <option value="">All Categories</option>
+              <option value="">{{ tx('All Categories') }}</option>
               <option v-for="cat in categories" :key="cat" :value="cat">{{ cat }}</option>
             </select>
           </label>
         </section>
 
         <button type="button" class="btn ex-run" :disabled="loading" @click="runReport">
-          {{ loading ? 'Running...' : 'Run Report' }}
+          {{ loading ? tx('Running...') : tx('Run Report') }}
         </button>
       </aside>
 
@@ -95,7 +95,7 @@
       <div class="ex-main">
 
         <div v-if="!result" class="empty ex-empty">
-          <p class="mute mb0">Select a report type and click Run Report</p>
+          <p class="mute mb0">{{ tx('Select a report type and click Run Report') }}</p>
         </div>
 
         <template v-else>
@@ -103,14 +103,13 @@
             <div>
               <h3 class="mb0">{{ currentReportLabel }}</h3>
               <p class="mute small mb0">
-                {{ form.date_from }} → {{ form.date_to }} ·
-                Total Expense: <strong class="ex-ink">{{ fmt(totalExpense) }}</strong>
-                <template v-if="totalRevenue > 0"> · Revenue: <strong class="ex-ink">{{ fmt(totalRevenue) }}</strong></template>
+                {{ tx('{date_from} → {date_to} · Total Expense:', { date_from: form.date_from, date_to: form.date_to }) }} <strong class="ex-ink">{{ fmt(totalExpense) }}</strong>
+                <template v-if="totalRevenue > 0"> {{ tx('· Revenue:') }} <strong class="ex-ink">{{ fmt(totalRevenue) }}</strong></template>
               </p>
             </div>
             <button type="button" class="btn btn-line" @click="exportReport">
               <ZvIcon name="download" :size="16" />
-              Export Excel
+              {{ tx('Export Excel') }}
             </button>
           </div>
 
@@ -120,10 +119,10 @@
               <table>
                 <thead>
                   <tr>
-                    <th>Category</th>
-                    <th class="num">Total Amount</th>
-                    <th class="num">% of Expense</th>
-                    <th class="num">% of Revenue</th>
+                    <th>{{ tx('Category') }}</th>
+                    <th class="num">{{ tx('Total Amount') }}</th>
+                    <th class="num">{{ tx('% of Expense') }}</th>
+                    <th class="num">{{ tx('% of Revenue') }}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -142,7 +141,7 @@
               </table>
             </div>
             <section class="card mt3">
-              <p class="eyebrow">Category Breakdown Chart</p>
+              <p class="eyebrow">{{ tx('Category Breakdown Chart') }}</p>
               <div v-for="row in result" :key="row.category" class="ex-hrow">
                 <span class="ex-hname mute small">{{ row.category }}</span>
                 <span class="ex-htrack"><i :style="{ width: `${Math.max(row.pct_of_expense, 2)}%` }"></i></span>
@@ -157,11 +156,11 @@
             <table>
               <thead>
                 <tr>
-                  <th>Category</th>
-                  <th>Sub Category</th>
-                  <th class="num">Total</th>
-                  <th class="num">% Expense</th>
-                  <th class="num">% Revenue</th>
+                  <th>{{ tx('Category') }}</th>
+                  <th>{{ tx('Sub Category') }}</th>
+                  <th class="num">{{ tx('Total') }}</th>
+                  <th class="num">{{ tx('% Expense') }}</th>
+                  <th class="num">{{ tx('% Revenue') }}</th>
                 </tr>
               </thead>
               <tbody>
@@ -181,11 +180,11 @@
             <table>
               <thead>
                 <tr>
-                  <th>Category</th>
-                  <th>Expense Item</th>
-                  <th class="num">Total</th>
-                  <th class="num">% Expense</th>
-                  <th class="num">% Revenue</th>
+                  <th>{{ tx('Category') }}</th>
+                  <th>{{ tx('Expense Item') }}</th>
+                  <th class="num">{{ tx('Total') }}</th>
+                  <th class="num">{{ tx('% Expense') }}</th>
+                  <th class="num">{{ tx('% Revenue') }}</th>
                 </tr>
               </thead>
               <tbody>
@@ -205,9 +204,9 @@
             <table>
               <thead>
                 <tr>
-                  <th>Category / Item</th>
+                  <th>{{ tx('Category / Item') }}</th>
                   <th v-for="m in result.months" :key="m" class="num">{{ formatPeriod(m) }}</th>
-                  <th class="num">Total</th>
+                  <th class="num">{{ tx('Total') }}</th>
                 </tr>
               </thead>
               <tbody>
@@ -221,7 +220,7 @@
                     <td v-for="(m, mi) in result.months" :key="m" class="num">
                       {{ fmt(cat.months[m] || 0) }}
                       <small v-if="mi > 0" class="ex-gr" :class="getCatGR(cat, result.months, mi) >= 0 ? 'pos' : 'neg'">
-                        [GR {{ getCatGR(cat, result.months, mi) >= 0 ? '+' : '' }}{{ getCatGR(cat, result.months, mi) }}%]
+                        {{ tx('[GR {v}{getCatGR}%]', { v: getCatGR(cat, result.months, mi) >= 0 ? '+' : '', getCatGR: getCatGR(cat, result.months, mi) }) }}
                       </small>
                       <small v-else class="ex-gr dim">—</small>
                     </td>
@@ -251,25 +250,25 @@
                 <thead>
                   <tr>
                     <th>{{ compareByLabel }}</th>
-                    <th class="num">Period 1<br><span class="ex-th-sub">{{ result.period1.from }} → {{ result.period1.to }}</span></th>
-                    <th class="num">Period 2<br><span class="ex-th-sub">{{ result.period2.from }} → {{ result.period2.to }}</span></th>
-                    <th class="num">Change %</th>
+                    <th class="num">{{ tx('Period 1') }}<br><span class="ex-th-sub">{{ result.period1.from }} → {{ result.period1.to }}</span></th>
+                    <th class="num">{{ tx('Period 2') }}<br><span class="ex-th-sub">{{ result.period2.from }} → {{ result.period2.to }}</span></th>
+                    <th class="num">{{ tx('Change %') }}</th>
                   </tr>
                 </thead>
                 <tbody>
                   <tr v-for="row in result.rows" :key="row.label">
-                    <td class="name-cell">{{ row.label }}</td>
+                    <td class="name-cell">{{ tx(row.label) }}</td>
                     <td class="num">{{ fmt(row.period1) }}</td>
                     <td class="num">{{ fmt(row.period2) }}</td>
                     <td v-if="row.change !== null" class="num" :class="row.change >= 0 ? 'neg' : 'pos'">
                       {{ row.change >= 0 ? '+' : '' }}{{ row.change }}%
                     </td>
-                    <td v-else class="num dim">N/A</td>
+                    <td v-else class="num dim">{{ tx('N/A') }}</td>
                   </tr>
                 </tbody>
                 <tfoot>
                   <tr class="tot">
-                    <td>Total</td>
+                    <td>{{ tx('Total') }}</td>
                     <td class="num">{{ fmt(result.rows.reduce((s,r) => s + r.period1, 0)) }}</td>
                     <td class="num">{{ fmt(result.rows.reduce((s,r) => s + r.period2, 0)) }}</td>
                     <td class="num" :class="periodTotalChange >= 0 ? 'neg' : 'pos'">
@@ -280,7 +279,7 @@
               </table>
             </div>
             <div class="chart mt3">
-              <p class="eyebrow">Period Comparison Chart</p>
+              <p class="eyebrow">{{ tx('Period Comparison Chart') }}</p>
               <div class="ex-canvas"><canvas ref="chartCanvas"></canvas></div>
             </div>
           </template>
@@ -290,12 +289,12 @@
             <table>
               <thead>
                 <tr>
-                  <th>Category</th>
-                  <th>Expense Item</th>
-                  <th class="num">Min (Monthly)</th>
-                  <th class="num">Average</th>
-                  <th class="num">Max (Monthly)</th>
-                  <th class="tc">Outliers</th>
+                  <th>{{ tx('Category') }}</th>
+                  <th>{{ tx('Expense Item') }}</th>
+                  <th class="num">{{ tx('Min (Monthly)') }}</th>
+                  <th class="num">{{ tx('Average') }}</th>
+                  <th class="num">{{ tx('Max (Monthly)') }}</th>
+                  <th class="tc">{{ tx('Outliers') }}</th>
                 </tr>
               </thead>
               <tbody>
@@ -308,7 +307,7 @@
                     <td class="num neg">{{ fmt(row.max) }}</td>
                     <td class="tc">
                       <button v-if="row.outlier_count > 0" type="button" class="badge b-amber ex-out" :aria-expanded="String(expandedOutliers.has(i))" @click.stop="toggleOutlier(i)">
-                        {{ row.outlier_count }} outlier{{ row.outlier_count > 1 ? 's' : '' }}
+                        {{ tx('{outlier_count} outlier{v}', { outlier_count: row.outlier_count, v: row.outlier_count > 1 ? 's' : '' }) }}
                       </button>
                       <span v-else class="dim">—</span>
                     </td>
@@ -337,6 +336,7 @@ import { loadChart } from '@/Utils/loadChart.js'
 import ZvIcon from '@/Components/Zavero/ZvIcon.vue'
 import { chartColours, withAlpha, onThemeChange } from '@/Utils/zvChartColors.js'
 import axios from 'axios'
+import { tx } from '@/i18n/tx'
 
 const props = defineProps({
   company:    Object,
@@ -346,12 +346,12 @@ const props = defineProps({
 })
 
 const reportTypes = [
-  { value: 'category_breakdown',    label: 'Category Breakdown' },
-  { value: 'subcategory_breakdown', label: 'Sub-Category Breakdown' },
-  { value: 'item_breakdown',        label: 'Item Breakdown' },
-  { value: 'trend',                 label: 'Trend Analysis' },
-  { value: 'period_comparison',     label: 'Period Comparison' },
-  { value: 'min_avg_max',           label: 'Min / Avg / Max & Outliers' },
+  { value: 'category_breakdown',    label: tx('Category Breakdown') },
+  { value: 'subcategory_breakdown', label: tx('Sub-Category Breakdown') },
+  { value: 'item_breakdown',        label: tx('Item Breakdown') },
+  { value: 'trend',                 label: tx('Trend Analysis') },
+  { value: 'period_comparison',     label: tx('Period Comparison') },
+  { value: 'min_avg_max',           label: tx('Min / Avg / Max & Outliers') },
 ]
 
 const form = ref({
@@ -384,9 +384,9 @@ const currentReportLabel = computed(() =>
 )
 
 const compareByLabel = computed(() => ({
-  category: 'Expense Category',
-  sub_category: 'Sub Category',
-  item: 'Expense Item',
+  category: tx('Expense Category'),
+  sub_category: tx('Sub Category'),
+  item: tx('Expense Item'),
 })[form.value.compare_by] ?? 'Label')
 
 const periodTotalChange = computed(() => {
@@ -449,7 +449,7 @@ function renderComparisonChart(data) {
       labels: rows.map(r => r.label),
       datasets: [
         {
-          label: `Period 1 (${data.period1.from} → ${data.period1.to})`,
+          label: tx('Period 1 ({from} → {to})', { from: data.period1.from, to: data.period1.to }),
           data: rows.map(r => r.period1),
           backgroundColor: withAlpha(c.tone.blue, 0.75),
           borderColor: c.tone.blue,
@@ -457,7 +457,7 @@ function renderComparisonChart(data) {
           borderRadius: 3,
         },
         {
-          label: `Period 2 (${data.period2.from} → ${data.period2.to})`,
+          label: tx('Period 2 ({from} → {to})', { from: data.period2.from, to: data.period2.to }),
           data: rows.map(r => r.period2),
           backgroundColor: withAlpha(c.tone.green, 0.75),
           borderColor: c.tone.green,

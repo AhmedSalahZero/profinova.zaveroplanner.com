@@ -1,23 +1,23 @@
 <template>
-  <Head :title="`Expenses — ${study.name}`" />
-  <ZaveroLayout accent="violet">
+  <Head :title="tx('Expenses — {name}', { name: study.name })" />
+  <ZaveroLayout accent="green">
     <template #subnav><StudyBar :company-id="company.id" :study-id="study.id" :study-name="study.name" current-page="expenses" :streams="revenueStreams" :statuses="sectionStatuses" /></template>
 
     <div class="pagehead">
       <div>
-        <Link :href="`/companies/${company.id}/financial-studies`" class="backlink">← Back to Studies</Link>
+        <Link :href="`/companies/${company.id}/financial-studies`" class="backlink">{{ tx('← Back to Studies') }}</Link>
         <div class="row gap2 mt2">
-          <p class="eyebrow">Expenses Projection</p>
+          <p class="eyebrow">{{ tx('Expenses Projection') }}</p>
           <span :class="statusBadgeClass">{{ statusLabel }}</span>
         </div>
-        <h2>Operating Expenses Projection</h2>
+        <h2>{{ tx('Operating Expenses Projection') }}</h2>
         <p class="lead mb0">{{ company.name }} · {{ study.name }}</p>
         <p v-if="allRows.length > 0" class="small mute mt2 mb0">
-          <bdi>Items: <b class="num">{{ allRows.length }}</b></bdi> ·
-          <bdi>Fixed (Y1 ann.): <b class="num">{{ fmt(fixedAnnualY1) }}</b></bdi>
+          <bdi>{{ tx('Items:') }} <b class="num">{{ allRows.length }}</b></bdi> ·
+          <bdi>{{ tx('Fixed (Y1 ann.):') }} <b class="num">{{ fmt(fixedAnnualY1) }}</b></bdi>
         </p>
         <button type="button" class="btn btn-line sm mt2" @click="writeupOpen = true">
-          <ZvIcon name="report" :size="15" /> Write-up
+          <ZvIcon name="report" :size="15" /> {{ tx('Write-up') }}
         </button>
       </div>
     </div>
@@ -25,12 +25,12 @@
     <div class="exp-page">
 
         <!-- ── Expense Type Tabs ── -->
-        <div class="subtabs" role="tablist" aria-label="Expense types">
+        <div class="subtabs" role="tablist" :aria-label="tx('Expense types')">
           <button v-for="tab in expenseTabs" :key="tab.key" type="button" role="tab"
             :class="{ on: activeTab === tab.key }" :aria-selected="activeTab === tab.key"
             @click="activeTab = tab.key">
             <span aria-hidden="true">{{ tab.icon }}</span>
-            {{ tab.label }}
+            {{ tx(tab.label) }}
             <span class="tab-count">{{ rowsByTab(tab.key).length }}</span>
           </button>
         </div>
@@ -39,57 +39,59 @@
         <section v-if="activeTab === 'percentage'" class="card">
           <div class="section-head">
             <div>
-              <p class="eyebrow">Variable Expenses</p>
-              <h3>Expenses as Percentage &amp; Cost Per Contract</h3>
-              <p class="mute small mb0">Expenses calculated as a % or flat cost against a specific financial metric (revenue, portfolio, collection, disbursement) or per loan contract.</p>
+              <p class="eyebrow">{{ tx('Variable Expenses') }}</p>
+              <h3>{{ tx('Expenses as Percentage & Cost Per Contract') }}</h3>
+              <p class="mute small mb0">{{ tx('Expenses calculated as a % or flat cost against a specific financial metric (revenue, portfolio, collection, disbursement) or per loan contract.') }}</p>
             </div>
-            <button type="button" class="btn btn-line sm" @click="addRow('percentage')">+ Add Expense</button>
+            <button type="button" class="btn btn-line sm" @click="addRow('percentage')">{{ tx('+ Add Expense') }}</button>
           </div>
 
           <p v-if="rowsByTab('percentage').length === 0" class="mute tc empty-tab">
-            No percentage-based expenses yet. Click "Add Expense" to add one.
+            {{ tx('No percentage-based expenses yet. Click "Add Expense" to add one.') }}
           </p>
 
           <div v-for="row in rowsByTab('percentage')" :key="row._id" class="exp-row">
             <div class="exp-grid">
               <label class="fld">
-                <span class="fld-label">Category</span>
+                <span class="fld-label">{{ tx('Category') }}</span>
                 <select v-model="row.expense_category_id" @change="row.expense_item_id = null" class="sel">
-                  <option :value="null">— select —</option>
+                  <option :value="null">{{ tx('— select —') }}</option>
                   <option v-for="cat in expenseCategories" :key="cat.id" :value="cat.id">{{ cat.name }}</option>
                 </select>
               </label>
               <label class="fld">
-                <span class="fld-label">Expense Name</span>
+                <span class="fld-label">{{ tx('Expense Name') }}</span>
                 <select v-model="row.expense_item_id" class="sel">
-                  <option :value="null">— select —</option>
+                  <option :value="null">{{ tx('— select —') }}</option>
                   <option v-for="item in itemsByCategory(row.expense_category_id)" :key="item.id" :value="item.id">{{ item.name }}</option>
                 </select>
+                <span v-if="!row.expense_category_id" class="fld-hint">{{ tx('Choose a category first.') }}</span>
+                <span v-else-if="!itemsByCategory(row.expense_category_id).length" class="fld-hint warn">{{ tx('This category has no items yet. Add one in Company Settings → Costs & Expenses.') }}</span>
               </label>
               <label class="fld">
-                <span class="fld-label">Basis</span>
+                <span class="fld-label">{{ tx('Basis') }}</span>
                 <select v-model="row.pct_basis" class="sel">
-                  <option value="pct_revenue">% of Revenues</option>
-                  <option value="pct_portfolio">% of Portfolio Outstanding</option>
-                  <option value="pct_collection">% of Collection</option>
-                  <option value="pct_disbursement">% of Disbursement</option>
-                  <option value="cost_per_contract">Cost Per Contract</option>
+                  <option value="pct_revenue">{{ tx('% of Revenues') }}</option>
+                  <option value="pct_portfolio">{{ tx('% of Portfolio Outstanding') }}</option>
+                  <option value="pct_collection">{{ tx('% of Collection') }}</option>
+                  <option value="pct_disbursement">{{ tx('% of Disbursement') }}</option>
+                  <option value="cost_per_contract">{{ tx('Cost Per Contract') }}</option>
                 </select>
               </label>
               <label class="fld">
                 <span class="fld-label">
-                  {{ row.pct_basis === 'cost_per_contract' ? 'Cost per Contract' : 'Rate %' }}
+                  {{ row.pct_basis === 'cost_per_contract' ? tx('Cost per Contract') : tx('Rate %') }}
                   <span class="unit">{{ row.pct_basis === 'cost_per_contract' ? study.study_currency : '%' }}</span>
                 </span>
                 <input type="number" min="0" step="0.01" v-model.number="row.rate" class="inp" />
               </label>
               <!-- Increase (round 2, as Vero): every 3 / 6 / 12 months from the expense start, at the rate of the year it falls in -->
               <div class="fld">
-                <span class="fld-label">Increase</span>
-                <select v-model="row.increase_interval" class="sel" data-test="increase-interval" aria-label="Increase">
-                  <option value="annual">Every 12 months</option>
-                  <option value="semi_annual">Every 6 months</option>
-                  <option value="quarterly">Every 3 months</option>
+                <span class="fld-label">{{ tx('Increase') }}</span>
+                <select v-model="row.increase_interval" class="sel" data-test="increase-interval" :aria-label="tx('Increase')">
+                  <option value="annual">{{ tx('Every 12 months') }}</option>
+                  <option value="semi_annual">{{ tx('Every 6 months') }}</option>
+                  <option value="quarterly">{{ tx('Every 3 months') }}</option>
                 </select>
                 <div v-if="increaseYears.length" class="inc-rates">
                   <label v-for="(year, k) in increaseYears" :key="year" class="cin small mute">
@@ -101,7 +103,7 @@
                 </div>
               </div>
               <div class="row-end">
-                <button type="button" class="xbtn" title="Remove expense" aria-label="Remove expense" @click="removeRow(row._id)">✕</button>
+                <button type="button" class="xbtn" :title="tx('Remove expense')" :aria-label="tx('Remove expense')" @click="removeRow(row._id)">✕</button>
               </div>
             </div>
 
@@ -109,15 +111,15 @@
             <div class="exp-grid pair mt3">
               <div class="fld">
                 <span class="fld-label">
-                  Applied to Revenue Streams
-                  <span class="unit">(leave empty = all active streams)</span>
+                  {{ tx('Applied to Revenue Streams') }}
+                  <span class="unit">{{ tx('(leave empty = all active streams)') }}</span>
                 </span>
                 <div class="ms stream-dropdown" :data-id="row._id + '-stream'">
                   <div class="ms-box" @click.stop="toggleDropdown(row._id + '-stream')">
-                    <span v-if="row.applied_streams.length === 0" class="mute">All active streams</span>
+                    <span v-if="row.applied_streams.length === 0" class="mute">{{ tx('All active streams') }}</span>
                     <span v-for="sk in row.applied_streams" :key="sk" class="chip">
                       {{ streamLabel(sk) }}
-                      <button type="button" :aria-label="`Remove ${streamLabel(sk)}`" @click.stop="removeStream(row, sk)">×</button>
+                      <button type="button" :aria-label="tx('Remove {streamLabel}', { streamLabel: streamLabel(sk) })" @click.stop="removeStream(row, sk)">×</button>
                     </span>
                     <ZvIcon name="chevronDown" :size="16" class="ms-chev" />
                   </div>
@@ -126,7 +128,7 @@
                       <input type="checkbox" :value="sk" v-model="row.applied_streams" />
                       <span>{{ streamLabel(sk) }}</span>
                     </label>
-                    <p v-if="activeStreamKeys.length === 0" class="ms-empty mute small">No active streams in this study.</p>
+                    <p v-if="activeStreamKeys.length === 0" class="ms-empty mute small">{{ tx('No active streams in this study.') }}</p>
                   </div>
                 </div>
               </div>
@@ -134,26 +136,26 @@
               <!-- Product selector (within chosen streams) -->
               <div class="fld">
                 <span class="fld-label">
-                  Applied to Products
-                  <span class="unit">(leave empty = all products of selected streams)</span>
+                  {{ tx('Applied to Products') }}
+                  <span class="unit">{{ tx('(leave empty = all products of selected streams)') }}</span>
                 </span>
                 <div class="ms stream-dropdown" :data-id="row._id + '-product'">
                   <div class="ms-box" @click.stop="toggleDropdown(row._id + '-product')">
-                    <span v-if="row.applied_products.length === 0" class="mute">All products</span>
+                    <span v-if="row.applied_products.length === 0" class="mute">{{ tx('All products') }}</span>
                     <span v-for="pk in row.applied_products" :key="pk" class="chip m">
                       {{ productOf(pk).name }}
                       <span v-if="productOf(pk).stream" class="chip-stream">{{ productOf(pk).stream }}</span>
-                      <button type="button" :aria-label="productOf(pk).stream ? `Remove ${productOf(pk).name} (${productOf(pk).stream})` : `Remove ${productOf(pk).name}`" @click.stop="removeProduct(row, pk)">×</button>
+                      <button type="button" :aria-label="productOf(pk).stream ? tx('Remove {name} ({stream})', { name: productOf(pk).name, stream: productOf(pk).stream }) : tx('Remove {name}', { name: productOf(pk).name })" @click.stop="removeProduct(row, pk)">×</button>
                     </span>
                     <ZvIcon name="chevronDown" :size="16" class="ms-chev" />
                   </div>
                   <div v-if="openDropdown === row._id + '-product'" class="ms-panel" @click.stop>
                     <label v-for="prod in availableProductsForRow(row)" :key="prod.key" class="ms-opt">
                       <input type="checkbox" :value="prod.key" v-model="row.applied_products" />
-                      <span>{{ prod.label }}</span>
+                      <span>{{ tx(prod.label) }}</span>
                       <span class="ms-note mute small">{{ prod.stream }}</span>
                     </label>
-                    <p v-if="availableProductsForRow(row).length === 0" class="ms-empty mute small">No products available.</p>
+                    <p v-if="availableProductsForRow(row).length === 0" class="ms-empty mute small">{{ tx('No products available.') }}</p>
                   </div>
                 </div>
               </div>
@@ -162,15 +164,15 @@
             <!-- Date range row -->
             <div class="exp-grid four mt3">
               <label class="fld">
-                <span class="fld-label">Start Month</span>
+                <span class="fld-label">{{ tx('Start Month') }}</span>
                 <input type="month" v-model="row.start_date" class="inp" />
               </label>
               <label class="fld">
-                <span class="fld-label">End Month</span>
+                <span class="fld-label">{{ tx('End Month') }}</span>
                 <input type="month" v-model="row.end_date" class="inp" />
               </label>
               <div class="fld">
-                <span class="fld-label">Payment Policy</span>
+                <span class="fld-label">{{ tx('Payment Policy') }}</span>
                 <button type="button" class="btn btn-line policy-btn" data-test="policy-button" @click="openPolicyModal(row)">{{ policyLabel(row) }}</button>
               </div>
             </div>
@@ -181,53 +183,55 @@
         <section v-if="activeTab === 'fixed_recurring'" class="card">
           <div class="section-head">
             <div>
-              <p class="eyebrow">Fixed Recurring Expenses</p>
-              <h3>Regular Monthly / Annual Costs</h3>
-              <p class="mute small mb0">Rent, utilities, insurance, retainers — costs that recur every period at a fixed amount.</p>
+              <p class="eyebrow">{{ tx('Fixed Recurring Expenses') }}</p>
+              <h3>{{ tx('Regular Monthly / Annual Costs') }}</h3>
+              <p class="mute small mb0">{{ tx('Rent, utilities, insurance, retainers — costs that recur every period at a fixed amount.') }}</p>
             </div>
-            <button type="button" class="btn btn-line sm" @click="addRow('fixed_recurring')">+ Add Expense</button>
+            <button type="button" class="btn btn-line sm" @click="addRow('fixed_recurring')">{{ tx('+ Add Expense') }}</button>
           </div>
 
           <p v-if="rowsByTab('fixed_recurring').length === 0" class="mute tc empty-tab">
-            No fixed recurring expenses yet. Click "Add Expense" to add one.
+            {{ tx('No fixed recurring expenses yet. Click "Add Expense" to add one.') }}
           </p>
 
           <div v-for="row in rowsByTab('fixed_recurring')" :key="row._id" class="exp-row">
             <div class="exp-grid">
               <label class="fld">
-                <span class="fld-label">Category</span>
+                <span class="fld-label">{{ tx('Category') }}</span>
                 <select v-model="row.expense_category_id" @change="row.expense_item_id = null" class="sel">
-                  <option :value="null">— select —</option>
+                  <option :value="null">{{ tx('— select —') }}</option>
                   <option v-for="cat in expenseCategories" :key="cat.id" :value="cat.id">{{ cat.name }}</option>
                 </select>
               </label>
               <label class="fld">
-                <span class="fld-label">Expense Name</span>
+                <span class="fld-label">{{ tx('Expense Name') }}</span>
                 <select v-model="row.expense_item_id" class="sel">
-                  <option :value="null">— select —</option>
+                  <option :value="null">{{ tx('— select —') }}</option>
                   <option v-for="item in itemsByCategory(row.expense_category_id)" :key="item.id" :value="item.id">{{ item.name }}</option>
                 </select>
+                <span v-if="!row.expense_category_id" class="fld-hint">{{ tx('Choose a category first.') }}</span>
+                <span v-else-if="!itemsByCategory(row.expense_category_id).length" class="fld-hint warn">{{ tx('This category has no items yet. Add one in Company Settings → Costs & Expenses.') }}</span>
               </label>
               <label class="fld">
-                <span class="fld-label">Frequency</span>
+                <span class="fld-label">{{ tx('Frequency') }}</span>
                 <select v-model="row.frequency" class="sel">
-                  <option value="monthly">Monthly</option>
-                  <option value="quarterly">Quarterly</option>
-                  <option value="semi_annual">Semi-Annual</option>
-                  <option value="annual">Annual</option>
+                  <option value="monthly">{{ tx('Monthly') }}</option>
+                  <option value="quarterly">{{ tx('Quarterly') }}</option>
+                  <option value="semi_annual">{{ tx('Semi-Annual') }}</option>
+                  <option value="annual">{{ tx('Annual') }}</option>
                 </select>
               </label>
               <label class="fld">
-                <span class="fld-label">Amount <span class="unit">({{ study.study_currency }})</span></span>
+                <span class="fld-label">{{ tx('Amount') }} <span class="unit">({{ study.study_currency }})</span></span>
                 <input type="number" min="0" step="1" v-model.number="row.amount" class="inp" />
               </label>
               <!-- Increase (round 2, as Vero): every 3 / 6 / 12 months from the expense start, at the rate of the year it falls in -->
               <div class="fld">
-                <span class="fld-label">Increase</span>
-                <select v-model="row.increase_interval" class="sel" data-test="increase-interval" aria-label="Increase">
-                  <option value="annual">Every 12 months</option>
-                  <option value="semi_annual">Every 6 months</option>
-                  <option value="quarterly">Every 3 months</option>
+                <span class="fld-label">{{ tx('Increase') }}</span>
+                <select v-model="row.increase_interval" class="sel" data-test="increase-interval" :aria-label="tx('Increase')">
+                  <option value="annual">{{ tx('Every 12 months') }}</option>
+                  <option value="semi_annual">{{ tx('Every 6 months') }}</option>
+                  <option value="quarterly">{{ tx('Every 3 months') }}</option>
                 </select>
                 <div v-if="increaseYears.length" class="inc-rates">
                   <label v-for="(year, k) in increaseYears" :key="year" class="cin small mute">
@@ -239,33 +243,33 @@
                 </div>
               </div>
               <div class="row-end">
-                <button type="button" class="xbtn" title="Remove expense" aria-label="Remove expense" @click="removeRow(row._id)">✕</button>
+                <button type="button" class="xbtn" :title="tx('Remove expense')" :aria-label="tx('Remove expense')" @click="removeRow(row._id)">✕</button>
               </div>
             </div>
 
             <!-- Date range + Est. Annual + Payment Policy -->
             <div class="exp-grid four mt3">
               <label class="fld">
-                <span class="fld-label">Start Month</span>
+                <span class="fld-label">{{ tx('Start Month') }}</span>
                 <input type="month" v-model="row.start_date" class="inp" />
               </label>
               <label class="fld">
-                <span class="fld-label">End Month</span>
+                <span class="fld-label">{{ tx('End Month') }}</span>
                 <input type="month" v-model="row.end_date" class="inp" />
               </label>
               <div class="fld">
-                <span class="fld-label">Est. Annual (Y1)</span>
+                <span class="fld-label">{{ tx('Est. Annual (Y1)') }}</span>
                 <span class="calc-box num">{{ fmt(fixedAnnualCostY1(row)) }}</span>
               </div>
               <div class="fld">
-                <span class="fld-label">Payment Policy</span>
+                <span class="fld-label">{{ tx('Payment Policy') }}</span>
                 <button type="button" class="btn btn-line policy-btn" data-test="policy-button" @click="openPolicyModal(row)">{{ policyLabel(row) }}</button>
               </div>
             </div>
           </div>
 
           <div v-if="rowsByTab('fixed_recurring').length > 0" class="sub-bar">
-            <span>Fixed Recurring Subtotal (Y1 Annual)</span>
+            <span>{{ tx('Fixed Recurring Subtotal (Y1 Annual)') }}</span>
             <b class="num">{{ fmt(tabAnnualY1('fixed_recurring')) }}</b>
           </div>
         </section>
@@ -274,68 +278,70 @@
         <section v-if="activeTab === 'one_time'" class="card">
           <div class="section-head">
             <div>
-              <p class="eyebrow">One-Time Expenses</p>
-              <h3>Non-Recurring &amp; Amortized Costs</h3>
-              <p class="mute small mb0">Setup costs, launch expenses, system implementations — paid once and amortized over months.</p>
+              <p class="eyebrow">{{ tx('One-Time Expenses') }}</p>
+              <h3>{{ tx('Non-Recurring & Amortized Costs') }}</h3>
+              <p class="mute small mb0">{{ tx('Setup costs, launch expenses, system implementations — paid once and amortized over months.') }}</p>
             </div>
-            <button type="button" class="btn btn-line sm" @click="addRow('one_time')">+ Add Expense</button>
+            <button type="button" class="btn btn-line sm" @click="addRow('one_time')">{{ tx('+ Add Expense') }}</button>
           </div>
 
           <p v-if="rowsByTab('one_time').length === 0" class="mute tc empty-tab">
-            No one-time expenses yet. Click "Add Expense" to add one.
+            {{ tx('No one-time expenses yet. Click "Add Expense" to add one.') }}
           </p>
 
           <div v-for="row in rowsByTab('one_time')" :key="row._id" class="exp-row">
             <div class="exp-grid">
               <label class="fld">
-                <span class="fld-label">Category</span>
+                <span class="fld-label">{{ tx('Category') }}</span>
                 <select v-model="row.expense_category_id" @change="row.expense_item_id = null" class="sel">
-                  <option :value="null">— select —</option>
+                  <option :value="null">{{ tx('— select —') }}</option>
                   <option v-for="cat in expenseCategories" :key="cat.id" :value="cat.id">{{ cat.name }}</option>
                 </select>
               </label>
               <label class="fld">
-                <span class="fld-label">Expense Name</span>
+                <span class="fld-label">{{ tx('Expense Name') }}</span>
                 <select v-model="row.expense_item_id" class="sel">
-                  <option :value="null">— select —</option>
+                  <option :value="null">{{ tx('— select —') }}</option>
                   <option v-for="item in itemsByCategory(row.expense_category_id)" :key="item.id" :value="item.id">{{ item.name }}</option>
                 </select>
+                <span v-if="!row.expense_category_id" class="fld-hint">{{ tx('Choose a category first.') }}</span>
+                <span v-else-if="!itemsByCategory(row.expense_category_id).length" class="fld-hint warn">{{ tx('This category has no items yet. Add one in Company Settings → Costs & Expenses.') }}</span>
               </label>
               <label class="fld">
-                <span class="fld-label">Total Amount <span class="unit">({{ study.study_currency }})</span></span>
+                <span class="fld-label">{{ tx('Total Amount') }} <span class="unit">({{ study.study_currency }})</span></span>
                 <input type="number" min="0" step="1" v-model.number="row.amount" class="inp" />
               </label>
               <label class="fld">
-                <span class="fld-label">Amortize Over</span>
+                <span class="fld-label">{{ tx('Amortize Over') }}</span>
                 <span class="cin">
                   <input type="number" min="1" step="1" v-model.number="row.amortization_months" class="inp" />
-                  <span class="cin-suffix">months</span>
+                  <span class="cin-suffix">{{ tx('months') }}</span>
                 </span>
               </label>
               <div class="fld">
-                <span class="fld-label">Monthly Charge</span>
+                <span class="fld-label">{{ tx('Monthly Charge') }}</span>
                 <span class="calc-box num">{{ fmt(row.amortization_months > 0 ? row.amount / row.amortization_months : 0) }}</span>
               </div>
               <div class="row-end">
-                <button type="button" class="xbtn" title="Remove expense" aria-label="Remove expense" @click="removeRow(row._id)">✕</button>
+                <button type="button" class="xbtn" :title="tx('Remove expense')" :aria-label="tx('Remove expense')" @click="removeRow(row._id)">✕</button>
               </div>
             </div>
 
             <!-- Start date + Payment Policy -->
             <div class="exp-grid four mt3">
               <label class="fld">
-                <span class="fld-label">Start Month</span>
+                <span class="fld-label">{{ tx('Start Month') }}</span>
                 <input type="month" v-model="row.start_date" class="inp" />
               </label>
               <div class="fld">
-                <span class="fld-label">Payment Policy</span>
+                <span class="fld-label">{{ tx('Payment Policy') }}</span>
                 <button type="button" class="btn btn-line policy-btn" data-test="policy-button" @click="openPolicyModal(row)">{{ policyLabel(row) }}</button>
               </div>
             </div>
           </div>
 
           <div v-if="rowsByTab('one_time').length > 0" class="sub-bar">
-            <span>One-Time Total (full amounts)</span>
+            <span>{{ tx('One-Time Total (full amounts)') }}</span>
             <b class="num">{{ fmt(rowsByTab('one_time').reduce((s,r)=>s+(Number(r.amount)||0),0)) }}</b>
           </div>
         </section>
@@ -344,33 +350,31 @@
         <section v-if="activeTab === 'per_employee'" class="card">
           <div class="section-head">
             <div>
-              <p class="eyebrow">Per-Employee Expenses</p>
-              <h3>Employee-Linked Benefit &amp; Allowance Costs</h3>
+              <p class="eyebrow">{{ tx('Per-Employee Expenses') }}</p>
+              <h3>{{ tx('Employee-Linked Benefit & Allowance Costs') }}</h3>
               <p class="mute small mb0">
-                Medical insurance, mobile allowances, meal allowances — costs driven by headcount.
-                Items sourced from Company Settings → Expenses (Employee Expense flag).
-                Monthly cost = Amount × Number of Employees.
+                {{ tx('Medical insurance, mobile allowances, meal allowances — costs driven by headcount. Items sourced from Company Settings → Expenses (Employee Expense flag). Monthly cost = Amount × Number of Employees.') }}
               </p>
             </div>
-            <button type="button" class="btn btn-line sm" @click="addRow('per_employee')">+ Add Expense</button>
+            <button type="button" class="btn btn-line sm" @click="addRow('per_employee')">{{ tx('+ Add Expense') }}</button>
           </div>
 
           <!-- Info box if no employee items in settings -->
           <div v-if="employeeExpenseItems.length === 0" class="note">
-            <strong>No Employee Expense Items Configured</strong><br>
-            Go to <strong>Company Settings → Costs &amp; Expenses</strong> and tick <em>Employee Expense</em> on the relevant items (e.g. Medical Insurance, Mobile Allowance) to make them available here.
+            <strong>{{ tx('No Employee Expense Items Configured') }}</strong><br>
+            {{ tx('Go to') }} <strong>{{ tx('Company Settings → Costs & Expenses') }}</strong> {{ tx('and tick') }} <em>{{ tx('Employee Expense') }}</em> {{ tx('on the relevant items (e.g. Medical Insurance, Mobile Allowance) to make them available here.') }}
           </div>
 
           <p v-if="rowsByTab('per_employee').length === 0" class="mute tc empty-tab">
-            No per-employee expenses yet. Click "Add Expense" to add one.
+            {{ tx('No per-employee expenses yet. Click "Add Expense" to add one.') }}
           </p>
 
           <div v-for="row in rowsByTab('per_employee')" :key="row._id" class="exp-row">
             <div class="exp-grid">
               <label class="fld span2">
-                <span class="fld-label">Expense Name</span>
+                <span class="fld-label">{{ tx('Expense Name') }}</span>
                 <select v-model="row.expense_item_id" class="sel">
-                  <option :value="null">— select employee expense —</option>
+                  <option :value="null">{{ tx('— select employee expense —') }}</option>
                   <option v-for="item in employeeExpenseItems" :key="item.id" :value="item.id">
                     {{ item.category_name }} — {{ item.name }}
                   </option>
@@ -378,26 +382,26 @@
               </label>
               <label class="fld">
                 <span class="fld-label">
-                  Amount / Employee
-                  <span class="unit">({{ study.study_currency }}/month)</span>
+                  {{ tx('Amount / Employee') }}
+                  <span class="unit">{{ tx('({study_currency}/month)', { study_currency: study.study_currency }) }}</span>
                 </span>
                 <input type="number" min="0" step="1" v-model.number="row.amount" class="inp" />
               </label>
               <label class="fld">
-                <span class="fld-label">Frequency</span>
+                <span class="fld-label">{{ tx('Frequency') }}</span>
                 <select v-model="row.frequency" class="sel">
-                  <option value="monthly">Monthly</option>
-                  <option value="quarterly">Quarterly</option>
-                  <option value="annual">Annual</option>
+                  <option value="monthly">{{ tx('Monthly') }}</option>
+                  <option value="quarterly">{{ tx('Quarterly') }}</option>
+                  <option value="annual">{{ tx('Annual') }}</option>
                 </select>
               </label>
               <!-- Increase (round 2, as Vero): every 3 / 6 / 12 months from the expense start, at the rate of the year it falls in -->
               <div class="fld">
-                <span class="fld-label">Increase</span>
-                <select v-model="row.increase_interval" class="sel" data-test="increase-interval" aria-label="Increase">
-                  <option value="annual">Every 12 months</option>
-                  <option value="semi_annual">Every 6 months</option>
-                  <option value="quarterly">Every 3 months</option>
+                <span class="fld-label">{{ tx('Increase') }}</span>
+                <select v-model="row.increase_interval" class="sel" data-test="increase-interval" :aria-label="tx('Increase')">
+                  <option value="annual">{{ tx('Every 12 months') }}</option>
+                  <option value="semi_annual">{{ tx('Every 6 months') }}</option>
+                  <option value="quarterly">{{ tx('Every 3 months') }}</option>
                 </select>
                 <div v-if="increaseYears.length" class="inc-rates">
                   <label v-for="(year, k) in increaseYears" :key="year" class="cin small mute">
@@ -409,7 +413,7 @@
                 </div>
               </div>
               <div class="row-end">
-                <button type="button" class="xbtn" title="Remove expense" aria-label="Remove expense" @click="removeRow(row._id)">✕</button>
+                <button type="button" class="xbtn" :title="tx('Remove expense')" :aria-label="tx('Remove expense')" @click="removeRow(row._id)">✕</button>
               </div>
             </div>
 
@@ -417,15 +421,15 @@
             <div class="exp-grid pair mt3">
               <div class="fld">
                 <span class="fld-label">
-                  Apply to Departments
-                  <span class="unit">(leave empty = all departments)</span>
+                  {{ tx('Apply to Departments') }}
+                  <span class="unit">{{ tx('(leave empty = all departments)') }}</span>
                 </span>
                 <div class="ms stream-dropdown" :data-id="row._id + '-dept'">
                   <div class="ms-box" @click.stop="toggleDropdown(row._id + '-dept')">
-                    <span v-if="row.applied_departments.length === 0" class="mute">All departments</span>
+                    <span v-if="row.applied_departments.length === 0" class="mute">{{ tx('All departments') }}</span>
                     <span v-for="deptId in row.applied_departments" :key="deptId" class="chip chip-dept">
                       {{ departments.find(d => d.id === deptId)?.department_name ?? deptId }}
-                      <button type="button" aria-label="Remove department" @click.stop="removeDept(row, deptId)">×</button>
+                      <button type="button" :aria-label="tx('Remove department')" @click.stop="removeDept(row, deptId)">×</button>
                     </span>
                     <ZvIcon name="chevronDown" :size="16" class="ms-chev" />
                   </div>
@@ -433,24 +437,24 @@
                     <label v-for="dept in departments" :key="dept.id" class="ms-opt">
                       <input type="checkbox" :value="dept.id" v-model="row.applied_departments" />
                       <span>{{ dept.department_name }}</span>
-                      <span class="ms-note mute small">{{ dept.titles?.length ?? 0 }} titles</span>
+                      <span class="ms-note mute small">{{ tx('{v} titles', { v: dept.titles?.length ?? 0 }) }}</span>
                     </label>
-                    <p v-if="departments.length === 0" class="ms-empty mute small">No departments configured in Company Settings.</p>
+                    <p v-if="departments.length === 0" class="ms-empty mute small">{{ tx('No departments configured in Company Settings.') }}</p>
                   </div>
                 </div>
               </div>
 
               <div class="fld">
                 <span class="fld-label">
-                  Apply to Job Titles
-                  <span class="unit">(leave empty = all titles in selected depts)</span>
+                  {{ tx('Apply to Job Titles') }}
+                  <span class="unit">{{ tx('(leave empty = all titles in selected depts)') }}</span>
                 </span>
                 <div class="ms stream-dropdown" :data-id="row._id + '-title'">
                   <div class="ms-box" @click.stop="toggleDropdown(row._id + '-title')">
-                    <span v-if="row.applied_titles.length === 0" class="mute">All titles</span>
+                    <span v-if="row.applied_titles.length === 0" class="mute">{{ tx('All titles') }}</span>
                     <span v-for="titleId in row.applied_titles" :key="titleId" class="chip chip-title">
                       {{ titlesForDepts([]).find(t => t.id === titleId)?.title_name ?? titleId }}
-                      <button type="button" aria-label="Remove job title" @click.stop="removeTitle(row, titleId)">×</button>
+                      <button type="button" :aria-label="tx('Remove job title')" @click.stop="removeTitle(row, titleId)">×</button>
                     </span>
                     <ZvIcon name="chevronDown" :size="16" class="ms-chev" />
                   </div>
@@ -461,7 +465,7 @@
                       <span class="ms-note mute small">{{ title.dept_name }}</span>
                     </label>
                     <p v-if="titlesForDepts(row.applied_departments).length === 0" class="ms-empty mute small">
-                      No titles found for the selected departments.
+                      {{ tx('No titles found for the selected departments.') }}
                     </p>
                   </div>
                 </div>
@@ -470,150 +474,147 @@
 
             <!-- Note about headcount linkage -->
             <p class="small mute mt2 mb0">
-              ⓘ Monthly cost is calculated as <strong>Amount × Total Headcount from Manpower Projection</strong> for each month.
-              Ensure the Manpower step is complete and calculated first.
+              {{ tx('ⓘ Monthly cost is calculated as') }} <strong>{{ tx('Amount × Total Headcount from Manpower Projection') }}</strong> {{ tx('for each month. Ensure the Manpower step is complete and calculated first.') }}
             </p>
 
             <!-- Date range + Payment Policy -->
             <div class="exp-grid four mt3">
               <label class="fld">
-                <span class="fld-label">Start Month</span>
+                <span class="fld-label">{{ tx('Start Month') }}</span>
                 <input type="month" v-model="row.start_date" class="inp" />
               </label>
               <label class="fld">
-                <span class="fld-label">End Month</span>
+                <span class="fld-label">{{ tx('End Month') }}</span>
                 <input type="month" v-model="row.end_date" class="inp" />
               </label>
               <div class="fld">
-                <span class="fld-label">Payment Policy</span>
+                <span class="fld-label">{{ tx('Payment Policy') }}</span>
                 <button type="button" class="btn btn-line policy-btn" data-test="policy-button" @click="openPolicyModal(row)">{{ policyLabel(row) }}</button>
               </div>
             </div>
           </div>
 
           <div v-if="rowsByTab('per_employee').length > 0" class="sub-bar">
-            <span>Per-Employee Items Count</span>
-            <b class="num">{{ rowsByTab('per_employee').length }} items</b>
+            <span>{{ tx('Per-Employee Items Count') }}</span>
+            <b class="num">{{ tx('{n} items', { n: rowsByTab('per_employee').length }) }}</b>
           </div>
         </section>
 
         <!-- ══ GRAND TOTAL SUMMARY ═══════════════════════════════════════════════ -->
         <section class="card">
-          <p class="eyebrow">Summary — Year 1 Fixed Costs</p>
+          <p class="eyebrow">{{ tx('Summary — Year 1 Fixed Costs') }}</p>
           <div class="tiles mt3">
             <div v-for="tab in expenseTabs" :key="tab.key" class="tile">
-              <span>{{ tab.label }}</span>
-              <b class="num t-sm">{{ rowsByTab(tab.key).length }} items</b>
-              <span>{{ fmt(tabAnnualY1(tab.key)) }} / yr</span>
+              <span>{{ tx(tab.label) }}</span>
+              <b class="num t-sm">{{ tx('{n} items', { n: rowsByTab(tab.key).length }) }}</b>
+              <span>{{ tx('{fmt} / yr', { fmt: fmt(tabAnnualY1(tab.key)) }) }}</span>
             </div>
           </div>
           <div class="sum-line">
-            <span class="mute">Total Fixed Operating Expenses (Year 1, annualized)</span>
+            <span class="mute">{{ tx('Total Fixed Operating Expenses (Year 1, annualized)') }}</span>
             <b class="num">{{ fmt(fixedAnnualY1) }}</b>
           </div>
         </section>
 
         <div class="toolbar">
           <button type="button" class="btn btn-line" :disabled="saving" @click="saveRows">
-            {{ saving ? 'Saving…' : 'Save' }}
+            {{ saving ? tx('Saving…') : tx('Save') }}
           </button>
           <button type="button" class="btn" :disabled="saving" @click="saveAndNext">
-            Save &amp; Next
-            <span class="small">Fixed Assets</span>
+            {{ tx('Save & Next') }}
+            <span class="small">{{ tx('Fixed Assets') }}</span>
           </button>
         </div>
 
     </div>
 
     <!-- ══ PAYMENT POLICY DIALOG ═════════════════════════════════════════════ -->
-    <ZvModal :open="!!(policyModalRow && policyDraft)" title="Payment Policy & Taxes" subtitle="Expense" dismiss="backdrop" @close="closePolicyModal">
+    <ZvModal :open="!!(policyModalRow && policyDraft)" :title="tx('Payment Policy & Taxes')" :subtitle="tx('Expense')" dismiss="backdrop" @close="closePolicyModal">
       <template v-if="policyDraft">
         <!-- SELECT PRESET -->
-        <h4>Select Preset</h4>
-        <div class="seg mb3" role="group" aria-label="Payment preset">
+        <h4>{{ tx('Select Preset') }}</h4>
+        <div class="seg mb3" role="group" :aria-label="tx('Payment preset')">
           <button v-for="p in ['cash','quarterly','semi_annual','annual','custom']" :key="p"
             type="button" class="btn sm" :class="{ 'btn-line': policyDraft.preset !== p }" :aria-pressed="policyDraft.preset === p"
-            @click="policyDraft.preset = p">{{ p === 'cash' ? 'Cash' : p === 'quarterly' ? 'Quarterly' : p === 'semi_annual' ? 'Semi-Annual' : p === 'annual' ? 'Annual' : 'Custom' }}</button>
+            @click="policyDraft.preset = p">{{ p === 'cash' ? tx('Cash') : p === 'quarterly' ? tx('Quarterly') : p === 'semi_annual' ? tx('Semi-Annual') : p === 'annual' ? tx('Annual') : tx('Custom') }}</button>
         </div>
 
         <!-- CUSTOM TRANCHES -->
         <div v-if="policyDraft.preset === 'custom'" class="mb3">
-          <h4>Custom Payment Tranches</h4>
-          <p class="mute small">3 tranches must sum to 100%. Days = days after invoice date.</p>
+          <h4>{{ tx('Custom Payment Tranches') }}</h4>
+          <p class="mute small">{{ tx('3 tranches must sum to 100%. Days = days after invoice date.') }}</p>
           <div v-for="(t, ti) in policyDraft.tranches" :key="ti" class="wellbox">
-            <p class="small mute mb2">Tranche {{ ti + 1 }}</p>
+            <p class="small mute mb2">{{ tx('Tranche {v}', { v: ti + 1 }) }}</p>
             <div class="pair-grid">
               <label class="fld">
-                <span>Percentage %</span>
+                <span>{{ tx('Percentage %') }}</span>
                 <span class="cin">
                   <input type="number" min="0" max="100" step="1" v-model.number="t.pct" class="inp" :data-test="`tranche-pct-${ti}`" />
                   <span class="cin-suffix">%</span>
                 </span>
               </label>
               <label class="fld">
-                <span>Due in (days)</span>
+                <span>{{ tx('Due in (days)') }}</span>
                 <input type="number" min="0" step="1" v-model.number="t.days" class="inp" />
               </label>
             </div>
           </div>
           <span class="badge" :class="tranchesValid ? 'b-green' : 'b-amber'">
-            Tranches sum to {{ trancheSum }}%{{ tranchesValid ? ' ✓' : ' (must equal 100%)' }}
+            {{ tx('Tranches sum to {trancheSum}%{v}', { trancheSum: trancheSum, v: tranchesValid ? ' ✓' : ' (must equal 100%)' }) }}
           </span>
         </div>
 
         <!-- TAXES (VAT and withholding, as Vero) -->
-        <h4>Taxes</h4>
+        <h4>{{ tx('Taxes') }}</h4>
         <p class="mute small">
-          The payment policy pays the invoice with its VAT. A deductible VAT is recoverable (an asset) and the expense
-          is before VAT. The withholding is kept from each payment and paid to the tax authority in January, April,
-          July and October.
+          {{ tx('The payment policy pays the invoice with its VAT. A deductible VAT is recoverable (an asset) and the expense is before VAT. The withholding is kept from each payment and paid to the tax authority in January, April, July and October.') }}
         </p>
         <div class="pair-grid">
           <div class="fld">
-            <label for="expense-vat-rate">VAT %</label>
+            <label for="expense-vat-rate">{{ tx('VAT %') }}</label>
             <input id="expense-vat-rate" type="number" min="0" max="100" step="0.01" data-test="vat-rate"
               v-model.number="policyDraft.vat_rate" class="inp" />
           </div>
           <div class="fld">
-            <label for="expense-withhold-rate">Withholding tax %</label>
+            <label for="expense-withhold-rate">{{ tx('Withholding tax %') }}</label>
             <input id="expense-withhold-rate" type="number" min="0" max="100" step="0.01" data-test="withhold-rate"
               v-model.number="policyDraft.withhold_tax_rate" class="inp" />
           </div>
         </div>
         <label class="check-row small mt2">
           <input type="checkbox" data-test="vat-deductible" v-model="policyDraft.is_deductible" :disabled="!(Number(policyDraft.vat_rate) > 0)" />
-          VAT is deductible (recoverable)
+          {{ tx('VAT is deductible (recoverable)') }}
         </label>
       </template>
 
       <template #footer>
-        <button type="button" class="btn btn-line" @click="closePolicyModal">Cancel</button>
+        <button type="button" class="btn btn-line" @click="closePolicyModal">{{ tx('Cancel') }}</button>
         <button type="button" class="btn"
           :disabled="(policyDraft?.preset === 'custom' && !tranchesValid) || !taxesValid"
-          @click="applyPolicy">Apply Policy</button>
+          @click="applyPolicy">{{ tx('Apply Policy') }}</button>
       </template>
     </ZvModal>
 
     <!-- ══ WRITE-UP DRAWER ═══════════════════════════════════════════════════ -->
-    <ZvDrawer :open="writeupOpen" title="Expenses Plan Commentary" eyebrow="Write-up" @close="writeupOpen = false">
-      <h4>Expense Summary</h4>
+    <ZvDrawer :open="writeupOpen" :title="tx('Expenses Plan Commentary')" :eyebrow="tx('Write-up')" @close="writeupOpen = false">
+      <h4>{{ tx('Expense Summary') }}</h4>
       <div class="tw nomax mb3">
         <table class="writeup-table">
           <thead>
             <tr>
-              <th>Type</th>
-              <th class="num">Items</th>
-              <th class="num">Annual (Y1)</th>
+              <th>{{ tx('Type') }}</th>
+              <th class="num">{{ tx('Items') }}</th>
+              <th class="num">{{ tx('Annual (Y1)') }}</th>
             </tr>
           </thead>
           <tbody>
             <tr v-for="tab in expenseTabs" :key="tab.key">
-              <td>{{ tab.label }}</td>
+              <td>{{ tx(tab.label) }}</td>
               <td class="num">{{ rowsByTab(tab.key).length }}</td>
               <td class="num">{{ fmt(tabAnnualY1(tab.key)) }}</td>
             </tr>
             <tr class="tot">
-              <td>TOTAL</td>
+              <td>{{ tx('TOTAL') }}</td>
               <td class="num">{{ allRows.length }}</td>
               <td class="num">{{ fmt(fixedAnnualY1) }}</td>
             </tr>
@@ -621,15 +622,15 @@
         </table>
       </div>
 
-      <h4>Narrative / Commentary</h4>
+      <h4>{{ tx('Narrative / Commentary') }}</h4>
       <textarea v-model="writeupText" rows="8"
-        placeholder="Describe the key expenses, cost drivers, assumptions made, and any expected changes over the study period..."
+        :placeholder="tx('Describe the key expenses, cost drivers, assumptions made, and any expected changes over the study period...')"
         class="pin writeup-notes"></textarea>
 
       <template #footer>
-        <button type="button" class="btn btn-line" @click="writeupOpen = false">Cancel</button>
+        <button type="button" class="btn btn-line" @click="writeupOpen = false">{{ tx('Cancel') }}</button>
         <button type="button" class="btn" :disabled="savingWriteup" @click="saveWriteup">
-          {{ savingWriteup ? 'Saving…' : 'Save Write-up' }}
+          {{ savingWriteup ? tx('Saving…') : tx('Save Write-up') }}
         </button>
       </template>
     </ZvDrawer>
@@ -647,6 +648,7 @@ import ZvIcon from '@/Components/Zavero/ZvIcon.vue'
 import ZvModal from '@/Components/Zavero/ZvModal.vue'
 import { useZvToast } from '@/Utils/zvToast.js'
 import { studyTotalMonths } from '@/Utils/studyCalendar.js'
+import { tx } from '@/i18n/tx'
 
 // ── Props ──────────────────────────────────────────────────────────────
 const props = defineProps({
@@ -672,7 +674,7 @@ const statusBadgeClass = computed(() => {
 })
 const statusLabel = computed(() => {
   const s = statusObj.value
-  if (!s || (!s.is_saved && !s.is_calculated)) return 'Not Started'
+  if (!s || (!s.is_saved && !s.is_calculated)) return tx('Not Started')
   if (s.is_calculated && !s.needs_recalculation) return '✓ Saved'
   if (s.needs_recalculation) return '⚠ Stale'
   return 'Saved'
@@ -682,22 +684,22 @@ const statusLabel = computed(() => {
 const expenseTabs = [
   {
     key:         'percentage',
-    label:       '% / Cost Per Contract',
+    label:       tx('% / Cost Per Contract'),
     icon:        '📊',
   },
   {
     key:         'fixed_recurring',
-    label:       'Fixed Recurring',
+    label:       tx('Fixed Recurring'),
     icon:        '🔁',
   },
   {
     key:         'one_time',
-    label:       'One-Time',
+    label:       tx('One-Time'),
     icon:        '⚡',
   },
   {
     key:         'per_employee',
-    label:       'Per Employee',
+    label:       tx('Per Employee'),
     icon:        '👤',
   },
 ]
@@ -706,13 +708,13 @@ const activeTab = ref('percentage')
 // ── Stream labels map ──────────────────────────────────────────────────
 const STREAM_LABELS = {
   leasing:           'Leasing',
-  direct_factoring:  'Direct Factoring',
-  reverse_factoring: 'Reverse Factoring',
-  ijara_mortgage:    'Ijara Mortgage',
-  portfolio_mortgage:'Portfolio Mortgage',
+  direct_factoring:  tx('Direct Factoring'),
+  reverse_factoring: tx('Reverse Factoring'),
+  ijara_mortgage:    tx('Ijara Mortgage'),
+  portfolio_mortgage:tx('Portfolio Mortgage'),
   micro_finance:     'Microfinance',
   securitization:    'Securitization',
-  consumer_finance:  'Consumer Finance',
+  consumer_finance:  tx('Consumer Finance'),
   sukuk:             'Sukuk',
 }
 const activeStreamKeys = computed(() => props.revenueStreams.filter(s => s !== 'securitization'))
@@ -997,7 +999,7 @@ function buildPayload() {
       label = cat?.name ?? null
     }
     if (!label) {
-      const tabLabels = { fixed_recurring: 'Fixed Expense', one_time: 'One-Time Expense', percentage: 'Variable Expense', per_employee: 'Per-Employee Expense' }
+      const tabLabels = { fixed_recurring: tx('Fixed Expense'), one_time: tx('One-Time Expense'), percentage: tx('Variable Expense'), per_employee: tx('Per-Employee Expense') }
       label = tabLabels[rest.tab_type] ?? 'Expense'
     }
     // the pages and exports that show one increase figure read annual_increase_pct: the second year's rate
@@ -1015,12 +1017,12 @@ async function doSave() {
     )
     const json = await res.json()
     if (json.success) {
-      showFlash('success', 'Expenses saved successfully.')
+      showFlash('success', tx('Expenses saved successfully.'))
     } else {
-      showFlash('error', 'Save failed. Please try again.')
+      showFlash('error', tx('Save failed. Please try again.'))
     }
   } catch (e) {
-    showFlash('error', 'Network error. Please try again.')
+    showFlash('error', tx('Network error. Please try again.'))
   } finally {
     saving.value = false
   }
@@ -1042,10 +1044,10 @@ async function saveAndNext() {
       leaving = true
       router.visit(json.redirect, { onFinish: () => { saving.value = false } })
     } else {
-      showFlash('error', 'Save failed. Please try again.')
+      showFlash('error', tx('Save failed. Please try again.'))
     }
   } catch (e) {
-    showFlash('error', 'Network error. Please try again.')
+    showFlash('error', tx('Network error. Please try again.'))
   } finally {
     if (!leaving) saving.value = false
   }
@@ -1066,10 +1068,10 @@ async function saveWriteup() {
     const json = await res.json()
     if (json.success ?? res.ok) {
       writeupOpen.value = false
-      showFlash('success', 'Write-up saved.')
+      showFlash('success', tx('Write-up saved.'))
     }
   } catch (e) {
-    showFlash('error', 'Write-up save failed.')
+    showFlash('error', tx('Write-up save failed.'))
   } finally {
     savingWriteup.value = false
   }
@@ -1164,6 +1166,15 @@ async function saveWriteup() {
   .exp-grid .span2 {
     grid-column: auto;
   }
+}
+
+.fld-hint {
+  font-size: 11px;
+  color: var(--mute);
+}
+
+.fld-hint.warn {
+  color: var(--amber-ink);
 }
 
 .fld-label {

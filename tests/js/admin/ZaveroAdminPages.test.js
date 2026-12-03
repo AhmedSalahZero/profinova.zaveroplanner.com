@@ -225,7 +225,7 @@ describe('the companies list in the ZAVERO design', () => {
     expect(cards.map((c) => [clean(c.findAll('.co-dates dd')[1].text()), pick(c.findAll('.co-dates dd')[1], ['pos', 'neg', 'mute'])])).toEqual([['7 months', ['pos']], ['10 days', ['neg']], ['Not set', ['mute']]])
     expect(cards[0].findAll('.co-tags .badge').map((b) => [b.text(), pick(b, ['co-tag', 'co-off'])])).toEqual([['Leasing', ['co-tag']], ['Sukuk', ['co-tag']], ['Micro Finance', ['co-tag']], ['+1', ['co-off']]])
     expect(cards[1].find('.co-foot p').text()).toBe('3 users · Sub of Nile Leasing')
-    expect(cards[0].findAll('.co-tools > *').map((a) => a.attributes('aria-label'))).toEqual(['View Nile Leasing', 'Settings of Nile Leasing', 'Edit Nile Leasing', 'Delete Nile Leasing'])
+    expect(cards[0].findAll('.co-tools > *').map((a) => a.attributes('aria-label'))).toEqual(['Enter Nile Leasing', 'View Nile Leasing', 'Settings of Nile Leasing', 'Edit Nile Leasing', 'Delete Nile Leasing'])
   })
 
   it('filters with labelled ZAVERO fields, and says so when nothing is left', async () => {

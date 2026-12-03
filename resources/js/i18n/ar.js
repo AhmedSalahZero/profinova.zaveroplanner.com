@@ -230,7 +230,7 @@ export default {
   // ── Modules ──────────────────────────────────────────────────────────────────
   modules: {
     financialPlanning:  'التخطيط المالي',
-    salesAnalysis:      'تحليل المبيعات',
+    salesAnalysis:      'تحليل الإصدارات',
     expenseAnalysis:    'تحليل المصروفات',
     profitability:      'الربحية',
     financialStatements:'القوائم المالية',
@@ -271,7 +271,7 @@ export default {
     planning:             'التخطيط',
     tools:                'الأدوات',
     settings:             'الإعدادات',
-    originationAnalysis:  'تحليل المبيعات',
+    originationAnalysis:  'تحليل الإصدارات',
     revenuesAnalysis:     'تحليل الإيرادات',
     expensesAnalysis:     'تحليل المصروفات',
     profitability:        'الربحية',

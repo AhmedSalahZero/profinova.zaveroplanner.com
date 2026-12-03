@@ -4,36 +4,36 @@
       <div class="cmp-head">
         <span class="cmp-ic" aria-hidden="true">🏢</span>
         <div>
-          <h3 class="mb0">Basic Information</h3>
-          <p class="small mute mb0">Legal name, trade name, and structure</p>
+          <h3 class="mb0">{{ tx('Basic Information') }}</h3>
+          <p class="small mute mb0">{{ tx('Legal name, trade name, and structure') }}</p>
         </div>
       </div>
       <div class="cmp-grid">
       <div class="fld cmp-wide">
-        <label class="fld-label" for="cmp-name">Legal Name <span class="neg">*</span></label>
-        <input id="cmp-name" v-model="form.name" type="text" class="inp" placeholder="e.g. Nile Leasing S.A.E." :aria-invalid="errors.name ? 'true' : null" :aria-describedby="errors.name ? 'cmp-name-error' : null" />
+        <label class="fld-label" for="cmp-name">{{ tx('Legal Name') }} <span class="neg">*</span></label>
+        <input id="cmp-name" v-model="form.name" type="text" class="inp" :placeholder="tx('e.g. Nile Leasing S.A.E.')" :aria-invalid="errors.name ? 'true' : null" :aria-describedby="errors.name ? 'cmp-name-error' : null" />
         <p v-if="errors.name" id="cmp-name-error" class="small neg mb0">{{ errors.name }}</p>
       </div>
       <div class="fld">
-        <label class="fld-label" for="cmp-trade">Trade / Brand Name</label>
-        <input id="cmp-trade" v-model="form.trade_name" type="text" class="inp" placeholder="e.g. NileLease" />
+        <label class="fld-label" for="cmp-trade">{{ tx('Trade / Brand Name') }}</label>
+        <input id="cmp-trade" v-model="form.trade_name" type="text" class="inp" :placeholder="tx('e.g. NileLease')" />
       </div>
       <div class="fld">
-        <label class="fld-label" for="cmp-legal">Legal Structure</label>
+        <label class="fld-label" for="cmp-legal">{{ tx('Legal Structure') }}</label>
         <select id="cmp-legal" v-model="form.legal_structure" class="sel">
-          <option value="">— Select —</option>
+          <option value="">{{ tx('— Select —') }}</option>
           <option v-for="ls in legalStructures" :key="ls" :value="ls">{{ ls }}</option>
         </select>
       </div>
       <div class="fld">
-        <label class="fld-label" for="cmp-year">Established Year</label>
-        <input id="cmp-year" v-model.number="form.established_year" type="number" class="inp" placeholder="e.g. 2010" min="1900" max="2100" />
+        <label class="fld-label" for="cmp-year">{{ tx('Established Year') }}</label>
+        <input id="cmp-year" v-model.number="form.established_year" type="number" class="inp" :placeholder="tx('e.g. 2010')" min="1900" max="2100" />
       </div>
       <div class="fld">
-        <label class="fld-label" for="cmp-parent">Parent Company</label>
+        <label class="fld-label" for="cmp-parent">{{ tx('Parent Company') }}</label>
         <select id="cmp-parent" v-model="form.parent_id" class="sel">
-          <option :value="null">— None (top-level) —</option>
-          <option v-if="parents.length === 0" disabled value="">No other companies exist yet</option>
+          <option :value="null">{{ tx('— None (top-level) —') }}</option>
+          <option v-if="parents.length === 0" disabled value="">{{ tx('No other companies exist yet') }}</option>
           <option v-for="p in parents" :key="p.id" :value="p.id">{{ p.name }}</option>
         </select>
       </div>
@@ -44,14 +44,14 @@
       <div class="cmp-head">
         <span class="cmp-ic" aria-hidden="true">🧩</span>
         <div>
-          <h3 id="cmp-products-label" class="mb0">NBFS Product Types</h3>
-          <p class="small mute mb0">Select all financial products this company offers</p>
+          <h3 id="cmp-products-label" class="mb0">{{ tx('NBFS Product Types') }}</h3>
+          <p class="small mute mb0">{{ tx('Select all financial products this company offers') }}</p>
         </div>
       </div>
       <div class="cmp-checks" role="group" aria-labelledby="cmp-products-label">
         <label v-for="pt in productTypes" :key="pt.value" class="cmp-check" :class="{ on: form.product_types.includes(pt.value) }">
           <input v-model="form.product_types" type="checkbox" :value="pt.value" />
-          <span>{{ pt.label }}</span>
+          <span>{{ tx(pt.label) }}</span>
         </label>
       </div>
     </section>
@@ -60,47 +60,47 @@
       <div class="cmp-head">
         <span class="cmp-ic" aria-hidden="true">🧭</span>
         <div class="cmp-head-text">
-          <h3 class="mb0">Platform Features</h3>
-          <p class="small mute mb0">Choose which modules appear in this company's sidebar. Settings is always visible.</p>
+          <h3 class="mb0">{{ tx('Platform Features') }}</h3>
+          <p class="small mute mb0">{{ tx('Choose which modules appear in this company\'s sidebar. Settings is always visible.') }}</p>
         </div>
         <div class="row gap2">
-          <button type="button" class="btn btn-line sm" @click="selectAllFeatures">All</button>
-          <button type="button" class="btn btn-line sm" @click="clearAllFeatures">None</button>
+          <button type="button" class="btn btn-line sm" @click="selectAllFeatures">{{ tx('All') }}</button>
+          <button type="button" class="btn btn-line sm" @click="clearAllFeatures">{{ tx('None') }}</button>
         </div>
       </div>
       <div v-for="group in featureGroups" :key="group.label" class="cmp-group">
-        <p :id="'cmp-group-' + group.label" class="eyebrow cmp-group-label">{{ group.label }}</p>
+        <p :id="'cmp-group-' + group.label" class="eyebrow cmp-group-label">{{ tx(group.label) }}</p>
         <div class="cmp-checks" role="group" :aria-labelledby="'cmp-group-' + group.label">
           <label v-for="feat in group.items" :key="feat.value" class="cmp-check" :class="{ on: form.enabled_features.includes(feat.value) }">
             <input v-model="form.enabled_features" type="checkbox" :value="feat.value" />
-            <span>{{ feat.label }}</span>
+            <span>{{ tx(feat.label) }}</span>
           </label>
         </div>
       </div>
-      <p class="note info small mb0 cmp-after"><strong>Settings</strong> is always visible and cannot be disabled.</p>
+      <p class="note info small mb0 cmp-after"><strong>{{ tx('Settings') }}</strong> {{ tx('is always visible and cannot be disabled.') }}</p>
     </section>
 
     <section class="card tone-green">
       <div class="cmp-head">
         <span class="cmp-ic" aria-hidden="true">💱</span>
         <div>
-          <h3 class="mb0">Financial Settings</h3>
-          <p class="small mute mb0">Currency and fiscal year configuration</p>
+          <h3 class="mb0">{{ tx('Financial Settings') }}</h3>
+          <p class="small mute mb0">{{ tx('Currency and fiscal year configuration') }}</p>
         </div>
       </div>
       <div class="cmp-grid">
       <div class="fld">
-        <label class="fld-label" for="cmp-currency">Currency</label>
+        <label class="fld-label" for="cmp-currency">{{ tx('Currency') }}</label>
         <select id="cmp-currency" v-model="form.currency" class="sel">
-          <option value="">— Select —</option>
-          <option v-for="c in currencies" :key="c.value" :value="c.value">{{ c.label }}</option>
+          <option value="">{{ tx('— Select —') }}</option>
+          <option v-for="c in currencies" :key="c.value" :value="c.value">{{ tx(c.label) }}</option>
         </select>
       </div>
       <div class="fld">
-        <label class="fld-label" for="cmp-fiscal">Fiscal Year Start</label>
+        <label class="fld-label" for="cmp-fiscal">{{ tx('Fiscal Year Start') }}</label>
         <select id="cmp-fiscal" v-model.number="form.fiscal_year_start" class="sel">
-          <option :value="null">— Select Month —</option>
-          <option v-for="m in months" :key="m.value" :value="m.value">{{ m.label }}</option>
+          <option :value="null">{{ tx('— Select Month —') }}</option>
+          <option v-for="m in months" :key="m.value" :value="m.value">{{ tx(m.label) }}</option>
         </select>
       </div>
       </div>
@@ -110,54 +110,54 @@
       <div class="cmp-head">
         <span class="cmp-ic" aria-hidden="true">📅</span>
         <div>
-          <h3 class="mb0">Subscription</h3>
-          <p class="small mute mb0">Start date and duration drive automatic end date</p>
+          <h3 class="mb0">{{ tx('Subscription') }}</h3>
+          <p class="small mute mb0">{{ tx('Start date and duration drive automatic end date') }}</p>
         </div>
       </div>
       <div class="cmp-grid">
       <div class="fld">
-        <label class="fld-label" for="cmp-sub-start">Subscription Start Date</label>
+        <label class="fld-label" for="cmp-sub-start">{{ tx('Subscription Start Date') }}</label>
         <input id="cmp-sub-start" v-model="form.subscription_start_date" type="date" class="inp" />
         <p v-if="errors.subscription_start_date" id="cmp-sub-start-error" class="small neg mb0">{{ errors.subscription_start_date }}</p>
       </div>
       <div class="fld">
-        <label class="fld-label" for="cmp-sub-months">Subscription Duration (Months)</label>
-        <input id="cmp-sub-months" v-model.number="form.subscription_duration_months" type="number" min="1" class="inp" placeholder="e.g. 12" />
+        <label class="fld-label" for="cmp-sub-months">{{ tx('Subscription Duration (Months)') }}</label>
+        <input id="cmp-sub-months" v-model.number="form.subscription_duration_months" type="number" min="1" class="inp" :placeholder="tx('e.g. 12')" />
         <p v-if="errors.subscription_duration_months" id="cmp-sub-months-error" class="small neg mb0">{{ errors.subscription_duration_months }}</p>
       </div>
       </div>
-      <p v-if="calculatedEndDate" class="note info small mb0 cmp-after">Calculated End Date: <strong class="num">{{ calculatedEndDate }}</strong></p>
+      <p v-if="calculatedEndDate" class="note info small mb0 cmp-after">{{ tx('Calculated End Date:') }} <strong class="num">{{ calculatedEndDate }}</strong></p>
     </section>
 
     <section class="card tone-blue">
       <div class="cmp-head">
         <span class="cmp-ic" aria-hidden="true">✉️</span>
         <div>
-          <h3 class="mb0">Contact &amp; Location</h3>
-          <p class="small mute mb0">Address, contact details and online presence</p>
+          <h3 class="mb0">{{ tx('Contact & Location') }}</h3>
+          <p class="small mute mb0">{{ tx('Address, contact details and online presence') }}</p>
         </div>
       </div>
       <div class="cmp-grid">
       <div class="fld">
-        <label class="fld-label" for="cmp-country">Country</label>
-        <input id="cmp-country" v-model="form.country" type="text" class="inp" placeholder="e.g. Egypt" />
+        <label class="fld-label" for="cmp-country">{{ tx('Country') }}</label>
+        <input id="cmp-country" v-model="form.country" type="text" class="inp" :placeholder="tx('e.g. Egypt')" />
       </div>
       <div class="fld">
-        <label class="fld-label" for="cmp-city">City</label>
-        <input id="cmp-city" v-model="form.city" type="text" class="inp" placeholder="e.g. Cairo" />
+        <label class="fld-label" for="cmp-city">{{ tx('City') }}</label>
+        <input id="cmp-city" v-model="form.city" type="text" class="inp" :placeholder="tx('e.g. Cairo')" />
       </div>
       <div class="fld">
-        <label class="fld-label" for="cmp-phone">Phone</label>
+        <label class="fld-label" for="cmp-phone">{{ tx('Phone') }}</label>
         <input id="cmp-phone" v-model="form.phone" type="text" class="inp" placeholder="+20 2 1234 5678" />
       </div>
       <div class="fld">
-        <label class="fld-label" for="cmp-email">Email</label>
-        <input id="cmp-email" v-model="form.email" type="email" class="inp" placeholder="info@company.com" />
+        <label class="fld-label" for="cmp-email">{{ tx('Email') }}</label>
+        <input id="cmp-email" v-model="form.email" type="email" class="inp" :placeholder="tx('info@company.com')" />
         <p v-if="errors.email" id="cmp-email-error" class="small neg mb0">{{ errors.email }}</p>
       </div>
       <div class="fld cmp-wide">
-        <label class="fld-label" for="cmp-website">Website</label>
-        <input id="cmp-website" v-model="form.website" type="url" class="inp" placeholder="https://www.company.com" />
+        <label class="fld-label" for="cmp-website">{{ tx('Website') }}</label>
+        <input id="cmp-website" v-model="form.website" type="url" class="inp" :placeholder="tx('https://www.company.com')" />
         <p v-if="errors.website" id="cmp-website-error" class="small neg mb0">{{ errors.website }}</p>
       </div>
       </div>
@@ -167,25 +167,25 @@
       <div class="cmp-head">
         <span class="cmp-ic" aria-hidden="true">📝</span>
         <div>
-          <h3 class="mb0">Notes &amp; Status</h3>
-          <p class="small mute mb0">Internal notes and activation state</p>
+          <h3 class="mb0">{{ tx('Notes & Status') }}</h3>
+          <p class="small mute mb0">{{ tx('Internal notes and activation state') }}</p>
         </div>
       </div>
       <div class="cmp-grid">
       <div class="fld cmp-wide">
-        <label class="fld-label" for="cmp-notes">Internal Notes</label>
-        <textarea id="cmp-notes" v-model="form.notes" rows="3" class="inp" placeholder="Any internal notes about this company..."></textarea>
+        <label class="fld-label" for="cmp-notes">{{ tx('Internal Notes') }}</label>
+        <textarea id="cmp-notes" v-model="form.notes" rows="3" class="inp" :placeholder="tx('Any internal notes about this company...')"></textarea>
       </div>
         <div class="row gap2 cmp-wide">
           <input id="cmp-active" v-model="form.is_active" type="checkbox" role="switch" class="cmp-switch" />
-          <label for="cmp-active"><strong>Company is Active</strong> <span class="small mute">(inactive companies are hidden from regular users)</span></label>
+          <label for="cmp-active"><strong>{{ tx('Company is Active') }}</strong> <span class="small mute">{{ tx('(inactive companies are hidden from regular users)') }}</span></label>
         </div>
       </div>
     </section>
 
     <div class="row gap2 cmp-actions">
-      <Link :href="route('companies.index')" class="btn btn-line">Cancel</Link>
-      <button type="submit" class="btn" :disabled="processing">{{ processing ? 'Saving...' : submitLabel }}</button>
+      <Link :href="route('companies.index')" class="btn btn-line">{{ tx('Cancel') }}</Link>
+      <button type="submit" class="btn" :disabled="processing">{{ processing ? tx('Saving...') : submitLabel }}</button>
     </div>
   </form>
 </template>
@@ -193,6 +193,7 @@
 <script setup>
 import { computed } from 'vue'
 import { Link } from '@inertiajs/vue3'
+import { tx } from '@/i18n/tx'
 
 const props = defineProps({
   form:           Object,
@@ -201,7 +202,7 @@ const props = defineProps({
   productTypes:   { type: Array,   default: () => [] },
   featureOptions: { type: Array,   default: () => [] },
   processing:     { type: Boolean, default: false },
-  submitLabel:    { type: String,  default: 'Save Company' },
+  submitLabel:    { type: String,  default: tx('Save Company') },
 })
 
 defineEmits(['submit'])
@@ -238,32 +239,32 @@ const calculatedEndDate = computed(() => {
 })
 
 const legalStructures = [
-  'S.A.E. (Joint Stock)', 'S.A.R.L. (LLC)', 'Branch', 'Holding Company',
-  'Sole Proprietorship', 'Partnership', 'Cooperative', 'Other',
+  tx('S.A.E. (Joint Stock)'), 'S.A.R.L. (LLC)', 'Branch', tx('Holding Company'),
+  tx('Sole Proprietorship'), 'Partnership', 'Cooperative', 'Other',
 ]
 
 const currencies = [
-  { value: 'EGP', label: 'EGP — Egyptian Pound' },
-  { value: 'USD', label: 'USD — US Dollar' },
-  { value: 'EUR', label: 'EUR — Euro' },
-  { value: 'GBP', label: 'GBP — British Pound' },
-  { value: 'SAR', label: 'SAR — Saudi Riyal' },
-  { value: 'AED', label: 'AED — UAE Dirham' },
+  { value: 'EGP', label: tx('EGP — Egyptian Pound') },
+  { value: 'USD', label: tx('USD — US Dollar') },
+  { value: 'EUR', label: tx('EUR — Euro') },
+  { value: 'GBP', label: tx('GBP — British Pound') },
+  { value: 'SAR', label: tx('SAR — Saudi Riyal') },
+  { value: 'AED', label: tx('AED — UAE Dirham') },
 ]
 
 const months = [
-  { value: 1,  label: 'January'   },
-  { value: 2,  label: 'February'  },
-  { value: 3,  label: 'March'     },
-  { value: 4,  label: 'April'     },
-  { value: 5,  label: 'May'       },
-  { value: 6,  label: 'June'      },
-  { value: 7,  label: 'July'      },
-  { value: 8,  label: 'August'    },
-  { value: 9,  label: 'September' },
-  { value: 10, label: 'October'   },
-  { value: 11, label: 'November'  },
-  { value: 12, label: 'December'  },
+  { value: 1,  label: tx('January')   },
+  { value: 2,  label: tx('February')  },
+  { value: 3,  label: tx('March')     },
+  { value: 4,  label: tx('April')     },
+  { value: 5,  label: tx('May')       },
+  { value: 6,  label: tx('June')      },
+  { value: 7,  label: tx('July')      },
+  { value: 8,  label: tx('August')    },
+  { value: 9,  label: tx('September') },
+  { value: 10, label: tx('October')   },
+  { value: 11, label: tx('November')  },
+  { value: 12, label: tx('December')  },
 ]
 </script>
 

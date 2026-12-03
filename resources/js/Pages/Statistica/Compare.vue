@@ -1,38 +1,38 @@
 <template>
-  <Head title="Compare Series — Statistica" />
+  <Head :title="tx('Compare Series — Statistica')" />
   <ZaveroLayout accent="blue">
     <div class="pagehead">
       <div>
-        <Link :href="`/companies/${props.company.id}/statistica`" class="small sx-back">← Statistica</Link>
-        <h2><span aria-hidden="true">📊</span> Compare Series</h2>
-        <p class="lead mb0">Overlay multiple data series on the same chart</p>
+        <Link :href="`/companies/${props.company.id}/statistica`" class="small sx-back">{{ tx('← Statistica') }}</Link>
+        <h2><span aria-hidden="true">📊</span> {{ tx('Compare Series') }}</h2>
+        <p class="lead mb0">{{ tx('Overlay multiple data series on the same chart') }}</p>
       </div>
     </div>
 
     <div class="sx-page">
       <!-- the series to compare, each in the colour it was saved with -->
       <section class="card">
-        <h3 id="sx-pick-label">Select Series to Compare</h3>
+        <h3 id="sx-pick-label">{{ tx('Select Series to Compare') }}</h3>
         <div class="sx-picks" role="group" aria-labelledby="sx-pick-label">
           <button v-for="s in allSeries" :key="s.id" type="button" class="btn btn-line sx-pick" :class="{ on: isSelected(s.id) }" :style="{ '--series': s.color }" :aria-pressed="String(isSelected(s.id))" @click="toggleSeries(s.id)">
             <i v-if="isSelected(s.id)" class="sx-dot" aria-hidden="true"></i>{{ s.name }} <span class="small mute">{{ s.unit }}</span>
           </button>
         </div>
-        <p v-if="selectedSeriesIds.length === 0" class="mute small mb0 sx-hint"><em>Select 2 or more series to compare them on the chart.</em></p>
-        <p v-if="selectedSeriesIds.length >= 2 && hasDualAxis" class="note warn small mb0 sx-hint">⚠️ Series have different units — dual Y-axis is shown. The left axis corresponds to the first selected series.</p>
+        <p v-if="selectedSeriesIds.length === 0" class="mute small mb0 sx-hint"><em>{{ tx('Select 2 or more series to compare them on the chart.') }}</em></p>
+        <p v-if="selectedSeriesIds.length >= 2 && hasDualAxis" class="note warn small mb0 sx-hint">{{ tx('⚠️ Series have different units — dual Y-axis is shown. The left axis corresponds to the first selected series.') }}</p>
       </section>
 
       <!-- the overlay chart -->
       <section v-if="selectedSeriesIds.length >= 1" class="card">
         <div class="row sx-head">
-          <h3 class="mb0">Overlay Chart</h3>
-          <div class="seg" role="group" aria-label="Date range">
-            <button v-for="r in ranges" :key="r.key" type="button" class="btn sm" :class="{ 'btn-line': selectedRange !== r.key }" :aria-pressed="String(selectedRange === r.key)" @click="selectedRange = r.key">{{ r.label }}</button>
+          <h3 class="mb0">{{ tx('Overlay Chart') }}</h3>
+          <div class="seg" role="group" :aria-label="tx('Date range')">
+            <button v-for="r in ranges" :key="r.key" type="button" class="btn sm" :class="{ 'btn-line': selectedRange !== r.key }" :aria-pressed="String(selectedRange === r.key)" @click="selectedRange = r.key">{{ tx(r.label) }}</button>
           </div>
         </div>
 
         <div class="sx-chart">
-          <svg ref="compareSvgRef" width="100%" height="100%" :viewBox="`0 0 ${chartW} ${chartH}`" preserveAspectRatio="none" class="sx-chart-svg" role="img" aria-label="The chosen series over time" @mousemove="onCompareMouseMove" @mouseleave="onCompareMouseLeave">
+          <svg ref="compareSvgRef" width="100%" height="100%" :viewBox="`0 0 ${chartW} ${chartH}`" preserveAspectRatio="none" class="sx-chart-svg" role="img" :aria-label="tx('The chosen series over time')" @mousemove="onCompareMouseMove" @mouseleave="onCompareMouseLeave">
             <template v-for="(tick, i) in primaryYTicks" :key="i">
               <line :x1="chartPad.l" :x2="chartW - chartPad.r" :y1="tick.y" :y2="tick.y" class="sx-grid-line" />
               <text :x="chartPad.l - 6" :y="tick.y + 4" font-size="9" text-anchor="end" class="sx-axis sx-mono">{{ formatValue(tick.value) }}</text>
@@ -50,7 +50,7 @@
             </g>
 
             <template v-for="(tick, i) in xTicks" :key="i">
-              <text :x="tick.x" :y="chartH - 4" font-size="9" text-anchor="middle" class="sx-axis">{{ tick.label }}</text>
+              <text :x="tick.x" :y="chartH - 4" font-size="9" text-anchor="middle" class="sx-axis">{{ tx(tick.label) }}</text>
             </template>
 
             <template v-if="compareTooltip.visible">
@@ -82,19 +82,19 @@
 
       <!-- the summary of each chosen series -->
       <section v-if="selectedSeriesIds.length >= 2" class="card">
-        <h3>Summary Statistics</h3>
+        <h3>{{ tx('Summary Statistics') }}</h3>
         <div class="tw nomax sx-stats">
           <table>
             <thead>
               <tr>
-                <th>Series</th>
-                <th class="num">Latest</th>
-                <th class="num">Min</th>
-                <th class="num">Max</th>
-                <th class="num">Avg</th>
-                <th class="num">Total Change</th>
-                <th class="num">Points</th>
-                <th class="tc">Detail</th>
+                <th>{{ tx('Series') }}</th>
+                <th class="num">{{ tx('Latest') }}</th>
+                <th class="num">{{ tx('Min') }}</th>
+                <th class="num">{{ tx('Max') }}</th>
+                <th class="num">{{ tx('Avg') }}</th>
+                <th class="num">{{ tx('Total Change') }}</th>
+                <th class="num">{{ tx('Points') }}</th>
+                <th class="tc">{{ tx('Detail') }}</th>
               </tr>
             </thead>
             <tbody>
@@ -106,7 +106,7 @@
                 <td class="num small mute">{{ formatValue(stat.avg) }}</td>
                 <td class="num small" :class="stat.totalChangePct === null ? 'mute' : stat.totalChangePct >= 0 ? 'pos' : 'neg'">{{ stat.totalChangePct !== null ? (stat.totalChangePct >= 0 ? '+' : '') + stat.totalChangePct.toFixed(2) + '%' : '—' }}</td>
                 <td class="num small mute">{{ stat.count }}</td>
-                <td class="tc"><Link :href="`/companies/${props.company.id}/statistica/${stat.id}`" class="small">View →</Link></td>
+                <td class="tc"><Link :href="`/companies/${props.company.id}/statistica/${stat.id}`" class="small">{{ tx('View →') }}</Link></td>
               </tr>
             </tbody>
           </table>
@@ -114,7 +114,7 @@
       </section>
 
       <div v-if="allSeries.length === 0" class="empty sx-empty">
-        <p class="mute small mb0">No series available. <Link :href="`/companies/${props.company.id}/statistica`">Create some series first.</Link></p>
+        <p class="mute small mb0">{{ tx('No series available.') }} <Link :href="`/companies/${props.company.id}/statistica`">{{ tx('Create some series first.') }}</Link></p>
       </div>
     </div>
   </ZaveroLayout>
@@ -125,6 +125,7 @@ import { ref, computed, reactive } from 'vue'
 import { Head, Link, router } from '@inertiajs/vue3'
 import ZaveroLayout from '@/Layouts/ZaveroLayout.vue'
 import { DEFAULT_SERIES_COLOUR } from '@/Utils/seriesColours.js'
+import { tx } from '@/i18n/tx'
 
 const props = defineProps({
   company:    Object,
@@ -219,8 +220,8 @@ const compareTooltipStyle = computed(() => {
 })
 
 const ranges = [
-  { key: '1m', label: '1M' }, { key: '3m', label: '3M' },
-  { key: '6m', label: '6M' }, { key: '1y', label: '1Y' }, { key: 'all', label: 'All' },
+  { key: '1m', label: tx('1M') }, { key: '3m', label: tx('3M') },
+  { key: '6m', label: tx('6M') }, { key: '1y', label: tx('1Y') }, { key: 'all', label: tx('All') },
 ]
 const selectedRange = ref('all')
 

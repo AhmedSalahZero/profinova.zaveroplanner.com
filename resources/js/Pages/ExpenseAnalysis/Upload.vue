@@ -1,94 +1,93 @@
 <template>
-  <Head title="Expense Analysis — Upload" />
+  <Head :title="tx('Expense Analysis — Upload')" />
   <ZaveroLayout accent="blue">
 
     <div class="pagehead">
       <div>
-        <h2>Expense Analysis</h2>
-        <p class="lead mb0">{{ company.name }} — Upload expense data</p>
+        <h2>{{ tx('Expense Analysis') }}</h2>
+        <p class="lead mb0">{{ tx('{name} — Upload expense data', { name: company.name }) }}</p>
       </div>
       <div class="actions">
-        <nav class="seg" aria-label="Expense Analysis">
-          <a :href="`/companies/${company.id}/expenses/dashboard`" class="btn btn-line sm">Dashboard</a>
-          <span class="btn sm" aria-current="page">Upload</span>
-          <a :href="`/companies/${company.id}/expenses/reports`" class="btn btn-line sm">Reports</a>
+        <nav class="seg" :aria-label="tx('Expense Analysis')">
+          <a :href="`/companies/${company.id}/expenses/dashboard`" class="btn btn-line sm">{{ tx('Dashboard') }}</a>
+          <span class="btn sm" aria-current="page">{{ tx('Upload') }}</span>
+          <a :href="`/companies/${company.id}/expenses/reports`" class="btn btn-line sm">{{ tx('Reports') }}</a>
         </nav>
-        <a :href="`/companies/${company.id}/sales`" class="btn btn-amber sm">↗ Sales Dashboard</a>
+        <a :href="`/companies/${company.id}/sales`" class="btn btn-amber sm">{{ tx('↗ Sales Dashboard') }}</a>
       </div>
     </div>
 
     <!-- what the server said -->
     <div v-if="$page.props.flash?.success" class="note ok">{{ $page.props.flash.success }}</div>
-    <div v-if="deleteSuccess" class="note ok">✓ Upload and all its data deleted successfully.</div>
+    <div v-if="deleteSuccess" class="note ok">{{ tx('✓ Upload and all its data deleted successfully.') }}</div>
 
     <!-- step 1: the template -->
     <section class="card">
-      <p class="eyebrow">Step 1 — Download Template</p>
+      <p class="eyebrow">{{ tx('Step 1 — Download Template') }}</p>
       <p class="mute">
-        Download the Excel template, fill in your expense data, then upload below.
-        The template has 5 columns: <strong class="up-ink">Date, Expense Category, Expense Sub Category, Expense Name, Expense Amount</strong>.
+        {{ tx('Download the Excel template, fill in your expense data, then upload below. The template has 5 columns:') }} <strong class="up-ink">{{ tx('Date, Expense Category, Expense Sub Category, Expense Name, Expense Amount') }}</strong>.
       </p>
       <a :href="`/companies/${company.id}/expenses/template`" class="btn">
         <ZvIcon name="download" :size="16" />
-        Download Excel Template
+        {{ tx('Download Excel Template') }}
       </a>
-      <p class="eyebrow mt4">Column Guide</p>
+      <p class="eyebrow mt4">{{ tx('Column Guide') }}</p>
       <div class="col-guide">
-        <div class="col-item"><strong>Date</strong><span class="mute">Required</span></div>
-        <div class="col-item"><strong>Expense Category</strong><span class="mute">Required (e.g. COGS)</span></div>
-        <div class="col-item"><strong>Expense Sub Category</strong><span class="pos">Optional</span></div>
-        <div class="col-item"><strong>Expense Name</strong><span class="mute">Required (e.g. Salaries)</span></div>
-        <div class="col-item"><strong>Expense Amount</strong><span class="mute">Required (numeric)</span></div>
+        <div class="col-item"><strong>{{ tx('Date') }}</strong><span class="mute">{{ tx('Required') }}</span></div>
+        <div class="col-item"><strong>{{ tx('Expense Category') }}</strong><span class="mute">{{ tx('Required (e.g. COGS)') }}</span></div>
+        <div class="col-item"><strong>{{ tx('Expense Sub Category') }}</strong><span class="pos">{{ tx('Optional') }}</span></div>
+        <div class="col-item"><strong>{{ tx('Expense Name') }}</strong><span class="mute">{{ tx('Required (e.g. Salaries)') }}</span></div>
+        <div class="col-item"><strong>{{ tx('Expense Amount') }}</strong><span class="mute">{{ tx('Required (numeric)') }}</span></div>
       </div>
     </section>
 
     <!-- step 2: the file -->
     <section class="card">
-      <p class="eyebrow">Step 2 — Upload Your File</p>
+      <p class="eyebrow">{{ tx('Step 2 — Upload Your File') }}</p>
 
       <form @submit.prevent="submitUpload">
         <div class="drop" :class="{ over: dragging }"
           @dragover.prevent="dragging = true" @dragleave="dragging = false" @drop.prevent="handleDrop" @click="$refs.fileInput.click()">
           <input ref="fileInput" type="file" accept=".xlsx,.xls,.csv" hidden @change="handleFileSelect" />
           <template v-if="!selectedFile">
-            <h3>Drag &amp; drop your Excel file here</h3>
-            <p class="mute small mb0">or click to browse — .xlsx, .xls, .csv supported</p>
-            <p class="mute small mb0">Maximum 50,000 rows</p>
+            <h3>{{ tx('Drag & drop your Excel file here') }}</h3>
+            <p class="mute small mb0">{{ tx('or click to browse — .xlsx, .xls, .csv supported') }}</p>
+            <p class="mute small mb0">{{ tx('Maximum 50,000 rows') }}</p>
           </template>
           <div v-else class="up-file">
             <div>
               <strong>{{ selectedFile.name }}</strong>
-              <p class="mute small mb0">{{ (selectedFile.size / 1024).toFixed(1) }} KB</p>
+              <p class="mute small mb0">{{ tx('{n} KB', { n: (selectedFile.size / 1024).toFixed(1) }) }}</p>
             </div>
-            <button type="button" class="xbtn" aria-label="Remove the file" @click.stop="clearFile">✕</button>
+            <button type="button" class="xbtn" :aria-label="tx('Remove the file')" @click.stop="clearFile">✕</button>
           </div>
         </div>
 
         <div class="up-grid mt3">
           <label class="fld">
-            <span class="fld-label">Period From <span class="neg">*</span></span>
+            <span class="fld-label">{{ tx('Period From') }} <span class="neg">*</span></span>
             <input v-model="form.period_from" type="date" class="inp" />
           </label>
           <label class="fld">
-            <span class="fld-label">Period To <span class="neg">*</span></span>
+            <span class="fld-label">{{ tx('Period To') }} <span class="neg">*</span></span>
             <input v-model="form.period_to" type="date" class="inp" />
           </label>
           <label class="fld">
-            <span class="fld-label">Date Format in File <span class="neg">*</span></span>
+            <span class="fld-label">{{ tx('Date Format in File') }} <span class="neg">*</span></span>
             <select v-model="form.date_format" class="sel">
-              <option value="DD/MM/YYYY">DD/MM/YYYY (e.g. 25/01/2024)</option>
-              <option value="MM/DD/YYYY">MM/DD/YYYY (e.g. 01/25/2024)</option>
-              <option value="YYYY/MM/DD">YYYY/MM/DD (e.g. 2024/01/25)</option>
-              <option value="DD-MM-YYYY">DD-MM-YYYY (e.g. 25-01-2024)</option>
-              <option value="MM-DD-YYYY">MM-DD-YYYY (e.g. 01-25-2024)</option>
-              <option value="YYYY-MM-DD">YYYY-MM-DD (e.g. 2024-01-25)</option>
+              <option value="DD/MM/YYYY">{{ tx('DD/MM/YYYY (e.g. 25/01/2024)') }}</option>
+              <option value="MM/DD/YYYY">{{ tx('MM/DD/YYYY (e.g. 01/25/2024)') }}</option>
+              <option value="YYYY/MM/DD">{{ tx('YYYY/MM/DD (e.g. 2024/01/25)') }}</option>
+              <option value="DD-MM-YYYY">{{ tx('DD-MM-YYYY (e.g. 25-01-2024)') }}</option>
+              <option value="MM-DD-YYYY">{{ tx('MM-DD-YYYY (e.g. 01-25-2024)') }}</option>
+              <option value="YYYY-MM-DD">{{ tx('YYYY-MM-DD (e.g. 2024-01-25)') }}</option>
             </select>
           </label>
         </div>
 
         <div class="row mt3 up-submit">
           <button type="submit" class="btn" :disabled="!selectedFile || uploading">
-            {{ uploading ? 'Uploading...' : 'Upload File' }}
+            {{ uploading ? tx('Uploading...') : tx('Upload File') }}
           </button>
         </div>
       </form>
@@ -96,16 +95,16 @@
 
     <!-- earlier uploads -->
     <section v-if="uploads.length > 0" class="card">
-      <p class="eyebrow">Upload History</p>
+      <p class="eyebrow">{{ tx('Upload History') }}</p>
       <div class="tw nomax">
         <table>
           <thead>
             <tr>
-              <th>Uploaded</th>
-              <th>Period</th>
-              <th class="num">Rows</th>
-              <th>Status</th>
-              <th><span class="vh">Actions</span></th>
+              <th>{{ tx('Uploaded') }}</th>
+              <th>{{ tx('Period') }}</th>
+              <th class="num">{{ tx('Rows') }}</th>
+              <th>{{ tx('Status') }}</th>
+              <th><span class="vh">{{ tx('Actions') }}</span></th>
             </tr>
           </thead>
           <tbody>
@@ -122,7 +121,7 @@
               </td>
               <td class="right">
                 <button type="button" class="btn btn-line sm dng" :disabled="u.deleting" @click="confirmDelete(u)">
-                  {{ u.deleting ? '...' : 'Delete' }}
+                  {{ u.deleting ? '...' : tx('Delete') }}
                 </button>
               </td>
             </tr>
@@ -132,12 +131,12 @@
     </section>
 
     <!-- the delete question -->
-    <ZvModal :open="!!deleteTarget" title="Delete Upload?" subtitle="This cannot be undone." @close="deleteTarget = null">
+    <ZvModal :open="!!deleteTarget" :title="tx('Delete Upload?')" :subtitle="tx('This cannot be undone.')" @close="deleteTarget = null">
       <p class="mb2"><strong>{{ deleteTarget?.period_from }} → {{ deleteTarget?.period_to }}</strong></p>
-      <div class="note bad mb0">⚠️ All {{ (deleteTarget?.row_count || 0).toLocaleString() }} data rows will be permanently deleted.</div>
+      <div class="note bad mb0">{{ tx('⚠️ All {n} data rows will be permanently deleted.', { n: (deleteTarget?.row_count || 0).toLocaleString() }) }}</div>
       <template #footer>
-        <button type="button" class="btn btn-line" @click="deleteTarget = null">Cancel</button>
-        <button type="button" class="btn btn-red" @click="executeDelete">Yes, Delete Everything</button>
+        <button type="button" class="btn btn-line" @click="deleteTarget = null">{{ tx('Cancel') }}</button>
+        <button type="button" class="btn btn-red" @click="executeDelete">{{ tx('Yes, Delete Everything') }}</button>
       </template>
     </ZvModal>
 
@@ -151,6 +150,7 @@ import axios from 'axios'
 import ZaveroLayout from '@/Layouts/ZaveroLayout.vue'
 import ZvModal from '@/Components/Zavero/ZvModal.vue'
 import ZvIcon from '@/Components/Zavero/ZvIcon.vue'
+import { tx } from '@/i18n/tx'
 
 const props = defineProps({
   company: Object,

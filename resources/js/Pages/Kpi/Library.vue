@@ -1,50 +1,50 @@
 <template>
-  <Head :title="`KPI Library — ${company.name}`" />
+  <Head :title="tx('KPI Library — {name}', { name: company.name })" />
   <ZaveroLayout accent="blue">
 
     <div class="pagehead">
       <div>
-        <Link :href="route('company.kpis.index', company.id)" class="backlink">← Back to KPI Dashboard</Link>
-        <p class="eyebrow mt2">KPIs</p>
-        <h2>KPI Library</h2>
-        <p class="lead mb0">{{ company.name }} — Manage tracked KPIs</p>
+        <Link :href="route('company.kpis.index', company.id)" class="backlink">{{ tx('← Back to KPI Dashboard') }}</Link>
+        <p class="eyebrow mt2">{{ tx('KPIs') }}</p>
+        <h2>{{ tx('KPI Library') }}</h2>
+        <p class="lead mb0">{{ tx('{name} — Manage tracked KPIs', { name: company.name }) }}</p>
       </div>
       <div class="actions">
-        <button type="button" class="btn" @click="openAddModal">Add Custom KPI</button>
+        <button type="button" class="btn" @click="openAddModal">{{ tx('Add Custom KPI') }}</button>
       </div>
     </div>
 
     <p v-if="$page.props.flash?.success" class="note ok">✅ {{ $page.props.flash.success }}</p>
 
-    <p class="eyebrow">💰 Financial KPIs</p>
+    <p class="eyebrow">{{ tx('💰 Financial KPIs') }}</p>
     <div class="tw nomax">
       <table>
         <thead>
           <tr>
-            <th>KPI Name</th>
-            <th>Unit</th>
-            <th>Source</th>
-            <th>Direction</th>
-            <th>Type</th>
-            <th class="tc">Active</th>
-            <th class="tc">Actions</th>
+            <th>{{ tx('KPI Name') }}</th>
+            <th>{{ tx('Unit') }}</th>
+            <th>{{ tx('Source') }}</th>
+            <th>{{ tx('Direction') }}</th>
+            <th>{{ tx('Type') }}</th>
+            <th class="tc">{{ tx('Active') }}</th>
+            <th class="tc">{{ tx('Actions') }}</th>
           </tr>
         </thead>
         <tbody>
           <tr v-for="def in financialDefs" :key="def.id" :class="{ 'kpi-off': !def.is_active }">
-            <td class="name-cell"><strong>{{ def.name }}</strong></td>
-            <td>{{ formatUnit(def.unit) }}</td>
+            <td class="name-cell"><strong>{{ tx(def.name) }}</strong></td>
+            <td>{{ tx(formatUnit(def.unit)) }}</td>
             <td><span :class="sourceBadge(def.source)">{{ sourceLabel(def.source) }}</span></td>
-            <td><span class="badge" :class="def.higher_is_better ? 'b-green' : 'b-red'">{{ def.higher_is_better ? '↑ Higher Better' : '↓ Lower Better' }}</span></td>
-            <td>{{ def.organization_id ? 'Custom' : 'Standard' }}</td>
+            <td><span class="badge" :class="def.higher_is_better ? 'b-green' : 'b-red'">{{ def.higher_is_better ? tx('↑ Higher Better') : tx('↓ Lower Better') }}</span></td>
+            <td>{{ def.organization_id ? tx('Custom') : tx('Standard') }}</td>
             <td class="tc">
-              <input type="checkbox" role="switch" class="kpi-switch" :checked="def.is_active" :aria-label="`${def.name} active`" @change="toggleActive(def)" />
+              <input type="checkbox" role="switch" class="kpi-switch" :checked="def.is_active" :aria-label="tx('{name} active', { name: def.name })" @change="toggleActive(def)" />
             </td>
             <td class="tc">
               <div class="row gap2 kpi-acts">
-                <button v-if="def.organization_id" type="button" class="btn btn-line sm" @click="openEditModal(def)">Edit</button>
-                <button v-if="def.organization_id" type="button" class="btn btn-line sm dng" @click="confirmDelete(def)">Delete</button>
-                <span v-if="!def.organization_id" class="mute small"><i>Standard</i></span>
+                <button v-if="def.organization_id" type="button" class="btn btn-line sm" @click="openEditModal(def)">{{ tx('Edit') }}</button>
+                <button v-if="def.organization_id" type="button" class="btn btn-line sm dng" @click="confirmDelete(def)">{{ tx('Delete') }}</button>
+                <span v-if="!def.organization_id" class="mute small"><i>{{ tx('Standard') }}</i></span>
               </div>
             </td>
           </tr>
@@ -52,35 +52,35 @@
       </table>
     </div>
 
-    <p class="eyebrow mt3">📊 Non-Financial KPIs</p>
+    <p class="eyebrow mt3">{{ tx('📊 Non-Financial KPIs') }}</p>
     <div class="tw nomax">
       <table>
         <thead>
           <tr>
-            <th>KPI Name</th>
-            <th>Unit</th>
-            <th>Source</th>
-            <th>Direction</th>
-            <th>Type</th>
-            <th class="tc">Active</th>
-            <th class="tc">Actions</th>
+            <th>{{ tx('KPI Name') }}</th>
+            <th>{{ tx('Unit') }}</th>
+            <th>{{ tx('Source') }}</th>
+            <th>{{ tx('Direction') }}</th>
+            <th>{{ tx('Type') }}</th>
+            <th class="tc">{{ tx('Active') }}</th>
+            <th class="tc">{{ tx('Actions') }}</th>
           </tr>
         </thead>
         <tbody>
           <tr v-for="def in nonFinancialDefs" :key="def.id" :class="{ 'kpi-off': !def.is_active }">
-            <td class="name-cell"><strong>{{ def.name }}</strong></td>
-            <td>{{ formatUnit(def.unit) }}</td>
+            <td class="name-cell"><strong>{{ tx(def.name) }}</strong></td>
+            <td>{{ tx(formatUnit(def.unit)) }}</td>
             <td><span :class="sourceBadge(def.source)">{{ sourceLabel(def.source) }}</span></td>
-            <td><span class="badge" :class="def.higher_is_better ? 'b-green' : 'b-red'">{{ def.higher_is_better ? '↑ Higher Better' : '↓ Lower Better' }}</span></td>
-            <td>{{ def.organization_id ? 'Custom' : 'Standard' }}</td>
+            <td><span class="badge" :class="def.higher_is_better ? 'b-green' : 'b-red'">{{ def.higher_is_better ? tx('↑ Higher Better') : tx('↓ Lower Better') }}</span></td>
+            <td>{{ def.organization_id ? tx('Custom') : tx('Standard') }}</td>
             <td class="tc">
-              <input type="checkbox" role="switch" class="kpi-switch" :checked="def.is_active" :aria-label="`${def.name} active`" @change="toggleActive(def)" />
+              <input type="checkbox" role="switch" class="kpi-switch" :checked="def.is_active" :aria-label="tx('{name} active', { name: def.name })" @change="toggleActive(def)" />
             </td>
             <td class="tc">
               <div class="row gap2 kpi-acts">
-                <button v-if="def.organization_id" type="button" class="btn btn-line sm" @click="openEditModal(def)">Edit</button>
-                <button v-if="def.organization_id" type="button" class="btn btn-line sm dng" @click="confirmDelete(def)">Delete</button>
-                <span v-if="!def.organization_id" class="mute small"><i>Standard</i></span>
+                <button v-if="def.organization_id" type="button" class="btn btn-line sm" @click="openEditModal(def)">{{ tx('Edit') }}</button>
+                <button v-if="def.organization_id" type="button" class="btn btn-line sm dng" @click="confirmDelete(def)">{{ tx('Delete') }}</button>
+                <span v-if="!def.organization_id" class="mute small"><i>{{ tx('Standard') }}</i></span>
               </div>
             </td>
           </tr>
@@ -89,52 +89,52 @@
     </div>
 
     <!-- add or edit a custom KPI -->
-    <ZvModal :open="showModal" :title="isEditMode ? 'Edit KPI' : 'Add Custom KPI'" dismiss="none" @close="closeModal">
+    <ZvModal :open="showModal" :title="isEditMode ? tx('Edit KPI') : tx('Add Custom KPI')" dismiss="none" @close="closeModal">
       <div class="kpi-form">
         <div class="fld">
-          <label class="fld-label" for="kpi-name">Name</label>
-          <input id="kpi-name" v-model="kpiForm.name" type="text" class="inp" placeholder="e.g. Customer Acquisition Cost" />
+          <label class="fld-label" for="kpi-name">{{ tx('Name') }}</label>
+          <input id="kpi-name" v-model="kpiForm.name" type="text" class="inp" :placeholder="tx('e.g. Customer Acquisition Cost')" />
         </div>
         <div class="fld">
-          <label class="fld-label" for="kpi-category">Category</label>
+          <label class="fld-label" for="kpi-category">{{ tx('Category') }}</label>
           <select id="kpi-category" v-model="kpiForm.category" class="sel">
-            <option value="financial">Financial</option>
-            <option value="non_financial">Non-Financial</option>
+            <option value="financial">{{ tx('Financial') }}</option>
+            <option value="non_financial">{{ tx('Non-Financial') }}</option>
           </select>
         </div>
         <div class="fld">
-          <label class="fld-label" for="kpi-unit">Unit</label>
+          <label class="fld-label" for="kpi-unit">{{ tx('Unit') }}</label>
           <select id="kpi-unit" v-model="kpiForm.unit" class="sel">
-            <option value="currency">Currency ($)</option>
-            <option value="number">Number</option>
-            <option value="percentage">Percentage (%)</option>
-            <option value="ratio">Ratio</option>
+            <option value="currency">{{ tx('Currency ($)') }}</option>
+            <option value="number">{{ tx('Number') }}</option>
+            <option value="percentage">{{ tx('Percentage (%)') }}</option>
+            <option value="ratio">{{ tx('Ratio') }}</option>
           </select>
         </div>
         <div class="fld">
-          <label class="fld-label" for="kpi-direction">Direction</label>
+          <label class="fld-label" for="kpi-direction">{{ tx('Direction') }}</label>
           <select id="kpi-direction" v-model="kpiForm.higher_is_better" class="sel">
-            <option :value="true">↑ Higher is Better (e.g. Revenue, Profit)</option>
-            <option :value="false">↓ Lower is Better (e.g. Costs, Churn)</option>
+            <option :value="true">{{ tx('↑ Higher is Better (e.g. Revenue, Profit)') }}</option>
+            <option :value="false">{{ tx('↓ Lower is Better (e.g. Costs, Churn)') }}</option>
           </select>
         </div>
         <div class="fld">
-          <label class="fld-label" for="kpi-description">Description (Optional)</label>
-          <textarea id="kpi-description" v-model="kpiForm.description" rows="2" class="inp kpi-textarea" placeholder="What does this KPI measure?"></textarea>
+          <label class="fld-label" for="kpi-description">{{ tx('Description (Optional)') }}</label>
+          <textarea id="kpi-description" v-model="kpiForm.description" rows="2" class="inp kpi-textarea" :placeholder="tx('What does this KPI measure?')"></textarea>
         </div>
       </div>
       <template #footer>
-        <button type="button" class="btn btn-line" @click="closeModal">Cancel</button>
-        <button type="button" class="btn" :disabled="kpiForm.processing" @click="submitKpi">{{ kpiForm.processing ? 'Saving...' : (isEditMode ? 'Update KPI' : 'Add KPI') }}</button>
+        <button type="button" class="btn btn-line" @click="closeModal">{{ tx('Cancel') }}</button>
+        <button type="button" class="btn" :disabled="kpiForm.processing" @click="submitKpi">{{ kpiForm.processing ? tx('Saving...') : (isEditMode ? tx('Update KPI') : tx('Add KPI')) }}</button>
       </template>
     </ZvModal>
 
     <!-- delete a custom KPI -->
-    <ZvModal :open="showDeleteConfirm" title="Confirm Delete" @close="showDeleteConfirm = false">
-      <p class="mb0">Are you sure you want to delete "{{ selectedDef?.name }}"? This action cannot be undone.</p>
+    <ZvModal :open="showDeleteConfirm" :title="tx('Confirm Delete')" @close="showDeleteConfirm = false">
+      <p class="mb0">{{ tx('Are you sure you want to delete "{name}"? This action cannot be undone.', { name: selectedDef?.name }) }}</p>
       <template #footer>
-        <button type="button" class="btn btn-line" @click="showDeleteConfirm = false">Cancel</button>
-        <button type="button" class="btn btn-red" :disabled="deleting" @click="deleteKpi">{{ deleting ? 'Deleting...' : 'Delete' }}</button>
+        <button type="button" class="btn btn-line" @click="showDeleteConfirm = false">{{ tx('Cancel') }}</button>
+        <button type="button" class="btn btn-red" :disabled="deleting" @click="deleteKpi">{{ deleting ? tx('Deleting...') : tx('Delete') }}</button>
       </template>
     </ZvModal>
 
@@ -146,6 +146,7 @@ import { ref, computed } from 'vue'
 import { Head, Link, router, useForm } from '@inertiajs/vue3'
 import ZaveroLayout from '@/Layouts/ZaveroLayout.vue'
 import ZvModal from '@/Components/Zavero/ZvModal.vue'
+import { tx } from '@/i18n/tx'
 
 const props = defineProps({
   company:     Object,

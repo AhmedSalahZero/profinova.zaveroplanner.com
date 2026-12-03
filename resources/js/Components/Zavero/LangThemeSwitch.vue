@@ -12,7 +12,11 @@ defineEmits(['toggle-theme'])
 const { locale, t } = useI18n()
 
 function chooseLocale(value) {
-  if (locale.value !== value) setLocale(value)
+  if (locale.value !== value) {
+    setLocale(value)
+    // reload so every page, chart and table is drawn again in the chosen language
+    window.location.reload()
+  }
 }
 </script>
 

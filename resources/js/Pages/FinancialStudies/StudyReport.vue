@@ -1,22 +1,22 @@
 <template>
-  <Head :title="`Report — ${study.name}`" />
-  <ZaveroLayout accent="violet">
+  <Head :title="tx('Report — {name}', { name: study.name })" />
+  <ZaveroLayout accent="green">
 
     <div class="pagehead rp-head">
       <div>
-        <Link :href="`/companies/${company.id}/financial-studies`" class="backlink">← Back to Studies</Link>
-        <h2 class="mt2">📄 Study Report</h2>
+        <Link :href="`/companies/${company.id}/financial-studies`" class="backlink">{{ tx('← Back to Studies') }}</Link>
+        <h2 class="mt2">{{ tx('📄 Study Report') }}</h2>
         <p class="lead mb0">{{ company.name }} · {{ study.name }}</p>
         <div class="row gap2 mt3 rp-actions">
           <!-- Section jump nav -->
           <div class="row gap2 rp-jump">
             <button v-for="s in availableSections" :key="s.key" type="button" class="btn btn-line sm" @click="scrollTo(s.key)">
-              {{ s.icon }} {{ s.label }}
+              {{ s.icon }} {{ tx(s.label) }}
             </button>
           </div>
           <!-- Download PDF -->
           <button type="button" class="btn sm" @click="downloadPdf">
-            <ZvIcon name="download" :size="15" /> Download PDF
+            <ZvIcon name="download" :size="15" /> {{ tx('Download PDF') }}
           </button>
         </div>
       </div>
@@ -29,16 +29,16 @@
         <section class="card">
           <div class="rp-cover">
             <div>
-              <p class="eyebrow">Financial Feasibility Study</p>
+              <p class="eyebrow">{{ tx('Financial Feasibility Study') }}</p>
               <h2 class="mb0">{{ study.name }}</h2>
               <p class="lead mb0">{{ company.name }}</p>
             </div>
             <div class="rp-meta small">
-              <p><span class="mute">Currency:</span> {{ study.study_currency }}</p>
-              <p><span class="mute">Duration:</span> {{ study.duration_years }} years</p>
-              <p><span class="mute">Period:</span> {{ fmtDate(study.study_start_date) }} – {{ fmtDate(study.study_end_date) }}</p>
-              <p><span class="mute">Type:</span> {{ study.business_type || '—' }}</p>
-              <p><span class="mute">Sector:</span> {{ study.business_sector || '—' }}</p>
+              <p><span class="mute">{{ tx('Currency:') }}</span> {{ study.study_currency }}</p>
+              <p><span class="mute">{{ tx('Duration:') }}</span> {{ tx('{duration_years} years', { duration_years: study.duration_years }) }}</p>
+              <p><span class="mute">{{ tx('Period:') }}</span> {{ fmtDate(study.study_start_date) }} – {{ fmtDate(study.study_end_date) }}</p>
+              <p><span class="mute">{{ tx('Type:') }}</span> {{ study.business_type || '—' }}</p>
+              <p><span class="mute">{{ tx('Sector:') }}</span> {{ study.business_sector || '—' }}</p>
             </div>
           </div>
 
@@ -46,9 +46,9 @@
           <div class="rp-steps">
             <div v-for="s in allSections" :key="s.key" class="rp-step" :class="{ 'is-done': hasData(s.key) }">
               <p class="rp-step-icon">{{ s.icon }}</p>
-              <p class="small rp-step-label">{{ s.label }}</p>
+              <p class="small rp-step-label">{{ tx(s.label) }}</p>
               <p class="small rp-step-state">
-                {{ hasWriteup(s.key) ? '✓ Written' : hasData(s.key) ? '◎ Data only' : 'Pending' }}
+                {{ hasWriteup(s.key) ? tx('✓ Written') : hasData(s.key) ? tx('◎ Data only') : tx('Pending') }}
               </p>
             </div>
           </div>
@@ -63,22 +63,22 @@
             <span class="rp-sec-icon" aria-hidden="true">{{ section.icon }}</span>
             <div>
               <p class="rp-step-no">{{ section.stepNumber }}</p>
-              <h3 class="mb0">{{ section.label }}</h3>
+              <h3 class="mb0">{{ tx(section.label) }}</h3>
             </div>
             <div v-if="writeups[section.key]?.updated_at" class="small mute rp-updated">
-              Last updated: {{ writeups[section.key].updated_at.slice(0,10) }}
+              {{ tx('Last updated: {slice}', { slice: writeups[section.key].updated_at.slice(0,10) }) }}
             </div>
           </div>
 
           <!-- Data summary table -->
           <div v-if="section.tableData && section.tableData.rows.length > 0" class="rp-block">
-            <p class="eyebrow">📊 Data Summary</p>
+            <p class="eyebrow">{{ tx('📊 Data Summary') }}</p>
             <div class="tw nomax">
               <table class="rp-table">
                 <thead>
                   <tr>
                     <th v-for="col in section.tableData.columns" :key="col.key" :class="{ num: col.align === 'right' }">
-                      {{ col.label }}
+                      {{ tx(col.label) }}
                     </th>
                   </tr>
                 </thead>
@@ -105,15 +105,15 @@
 
           <!-- Write-up text -->
           <div class="rp-block">
-            <p class="eyebrow">✍️ Analysis</p>
+            <p class="eyebrow">{{ tx('✍️ Analysis') }}</p>
             <div v-if="writeups[section.key]?.text"
               :dir="writeups[section.key]?.lang === 'ar' ? 'rtl' : 'ltr'"
               class="rp-text">
-              {{ writeups[section.key].text }}
+              {{ tx(writeups[section.key].text) }}
             </div>
             <p v-else class="mute small rp-none mb0">
-              No write-up added yet for this section.
-              <Link :href="sectionEditLink(section.key)" class="backlink">Go to {{ section.label }} →</Link>
+              {{ tx('No write-up added yet for this section.') }}
+              <Link :href="sectionEditLink(section.key)" class="backlink">{{ tx('Go to {label} →', { label: section.label }) }}</Link>
             </p>
           </div>
         </section>
@@ -121,14 +121,13 @@
         <!-- Empty state -->
         <div v-if="availableSections.length === 0" class="empty">
           <span class="rp-empty-icon" aria-hidden="true">📝</span>
-          <h3 class="mb0">No data yet</h3>
-          <p class="mute small mb0">Complete each study step to populate this report.</p>
+          <h3 class="mb0">{{ tx('No data yet') }}</h3>
+          <p class="mute small mb0">{{ tx('Complete each study step to populate this report.') }}</p>
         </div>
 
         <!-- Footer -->
         <p class="small mute tc mb0">
-          Generated by ProFinova ·
-          {{ new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' }) }}
+          {{ tx('Generated by ProFinova · {toLocaleDateString}', { toLocaleDateString: new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' }) }) }}
         </p>
 
     </div><!-- /report-body -->
@@ -141,6 +140,7 @@ import { Head, Link } from '@inertiajs/vue3'
 import ZaveroLayout from '@/Layouts/ZaveroLayout.vue'
 import ZvIcon from '@/Components/Zavero/ZvIcon.vue'
 import { grossSalary } from '@/Utils/salaryGrossUp.js'
+import { tx } from '@/i18n/tx'
 
 // ── Props ──────────────────────────────────────────────────────────────────
 const props = defineProps({
@@ -158,13 +158,13 @@ const props = defineProps({
 // ── Section definitions ────────────────────────────────────────────────────
 // tone: the ZAVERO chart colour of the section's edge and step number (rp-tone-* in the style)
 const allSections = [
-  { key: 'setup',           label: 'Study Setup',       icon: '🏗️',  stepNumber: 'Step 1', tone: 'mute', step: 'edit' },
-  { key: 'sales',           label: 'Sales Projection',  icon: '📈',  stepNumber: 'Step 2', tone: 'k1',   step: 'sales' },
-  { key: 'manpower',        label: 'Manpower Plan',     icon: '👷',  stepNumber: 'Step 3', tone: 'k4',   step: 'manpower' },
-  { key: 'expenses',        label: 'Expenses Plan',     icon: '💸',  stepNumber: 'Step 4', tone: 'k2',   step: 'expenses' },
-  { key: 'fixed_assets',    label: 'Fixed Assets',      icon: '🏢',  stepNumber: 'Step 5', tone: 'k6',   step: 'fixed-assets' },
-  { key: 'opening_balance', label: 'Opening Balance',   icon: '⚖️',  stepNumber: 'Step 6', tone: 'k3',   step: 'opening-balance' },
-  { key: 'results',         label: 'Financial Results', icon: '📊',  stepNumber: 'Step 7', tone: 'red',  step: 'results' },
+  { key: 'setup',           label: tx('Study Setup'),       icon: '🏗️',  stepNumber: tx('Step 1'), tone: 'mute', step: 'edit' },
+  { key: 'sales',           label: tx('Sales Projection'),  icon: '📈',  stepNumber: tx('Step 2'), tone: 'k1',   step: 'sales' },
+  { key: 'manpower',        label: tx('Manpower Plan'),     icon: '👷',  stepNumber: tx('Step 3'), tone: 'k4',   step: 'manpower' },
+  { key: 'expenses',        label: tx('Expenses Plan'),     icon: '💸',  stepNumber: tx('Step 4'), tone: 'k2',   step: 'expenses' },
+  { key: 'fixed_assets',    label: tx('Fixed Assets'),      icon: '🏢',  stepNumber: tx('Step 5'), tone: 'k6',   step: 'fixed-assets' },
+  { key: 'opening_balance', label: tx('Opening Balance'),   icon: '⚖️',  stepNumber: tx('Step 6'), tone: 'k3',   step: 'opening-balance' },
+  { key: 'results',         label: tx('Financial Results'), icon: '📊',  stepNumber: tx('Step 7'), tone: 'red',  step: 'results' },
 ]
 
 // ── Data presence checks ────────────────────────────────────────────────────
@@ -204,22 +204,22 @@ function buildTableData(key) {
   // ── STEP 1: Setup ─────────────────────────────────────────────────────────
   if (key === 'setup') {
     const rows = [
-      { item: 'Business Type',    value: props.study.business_type   || '—' },
-      { item: 'Business Sector',  value: props.study.business_sector || '—' },
-      { item: 'Study Duration',   value: `${props.study.duration_years} years` },
-      { item: 'Study Currency',   value: props.study.study_currency  || '—' },
-      { item: 'Start Date',       value: fmtDate(props.study.study_start_date) },
-      { item: 'End Date',         value: fmtDate(props.study.study_end_date) },
+      { item: tx('Business Type'),    value: props.study.business_type   || '—' },
+      { item: tx('Business Sector'),  value: props.study.business_sector || '—' },
+      { item: tx('Study Duration'),   value: `${props.study.duration_years} years` },
+      { item: tx('Study Currency'),   value: props.study.study_currency  || '—' },
+      { item: tx('Start Date'),       value: fmtDate(props.study.study_start_date) },
+      { item: tx('End Date'),         value: fmtDate(props.study.study_end_date) },
     ].filter(r => r.value && r.value !== '—')
 
     if (props.products.length > 0) {
-      rows.push({ item: 'Products / Services', value: props.products.map(p => p.name).join(', ') })
+      rows.push({ item: tx('Products / Services'), value: props.products.map(p => p.name).join(', ') })
     }
 
     return {
       columns: [
-        { key: 'item',  label: 'Parameter', align: 'left' },
-        { key: 'value', label: 'Value',     align: 'left', highlight: true },
+        { key: 'item',  label: tx('Parameter'), align: 'left' },
+        { key: 'value', label: tx('Value'),     align: 'left', highlight: true },
       ],
       rows,
       totals: null,
@@ -239,7 +239,7 @@ function buildTableData(key) {
     // Build columns: Product | Nature | Y1 | Y2 | ... | Yn | Local/Export
     const yearCols = []
     for (let y = 1; y <= Math.min(durationYears, 5); y++) {
-      yearCols.push({ key: `y${y}`, label: `Y${y} (${startYear + y - 1})`, align: 'right', highlight: y === 1 })
+      yearCols.push({ key: `y${y}`, label: tx('Y{y} ({v})', { y: y, v: startYear + y - 1 }), align: 'right', highlight: y === 1 })
     }
 
     const rows = salesProducts.map(prod => {
@@ -281,10 +281,10 @@ function buildTableData(key) {
     }
 
     const columns = [
-      { key: 'product', label: 'Product',       align: 'left' },
-      { key: 'nature',  label: 'Type',          align: 'left' },
+      { key: 'product', label: tx('Product'),       align: 'left' },
+      { key: 'nature',  label: tx('Type'),          align: 'left' },
       ...yearCols,
-      { key: 'split',   label: 'Local/Export',  align: 'right' },
+      { key: 'split',   label: tx('Local/Export'),  align: 'right' },
     ]
 
     return { columns, rows, totals }
@@ -295,10 +295,10 @@ function buildTableData(key) {
     if (!props.manpowerData.length) return null
 
     const depts = [
-      { key: 'direct_labor',    label: 'Direct Labor' },
-      { key: 'indirect_labor',  label: 'Indirect Labor' },
-      { key: 'admin_management',label: 'Admin & Management' },
-      { key: 'sales_marketing', label: 'Sales & Marketing' },
+      { key: 'direct_labor',    label: tx('Direct Labor') },
+      { key: 'indirect_labor',  label: tx('Indirect Labor') },
+      { key: 'admin_management',label: tx('Admin & Management') },
+      { key: 'sales_marketing', label: tx('Sales & Marketing') },
     ]
 
     const rows = depts.map(d => {
@@ -326,10 +326,10 @@ function buildTableData(key) {
 
     return {
       columns: [
-        { key: 'dept',    label: 'Department',         align: 'left' },
-        { key: 'count',   label: 'Positions',          align: 'right' },
-        { key: 'monthly', label: 'Monthly Cost Y1',    align: 'right', highlight: true, totalTone: 'c-pos' },
-        { key: 'annual',  label: 'Annual Cost Y1',     align: 'right', totalTone: 'c-pos' },
+        { key: 'dept',    label: tx('Department'),         align: 'left' },
+        { key: 'count',   label: tx('Positions'),          align: 'right' },
+        { key: 'monthly', label: tx('Monthly Cost Y1'),    align: 'right', highlight: true, totalTone: 'c-pos' },
+        { key: 'annual',  label: tx('Annual Cost Y1'),     align: 'right', totalTone: 'c-pos' },
       ],
       rows,
       totals: {
@@ -346,10 +346,10 @@ function buildTableData(key) {
     if (!props.expensesData.length) return null
 
     const cats = [
-      { key: 'sales',         label: 'Sales Expenses' },
-      { key: 'marketing',     label: 'Marketing' },
-      { key: 'general_admin', label: 'General & Admin' },
-      { key: 'finance',       label: 'Finance Expenses' },
+      { key: 'sales',         label: tx('Sales Expenses') },
+      { key: 'marketing',     label: tx('Marketing') },
+      { key: 'general_admin', label: tx('General & Admin') },
+      { key: 'finance',       label: tx('Finance Expenses') },
     ]
 
     const rows = cats.map(c => {
@@ -379,10 +379,10 @@ function buildTableData(key) {
 
     return {
       columns: [
-        { key: 'category', label: 'Category',            align: 'left' },
-        { key: 'count',    label: 'Items',               align: 'right' },
-        { key: 'annual',   label: 'Annual Fixed (Y1)',   align: 'right', highlight: true, totalTone: 'c-warn' },
-        { key: 'pct',      label: '% Revenue Items',     align: 'right' },
+        { key: 'category', label: tx('Category'),            align: 'left' },
+        { key: 'count',    label: tx('Items'),               align: 'right' },
+        { key: 'annual',   label: tx('Annual Fixed (Y1)'),   align: 'right', highlight: true, totalTone: 'c-warn' },
+        { key: 'pct',      label: tx('% Revenue Items'),     align: 'right' },
       ],
       rows,
       totals: {
@@ -402,7 +402,7 @@ function buildTableData(key) {
       const depLabel = a.depreciation_duration > 0 ? `${a.depreciation_duration} yrs` : 'None'
       const funding  = a.equity_pct > 0
         ? `${a.equity_pct}% Equity / ${a.debt_pct ?? 0}% Debt`
-        : 'Full Debt'
+        : tx('Full Debt')
 
       return {
         name:    a.name || '—',
@@ -420,12 +420,12 @@ function buildTableData(key) {
 
     return {
       columns: [
-        { key: 'name',    label: 'Asset',          align: 'left' },
-        { key: 'count',   label: 'Units',          align: 'right' },
-        { key: 'total',   label: `Total Cost (${props.study.study_currency})`, align: 'right', highlight: true, totalTone: 'c-info' },
-        { key: 'dep',     label: 'Depreciation',   align: 'right' },
-        { key: 'funding', label: 'Funding',        align: 'left' },
-        { key: 'term',    label: 'Payment',        align: 'left' },
+        { key: 'name',    label: tx('Asset'),          align: 'left' },
+        { key: 'count',   label: tx('Units'),          align: 'right' },
+        { key: 'total',   label: tx('Total Cost ({study_currency})', { study_currency: props.study.study_currency }), align: 'right', highlight: true, totalTone: 'c-info' },
+        { key: 'dep',     label: tx('Depreciation'),   align: 'right' },
+        { key: 'funding', label: tx('Funding'),        align: 'left' },
+        { key: 'term',    label: tx('Payment'),        align: 'left' },
       ],
       rows,
       totals: {
@@ -445,11 +445,11 @@ function buildTableData(key) {
     if (!ob?.sections) return null
 
     const sectionDefs = [
-      { key: 'non_current_assets',      label: 'Non-Current Assets',      sign: +1 },
-      { key: 'current_assets',          label: 'Current Assets',          sign: +1 },
-      { key: 'non_current_liabilities', label: 'Non-Current Liabilities', sign: -1 },
-      { key: 'current_liabilities',     label: 'Current Liabilities',     sign: -1 },
-      { key: 'equity',                  label: 'Equity',                  sign: -1 },
+      { key: 'non_current_assets',      label: tx('Non-Current Assets'),      sign: +1 },
+      { key: 'current_assets',          label: tx('Current Assets'),          sign: +1 },
+      { key: 'non_current_liabilities', label: tx('Non-Current Liabilities'), sign: -1 },
+      { key: 'current_liabilities',     label: tx('Current Liabilities'),     sign: -1 },
+      { key: 'equity',                  label: tx('Equity'),                  sign: -1 },
     ]
 
     const rows = []
@@ -468,7 +468,7 @@ function buildTableData(key) {
         section: sec.label,
         items:   items.length,
         total:   fmtNumber(total),
-        note:    sec.sign === 1 ? 'Asset' : 'L + E',
+        note:    sec.sign === 1 ? tx('Asset') : tx('L + E'),
       })
     }
 
@@ -478,17 +478,17 @@ function buildTableData(key) {
 
     return {
       columns: [
-        { key: 'section', label: `Section (as of ${asOfDate})`, align: 'left' },
-        { key: 'items',   label: 'Line Items', align: 'right' },
-        { key: 'total',   label: `Total (${props.study.study_currency})`, align: 'right', highlight: true, totalTone: 'c-pos' },
-        { key: 'note',    label: 'Type', align: 'left' },
+        { key: 'section', label: tx('Section (as of {asOfDate})', { asOfDate: asOfDate }), align: 'left' },
+        { key: 'items',   label: tx('Line Items'), align: 'right' },
+        { key: 'total',   label: tx('Total ({study_currency})', { study_currency: props.study.study_currency }), align: 'right', highlight: true, totalTone: 'c-pos' },
+        { key: 'note',    label: tx('Type'), align: 'left' },
       ],
       rows,
       totals: {
-        section: 'Balance Check',
+        section: tx('Balance Check'),
         items:   '',
         total:   Math.abs(totalAssets - totalLiabEq) < 1 ? '✅ Balanced' : `⚠️ Diff: ${fmtNumber(Math.abs(totalAssets - totalLiabEq))}`,
-        note:    `Assets: ${fmtNumber(totalAssets)}`,
+        note:    tx('Assets: {fmtNumber}', { fmtNumber: fmtNumber(totalAssets) }),
       },
     }
   }

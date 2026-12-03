@@ -417,16 +417,22 @@
     border-top: 1px solid var(--line);
   }
 
-  /* the list scrolls, the Settings link under it stays in view */
-  .sn-main {
-    display: flex;
-    min-height: 0;
-    flex: 1 1 auto;
-    flex-direction: column;
-    gap: 3px;
-    overflow-y: auto;
-    scrollbar-color: rgba(255, 255, 255, .45) transparent;
-    scrollbar-width: thin;
+  /* the list is as tall as its items: no scroll bar of its own (the sizes follow the screen height, see navigation.css).
+     When the screen is taller than the menu needs, the spare height is shared between the rows, so they breathe */
+  @media (min-width: 1001px) {
+    .sn-main {
+      display: flex;
+      min-height: 0;
+      flex: 1 0 auto;
+      flex-direction: column;
+      gap: var(--sn-gap, 3px);
+      overflow: visible;
+    }
+
+    .sn-main > a {
+      flex: 1 0 auto;
+      max-height: 48px;
+    }
   }
 
   .backlink {

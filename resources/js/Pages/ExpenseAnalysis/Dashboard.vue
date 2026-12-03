@@ -1,28 +1,28 @@
 <template>
-  <Head title="Expense Dashboard" />
+  <Head :title="tx('Expense Dashboard')" />
   <ZaveroLayout accent="blue">
 
     <div class="pagehead">
       <div>
-        <p class="eyebrow">Expenses</p>
-        <h2>Expense Dashboard</h2>
+        <p class="eyebrow">{{ tx('Expenses') }}</p>
+        <h2>{{ tx('Expense Dashboard') }}</h2>
         <p class="lead mb0">{{ company.name }}</p>
         <div class="row mt3 db-dates">
-          <input v-model="dateFrom" type="date" :min="minDate" :max="maxDate" class="inp" aria-label="From" />
+          <input v-model="dateFrom" type="date" :min="minDate" :max="maxDate" class="inp" :aria-label="tx('From')" />
           <span class="mute" aria-hidden="true">→</span>
-          <input v-model="dateTo" type="date" :min="minDate" :max="maxDate" class="inp" aria-label="To" />
-          <button type="button" class="btn sm" @click="refreshAll">Apply</button>
-          <span v-if="loading" class="mute small">Loading...</span>
+          <input v-model="dateTo" type="date" :min="minDate" :max="maxDate" class="inp" :aria-label="tx('To')" />
+          <button type="button" class="btn sm" @click="refreshAll">{{ tx('Apply') }}</button>
+          <span v-if="loading" class="mute small">{{ tx('Loading...') }}</span>
         </div>
       </div>
       <div class="actions">
-        <span class="btn" aria-current="page">Dashboard</span>
-        <a :href="`/companies/${company.id}/expenses`" class="btn btn-line">↑ Upload</a>
-        <a :href="`/companies/${company.id}/expenses/reports`" class="btn btn-line">Full Reports</a>
-        <a :href="`/companies/${company.id}/expenses/breakeven`" class="btn btn-amber">📊 Breakeven</a>
-        <a :href="`/companies/${company.id}/profitability`" class="btn btn-line">Profitability</a>
-        <a :href="`/companies/${company.id}/sales`" class="btn btn-line">Sales Dashboard</a>
-        <a :href="`/companies/${company.id}/financial-statements`" class="btn btn-line">Financial Statements</a>
+        <span class="btn" aria-current="page">{{ tx('Dashboard') }}</span>
+        <a :href="`/companies/${company.id}/expenses`" class="btn btn-line">{{ tx('↑ Upload') }}</a>
+        <a :href="`/companies/${company.id}/expenses/reports`" class="btn btn-line">{{ tx('Full Reports') }}</a>
+        <a :href="`/companies/${company.id}/expenses/breakeven`" class="btn btn-amber">{{ tx('📊 Breakeven') }}</a>
+        <a :href="`/companies/${company.id}/profitability`" class="btn btn-line">{{ tx('Profitability') }}</a>
+        <a :href="`/companies/${company.id}/sales`" class="btn btn-line">{{ tx('Sales Dashboard') }}</a>
+        <a :href="`/companies/${company.id}/financial-statements`" class="btn btn-line">{{ tx('Financial Statements') }}</a>
       </div>
     </div>
 
@@ -30,21 +30,21 @@
 
       <!-- the figures -->
       <div class="tiles db-kpis">
-        <div class="tile"><span>Total Expenses</span><b>{{ fmt(kpis.total_expense) }}</b></div>
-        <div class="tile"><span>Total Revenue</span><b>{{ fmt(kpis.total_revenue) }}</b></div>
-        <div class="tile" :class="kpis.expense_to_rev > 80 ? 'bad' : kpis.expense_to_rev > 60 ? 'warn' : 'ok'"><span>Expense / Revenue</span><b>{{ kpis.expense_to_rev }}%</b></div>
-        <div class="tile"><span>Avg Monthly</span><b>{{ fmt(kpis.avg_monthly) }}</b></div>
-        <div class="tile"><span>Categories</span><b>{{ kpis.category_count }}</b></div>
-        <div class="tile"><span>Expense Items</span><b>{{ kpis.item_count }}</b></div>
+        <div class="tile"><span>{{ tx('Total Expenses') }}</span><b>{{ fmt(kpis.total_expense) }}</b></div>
+        <div class="tile"><span>{{ tx('Total Revenue') }}</span><b>{{ fmt(kpis.total_revenue) }}</b></div>
+        <div class="tile" :class="kpis.expense_to_rev > 80 ? 'bad' : kpis.expense_to_rev > 60 ? 'warn' : 'ok'"><span>{{ tx('Expense / Revenue') }}</span><b>{{ kpis.expense_to_rev }}%</b></div>
+        <div class="tile"><span>{{ tx('Avg Monthly') }}</span><b>{{ fmt(kpis.avg_monthly) }}</b></div>
+        <div class="tile"><span>{{ tx('Categories') }}</span><b>{{ kpis.category_count }}</b></div>
+        <div class="tile"><span>{{ tx('Expense Items') }}</span><b>{{ kpis.item_count }}</b></div>
       </div>
 
       <!-- the monthly trend and its growth -->
       <section class="chart">
         <div class="chart-head">
-          <div class="chart-title">Monthly Expense Trend</div>
+          <div class="chart-title">{{ tx('Monthly Expense Trend') }}</div>
           <div class="chart-leg">
-            <span><i class="db-k1"></i>Total Expense</span>
-            <span><i class="dash db-k3"></i>MoM Growth %</span>
+            <span><i class="db-k1"></i>{{ tx('Total Expense') }}</span>
+            <span><i class="dash db-k3"></i>{{ tx('MoM Growth %') }}</span>
           </div>
         </div>
         <div class="db-canvas"><canvas ref="trendChartCanvas"></canvas></div>
@@ -53,10 +53,10 @@
       <!-- the category breakdown -->
       <section class="card">
         <div class="row db-head">
-          <h3 class="mb0">Category Breakdown</h3>
-          <div class="seg" role="group" aria-label="Category breakdown view">
-            <button type="button" class="btn sm" :class="{ 'btn-line': breakdownTab !== 'chart' }" :aria-pressed="String(breakdownTab === 'chart')" @click="onBreakdownTabChange('chart')">Chart</button>
-            <button type="button" class="btn sm" :class="{ 'btn-line': breakdownTab !== 'table' }" :aria-pressed="String(breakdownTab === 'table')" @click="breakdownTab = 'table'">Table</button>
+          <h3 class="mb0">{{ tx('Category Breakdown') }}</h3>
+          <div class="seg" role="group" :aria-label="tx('Category breakdown view')">
+            <button type="button" class="btn sm" :class="{ 'btn-line': breakdownTab !== 'chart' }" :aria-pressed="String(breakdownTab === 'chart')" @click="onBreakdownTabChange('chart')">{{ tx('Chart') }}</button>
+            <button type="button" class="btn sm" :class="{ 'btn-line': breakdownTab !== 'table' }" :aria-pressed="String(breakdownTab === 'table')" @click="breakdownTab = 'table'">{{ tx('Table') }}</button>
           </div>
         </div>
 
@@ -68,9 +68,9 @@
           <table>
             <thead>
               <tr>
-                <th>Category</th>
-                <th class="num">Total</th>
-                <th class="num">% Share</th>
+                <th>{{ tx('Category') }}</th>
+                <th class="num">{{ tx('Total') }}</th>
+                <th class="num">{{ tx('% Share') }}</th>
               </tr>
             </thead>
             <tbody>
@@ -82,7 +82,7 @@
             </tbody>
             <tfoot>
               <tr class="tot">
-                <td>Total</td>
+                <td>{{ tx('Total') }}</td>
                 <td class="num">{{ fmt(kpis.total_expense) }}</td>
                 <td class="num">100%</td>
               </tr>
@@ -93,7 +93,7 @@
 
       <!-- the top expense items -->
       <section class="card">
-        <h3>Top 10 Expense Items</h3>
+        <h3>{{ tx('Top 10 Expense Items') }}</h3>
         <ol class="db-items">
           <li v-for="item in topItems" :key="item.item">
             <span class="db-item-name"><span class="mute small">{{ item.category }}</span><span>{{ item.item }}</span></span>
@@ -105,17 +105,17 @@
 
       <!-- min / avg / max per category -->
       <section class="card">
-        <h3>Min / Avg / Max per Category</h3>
+        <h3>{{ tx('Min / Avg / Max per Category') }}</h3>
         <div class="tw nomax db-stats">
           <table>
             <thead>
               <tr>
-                <th>Category</th>
-                <th class="num">Total</th>
-                <th class="num">Min</th>
-                <th class="num">Avg</th>
-                <th class="num">Max</th>
-                <th>Distribution</th>
+                <th>{{ tx('Category') }}</th>
+                <th class="num">{{ tx('Total') }}</th>
+                <th class="num">{{ tx('Min') }}</th>
+                <th class="num">{{ tx('Avg') }}</th>
+                <th class="num">{{ tx('Max') }}</th>
+                <th>{{ tx('Distribution') }}</th>
               </tr>
             </thead>
             <tbody>
@@ -139,13 +139,13 @@
 
       <!-- the insights -->
       <template v-if="insights.length > 0">
-        <p class="eyebrow">Auto Insights &amp; Alerts</p>
+        <p class="eyebrow">{{ tx('Auto Insights & Alerts') }}</p>
         <div class="db-insights">
           <div v-for="(insight, i) in insights" :key="i" class="note db-insight"
             :class="{ ok: insight.type === 'positive', bad: insight.type === 'danger', info: !['positive', 'warning', 'danger'].includes(insight.type) }">
             <span class="db-icon" aria-hidden="true">{{ insight.icon }}</span>
             <div>
-              <strong>{{ insight.title }}</strong>
+              <strong>{{ tx(insight.title) }}</strong>
               <p class="mb0 mt1">{{ insight.body }}</p>
             </div>
           </div>
@@ -153,9 +153,9 @@
       </template>
 
       <!-- the analyst notes -->
-      <p class="eyebrow">Analyst Notes</p>
+      <p class="eyebrow">{{ tx('Analyst Notes') }}</p>
       <section class="card">
-        <p class="mute small">Saved per date range — {{ dateFrom }} → {{ dateTo }}</p>
+        <p class="mute small">{{ tx('Saved per date range — {dateFrom} → {dateTo}', { dateFrom: dateFrom, dateTo: dateTo }) }}</p>
 
         <div v-for="(n, i) in notes" :key="n.id ?? i" class="db-note">
           <div class="row db-head">
@@ -167,50 +167,50 @@
               </div>
             </div>
             <div class="row gap2">
-              <button type="button" class="btn btn-line sm" @click="startEdit(n)">Edit</button>
-              <button type="button" class="btn btn-line sm dng" @click="deleteNote(n.id)">Delete</button>
+              <button type="button" class="btn btn-line sm" @click="startEdit(n)">{{ tx('Edit') }}</button>
+              <button type="button" class="btn btn-line sm dng" @click="deleteNote(n.id)">{{ tx('Delete') }}</button>
             </div>
           </div>
           <div class="prose-dark mt2" v-html="cleanHtml(n.note)"></div>
         </div>
-        <p v-if="notes.length === 0" class="mute small">No notes saved for this date range yet. Write one below.</p>
+        <p v-if="notes.length === 0" class="mute small">{{ tx('No notes saved for this date range yet. Write one below.') }}</p>
 
         <!-- the editor: a new note, or the note being edited -->
         <div class="db-editor">
           <div class="row db-ed-head">
-            <strong class="small">{{ editingNoteId ? '✏️ Editing Note' : '+ New Note' }}</strong>
-            <button v-if="editingNoteId" type="button" class="btn btn-line sm" @click="cancelEdit">Cancel</button>
+            <strong class="small">{{ editingNoteId ? tx('✏️ Editing Note') : tx('+ New Note') }}</strong>
+            <button v-if="editingNoteId" type="button" class="btn btn-line sm" @click="cancelEdit">{{ tx('Cancel') }}</button>
           </div>
 
-          <div class="ed-bar" role="toolbar" aria-label="Text format">
+          <div class="ed-bar" role="toolbar" :aria-label="tx('Text format')">
             <div class="ed-grp">
-              <button type="button" class="ed-btn" title="Bold" aria-label="Bold" @click="editorCmd('bold')"><b>B</b></button>
-              <button type="button" class="ed-btn" title="Italic" aria-label="Italic" @click="editorCmd('italic')"><i>I</i></button>
-              <button type="button" class="ed-btn" title="Underline" aria-label="Underline" @click="editorCmd('underline')"><u>U</u></button>
+              <button type="button" class="ed-btn" :title="tx('Bold')" :aria-label="tx('Bold')" @click="editorCmd('bold')"><b>{{ tx('B') }}</b></button>
+              <button type="button" class="ed-btn" :title="tx('Italic')" :aria-label="tx('Italic')" @click="editorCmd('italic')"><i>{{ tx('I') }}</i></button>
+              <button type="button" class="ed-btn" :title="tx('Underline')" :aria-label="tx('Underline')" @click="editorCmd('underline')"><u>{{ tx('U') }}</u></button>
             </div>
             <div class="ed-grp">
-              <button type="button" class="ed-btn wide" title="Heading 1" aria-label="Heading 1" @click="editorCmd('h1')">H1</button>
-              <button type="button" class="ed-btn wide" title="Heading 2" aria-label="Heading 2" @click="editorCmd('h2')">H2</button>
+              <button type="button" class="ed-btn wide" :title="tx('Heading 1')" :aria-label="tx('Heading 1')" @click="editorCmd('h1')">{{ tx('H1') }}</button>
+              <button type="button" class="ed-btn wide" :title="tx('Heading 2')" :aria-label="tx('Heading 2')" @click="editorCmd('h2')">{{ tx('H2') }}</button>
             </div>
             <div class="ed-grp">
-              <button type="button" class="ed-btn" title="Bullet List" aria-label="Bullet List" @click="editorCmd('insertUnorderedList')">
+              <button type="button" class="ed-btn" :title="tx('Bullet List')" :aria-label="tx('Bullet List')" @click="editorCmd('insertUnorderedList')">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 10h16M4 14h16M4 18h16"/></svg>
               </button>
-              <button type="button" class="ed-btn" title="Numbered List" aria-label="Numbered List" @click="editorCmd('insertOrderedList')">
+              <button type="button" class="ed-btn" :title="tx('Numbered List')" :aria-label="tx('Numbered List')" @click="editorCmd('insertOrderedList')">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 8h10M7 12h10M7 16h10M3 8h.01M3 12h.01M3 16h.01"/></svg>
               </button>
             </div>
             <div class="ed-grp">
               <!-- each swatch shows the colour the highlight writes into the note (noteEditorStyles.js) -->
               <button v-for="h in NOTE_HIGHLIGHTS" :key="h.name" type="button" class="ed-sw" :style="{ '--hl': h.colour }"
-                :title="`Highlight ${h.name}`" :aria-label="`Highlight ${h.name}`" @click="editorCmd('highlight', h.colour)"></button>
-              <button type="button" class="ed-sw none" title="Remove Highlight" aria-label="Remove Highlight" @click="editorCmd('removeHighlight')">✕</button>
+                :title="tx('Highlight {name}', { name: h.name })" :aria-label="tx('Highlight {name}', { name: h.name })" @click="editorCmd('highlight', h.colour)"></button>
+              <button type="button" class="ed-sw none" :title="tx('Remove Highlight')" :aria-label="tx('Remove Highlight')" @click="editorCmd('removeHighlight')">✕</button>
             </div>
             <div class="ed-grp">
-              <button type="button" class="ed-btn" title="Undo" aria-label="Undo" @click="editorCmd('undo')">
+              <button type="button" class="ed-btn" :title="tx('Undo')" :aria-label="tx('Undo')" @click="editorCmd('undo')">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h10a8 8 0 018 8v2M3 10l6 6m-6-6l6-6"/></svg>
               </button>
-              <button type="button" class="ed-btn" title="Redo" aria-label="Redo" @click="editorCmd('redo')">
+              <button type="button" class="ed-btn" :title="tx('Redo')" :aria-label="tx('Redo')" @click="editorCmd('redo')">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 10H11a8 8 0 00-8 8v2M21 10l-6 6m6-6l-6-6"/></svg>
               </button>
             </div>
@@ -222,17 +222,17 @@
             contenteditable="true"
             role="textbox"
             aria-multiline="true"
-            aria-label="Note"
+            :aria-label="tx('Note')"
             class="editor-area"
             :data-placeholder="'Write your analysis, observations or action items for this period...'"
             @input="onEditorInput"
           ></div>
 
           <div class="row db-head mt3">
-            <span class="mute small">Rich text — supports bold, lists, highlights</span>
+            <span class="mute small">{{ tx('Rich text — supports bold, lists, highlights') }}</span>
             <div class="row gap2">
-              <span v-if="noteSaved" class="small pos">✓ Note saved</span>
-              <button type="button" class="btn" :disabled="savingNote" @click="saveNote">{{ savingNote ? 'Saving...' : (editingNoteId ? 'Update Note' : 'Save Note') }}</button>
+              <span v-if="noteSaved" class="small pos">{{ tx('✓ Note saved') }}</span>
+              <button type="button" class="btn" :disabled="savingNote" @click="saveNote">{{ savingNote ? tx('Saving...') : (editingNoteId ? tx('Update Note') : tx('Save Note')) }}</button>
             </div>
           </div>
         </div>
@@ -252,6 +252,7 @@ import { loadChart } from '@/Utils/loadChart.js'
 import { chartColours, seriesColour, withAlpha, shade, onThemeChange } from '@/Utils/zvChartColors.js'
 import { NOTE_HIGHLIGHTS } from '@/Utils/noteEditorStyles.js'
 import axios from 'axios'
+import { tx } from '@/i18n/tx'
 
 const props = defineProps({
   company:     Object,
@@ -346,7 +347,7 @@ function renderTrendChart(rows) {
       datasets: [
         {
           type: 'line',
-          label: 'Total Expense',
+          label: tx('Total Expense'),
           data: values,
           borderColor: c.tone.blue,
           backgroundColor: alpha(c.tone.blue, 0.08),
@@ -360,7 +361,7 @@ function renderTrendChart(rows) {
         },
         {
           type: 'line',
-          label: 'MoM Growth %',
+          label: tx('MoM Growth %'),
           data: growthRates,
           borderColor: c.tone.green,
           backgroundColor: 'transparent',
@@ -575,7 +576,7 @@ function cancelEdit() {
 }
 
 async function deleteNote(id) {
-  if (!confirm('Delete this note?')) return
+  if (!confirm(tx('Delete this note?'))) return
   try {
     await axios.delete(`/companies/${props.company.id}/expenses/notes/${id}`)
     await loadNotes()
